@@ -1,0 +1,388 @@
+#!/usr/bin/env bash
+# Remote snippets are deliberately single-quoted so expansion occurs in the Pod.
+# shellcheck disable=SC2016
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+namespace="games-factory"
+runner_selector="app.kubernetes.io/name=games-factory-runner"
+artifacts_root="$repo_root/.gf/artifacts"
+runs_root="$repo_root/.gf/runs"
+gf_cleanup_temp_dir=""
+gf_cleanup_remote_dir=""
+gf_cleanup_pod=""
+gf_cleanup_run_id=""
+gf_cleanup_partial=""
+gf_remote_active=false
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf-k8s apply
+  ./tool/gf-k8s status
+  ./tool/gf-k8s exec [--artifact-result <path>] <gf arguments...>
+  ./tool/gf-k8s latest <game> <android|android-bundle|web|linux>
+USAGE
+}
+
+require_kubectl() {
+  command -v kubectl >/dev/null 2>&1 || fail "kubectl is not on PATH"
+  kubectl cluster-info >/dev/null 2>&1 || fail "the Kubernetes cluster is unavailable"
+}
+
+runner_pod() {
+  local -a pods
+  mapfile -t pods < <(
+    kubectl -n "$namespace" get pods \
+      -l "$runner_selector" \
+      --field-selector=status.phase=Running \
+      -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
+  )
+  ((${#pods[@]} == 1)) ||
+    fail "expected one running Games Factory runner Pod; found ${#pods[@]} (run ./tool/gf runner apply)"
+  kubectl -n "$namespace" wait --for=condition=Ready \
+    "pod/${pods[0]}" --timeout=1s >/dev/null 2>&1 ||
+    fail "runner ${pods[0]} is not ready (inspect with ./tool/gf runner status)"
+  printf '%s\n' "${pods[0]}"
+}
+
+runner_status() {
+  require_kubectl
+  local pod
+  pod="$(runner_pod)"
+  kubectl -n "$namespace" get "pod/$pod" \
+    -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount,AGE:.metadata.creationTimestamp'
+  kubectl -n "$namespace" exec -c runner "$pod" -- bash -c \
+    'printf "execution-context=%s\n" "$GF_EXECUTION_CONTEXT"; flutter --version | sed -n "1,4p"; printf "bundletool "; bundletool version; df -h /cache | tail -1'
+}
+
+apply_runner() {
+  require_kubectl
+  kubectl apply -k "$repo_root/tools/k8s"
+  echo "Waiting for the checksum-pinned cluster toolchain to become ready..."
+  kubectl -n "$namespace" rollout status deployment/games-factory-runner \
+    --timeout=25m
+  runner_status
+}
+
+latest_artifact() {
+  local game="${1:-}" platform="${2:-}" pointer relative artifact
+  [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  case "$platform" in
+    android|android-bundle|web|linux) ;;
+    *) fail "unsupported artifact platform: $platform" ;;
+  esac
+  pointer="$artifacts_root/$game/latest-$platform"
+  [[ -f "$pointer" ]] || fail "no returned $platform artifact exists for $game"
+  relative="$(<"$pointer")"
+  [[ "$relative" == ".gf/artifacts/$game/"*"/$platform/"* ]] ||
+    fail "artifact pointer escapes the expected game/platform path: $relative"
+  artifact="$repo_root/$relative"
+  [[ -f "$artifact" ]] || fail "artifact pointer is stale: $artifact"
+  [[ -f "$artifact.sha256" ]] || fail "artifact checksum is missing: $artifact.sha256"
+  (cd "$repo_root" && sha256sum --check --status "${relative}.sha256") ||
+    fail "artifact checksum failed: $artifact"
+  printf '%s\n' "$artifact"
+}
+
+atomic_write_text() {
+  local destination="$1" value="$2" directory temp
+  directory="$(dirname "$destination")"
+  mkdir -p "$directory"
+  temp="$(mktemp "$directory/.$(basename "$destination").tmp.XXXXXXXX")"
+  gf_cleanup_partial="$temp"
+  printf '%s\n' "$value" > "$temp"
+  mv -f -- "$temp" "$destination"
+  gf_cleanup_partial=""
+}
+
+gc_remote_runs() {
+  local pod="$1"
+  kubectl -n "$namespace" exec -c runner "$pod" -- bash -c '
+    mkdir -p /workspace/runs
+    find /workspace/runs \
+      -mindepth 1 -maxdepth 1 -type d -name "gf-*" -mmin +1440 \
+      -exec rm -rf -- {} +
+  '
+}
+
+terminate_remote_run() {
+  local pod="$1" run_id="$2"
+  [[ -n "$pod" && "$run_id" == gf-* ]] || return 0
+  kubectl -n "$namespace" exec -c runner "$pod" -- bash -c '
+    set -u
+    run_id="$1"
+    pids=()
+    for environment in /proc/[0-9]*/environ; do
+      [[ -r "$environment" ]] || continue
+      if tr "\0" "\n" < "$environment" 2>/dev/null |
+        grep -Fxq "GF_K8S_RUN_ID=$run_id"; then
+        pid="${environment#/proc/}"
+        pid="${pid%/environ}"
+        [[ "$pid" =~ ^[0-9]+$ ]] && pids+=("$pid")
+      fi
+    done
+    ((${#pids[@]} > 0)) || exit 0
+    kill -TERM "${pids[@]}" 2>/dev/null || true
+    sleep 2
+    for pid in "${pids[@]}"; do
+      kill -KILL "$pid" 2>/dev/null || true
+    done
+  ' _ "$run_id" >/dev/null 2>&1 || true
+}
+
+is_forbidden_source_path() {
+  local path="$1"
+  case "$path" in
+    android/key.properties|*/android/key.properties|*.jks|*.keystore|*.p12|*.pem)
+      return 0
+      ;;
+    .env|*/.env|.env.*|*/.env.*|.envrc|*/.envrc|*service-account*.json|*play-credentials*.json|*google-credentials*.json|*op-service-account-token*)
+      [[ "$path" == ".env.example" || "$path" == */.env.example ]] && return 1
+      return 0
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+dependency_fingerprint() {
+  (
+    cd "$repo_root"
+    find . -type f \( -name pubspec.yaml -o -name pubspec.lock \) \
+      -not -path '*/.dart_tool/*' \
+      -not -path '*/build/*' -print0 |
+      sort -z |
+      xargs -0 sha256sum |
+      sha256sum |
+      awk '{print $1}'
+  )
+}
+
+copy_remote_file() {
+  local pod="$1" remote="$2" destination="$3" write_checksum="${4:-true}"
+  local expected actual partial
+  mkdir -p "$(dirname "$destination")"
+  partial="$(mktemp "$(dirname "$destination")/.$(basename "$destination").partial.XXXXXXXX")"
+  gf_cleanup_partial="$partial"
+  expected="$(
+    kubectl -n "$namespace" exec -c runner "$pod" -- sha256sum "$remote" |
+      awk '{print $1}'
+  )"
+  kubectl -n "$namespace" exec -c runner "$pod" -- cat "$remote" > "$partial"
+  actual="$(sha256sum "$partial" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] || {
+    rm -f "$partial"
+    gf_cleanup_partial=""
+    fail "artifact transfer checksum mismatch for $remote"
+  }
+  mv -f -- "$partial" "$destination"
+  gf_cleanup_partial=""
+  if [[ "$write_checksum" == "true" ]]; then
+    atomic_write_text "${destination}.sha256" \
+      "$actual  ${destination#"$repo_root"/}"
+  fi
+}
+
+return_build_artifact() {
+  local pod="$1" remote_repo="$2" source_sha="$3"
+  shift 3
+  local game="$2" platform="$3" remote destination_dir destination
+
+  destination_dir="$artifacts_root/$game/$source_sha/$platform"
+  case "$platform" in
+    android)
+      remote="$remote_repo/games/$game/build/app/outputs/flutter-apk/app-debug.apk"
+      destination="$destination_dir/app-debug.apk"
+      ;;
+    android-bundle)
+      remote="$(
+        kubectl -n "$namespace" exec -c runner "$pod" -- bash -c \
+          'set -e; shopt -s nullglob; files=("$1"/games/"$2"/build/app/outputs/bundle/release/*.aab); ((${#files[@]} == 1)); printf "%s\n" "${files[0]}"' \
+          _ "$remote_repo" "$game"
+      )"
+      destination="$destination_dir/app-release.aab"
+      ;;
+    web)
+      remote="${remote_repo%/repo}/web-release.tar.gz"
+      kubectl -n "$namespace" exec -c runner "$pod" -- tar -C \
+        "$remote_repo/games/$game/build" -czf "$remote" web
+      destination="$destination_dir/web-release.tar.gz"
+      ;;
+    linux)
+      remote="${remote_repo%/repo}/linux-release.tar.gz"
+      kubectl -n "$namespace" exec -c runner "$pod" -- tar -C \
+        "$remote_repo/games/$game/build/linux/x64/release" \
+        -czf "$remote" bundle
+      destination="$destination_dir/linux-release.tar.gz"
+      ;;
+    *) fail "unsupported build artifact platform: $platform" ;;
+  esac
+
+  kubectl -n "$namespace" exec -c runner "$pod" -- test -s "$remote" ||
+    fail "cluster build returned no artifact at $remote"
+  copy_remote_file "$pod" "$remote" "$destination"
+  mkdir -p "$artifacts_root/$game"
+  atomic_write_text "$artifacts_root/$game/latest-$platform" \
+    "${destination#"$repo_root"/}"
+  printf '%s\n' "$destination"
+}
+
+execute_remote() {
+  local artifact_result_file="${1:-}"
+  shift
+  (($# > 0)) || fail "exec requires arguments for ./tool/gf"
+  require_kubectl
+  [[ -z "$artifact_result_file" || "$1" == "build" ]] ||
+    fail "--artifact-result is valid only for build commands"
+
+  local pod run_id remote_dir temp_dir file_list archive source_sha log_file
+  local dependency_before="" dependency_after="" remote_script status=0
+  local remote_sha command_timeout artifact=""
+  command_timeout="${GF_K8S_COMMAND_TIMEOUT:-45m}"
+  [[ "$command_timeout" =~ ^[1-9][0-9]*([smh])?$ ]] ||
+    fail "GF_K8S_COMMAND_TIMEOUT must be a positive duration such as 45m"
+  pod="$(runner_pod)"
+  gc_remote_runs "$pod"
+  run_id="gf-$(date -u +%Y%m%dT%H%M%SZ)-$$-$RANDOM"
+  remote_dir="/workspace/runs/$run_id"
+  temp_dir="$(mktemp -d /tmp/games-factory.XXXXXXXX)"
+  file_list="$temp_dir/source-files"
+  archive="$temp_dir/source.tar"
+  mkdir -p "$runs_root"
+  log_file="$runs_root/$run_id.log"
+  gf_cleanup_temp_dir="$temp_dir"
+  gf_cleanup_remote_dir="$remote_dir"
+  gf_cleanup_pod="$pod"
+  gf_cleanup_run_id="$run_id"
+
+  cleanup_remote_run() {
+    if [[ "$gf_remote_active" == "true" ]]; then
+      terminate_remote_run "$gf_cleanup_pod" "$gf_cleanup_run_id"
+    fi
+    if [[ "$gf_cleanup_temp_dir" == /tmp/games-factory.* ]]; then
+      rm -rf -- "$gf_cleanup_temp_dir"
+    fi
+    if [[ "$gf_cleanup_partial" == "$repo_root/"* ]]; then
+      rm -f -- "$gf_cleanup_partial"
+    fi
+    if [[ "$gf_cleanup_remote_dir" == /workspace/runs/gf-* ]]; then
+      kubectl -n "$namespace" exec -c runner "$gf_cleanup_pod" -- \
+        rm -rf -- "$gf_cleanup_remote_dir" \
+        >/dev/null 2>&1 || true
+    fi
+  }
+  trap cleanup_remote_run EXIT
+
+  if [[ "$1" == "deps" ]]; then
+    dependency_before="$(dependency_fingerprint)"
+  fi
+
+  while IFS= read -r -d '' path; do
+    [[ -f "$repo_root/$path" || -L "$repo_root/$path" ]] || continue
+    is_forbidden_source_path "$path" &&
+      fail "refusing to stream credential-like source path: $path"
+    printf '%s\0' "$path" >> "$file_list"
+  done < <(
+    cd "$repo_root"
+    git ls-files --cached --others --exclude-standard -z
+  )
+  [[ -s "$file_list" ]] || fail "the Git-visible source snapshot is empty"
+
+  tar --create --file "$archive" --directory "$repo_root" \
+    --no-recursion --sort=name --mtime='UTC 1970-01-01' \
+    --owner=0 --group=0 --numeric-owner --null --files-from "$file_list"
+  source_sha="$(sha256sum "$archive" | awk '{print $1}')"
+
+  kubectl -n "$namespace" exec -c runner "$pod" -- mkdir -p "$remote_dir"
+  kubectl -n "$namespace" exec -i -c runner "$pod" -- bash -c \
+    'umask 077; cat > "$1/source.tar"' _ "$remote_dir" < "$archive"
+  remote_sha="$(
+    kubectl -n "$namespace" exec -c runner "$pod" -- sha256sum "$remote_dir/source.tar" |
+      awk '{print $1}'
+  )"
+  [[ "$remote_sha" == "$source_sha" ]] ||
+    fail "source transfer checksum mismatch"
+
+  echo "runner: $pod"
+  echo "run: $run_id"
+  echo "source: $source_sha"
+  remote_script='set -euo pipefail
+run_dir="$1"
+source_sha="$2"
+command_timeout="$3"
+shift 3
+mkdir -p "$run_dir/repo"
+printf "%s  %s/source.tar\n" "$source_sha" "$run_dir" | sha256sum --check --status
+tar -xf "$run_dir/source.tar" -C "$run_dir/repo"
+cd "$run_dir/repo"
+echo "runner: queued on $(hostname) for the shared build cache"
+exec timeout --signal=TERM --kill-after=30s "$command_timeout" \
+  flock --close /cache/locks/games-factory.lock \
+  env GF_EXECUTION_CONTEXT=kubernetes ./tool/gf "$@"'
+
+  set +e
+  gf_remote_active=true
+  kubectl -n "$namespace" exec -c runner "$pod" -- \
+    env GF_K8S_RUN_ID="$run_id" bash -c "$remote_script" \
+    _ "$remote_dir" "$source_sha" "$command_timeout" "$@" 2>&1 |
+    tee "$log_file"
+  status="${PIPESTATUS[0]}"
+  gf_remote_active=false
+  set -e
+  if ((status != 0)); then
+    terminate_remote_run "$pod" "$run_id"
+    if ((status == 124)); then
+      echo "cluster command timed out after $command_timeout" >&2
+    fi
+    echo "cluster command failed; retained local log: $log_file" >&2
+    return "$status"
+  fi
+
+  if [[ "$1" == "deps" ]]; then
+    dependency_after="$(dependency_fingerprint)"
+    [[ "$dependency_after" == "$dependency_before" ]] ||
+      fail "pubspec files changed during remote dependency resolution; rerun deps"
+    copy_remote_file "$pod" "$remote_dir/repo/pubspec.lock" \
+      "$repo_root/pubspec.lock" false
+  elif [[ "$1" == "build" ]]; then
+    artifact="$(return_build_artifact "$pod" "$remote_dir/repo" "$source_sha" "$@")"
+    echo "artifact: $artifact"
+    if [[ -n "$artifact_result_file" ]]; then
+      atomic_write_text "$artifact_result_file" "$artifact"
+    fi
+  fi
+
+  echo "cluster command completed: $run_id"
+}
+
+case "${1:-}" in
+  apply)
+    [[ $# -eq 1 ]] || fail "apply takes no arguments"
+    apply_runner
+    ;;
+  status)
+    [[ $# -eq 1 ]] || fail "status takes no arguments"
+    runner_status
+    ;;
+  exec)
+    shift
+    artifact_result_file=""
+    if [[ "${1:-}" == "--artifact-result" ]]; then
+      [[ $# -ge 3 ]] || fail "--artifact-result requires a path and gf arguments"
+      artifact_result_file="$2"
+      shift 2
+    fi
+    execute_remote "$artifact_result_file" "$@"
+    ;;
+  latest)
+    [[ $# -eq 3 ]] || fail "latest requires a game and platform"
+    latest_artifact "$2" "$3"
+    ;;
+  -h|--help|help|"") usage ;;
+  *) usage >&2; exit 2 ;;
+esac

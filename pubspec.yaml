@@ -1,0 +1,9 @@
+name: games_factory_workspace
+description: Shared Dart workspace for independently buildable Games Factory games.
+publish_to: none
+
+environment:
+  sdk: ^3.13.2
+
+workspace:
+  - games/endless-blocks

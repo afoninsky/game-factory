@@ -1,0 +1,47 @@
+.envrc
+# Dart and Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+doc/api/
+
+# Android and signing
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+*.pem
+*.p12
+
+# IDE and host-local state
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+
+# Secrets and service configuration
+.env
+.env.*
+!.env.example
+.envrc
+**/service-account*.json
+**/service_account*.json
+**/play-credentials*.json
+**/google-credentials*.json
+**/client_secret*.json
+**/application_default_credentials.json
+**/op-service-account-token*
+*.key
+*.pfx
+.netrc
+
+# Agent-runner artifacts, logs, and device evidence
+.gf/
+*.apk
+*.aab
+*.apks

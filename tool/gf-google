@@ -1,0 +1,525 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+config_file="${GF_GOOGLE_CONFIG:-$repo_root/config/google-publishing.conf}"
+play_api="https://androidpublisher.googleapis.com/androidpublisher/v3"
+play_upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3"
+cloud_resource_api="https://cloudresourcemanager.googleapis.com/v3"
+service_usage_api="https://serviceusage.googleapis.com/v1"
+
+active_play_token=""
+active_play_package=""
+active_play_edit=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf google config
+  ./tool/gf google auth
+  ./tool/gf google doctor
+  ./tool/gf google cloud doctor
+  ./tool/gf google cloud enable <service> --confirm enable:<project>:<service>
+  ./tool/gf google play doctor
+  ./tool/gf google play status <game>
+  ./tool/gf google play publish <game> <track> <draft|completed|inProgress> \
+    [--artifact <aab>] [--fraction <0..1>] --validate-only
+  ./tool/gf google play publish <game> <track> <draft|completed|inProgress> \
+    [--artifact <aab>] [--fraction <0..1>] --commit \
+    --confirm publish:<package>:<version-code>:<track>:<status>[:<fraction>]
+
+Credentials are read at runtime from the 1Password reference committed in
+config/google-publishing.conf. OP_SERVICE_ACCOUNT_TOKEN must be supplied by
+the host agent environment; never put it in this repository.
+USAGE
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || fail "$1 is required"
+}
+
+config_value() {
+  local key="$1" value
+  [[ -f "$config_file" ]] || fail "missing Google configuration: $config_file"
+  value="$(awk -F= -v wanted="$key" '
+    $1 == wanted {
+      sub(/^[^=]*=/, "")
+      print
+      found = 1
+      exit
+    }
+    END { if (!found) exit 1 }
+  ' "$config_file")" || fail "missing $key in $config_file"
+  [[ -n "$value" ]] || fail "$key is empty in $config_file"
+  printf '%s\n' "$value"
+}
+
+validate_config() {
+  local account_type verification_status checked_on developer_id project_id
+  local project_number service_account_email credentials_ref
+  config_value account_name >/dev/null
+  account_type="$(config_value account_type)"
+  verification_status="$(config_value verification_status)"
+  checked_on="$(config_value verification_checked_on)"
+  developer_id="$(config_value play_developer_id)"
+  project_id="$(config_value cloud_project_id)"
+  project_number="$(config_value cloud_project_number)"
+  service_account_email="$(config_value service_account_email)"
+  credentials_ref="$(config_value credentials_ref)"
+
+  [[ "$account_type" == "personal" || "$account_type" == "organization" ]] ||
+    fail "account_type must be personal or organization"
+  [[ "$verification_status" == "verified" || "$verification_status" == "unverified" ]] ||
+    fail "verification_status must be verified or unverified"
+  [[ "$checked_on" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+    fail "verification_checked_on must use YYYY-MM-DD"
+  [[ "$developer_id" =~ ^[0-9]{19}$ ]] || fail "invalid Play developer ID"
+  [[ "$project_id" =~ ^[a-z][a-z0-9-]{4,28}[a-z0-9]$ ]] ||
+    fail "invalid Google Cloud project ID"
+  [[ "$project_number" =~ ^[0-9]+$ ]] || fail "invalid Google Cloud project number"
+  [[ "$service_account_email" == "games-factory-agent@$project_id.iam.gserviceaccount.com" ]] ||
+    fail "service_account_email does not match the repository automation identity"
+  [[ "$credentials_ref" == op://*/*/* ]] ||
+    fail "credentials_ref must be a 1Password secret reference"
+}
+
+show_config() {
+  validate_config
+  jq -n \
+    --arg accountName "$(config_value account_name)" \
+    --arg accountType "$(config_value account_type)" \
+    --arg verificationStatus "$(config_value verification_status)" \
+    --arg verificationCheckedOn "$(config_value verification_checked_on)" \
+    --arg playDeveloperId "$(config_value play_developer_id)" \
+    --arg cloudProjectId "$(config_value cloud_project_id)" \
+    --arg cloudProjectNumber "$(config_value cloud_project_number)" \
+    --arg serviceAccountEmail "$(config_value service_account_email)" \
+    --arg credentialsRef "$(config_value credentials_ref)" \
+    '{accountName: $accountName, accountType: $accountType,
+      verificationStatus: $verificationStatus,
+      verificationCheckedOn: $verificationCheckedOn,
+      playDeveloperId: $playDeveloperId, cloudProjectId: $cloudProjectId,
+      cloudProjectNumber: $cloudProjectNumber,
+      serviceAccountEmail: $serviceAccountEmail,
+      credentialsRef: $credentialsRef}'
+}
+
+base64url() {
+  openssl base64 -A | tr '+/' '-_' | tr -d '='
+}
+
+google_access_token() {
+  local credentials credentials_ref project_id actual_project client_email
+  local private_key token_uri header claims unsigned signature assertion
+  local issued_at expires_at encoded_assertion response access_token
+
+  validate_config
+  for command_name in curl jq op openssl; do
+    require_command "$command_name"
+  done
+  credentials_ref="$(config_value credentials_ref)"
+  project_id="$(config_value cloud_project_id)"
+  credentials="$(op read "$credentials_ref")" ||
+    fail "cannot read Google credentials from $credentials_ref; configure 1Password CLI authentication"
+  unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
+  jq -e '
+    .type == "service_account" and
+    (.project_id | type == "string") and
+    (.client_email | type == "string") and
+    (.private_key | startswith("-----BEGIN PRIVATE KEY-----")) and
+    (.token_uri | type == "string")
+  ' <<<"$credentials" >/dev/null ||
+    fail "the 1Password credential is not a valid Google service-account JSON key"
+
+  actual_project="$(jq -r .project_id <<<"$credentials")"
+  [[ "$actual_project" == "$project_id" ]] ||
+    fail "credential project $actual_project does not match configured project $project_id"
+  client_email="$(jq -r .client_email <<<"$credentials")"
+  [[ "$client_email" == "$(config_value service_account_email)" ]] ||
+    fail "credential service account $client_email does not match the configured automation identity"
+  private_key="$(jq -r .private_key <<<"$credentials")"
+  token_uri="$(jq -r .token_uri <<<"$credentials")"
+  [[ "$token_uri" == "https://oauth2.googleapis.com/token" ]] ||
+    fail "unexpected Google OAuth token endpoint in the credential"
+
+  issued_at="$(date +%s)"
+  expires_at="$((issued_at + 3600))"
+  header="$(jq -cn '{alg:"RS256",typ:"JWT"}')"
+  claims="$(jq -cn \
+    --arg iss "$client_email" \
+    --arg scope "https://www.googleapis.com/auth/androidpublisher https://www.googleapis.com/auth/cloud-platform" \
+    --arg aud "$token_uri" \
+    --argjson iat "$issued_at" \
+    --argjson exp "$expires_at" \
+    '{iss:$iss,scope:$scope,aud:$aud,iat:$iat,exp:$exp}')"
+  unsigned="$(printf '%s' "$header" | base64url).$(printf '%s' "$claims" | base64url)"
+  signature="$(
+    printf '%s' "$unsigned" |
+      openssl dgst -sha256 -sign <(printf '%s' "$private_key") |
+      base64url
+  )" || fail "failed to sign the Google OAuth assertion"
+  assertion="$unsigned.$signature"
+  encoded_assertion="$(jq -rn --arg value "$assertion" '$value | @uri')"
+  response="$(
+    printf 'grant_type=urn%%3Aietf%%3Aparams%%3Aoauth%%3Agrant-type%%3Ajwt-bearer&assertion=%s' \
+      "$encoded_assertion" |
+      curl --fail-with-body --silent --show-error \
+        --connect-timeout 15 --max-time 60 \
+        -H 'Content-Type: application/x-www-form-urlencoded' \
+        --data-binary @- "$token_uri"
+  )" || fail "Google OAuth token exchange failed"
+  access_token="$(jq -r '.access_token // empty' <<<"$response")"
+  [[ -n "$access_token" ]] || fail "Google OAuth returned no access token"
+  printf '%s\n' "$access_token"
+}
+
+api_request() {
+  local token="$1" method="$2" url="$3"
+  shift 3
+  local output status
+  set +e
+  output="$(
+    curl --fail-with-body --silent --show-error \
+      --connect-timeout 15 --max-time 600 \
+      --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") \
+      -X "$method" "$@" "$url"
+  )"
+  status=$?
+  set -e
+  if ((status != 0)); then
+    [[ -z "$output" ]] || printf '%s\n' "$output" >&2
+    fail "Google API request failed: $method $url"
+  fi
+  printf '%s' "$output"
+}
+
+auth_status() {
+  local token email
+  token="$(google_access_token)"
+  [[ -n "$token" ]] || fail "Google access token is empty"
+  email="$(config_value service_account_email)"
+  jq -n --arg serviceAccount "$email" --arg project "$(config_value cloud_project_id)" \
+    '{authenticated: true, serviceAccount: $serviceAccount, project: $project,
+      credentialSource: "1Password", tokenPrinted: false}'
+}
+
+cloud_doctor() {
+  local token project_id project_number project service
+  token="$(google_access_token)"
+  project_id="$(config_value cloud_project_id)"
+  project_number="$(config_value cloud_project_number)"
+  project="$(api_request "$token" GET "$cloud_resource_api/projects/$project_id")"
+  service="$(api_request "$token" GET \
+    "$service_usage_api/projects/$project_number/services/androidpublisher.googleapis.com")"
+  jq -n \
+    --arg configuredProject "$project_id" \
+    --arg configuredNumber "$project_number" \
+    --arg actualProject "$(jq -r '.projectId // empty' <<<"$project")" \
+    --arg actualNumber "$(jq -r '.name // "" | split("/")[1] // ""' <<<"$project")" \
+    --arg projectState "$(jq -r '.state // empty' <<<"$project")" \
+    --arg playApiState "$(jq -r '.state // empty' <<<"$service")" \
+    '{configuredProject: $configuredProject, configuredNumber: $configuredNumber,
+      actualProject: $actualProject, actualNumber: $actualNumber,
+      projectState: $projectState, googlePlayDeveloperApi: $playApiState}'
+  [[ "$(jq -r '.projectId // empty' <<<"$project")" == "$project_id" ]] ||
+    fail "Cloud Resource Manager returned a different project"
+  [[ "$(jq -r '.name // "" | split("/")[1] // ""' <<<"$project")" == "$project_number" ]] ||
+    fail "Cloud Resource Manager returned a different project number"
+  [[ "$(jq -r '.state // empty' <<<"$project")" == "ACTIVE" ]] ||
+    fail "Google Cloud project is not active"
+  [[ "$(jq -r '.state // empty' <<<"$service")" == "ENABLED" ]] ||
+    fail "Google Play Developer API is not enabled"
+}
+
+cloud_enable() {
+  local service="${1:-}" flag="${2:-}" confirmation="${3:-}"
+  local project_id project_number expected token response
+  [[ "$service" =~ ^[a-z][a-z0-9.-]+\.googleapis\.com$ ]] ||
+    fail "invalid Google API service name: $service"
+  [[ "$flag" == "--confirm" && -n "$confirmation" ]] ||
+    fail "cloud enable requires --confirm enable:<project>:<service>"
+  project_id="$(config_value cloud_project_id)"
+  project_number="$(config_value cloud_project_number)"
+  expected="enable:$project_id:$service"
+  [[ "$confirmation" == "$expected" ]] ||
+    fail "confirmation mismatch; expected $expected"
+  token="$(google_access_token)"
+  response="$(api_request "$token" POST \
+    "$service_usage_api/projects/$project_number/services/$service:enable" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+  jq '{name, done: (.done // false), error: (.error // null)}' <<<"$response"
+}
+
+game_directory() {
+  local game="$1" directory
+  [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  directory="$repo_root/games/$game"
+  [[ -f "$directory/game.yaml" && -f "$directory/pubspec.yaml" ]] ||
+    fail "unknown game: $game"
+  printf '%s\n' "$directory"
+}
+
+publishable_package() {
+  local directory="$1" package eligible
+  package="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
+  eligible="$(sed -n 's/^publishing_eligible: //p' "$directory/game.yaml")"
+  [[ "$eligible" == "true" ]] ||
+    fail "$(basename "$directory") is not publishing-eligible"
+  [[ "$package" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]] ||
+    fail "invalid Android application ID: $package"
+  [[ "$package" != *".prototype."* ]] || fail "refusing to access a prototype package in Play"
+  printf '%s\n' "$package"
+}
+
+play_discard_active_edit() {
+  [[ -n "$active_play_token" && -n "$active_play_package" && -n "$active_play_edit" ]] ||
+    return 0
+  curl --silent --show-error --max-time 30 \
+    --config <(printf 'header = "Authorization: Bearer %s"\n' "$active_play_token") \
+    -X DELETE \
+    "$play_api/applications/$active_play_package/edits/$active_play_edit" \
+    >/dev/null 2>&1 || true
+  active_play_edit=""
+}
+
+trap play_discard_active_edit EXIT
+
+play_insert_edit() {
+  local token="$1" package="$2" response edit_id
+  response="$(api_request "$token" POST "$play_api/applications/$package/edits" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+  edit_id="$(jq -r '.id // empty' <<<"$response")"
+  [[ -n "$edit_id" ]] || fail "Google Play returned no edit ID"
+  active_play_token="$token"
+  active_play_package="$package"
+  active_play_edit="$edit_id"
+}
+
+play_doctor() {
+  local token email publishable_count
+  token="$(google_access_token)"
+  email="$(config_value service_account_email)"
+  publishable_count="$(
+    find "$repo_root/games" -mindepth 2 -maxdepth 2 -name game.yaml -type f -print0 |
+      while IFS= read -r -d '' manifest; do
+        if grep -q '^publishing_eligible: true$' "$manifest"; then
+          printf '%s\n' "$manifest"
+        fi
+      done |
+      wc -l |
+      tr -d ' '
+  )"
+  jq -n \
+    --arg serviceAccount "$email" \
+    --arg developerId "$(config_value play_developer_id)" \
+    --argjson publishableGames "$publishable_count" \
+    '{oauth: "ok", serviceAccount: $serviceAccount,
+      playDeveloperId: $developerId, publishableGames: $publishableGames,
+      playPermissionProbe: (if $publishableGames == 0 then
+        "deferred until a permanent Play app exists" else
+        "run: ./tool/gf google play status <game>" end)}'
+}
+
+play_status() {
+  local game="$1" directory package token edit_id tracks
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  tracks="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/tracks")"
+  play_discard_active_edit
+  jq --arg package "$package" '{package: $package, tracks: (.tracks // [])}' <<<"$tracks"
+}
+
+valid_fraction() {
+  local fraction="$1"
+  awk -v value="$fraction" 'BEGIN {
+    exit !(value ~ /^0(\.[0-9]+)?$/ && value > 0 && value < 1)
+  }'
+}
+
+play_publish() {
+  (($# >= 3)) || fail "play publish requires a game, track, and status"
+  local game="$1" track="$2" release_status="$3"
+  shift 3
+  local artifact="" fraction="" mode="" confirmation="" directory package
+  local bundle_summary bundle_package version_code expected token edit_id upload
+  local uploaded_code track_body validation result
+
+  [[ "$track" =~ ^[a-zA-Z0-9._:-]+$ ]] || fail "invalid Play track: $track"
+  case "$release_status" in
+    draft|completed|inProgress) ;;
+    *) fail "release status must be draft, completed, or inProgress" ;;
+  esac
+  while (($# > 0)); do
+    case "$1" in
+      --artifact)
+        (($# >= 2)) || fail "--artifact requires an AAB path"
+        artifact="$2"
+        shift 2
+        ;;
+      --fraction)
+        (($# >= 2)) || fail "--fraction requires a value"
+        fraction="$2"
+        shift 2
+        ;;
+      --validate-only|--commit)
+        [[ -z "$mode" ]] || fail "choose exactly one of --validate-only or --commit"
+        mode="$1"
+        shift
+        ;;
+      --confirm)
+        (($# >= 2)) || fail "--confirm requires a value"
+        confirmation="$2"
+        shift 2
+        ;;
+      *) fail "unknown play publish option: $1" ;;
+    esac
+  done
+  [[ -n "$mode" ]] || fail "choose --validate-only or --commit"
+  if [[ "$release_status" == "inProgress" ]]; then
+    [[ "$track" == "production" ]] || fail "inProgress is only valid for production"
+    [[ -n "$fraction" ]] || fail "inProgress requires --fraction"
+    valid_fraction "$fraction" || fail "fraction must be greater than 0 and less than 1"
+  else
+    [[ -z "$fraction" ]] || fail "--fraction is only valid with inProgress"
+  fi
+  if [[ "$track" == "production" && "$release_status" == "completed" ]]; then
+    fail "new production uploads must use a staged inProgress rollout; complete it separately after evidence review"
+  fi
+
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  "$repo_root/tool/gf" release-check "$game"
+  if [[ -z "$artifact" ]]; then
+    artifact="$("$repo_root/tool/gf-k8s" latest "$game" android-bundle)"
+  fi
+  [[ -f "$artifact" ]] || fail "AAB not found: $artifact"
+  bundle_summary="$("$repo_root/tool/gf" inspect-bundle "$game" "$artifact" --release)"
+  bundle_package="$(jq -r .package <<<"$bundle_summary")"
+  version_code="$(jq -r .versionCode <<<"$bundle_summary")"
+  [[ "$bundle_package" == "$package" ]] || fail "bundle package does not match game identity"
+  [[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "bundle has an invalid version code"
+
+  expected="publish:$package:$version_code:$track:$release_status"
+  [[ -z "$fraction" ]] || expected="$expected:$fraction"
+  if [[ "$mode" == "--commit" ]]; then
+    [[ "$confirmation" == "$expected" ]] ||
+      fail "commit confirmation mismatch; expected --confirm $expected"
+  else
+    [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
+  fi
+
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  upload="$(api_request "$token" POST \
+    "$play_upload_api/applications/$package/edits/$edit_id/bundles?uploadType=media" \
+    -H 'Content-Type: application/octet-stream' --data-binary "@$artifact")"
+  uploaded_code="$(jq -r '.versionCode // empty' <<<"$upload")"
+  [[ "$uploaded_code" == "$version_code" ]] ||
+    fail "Play uploaded version code $uploaded_code instead of $version_code"
+
+  if [[ -n "$fraction" ]]; then
+    track_body="$(jq -cn \
+      --arg track "$track" --arg version "$version_code" \
+      --arg status "$release_status" --argjson fraction "$fraction" \
+      '{track:$track,releases:[{versionCodes:[$version],status:$status,userFraction:$fraction}]}')"
+  else
+    track_body="$(jq -cn \
+      --arg track "$track" --arg version "$version_code" --arg status "$release_status" \
+      '{track:$track,releases:[{versionCodes:[$version],status:$status}]}')"
+  fi
+  api_request "$token" PUT \
+    "$play_api/applications/$package/edits/$edit_id/tracks/$track" \
+    -H 'Content-Type: application/json' --data-binary "$track_body" >/dev/null
+  validation="$(api_request "$token" POST \
+    "$play_api/applications/$package/edits/$edit_id:validate" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+
+  if [[ "$mode" == "--validate-only" ]]; then
+    play_discard_active_edit
+    jq -n --arg package "$package" --arg track "$track" \
+      --arg status "$release_status" --arg versionCode "$version_code" \
+      --arg editExpiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$validation")" \
+      '{validated: true, committed: false, temporaryEditDeleted: true,
+        package: $package, versionCode: ($versionCode | tonumber), track: $track,
+        status: $status, editExpiryTimeSeconds: $editExpiry}'
+    return
+  fi
+
+  result="$(api_request "$token" POST \
+    "$play_api/applications/$package/edits/$edit_id:commit" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+  active_play_edit=""
+  jq -n --arg package "$package" --arg track "$track" \
+    --arg status "$release_status" --arg versionCode "$version_code" \
+    --arg editId "$(jq -r '.id // empty' <<<"$result")" \
+    --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$result")" \
+    '{validated: true, committed: true, package: $package,
+      versionCode: ($versionCode | tonumber), track: $track, status: $status,
+      editId: $editId, editExpiryTimeSeconds: $expiry}'
+}
+
+if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -f "$repo_root/.envrc" &&
+  -z "${GF_DIRENV_ACTIVE:-}" ]]; then
+  require_command direnv
+  exec direnv exec "$repo_root" env GF_DIRENV_ACTIVE=1 "$0" "$@"
+fi
+
+command_name="${1:-}"
+case "$command_name" in
+  config)
+    [[ $# -eq 1 ]] || fail "config takes no arguments"
+    show_config
+    ;;
+  auth)
+    [[ $# -eq 1 ]] || fail "auth takes no arguments"
+    auth_status
+    ;;
+  doctor)
+    [[ $# -eq 1 ]] || fail "doctor takes no arguments"
+    auth_status
+    cloud_doctor
+    play_doctor
+    ;;
+  cloud)
+    case "${2:-}" in
+      doctor)
+        [[ $# -eq 2 ]] || fail "cloud doctor takes no arguments"
+        cloud_doctor
+        ;;
+      enable)
+        [[ $# -eq 5 ]] || fail "cloud enable requires a service and exact confirmation"
+        cloud_enable "$3" "$4" "$5"
+        ;;
+      *) usage >&2; exit 2 ;;
+    esac
+    ;;
+  play)
+    case "${2:-}" in
+      doctor)
+        [[ $# -eq 2 ]] || fail "play doctor takes no arguments"
+        play_doctor
+        ;;
+      status)
+        [[ $# -eq 3 ]] || fail "play status requires a game"
+        play_status "$3"
+        ;;
+      publish)
+        shift 2
+        play_publish "$@"
+        ;;
+      *) usage >&2; exit 2 ;;
+    esac
+    ;;
+  -h|--help|help|"") usage ;;
+  *) usage >&2; exit 2 ;;
+esac

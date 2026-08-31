@@ -1,0 +1,650 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+default_game="endless-blocks"
+runner_tool="$repo_root/tool/gf-k8s"
+device_config="$repo_root/config/test-devices.yaml"
+runner_sentinel="/tmp/games-factory-runner-ready"
+device_lock_fd=""
+google_tool="$repo_root/tool/gf-google"
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf doctor
+  ./tool/gf deps
+  ./tool/gf format [game]
+  ./tool/gf analyze [game]
+  ./tool/gf test [game]
+  ./tool/gf check [game]
+  ./tool/gf release-check [game]
+  ./tool/gf inspect-bundle <game> <aab-path> [--release]
+  ./tool/gf runner <apply|status>
+  ./tool/gf device <status|install|smoke> [game]
+  ./tool/gf google <config|auth|doctor|cloud|play> ...
+  ./tool/gf run [game]
+  ./tool/gf build <game> <android|android-bundle|web|linux>
+
+Heavy commands use Kubernetes. GF_EXECUTION=local is an explicit diagnostic
+override; the tooling never falls back to local compilation automatically.
+Android release bundles remain unavailable until the isolated signer in ADR
+0002 is implemented after production commitment.
+USAGE
+}
+
+require_flutter() {
+  command -v flutter >/dev/null 2>&1 || fail "flutter is not on PATH"
+  local required actual
+  required="$(<"$repo_root/.flutter-version")"
+  actual="$(flutter --version | sed -n '1s/^Flutter \([^ ]*\).*/\1/p')"
+  [[ "$actual" == "$required" ]] ||
+    fail "Flutter $required is required; found ${actual:-unknown}"
+}
+
+require_release_tools() {
+  local command_name required actual
+  for command_name in bundletool jq keytool readelf sha256sum unzip; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required for Android release evidence"
+  done
+
+  required="$(<"$repo_root/.bundletool-version")"
+  actual="$(bundletool version)"
+  [[ "$actual" == "$required" ]] ||
+    fail "bundletool $required is required; found ${actual:-unknown}"
+}
+
+game_dir() {
+  local slug="${1:-$default_game}"
+  [[ "$slug" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $slug"
+  local path="$repo_root/games/$slug"
+  [[ -f "$path/pubspec.yaml" ]] || fail "unknown game: $slug"
+  printf '%s\n' "$path"
+}
+
+validate_manifest() {
+  local directory="$1" manifest_id
+  manifest_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
+  [[ -n "$manifest_id" ]] ||
+    fail "missing android_application_id in $directory/game.yaml"
+  grep -Fq \
+    "applicationId = \"$manifest_id\"" \
+    "$directory/android/app/build.gradle.kts" ||
+    fail "game.yaml application ID does not match the Android build"
+  grep -Fq \
+    "namespace = \"$manifest_id\"" \
+    "$directory/android/app/build.gradle.kts" ||
+    fail "game.yaml application ID does not match the Android namespace"
+}
+
+release_check() {
+  local directory="$1"
+  validate_manifest "$directory"
+  fail "Android release bundles are intentionally unavailable before production commitment: the isolated Kubernetes signer in ADR 0002 is not implemented. Do not create android/key.properties or send signing credentials to the normal runner."
+}
+
+inspect_bundle() {
+  local directory="$1" bundle="$2" strict_release="${3:-false}"
+  local manifest config manifest_id package version version_name version_code
+  local compile_sdk min_sdk target_sdk alignment sha256 cert cert_sha cert_owner
+  local debuggable abis_csv temp_dir alignment_error file load_alignment
+  local -a abis
+
+  require_release_tools
+  [[ -f "$bundle" ]] || fail "bundle not found: $bundle"
+
+  manifest="$(bundletool dump manifest --bundle="$bundle" --module=base)"
+  config="$(bundletool dump config --bundle="$bundle")"
+  manifest_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
+  package="$(sed -n 's/.* package="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
+  version="$(sed -n 's/^version: //p' "$directory/pubspec.yaml")"
+  version_name="$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
+  version_code="$(sed -n 's/.*android:versionCode="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
+  compile_sdk="$(sed -n 's/.*android:compileSdkVersion="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
+  min_sdk="$(sed -n 's/.*android:minSdkVersion="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
+  target_sdk="$(sed -n 's/.*android:targetSdkVersion="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
+  alignment="$(jq -r '.optimizations.uncompressNativeLibraries.alignment // "UNKNOWN"' <<<"$config")"
+  sha256="$(sha256sum "$bundle" | awk '{print $1}')"
+  cert="$(LC_ALL=C keytool -printcert -jarfile "$bundle" 2>/dev/null)" ||
+    fail "bundle is not signed: $bundle"
+  cert_sha="$(sed -n 's/^[[:space:]]*SHA256: //p' <<<"$cert" | head -1)"
+  cert_owner="$(sed -n 's/^Owner: //p' <<<"$cert" | head -1)"
+  debuggable=false
+  grep -Fq 'android:debuggable="true"' <<<"$manifest" && debuggable=true
+
+  [[ "$package" == "$manifest_id" ]] ||
+    fail "bundle package $package does not match game.yaml $manifest_id"
+  [[ "$version_name" == "${version%+*}" ]] ||
+    fail "bundle version name $version_name does not match pubspec $version"
+  [[ "$version_code" == "${version#*+}" ]] ||
+    fail "bundle version code $version_code does not match pubspec $version"
+  [[ "$alignment" == "PAGE_ALIGNMENT_16K" ]] ||
+    fail "bundle config reports $alignment instead of PAGE_ALIGNMENT_16K"
+
+  mapfile -t abis < <(
+    unzip -Z1 "$bundle" 'base/lib/*/*.so' |
+      awk -F/ 'NF >= 4 { print $3 }' |
+      sort -u
+  )
+  ((${#abis[@]} > 0)) || fail "bundle contains no native libraries to inspect"
+  [[ " ${abis[*]} " == *" arm64-v8a "* ]] ||
+    fail "bundle does not contain the required arm64-v8a ABI"
+  abis_csv="$(IFS=,; echo "${abis[*]}")"
+
+  temp_dir="$(mktemp -d)"
+  trap 'rm -r "$temp_dir"' EXIT
+  unzip -qq "$bundle" 'base/lib/*/*.so' -d "$temp_dir"
+  alignment_error=""
+  while IFS= read -r -d '' file; do
+    while IFS= read -r load_alignment; do
+      if ((load_alignment < 16384)); then
+        alignment_error="$file has LOAD alignment $load_alignment"
+        break 2
+      fi
+    done < <(readelf -lW "$file" | awk '$1 == "LOAD" { print $NF }')
+  done < <(find "$temp_dir" -type f -name '*.so' -print0)
+  rm -r "$temp_dir"
+  trap - EXIT
+  [[ -z "$alignment_error" ]] || fail "$alignment_error; 16 KB is required"
+
+  if [[ "$strict_release" == "true" ]]; then
+    [[ "$debuggable" == "false" ]] || fail "release bundle is debuggable"
+    [[ "$cert_owner" != *"CN=Android Debug"* ]] ||
+      fail "release bundle uses the Android debug certificate"
+  fi
+
+  jq -n \
+    --arg artifact "$bundle" \
+    --arg sha256 "$sha256" \
+    --arg package "$package" \
+    --arg versionName "$version_name" \
+    --arg versionCode "$version_code" \
+    --arg compileSdk "$compile_sdk" \
+    --arg minSdk "$min_sdk" \
+    --arg targetSdk "$target_sdk" \
+    --arg abis "$abis_csv" \
+    --arg pageAlignment "$alignment" \
+    --arg uploadCertificateSha256 "$cert_sha" \
+    --arg uploadCertificateOwner "$cert_owner" \
+    --argjson debuggable "$debuggable" \
+    '{artifact: $artifact, sha256: $sha256, package: $package,
+      versionName: $versionName, versionCode: ($versionCode | tonumber),
+      compileSdk: ($compileSdk | tonumber), minSdk: ($minSdk | tonumber),
+      targetSdk: ($targetSdk | tonumber), abis: ($abis | split(",")),
+      pageAlignment: $pageAlignment, elfLoadAlignment16K: true,
+      uploadCertificateSha256: $uploadCertificateSha256,
+      uploadCertificateOwner: $uploadCertificateOwner,
+      debuggable: $debuggable}'
+}
+
+format_game() {
+  local directory="$1" mode="${2:-write}"
+  if [[ "$mode" == "check" ]]; then
+    (cd "$directory" && dart format --output=none --set-exit-if-changed lib test)
+  else
+    (cd "$directory" && dart format lib test)
+  fi
+}
+
+link_sdk_entries() {
+  local source="$1" destination="$2"
+  shift 2
+  local entry name skipped excluded
+
+  mkdir -p "$destination"
+  for entry in "$source"/* "$source"/.[!.]* "$source"/..?*; do
+    [[ -e "$entry" || -L "$entry" ]] || continue
+    name="${entry##*/}"
+    skipped=false
+    for excluded in "$@"; do
+      if [[ "$name" == "$excluded" ]]; then
+        skipped=true
+        break
+      fi
+    done
+    [[ "$skipped" == "true" ]] || ln -s -- "$entry" "$destination/$name"
+  done
+}
+
+prepare_flutter_sdk_view() {
+  local directory="$1" canonical view flutter_launcher dart_launcher
+  [[ "${GF_EXECUTION_CONTEXT:-}" == "kubernetes" ]] ||
+    fail "the writable Flutter SDK view is only valid in Kubernetes"
+  [[ "${GF_REQUIRE_READ_ONLY_TOOLCHAIN:-false}" == "true" ]] ||
+    fail "the Kubernetes runner did not declare an immutable toolchain"
+
+  canonical="${FLUTTER_ROOT:-}"
+  [[ -d "$canonical/packages/flutter_tools/gradle" ]] ||
+    fail "the canonical Flutter Gradle plugin is missing"
+  flutter_launcher="$(command -v flutter)"
+  dart_launcher="$(command -v dart)"
+  [[ "$flutter_launcher" == "${GF_TOOLCHAIN_ROOT:-}/bin/flutter" ]] ||
+    fail "the immutable Flutter launcher is not active"
+  [[ "$dart_launcher" == "${GF_TOOLCHAIN_ROOT:-}/bin/dart" ]] ||
+    fail "the immutable Dart launcher is not active"
+
+  view="$directory/.dart_tool/gf-flutter-sdk-view"
+  if [[ -e "$view" || -L "$view" ]]; then
+    find "$view" -depth -delete
+  fi
+  mkdir -p "$view/bin" "$view/packages/flutter_tools/gradle"
+
+  # Gradle compiles Flutter's included plugin build into its source tree, and
+  # platform builds can call $FLUTTER_ROOT/bin/flutter recursively. Keep the
+  # pinned SDK immutable by exposing symlinks plus one small writable copy.
+  link_sdk_entries "$canonical" "$view" bin packages
+  link_sdk_entries "$canonical/bin" "$view/bin" flutter dart
+  ln -s -- "$flutter_launcher" "$view/bin/flutter"
+  ln -s -- "$dart_launcher" "$view/bin/dart"
+  link_sdk_entries "$canonical/packages" "$view/packages" flutter_tools
+  link_sdk_entries \
+    "$canonical/packages/flutter_tools" \
+    "$view/packages/flutter_tools" \
+    gradle
+  cp -a \
+    "$canonical/packages/flutter_tools/gradle/." \
+    "$view/packages/flutter_tools/gradle/"
+  printf '%s\n' "$canonical" > "$view/.gf-writable-sdk-view"
+  printf '%s\n' "$view"
+}
+
+flutter_build() {
+  local directory="$1"
+  shift
+  if [[ "${GF_EXECUTION_CONTEXT:-}" == "kubernetes" &&
+    "${GF_REQUIRE_READ_ONLY_TOOLCHAIN:-false}" == "true" ]]; then
+    local sdk_view
+    sdk_view="$(prepare_flutter_sdk_view "$directory")"
+    (
+      trap 'find "$sdk_view" -depth -delete 2>/dev/null || true' EXIT
+      cd "$directory"
+      GF_FLUTTER_SDK_VIEW="$sdk_view" flutter build "$@"
+    )
+  else
+    (cd "$directory" && flutter build "$@")
+  fi
+}
+
+should_dispatch_remote() {
+  if [[ "${GF_EXECUTION_CONTEXT:-}" == "kubernetes" ]]; then
+    [[ -f "$runner_sentinel" && -n "${KUBERNETES_SERVICE_HOST:-}" &&
+      "$repo_root" == /workspace/runs/gf-*/repo ]] ||
+      fail "GF_EXECUTION_CONTEXT=kubernetes is valid only inside the ready runner"
+    return 1
+  fi
+  [[ "${GF_EXECUTION:-kubernetes}" != "local" ]]
+}
+
+dispatch_remote() {
+  [[ -x "$runner_tool" ]] || fail "missing executable runner helper: $runner_tool"
+  exec "$runner_tool" exec "$@"
+}
+
+device_config_value() {
+  local key="$1"
+  [[ -f "$device_config" ]] || fail "missing device configuration: $device_config"
+  sed -n "s/^[[:space:]]*${key}:[[:space:]]*//p" "$device_config" | head -1
+}
+
+adb_command() {
+  local candidate
+  for candidate in \
+    "${ANDROID_SDK_ROOT:-}/platform-tools/adb" \
+    "${ANDROID_HOME:-}/platform-tools/adb" \
+    /opt/android-sdk/platform-tools/adb; do
+    [[ "$candidate" != /platform-tools/adb && -x "$candidate" ]] && {
+      printf '%s\n' "$candidate"
+      return
+    }
+  done
+  command -v adb >/dev/null 2>&1 || fail "adb is unavailable on the NAS host"
+  command -v adb
+}
+
+default_device_serial() {
+  local adb serial endpoint state service_name discovered_endpoint
+  adb="$(adb_command)"
+  serial="${GF_ADB_SERIAL:-$(device_config_value adb_serial)}"
+  endpoint="${GF_ADB_ENDPOINT:-$(device_config_value endpoint_hint)}"
+  state="$($adb -s "$serial" get-state 2>/dev/null || true)"
+  if [[ "$state" != "device" ]]; then
+    service_name="${serial%._adb-tls-connect._tcp}"
+    discovered_endpoint="$($adb mdns services 2>/dev/null | awk \
+      -v service_name="$service_name" \
+      '$1 == service_name && $2 == "_adb-tls-connect._tcp" { print $3; exit }')"
+    [[ -n "$discovered_endpoint" ]] && endpoint="$discovered_endpoint"
+    $adb connect "$endpoint" >/dev/null 2>&1 || true
+    state="$($adb -s "$serial" get-state 2>/dev/null || true)"
+  fi
+  if [[ "$state" != "device" ]]; then
+    state="$($adb -s "$endpoint" get-state 2>/dev/null || true)"
+    [[ "$state" == "device" ]] && serial="$endpoint"
+  fi
+  [[ "$state" == "device" ]] ||
+    fail "default Android device is offline; ask the owner to enable Wireless debugging, then retry (last endpoint hint: $endpoint)"
+  printf '%s\n' "$serial"
+}
+
+device_status() {
+  local adb serial
+  adb="$(adb_command)"
+  serial="$(default_device_serial)"
+  printf 'default-device: %s\n' "$(device_config_value label)"
+  printf 'adb-serial: %s\n' "$serial"
+  printf 'state: %s\n' "$($adb -s "$serial" get-state)"
+  printf 'manufacturer: %s\n' "$($adb -s "$serial" shell getprop ro.product.manufacturer | tr -d '\r')"
+  printf 'model: %s\n' "$($adb -s "$serial" shell getprop ro.product.model | tr -d '\r')"
+  printf 'android: %s (API %s)\n' \
+    "$($adb -s "$serial" shell getprop ro.build.version.release | tr -d '\r')" \
+    "$($adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')"
+}
+
+build_remote_debug_artifact() {
+  local game="$1" output_name="$2" result_file result relative
+  mkdir -p "$repo_root/.gf/results"
+  result_file="$(mktemp "$repo_root/.gf/results/android.XXXXXXXX")"
+  if ! env -u GF_EXECUTION -u GF_EXECUTION_CONTEXT \
+    "$runner_tool" exec --artifact-result "$result_file" \
+    build "$game" android; then
+    rm -f -- "$result_file"
+    fail "Kubernetes did not return a debug APK for $game"
+  fi
+  [[ -s "$result_file" ]] || {
+    rm -f -- "$result_file"
+    fail "Kubernetes returned no exact artifact path for $game"
+  }
+  result="$(<"$result_file")"
+  rm -f -- "$result_file"
+  [[ "$result" == "$repo_root/.gf/artifacts/$game/"*"/android/app-debug.apk" ]] ||
+    fail "runner returned an unexpected artifact path: $result"
+  [[ -f "$result" && -f "$result.sha256" ]] ||
+    fail "runner artifact or checksum is missing: $result"
+  relative="${result#"$repo_root"/}"
+  (cd "$repo_root" && sha256sum --check --status "$relative.sha256") ||
+    fail "runner artifact checksum failed: $result"
+  printf -v "$output_name" '%s' "$result"
+}
+
+acquire_device_lock() {
+  local identity digest timeout lock_file
+  command -v flock >/dev/null 2>&1 ||
+    fail "flock is required for exclusive physical-device control"
+  identity="${GF_ADB_SERIAL:-$(device_config_value adb_serial)}"
+  digest="$(printf '%s' "$identity" | sha256sum | awk '{print $1}')"
+  timeout="${GF_DEVICE_LOCK_TIMEOUT_SECONDS:-300}"
+  [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
+    fail "GF_DEVICE_LOCK_TIMEOUT_SECONDS must be a positive integer"
+  mkdir -p "$repo_root/.gf/locks"
+  lock_file="$repo_root/.gf/locks/device-${digest}.lock"
+  exec {device_lock_fd}>"$lock_file"
+  flock --wait "$timeout" "$device_lock_fd" ||
+    fail "timed out waiting for exclusive access to $(device_config_value label)"
+}
+
+release_device_lock() {
+  [[ "$device_lock_fd" =~ ^[0-9]+$ ]] || return 0
+  flock --unlock "$device_lock_fd" || true
+  exec {device_lock_fd}>&-
+  device_lock_fd=""
+}
+
+device_install_artifact() {
+  local game="$1" artifact="$2" adb="$3" serial="$4"
+  local directory application_id eligible
+  local install_output install_status
+  directory="$(game_dir "$game")"
+  application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
+  eligible="$(sed -n 's/^publishing_eligible: //p' "$directory/game.yaml")"
+  set +e
+  install_output="$($adb -s "$serial" install -r -t "$artifact" 2>&1)"
+  install_status=$?
+  set -e
+  if ((install_status != 0)) &&
+    grep -Fq 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' <<<"$install_output" &&
+    [[ "$eligible" == "false" && "$application_id" == *".prototype."* ]]; then
+    echo "replacing incompatible locally signed prototype package: $application_id"
+    "$adb" -s "$serial" uninstall "$application_id" >/dev/null
+    set +e
+    install_output="$($adb -s "$serial" install -r -t "$artifact" 2>&1)"
+    install_status=$?
+    set -e
+  fi
+  printf '%s\n' "$install_output"
+  ((install_status == 0)) || fail "APK installation failed on $(device_config_value label)"
+  echo "installed $(basename "$artifact") on $(device_config_value label)"
+}
+
+device_launch_artifact() {
+  local game="$1" adb="$2" serial="$3" directory application_id
+  directory="$(game_dir "$game")"
+  application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
+  "$adb" -s "$serial" shell am force-stop "$application_id"
+  "$adb" -s "$serial" shell am start -W \
+    -n "$application_id/.MainActivity"
+}
+
+device_foreground_package() {
+  local adb="$1" serial="$2"
+  "$adb" -s "$serial" shell dumpsys activity activities 2>/dev/null |
+    tr -d '\r' |
+    awk '
+      /topResumedActivity=|ResumedActivity:/ {
+        for (field = 1; field <= NF; field++) {
+          if ($field ~ /^[[:alnum:]_.]+\/[^[:space:]]+$/) {
+            split($field, component, "/")
+            print component[1]
+            exit
+          }
+        }
+      }
+    '
+}
+
+device_install() {
+  local game="$1" artifact adb serial
+  adb="$(adb_command)"
+  acquire_device_lock
+  serial="$(default_device_serial)"
+  build_remote_debug_artifact "$game" artifact
+  device_install_artifact "$game" "$artifact" "$adb" "$serial"
+  release_device_lock
+}
+
+device_run() {
+  local game="$1" artifact adb serial
+  adb="$(adb_command)"
+  acquire_device_lock
+  serial="$(default_device_serial)"
+  build_remote_debug_artifact "$game" artifact
+  device_install_artifact "$game" "$artifact" "$adb" "$serial"
+  device_launch_artifact "$game" "$adb" "$serial"
+  release_device_lock
+}
+
+device_smoke() {
+  local game="$1" directory application_id expected artifact adb serial pid logs
+  local dump_path window_xml foreground marker_found timeout deadline
+  directory="$(game_dir "$game")"
+  application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
+  expected="$(sed -n 's/^debug_smoke_semantics: //p' "$directory/game.yaml")"
+  [[ -n "$expected" ]] || fail "missing debug_smoke_semantics in $directory/game.yaml"
+  timeout="${GF_DEVICE_SMOKE_TIMEOUT_SECONDS:-15}"
+  [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
+    fail "GF_DEVICE_SMOKE_TIMEOUT_SECONDS must be a positive integer"
+
+  adb="$(adb_command)"
+  acquire_device_lock
+  serial="$(default_device_serial)"
+  build_remote_debug_artifact "$game" artifact
+  device_install_artifact "$game" "$artifact" "$adb" "$serial"
+  "$adb" -s "$serial" logcat -c
+  device_launch_artifact "$game" "$adb" "$serial"
+
+  deadline=$((SECONDS + timeout))
+  foreground=""
+  while ((SECONDS < deadline)); do
+    foreground="$(device_foreground_package "$adb" "$serial")"
+    [[ "$foreground" == "$application_id" ]] && break
+    [[ -z "$foreground" ]] ||
+      fail "foreground was taken by $foreground immediately after launching $application_id"
+    sleep 1
+  done
+  [[ "$foreground" == "$application_id" ]] ||
+    fail "could not confirm $application_id as foreground within ${timeout}s"
+
+  pid="$($adb -s "$serial" shell pidof "$application_id" | tr -d '\r' | awk '{print $1}')"
+  [[ "$pid" =~ ^[0-9]+$ ]] || fail "$application_id did not remain running"
+
+  dump_path="/sdcard/games-factory-window-$$-$RANDOM.xml"
+  marker_found=false
+  while ((SECONDS < deadline)); do
+    foreground="$(device_foreground_package "$adb" "$serial")"
+    [[ "$foreground" == "$application_id" ]] || {
+      "$adb" -s "$serial" shell rm -f "$dump_path" >/dev/null 2>&1 || true
+      fail "foreground was taken by ${foreground:-an unknown activity} before the smoke marker appeared"
+    }
+    window_xml=""
+    if "$adb" -s "$serial" shell uiautomator dump "$dump_path" \
+      >/dev/null 2>&1; then
+      window_xml="$($adb -s "$serial" shell cat "$dump_path" 2>/dev/null || true)"
+    fi
+    "$adb" -s "$serial" shell rm -f "$dump_path" >/dev/null 2>&1 || true
+    if grep -Fq "$expected" <<<"$window_xml"; then
+      marker_found=true
+      break
+    fi
+    sleep 1
+  done
+  [[ "$marker_found" == "true" ]] ||
+    fail "the expected semantic marker was absent for ${timeout}s while the game remained foreground: $expected"
+
+  logs="$($adb -s "$serial" logcat --pid="$pid" -d -v brief)"
+  if grep -Eq 'FATAL EXCEPTION|E/flutter|Dart Error|Lost connection to device' <<<"$logs"; then
+    grep -E 'FATAL EXCEPTION|E/flutter|Dart Error|Lost connection to device' \
+      <<<"$logs" >&2
+    fail "fatal application markers appeared during the physical-device smoke"
+  fi
+  echo "physical-device smoke passed on $(device_config_value label) (PID $pid)"
+  release_device_lock
+}
+
+command_name="${1:-}"
+case "$command_name" in
+  doctor)
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    require_release_tools
+    flutter doctor -v
+    ;;
+  deps)
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    (cd "$repo_root" && flutter pub get)
+    ;;
+  format)
+    require_flutter
+    format_game "$(game_dir "${2:-$default_game}")"
+    ;;
+  analyze)
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    directory="$(game_dir "${2:-$default_game}")"
+    (cd "$directory" && flutter analyze --fatal-infos --fatal-warnings)
+    ;;
+  test)
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    directory="$(game_dir "${2:-$default_game}")"
+    (cd "$directory" && flutter test)
+    ;;
+  check)
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    directory="$(game_dir "${2:-$default_game}")"
+    validate_manifest "$directory"
+    (cd "$repo_root" && flutter pub get --enforce-lockfile)
+    format_game "$directory" check
+    (cd "$directory" && flutter analyze --fatal-infos --fatal-warnings)
+    (cd "$directory" && flutter test)
+    ;;
+  release-check)
+    release_check "$(game_dir "${2:-$default_game}")"
+    ;;
+  inspect-bundle)
+    [[ $# -eq 3 || ( $# -eq 4 && "$4" == "--release" ) ]] ||
+      fail "inspect-bundle requires a game, AAB path, and optional --release"
+    directory="$(game_dir "$2")"
+    strict_release=false
+    [[ "${4:-}" == "--release" ]] && strict_release=true
+    inspect_bundle "$directory" "$3" "$strict_release"
+    ;;
+  run)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "run controls the physical device from the NAS host"
+    [[ $# -le 2 ]] || fail "run accepts only an optional game slug"
+    selected_game="${2:-$default_game}"
+    device_run "$selected_game"
+    ;;
+  runner)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "runner lifecycle is controlled from the NAS host"
+    [[ $# -eq 2 ]] || fail "runner requires apply or status"
+    case "$2" in
+      apply|status) exec "$runner_tool" "$2" ;;
+      *) fail "runner requires apply or status" ;;
+    esac
+    ;;
+  device)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "physical devices are controlled from the NAS host"
+    [[ $# -ge 2 && $# -le 3 ]] ||
+      fail "device requires status, install, or smoke and an optional game"
+    selected_game="${3:-$default_game}"
+    case "$2" in
+      status)
+        [[ $# -eq 2 ]] || fail "device status takes no game argument"
+        device_status
+        ;;
+      install) device_install "$selected_game" ;;
+      smoke) device_smoke "$selected_game" ;;
+      *) fail "device requires status, install, or smoke" ;;
+    esac
+    ;;
+  google)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "Google credentials and publishing are controlled from the NAS host"
+    [[ -x "$google_tool" ]] || fail "missing executable Google helper: $google_tool"
+    shift
+    exec "$google_tool" "$@"
+    ;;
+  build)
+    [[ $# -eq 3 ]] || fail "build requires a game and platform"
+    if [[ "$3" == "android-bundle" ]]; then
+      release_check "$(game_dir "$2")"
+    fi
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    directory="$(game_dir "$2")"
+    validate_manifest "$directory"
+    case "$3" in
+      android) flutter_build "$directory" apk --debug ;;
+      android-bundle) release_check "$directory" ;;
+      web) flutter_build "$directory" web --release ;;
+      linux) flutter_build "$directory" linux --release ;;
+      *) fail "unsupported platform: $3" ;;
+    esac
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

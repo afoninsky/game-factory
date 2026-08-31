@@ -1,0 +1,12 @@
+# Non-secret connection hints for agent-controlled physical smoke tests.
+default_android:
+  label: Honor V5 (HONOR MBH-N49)
+  control_host: codex NAS VM
+  manual_wireless_debugging: true
+  adb_serial: adb-AWRT025910000565-YnzDhX._adb-tls-connect._tcp
+  endpoint_hint: 192.168.1.129:44747
+  android_version: 16
+  api_level: 36
+  outer_display_px: 1060x2376
+  inner_display_px: 2172x2352
+  page_size_bytes: 4096
