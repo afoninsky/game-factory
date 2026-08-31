@@ -5,7 +5,6 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 config_file="${GF_GOOGLE_CONFIG:-$repo_root/config/google-publishing.conf}"
 play_api="https://androidpublisher.googleapis.com/androidpublisher/v3"
 play_upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3"
-cloud_resource_api="https://cloudresourcemanager.googleapis.com/v3"
 service_usage_api="https://serviceusage.googleapis.com/v1"
 
 active_play_token=""
@@ -209,48 +208,45 @@ auth_status() {
 }
 
 cloud_doctor() {
-  local token project_id project_number project service
+  local token project_id project_number service actual_number
   token="$(google_access_token)"
   project_id="$(config_value cloud_project_id)"
   project_number="$(config_value cloud_project_number)"
-  project="$(api_request "$token" GET "$cloud_resource_api/projects/$project_id")"
   service="$(api_request "$token" GET \
-    "$service_usage_api/projects/$project_number/services/androidpublisher.googleapis.com")"
+    "$service_usage_api/projects/$project_id/services/androidpublisher.googleapis.com")"
+  actual_number="$(jq -r '.name // "" | split("/")[1] // ""' <<<"$service")"
+  [[ "$actual_number" == "$project_number" ]] ||
+    fail "Service Usage returned a different project number"
+  [[ "$(jq -r '.state // empty' <<<"$service")" == "ENABLED" ]] ||
+    fail "Google Play Developer API is not enabled"
   jq -n \
     --arg configuredProject "$project_id" \
     --arg configuredNumber "$project_number" \
-    --arg actualProject "$(jq -r '.projectId // empty' <<<"$project")" \
-    --arg actualNumber "$(jq -r '.name // "" | split("/")[1] // ""' <<<"$project")" \
-    --arg projectState "$(jq -r '.state // empty' <<<"$project")" \
+    --arg credentialProject "$project_id" \
+    --arg actualNumber "$actual_number" \
     --arg playApiState "$(jq -r '.state // empty' <<<"$service")" \
     '{configuredProject: $configuredProject, configuredNumber: $configuredNumber,
-      actualProject: $actualProject, actualNumber: $actualNumber,
-      projectState: $projectState, googlePlayDeveloperApi: $playApiState}'
-  [[ "$(jq -r '.projectId // empty' <<<"$project")" == "$project_id" ]] ||
-    fail "Cloud Resource Manager returned a different project"
-  [[ "$(jq -r '.name // "" | split("/")[1] // ""' <<<"$project")" == "$project_number" ]] ||
-    fail "Cloud Resource Manager returned a different project number"
-  [[ "$(jq -r '.state // empty' <<<"$project")" == "ACTIVE" ]] ||
-    fail "Google Cloud project is not active"
-  [[ "$(jq -r '.state // empty' <<<"$service")" == "ENABLED" ]] ||
-    fail "Google Play Developer API is not enabled"
+      credentialProject: $credentialProject, actualNumber: $actualNumber,
+      credentialIdentity: "verified against configuration",
+      serviceUsageAccess: "verified for configured project ID",
+      projectIdNumberMapping: "verified through Service Usage",
+      googlePlayDeveloperApi: $playApiState}'
 }
 
 cloud_enable() {
   local service="${1:-}" flag="${2:-}" confirmation="${3:-}"
-  local project_id project_number expected token response
+  local project_id expected token response
   [[ "$service" =~ ^[a-z][a-z0-9.-]+\.googleapis\.com$ ]] ||
     fail "invalid Google API service name: $service"
   [[ "$flag" == "--confirm" && -n "$confirmation" ]] ||
     fail "cloud enable requires --confirm enable:<project>:<service>"
   project_id="$(config_value cloud_project_id)"
-  project_number="$(config_value cloud_project_number)"
   expected="enable:$project_id:$service"
   [[ "$confirmation" == "$expected" ]] ||
     fail "confirmation mismatch; expected $expected"
   token="$(google_access_token)"
   response="$(api_request "$token" POST \
-    "$service_usage_api/projects/$project_number/services/$service:enable" \
+    "$service_usage_api/projects/$project_id/services/$service:enable" \
     -H 'Content-Type: application/json' --data-binary '{}')"
   jq '{name, done: (.done // false), error: (.error // null)}' <<<"$response"
 }

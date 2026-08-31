@@ -20,11 +20,14 @@ Cloud project below. These identifiers are not credentials.
 values and for the non-secret 1Password reference. There are currently no Play
 apps. Keep the prototype package out of Play.
 
-Current readiness: `./tool/gf google config` passes and the host can authenticate
-to the Polar Thread 1Password vault, but `./tool/gf google doctor` is blocked
-because the referenced `Games Factory Google automation` item does not yet
-exist. The service-account/API/Play invitation steps below therefore remain
-one-time owner setup, not verified current state.
+Current readiness: the host retrieves the Google credential from 1Password,
+exchanges it for a short-lived OAuth token, verifies the credential project ID
+and service-account email against repository configuration, and verifies that
+the Google Play Developer API is enabled and readable for the configured
+project ID through Service Usage. The canonical number returned by that API must
+match the configured project number. The least-privilege check intentionally
+does not claim a project lifecycle state. With no permanent Play app, the
+app-scoped Play permission probe remains deferred.
 
 ## Authentication model
 
@@ -35,11 +38,12 @@ Play Developer API (`androidpublisher.googleapis.com`) must be enabled in the
 Cloud project, then the service-account email must be invited under Play
 Console **Users and permissions**.
 
-Once provisioned, the NAS retrieves the Google JSON credential only at runtime from the
-1Password item `Games Factory Google automation`, concealed field
-`credential`, in the `Polar Thread` vault. `tool/gf-google` exchanges its signed
-JWT for a one-hour OAuth access token in memory. It never writes the Google key
-or access token to disk and never sends them to the Kubernetes build runner.
+The NAS retrieves the Google JSON credential only at runtime from the attached
+file `polar-thread-43f858a63567.json` in the 1Password item
+`Games Factory Google automation` in the `Polar Thread` vault.
+`tool/gf-google` exchanges its signed JWT for a one-hour OAuth access token in
+memory. It never writes the Google key or access token to disk and never sends
+them to the Kubernetes build runner.
 
 The practical bootstrap is one 1Password service-account token exposed as
 `OP_SERVICE_ACCOUNT_TOKEN`. The dedicated host identity currently has read and
@@ -63,9 +67,14 @@ Create (or verify) a Google service account named `games-factory-agent` in proje
 `polar-thread`, with a description linking it to this repository. For the
 committed Cloud health check, grant only:
 
-- Browser (`roles/browser`), to verify project identity and state.
 - Service Usage Viewer (`roles/serviceusage.serviceUsageViewer`), to verify
   enabled APIs.
+
+Browser (`roles/browser`) is not required. If it was granted during bootstrap,
+it can be removed; add narrowly scoped Cloud roles only when a concrete service
+requires them. `google cloud doctor` verifies the configured project-ID-to-number
+mapping through Service Usage without requiring Resource Manager access, but it
+does not report the Resource Manager lifecycle state.
 
 Enable `androidpublisher.googleapis.com`. A future request to enable another
 API should use the narrowest role and must not enable a paid service without
@@ -74,12 +83,10 @@ authorized setup window, but requires Service Usage Admin and an exact
 confirmation string; do not leave that role attached merely for convenience.
 
 Create one JSON key for the service account. In the 1Password **Polar Thread**
-vault, create an API Credential item titled `Games Factory Google automation`,
-add a concealed field named `credential`, paste the entire JSON object as that
-field's value, and save. Verify retrieval with the repository command, then
-remove the downloaded plaintext file. Do not attach the file as a Document—the
-CLI deliberately reads the concealed field—and do not send the JSON through
-chat.
+vault, create an item titled `Games Factory Google automation`, attach the JSON
+file, and save. Keep `credentials_ref` in `config/google-publishing.conf`
+aligned with the attachment name. Verify retrieval with the repository command,
+then remove the downloaded plaintext file. Do not send the JSON through chat.
 
 Invite the service-account email to the Polar Thread Play account. For the
 requested low-touch agent workflow, grant the non-financial portfolio-level
