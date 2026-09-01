@@ -969,7 +969,7 @@ locate_host_zipalign() {
 
 create_runtime_apk() {
   local artifact="$1" output_variable="$2" bundletool_command keytool_command
-  local zipalign password_file keystore apks apk required_version actual_version
+  local zipalign password_file keystore apks generated_apk required_version actual_version
   bundletool_command="${GF_RUNTIME_16K_BUNDLETOOL:-bundletool}"
   keytool_command="${GF_RUNTIME_16K_KEYTOOL:-keytool}"
   command -v "$bundletool_command" >/dev/null 2>&1 || fail "bundletool is unavailable"
@@ -985,7 +985,7 @@ create_runtime_apk() {
   password_file="$local_temp/install-key-password"
   keystore="$local_temp/install-key.p12"
   apks="$local_temp/runtime.apks"
-  apk="$local_temp/runtime.apk"
+  generated_apk="$local_temp/runtime.apk"
   umask 077
   LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40 > "$password_file" || true
   [[ "$(stat -c %s "$password_file")" == 40 ]] ||
@@ -998,12 +998,12 @@ create_runtime_apk() {
     --mode=universal --overwrite --ks="$keystore" \
     --ks-key-alias=gf-runtime-install --ks-pass="file:$password_file" \
     --key-pass="file:$password_file" >/dev/null
-  unzip -p "$apks" universal.apk > "$apk"
-  [[ -s "$apk" ]] || fail "bundletool returned no universal APK"
-  "$zipalign" -c -P 16 4 "$apk" >/dev/null ||
+  unzip -p "$apks" universal.apk > "$generated_apk"
+  [[ -s "$generated_apk" ]] || fail "bundletool returned no universal APK"
+  "$zipalign" -c -P 16 4 "$generated_apk" >/dev/null ||
     fail "release-derived universal APK is not 16 KB ZIP aligned"
   rm -f -- "$password_file" "$keystore" "$apks"
-  printf -v "$output_variable" '%s' "$apk"
+  printf -v "$output_variable" '%s' "$generated_apk"
 }
 
 runtime_pod() {

@@ -273,6 +273,60 @@ runtime() {
     "$fixture/tool/gf-runtime-16k" "$@"
 }
 
+test_runtime_apk_output_assignment() (
+  local helper_root="$test_root/runtime-apk-helper"
+  local extracted="$helper_root/create-runtime-apk.sh"
+  local apk=''
+  local local_temp=''
+  mkdir -p "$helper_root/bin"
+  sed -n '/^create_runtime_apk()/,/^}/p' \
+    "$fixture/tool/gf-runtime-16k" > "$extracted"
+  cat > "$helper_root/bin/bundletool" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == version ]]; then
+  printf '1.18.3\n'
+  exit 0
+fi
+[[ "${1:-}" == build-apks ]] || exit 2
+output=''
+for argument in "$@"; do
+  [[ "$argument" == --output=* ]] && output="${argument#--output=}"
+done
+[[ -n "$output" ]] || exit 2
+stage="$(mktemp -d)"
+printf 'ephemeral universal APK\n' > "$stage/universal.apk"
+(cd "$stage" && zip -q "$output" universal.apk)
+rm -rf -- "$stage"
+SH
+  cat > "$helper_root/bin/keytool" <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+  cat > "$helper_root/bin/zipalign" <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+  chmod 0700 "$helper_root/bin/bundletool" "$helper_root/bin/keytool" \
+    "$helper_root/bin/zipalign"
+  fail() {
+    printf 'runtime APK helper error: %s\n' "$*" >&2
+    exit 1
+  }
+  locate_host_zipalign() {
+    printf '%s\n' "$helper_root/bin/zipalign"
+  }
+  contract="$fixture/config/runtime-16k.json"
+  GF_RUNTIME_16K_BUNDLETOOL="$helper_root/bin/bundletool"
+  GF_RUNTIME_16K_KEYTOOL="$helper_root/bin/keytool"
+  source "$extracted"
+  create_runtime_apk "$artifact" apk
+  [[ -f "$apk" ]] || fail 'generated APK path was not assigned to the caller'
+  rm -rf -- "$local_temp"
+)
+
+test_runtime_apk_output_assignment
+
 artifact_output="$(runtime validate-artifact test-game --artifact "$artifact")"
 jq -e --arg sha "$artifact_sha" '
   .artifactSha256 == $sha and .package == "com.example.testgame" and
