@@ -1290,7 +1290,7 @@ validate_signing_request() {
     fail "signing request does not match the exact game, contract, and schema"
   jq -e --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
     --argjson versionCode "$version_code" --arg capability "$capability" '
-      .schemaVersion == 1 and .game == $game and .versionName == $versionName and
+      .schemaVersion == 2 and .game == $game and .versionName == $versionName and
       .versionCode == $versionCode and .state == "MVP_FROZEN" and
       .automationContract.active == true and .automationContract.package == $package and
       .automationContract.capabilityProfile == $capability and

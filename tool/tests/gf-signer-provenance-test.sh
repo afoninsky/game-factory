@@ -236,7 +236,7 @@ version: 1.2.3+7
 EOF
 cat > "$fixture_root/games/$game/docs/releases/1.2.3/release-state.json" <<'EOF'
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "game": "test-game",
   "versionName": "1.2.3",
   "versionCode": 7,
