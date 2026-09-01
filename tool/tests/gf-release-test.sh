@@ -751,6 +751,9 @@ if [[ "$*" == "google play testers status test-game alpha" ]]; then
   exit
 fi
 if [[ "$*" == "google play listing plan test-game" ]]; then
+  if [[ "${GF_RELEASE_TEST_LISTING_STDERR:-0}" == 1 ]]; then
+    printf '\033[0mdirenv: loading /redacted/test/.envrc\n' >&2
+  fi
   listing_ready=false
   [[ ! -f "${GF_RELEASE_TEST_LISTING_READY:-}" ]] || listing_ready=true
   if [[ -f "${GF_RELEASE_TEST_LISTING_CHANGE:-}" ]]; then
@@ -873,6 +876,7 @@ run_release_with_external_doctor() {
     GF_RELEASE_TEST_CAPABILITY_LOG="$fixture/.gf/capability.log" \
     GF_RELEASE_TEST_LISTING_READY="$fixture/.gf/listing-ready" \
     GF_RELEASE_TEST_LISTING_CHANGE="$fixture/.gf/listing-change" \
+    GF_RELEASE_TEST_LISTING_STDERR="${GF_RELEASE_TEST_LISTING_STDERR:-0}" \
     "$release_tool" "$@"
 }
 
@@ -2294,9 +2298,12 @@ jq -e '.status == "complete"' <<<"$idempotent_internal_result" >/dev/null
 jq -e '.state == "CLOSED_TEST_STARTED"' \
   <<<"$(run_release status test-game --json)" >/dev/null
 
-doctor="$(run_release doctor test-game --profile closed-test)"
+doctor="$(GF_RELEASE_TEST_LISTING_STDERR=1 \
+  run_release_with_external_doctor doctor test-game --profile closed-test)"
 jq -e '.ready == true and .technicalReady == true and
-  .assistanceRequired == false and .automationPending == false' <<<"$doctor" >/dev/null
+  .assistanceRequired == false and .automationPending == false and
+  any(.checks[]; .name == "play-listing-sync" and .status == "PASS")' \
+  <<<"$doctor" >/dev/null
 
 printf 'dirty\n' >> "$fixture/games/test-game/pubspec.yaml"
 if run_release snapshot test-game >/dev/null 2>&1; then

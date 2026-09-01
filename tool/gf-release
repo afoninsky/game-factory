@@ -2725,7 +2725,8 @@ doctor_command_check() {
 release_doctor() {
   local game="$1" profile="$2" state_file changes tester_group app_status failed assists pending deferred
   local current_state candidate_infrastructure_required readiness_status console_evidence_valid
-  local listing_plan listing_missing listing_file privacy_policy_url signing_configured console_missing
+  local listing_plan listing_stderr listing_stderr_file listing_missing listing_file
+  local privacy_policy_url signing_configured console_missing
   local content_rating content_rating_state content_rating_missing
   local play_identity_ready=false play_bootstrap_committed=false play_id play_certificate
   local bootstrap_receipt pre_go=false
@@ -2999,8 +3000,15 @@ release_doctor() {
         doctor_check tester-group-live DEFERRED \
           "live tester assignment follows the committed Create App bootstrap"
       else
-        if listing_plan="$("$gf_tool" google play listing plan "$game" 2>&1)"; then
-          if [[ "$(jq -r .changed <<<"$listing_plan" 2>/dev/null)" == false ]]; then
+        listing_stderr_file="$(mktemp)"
+        if listing_plan="$("$gf_tool" google play listing plan "$game" 2>"$listing_stderr_file")"; then
+          listing_stderr="$(<"$listing_stderr_file")"
+          rm -f -- "$listing_stderr_file"
+          if ! jq -e 'type == "object" and (.changed | type == "boolean")' \
+              <<<"$listing_plan" >/dev/null 2>&1; then
+            doctor_check play-listing-sync FAIL \
+              "listing inspection returned invalid JSON: ${listing_plan:0:400} ${listing_stderr:0:100}"
+          elif [[ "$(jq -r .changed <<<"$listing_plan")" == false ]]; then
             doctor_check play-listing-sync PASS "API-managed details and localized listings match the versioned inputs"
           elif [[ "$current_state" == MVP_FROZEN || "$current_state" == CANDIDATE_QUALIFIED ]]; then
             doctor_check play-listing-sync DEFERRED \
@@ -3009,6 +3017,9 @@ release_doctor() {
             doctor_check play-listing-sync AUTO_PENDING "API-managed Play details/listings differ; release advance will reconcile them"
           fi
         else
+          listing_stderr="$(<"$listing_stderr_file")"
+          rm -f -- "$listing_stderr_file"
+          listing_plan="${listing_plan}${listing_stderr:+ $listing_stderr}"
           if [[ "$current_state" == MVP_FROZEN || "$current_state" == CANDIDATE_QUALIFIED ]]; then
             doctor_check play-listing-sync DEFERRED \
               "listing inspection is deferred until after internal upload: ${listing_plan:0:500}"
