@@ -1,0 +1,64 @@
+{
+  "$schema": "../schemas/release-automation.schema.json",
+  "schemaVersion": 1,
+  "publisherProfile": {
+    "name": "Polar Thread",
+    "packagePrefix": "com.polarthread",
+    "supportEmail": "play@afoninsky.xyz",
+    "defaultLanguage": "en-US",
+    "defaultCommercialModel": "free",
+    "defaultAudiencePolicy": "not_child_directed_unless_explicitly_approved",
+    "defaultTargetAgeGroups": ["18_plus"],
+    "defaultPlayCategoryId": "GAME_PUZZLE",
+    "defaultPlayTagIds": ["puzzle"],
+    "defaultChildDirectedContent": false,
+    "defaultAppAccess": "all_features_without_special_access",
+    "defaultMarketPolicy": "all_play_supported_where_legal_and_compliant",
+    "defaultCapabilityProfile": "local_only_no_sdk",
+    "internalTrack": "internal",
+    "closedTrack": "alpha",
+    "testerGroup": null,
+    "consoleAutomation": "human_assist"
+  },
+  "authorityDefaults": {
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "allowedActions": [
+      "create_play_app_with_approved_identity",
+      "provision_and_back_up_upload_key",
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ]
+  },
+  "capabilityProfiles": {
+    "local_only_no_sdk": {
+      "ads": false,
+      "billing": false,
+      "analytics": false,
+      "crashReporting": false,
+      "remoteConfig": false,
+      "accounts": false,
+      "runtimeNetwork": false,
+      "dataSafety": {
+        "collectsOrSharesRequiredUserData": false,
+        "dataTypeResponseIds": []
+      }
+    }
+  }
+}

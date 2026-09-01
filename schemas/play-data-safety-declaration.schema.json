@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/play-data-safety-declaration.schema.json",
+  "title": "Games Factory Google Play Data Safety declaration model",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "package",
+    "versionName",
+    "versionCode",
+    "capabilityProfile",
+    "dataPractices"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../schemas/play-data-safety-declaration.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionName": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "capabilityProfile": { "type": "string", "minLength": 1 },
+    "dataPractices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "collectsOrSharesRequiredUserData",
+        "dataTypeResponseIds"
+      ],
+      "properties": {
+        "collectsOrSharesRequiredUserData": { "type": "boolean" },
+        "dataTypeResponseIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^PSL_[A-Z0-9_:]+$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,50 +1,37 @@
-import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
-import 'game/endless_blocks_game.dart';
+import 'game/signal_loom_session.dart';
+import 'ui/loom_theme.dart';
+import 'ui/signal_loom_screen.dart';
 
 void main() {
   runApp(const EndlessBlocksApp());
 }
 
 class EndlessBlocksApp extends StatelessWidget {
-  const EndlessBlocksApp({super.key});
+  const EndlessBlocksApp({
+    super.key,
+    this.seedSource,
+    this.feedback,
+    this.initialSession,
+  });
+
+  final RunSeedSource? seedSource;
+  final LoomFeedback? feedback;
+  final String? initialSession;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      restorationScopeId: 'endless-blocks',
       debugShowCheckedModeBanner: false,
-      title: 'Endless Blocks Prototype',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        colorSchemeSeed: const Color(0xFF7C8CFF),
-      ),
-      home: Scaffold(
-        body: SafeArea(
-          child: GameWidget<EndlessBlocksGame>.controlled(
-            gameFactory: EndlessBlocksGame.new,
-            initialActiveOverlays: const [
-              EndlessBlocksGame.prototypeStatusOverlay,
-            ],
-            overlayBuilderMap: {
-              EndlessBlocksGame.prototypeStatusOverlay: _buildPrototypeStatus,
-            },
-          ),
-        ),
+      title: 'Signal Loom',
+      theme: buildLoomTheme(),
+      home: SignalLoomScreen(
+        seedSource: seedSource ?? SystemRunSeedSource(),
+        feedback: feedback ?? SystemLoomFeedback(),
+        initialSession: initialSession,
       ),
     );
   }
-}
-
-Widget _buildPrototypeStatus(BuildContext context, EndlessBlocksGame game) {
-  return Center(
-    child: Semantics(
-      excludeSemantics: true,
-      label: 'Endless Blocks prototype scaffold is ready',
-      child: const Text(
-        'Endless Blocks\nprototype scaffold',
-        textAlign: TextAlign.center,
-      ),
-    ),
-  );
 }

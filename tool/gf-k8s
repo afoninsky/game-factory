@@ -8,6 +8,7 @@ namespace="games-factory"
 runner_selector="app.kubernetes.io/name=games-factory-runner"
 artifacts_root="$repo_root/.gf/artifacts"
 runs_root="$repo_root/.gf/runs"
+runtime_tool="$repo_root/tool/gf-runtime-16k"
 gf_cleanup_temp_dir=""
 gf_cleanup_remote_dir=""
 gf_cleanup_pod=""
@@ -25,6 +26,11 @@ usage() {
 Usage:
   ./tool/gf-k8s apply
   ./tool/gf-k8s status
+  ./tool/gf-k8s source-sha
+  ./tool/gf-k8s runtime-smoke-16k <preflight|bootstrap>
+  ./tool/gf-k8s runtime-smoke-16k run <game> --artifact <signed-aab>
+  ./tool/gf-k8s runtime-smoke-16k run-apk <game> --artifact <play-generated-apk>
+  ./tool/gf-k8s runtime-smoke-16k <contract-sha|validate-evidence> ...
   ./tool/gf-k8s exec [--artifact-result <path>] <gf arguments...>
   ./tool/gf-k8s latest <game> <android|android-bundle|web|linux>
 USAGE
@@ -150,6 +156,40 @@ is_forbidden_source_path() {
   esac
 }
 
+write_source_file_list() {
+  local destination="$1" path
+  : > "$destination"
+  while IFS= read -r -d '' path; do
+    [[ -f "$repo_root/$path" || -L "$repo_root/$path" ]] || continue
+    is_forbidden_source_path "$path" &&
+      fail "refusing to stream credential-like source path: $path"
+    printf '%s\0' "$path" >> "$destination"
+  done < <(
+    cd "$repo_root"
+    git ls-files --cached --others --exclude-standard -z
+  )
+  [[ -s "$destination" ]] || fail "the Git-visible source snapshot is empty"
+}
+
+create_source_archive() {
+  local archive="$1" file_list="$2"
+  write_source_file_list "$file_list"
+  tar --create --file "$archive" --directory "$repo_root" \
+    --no-recursion --sort=name --mtime='UTC 1970-01-01' \
+    --owner=0 --group=0 --numeric-owner --null --files-from "$file_list"
+}
+
+source_snapshot_sha() (
+  local temp_dir archive file_list sha
+  temp_dir="$(mktemp -d /tmp/games-factory-source.XXXXXXXX)"
+  trap 'rm -rf -- "$temp_dir"' EXIT
+  archive="$temp_dir/source.tar"
+  file_list="$temp_dir/source-files"
+  create_source_archive "$archive" "$file_list"
+  sha="$(sha256sum "$archive" | awk '{print $1}')"
+  printf '%s\n' "$sha"
+)
+
 dependency_fingerprint() {
   (
     cd "$repo_root"
@@ -205,7 +245,9 @@ return_build_artifact() {
           'set -e; shopt -s nullglob; files=("$1"/games/"$2"/build/app/outputs/bundle/release/*.aab); ((${#files[@]} == 1)); printf "%s\n" "${files[0]}"' \
           _ "$remote_repo" "$game"
       )"
-      destination="$destination_dir/app-release.aab"
+      # The normal runner must return only the deliberately unsigned stage.
+      # The NAS replaces this with app-release.aab after isolated signing.
+      destination="$destination_dir/app-release-unsigned.aab"
       ;;
     web)
       remote="${remote_repo%/repo}/web-release.tar.gz"
@@ -282,20 +324,7 @@ execute_remote() {
     dependency_before="$(dependency_fingerprint)"
   fi
 
-  while IFS= read -r -d '' path; do
-    [[ -f "$repo_root/$path" || -L "$repo_root/$path" ]] || continue
-    is_forbidden_source_path "$path" &&
-      fail "refusing to stream credential-like source path: $path"
-    printf '%s\0' "$path" >> "$file_list"
-  done < <(
-    cd "$repo_root"
-    git ls-files --cached --others --exclude-standard -z
-  )
-  [[ -s "$file_list" ]] || fail "the Git-visible source snapshot is empty"
-
-  tar --create --file "$archive" --directory "$repo_root" \
-    --no-recursion --sort=name --mtime='UTC 1970-01-01' \
-    --owner=0 --group=0 --numeric-owner --null --files-from "$file_list"
+  create_source_archive "$archive" "$file_list"
   source_sha="$(sha256sum "$archive" | awk '{print $1}')"
 
   kubectl -n "$namespace" exec -c runner "$pod" -- mkdir -p "$remote_dir"
@@ -360,6 +389,7 @@ exec timeout --signal=TERM --kill-after=30s "$command_timeout" \
   echo "cluster command completed: $run_id"
 }
 
+
 case "${1:-}" in
   apply)
     [[ $# -eq 1 ]] || fail "apply takes no arguments"
@@ -368,6 +398,17 @@ case "${1:-}" in
   status)
     [[ $# -eq 1 ]] || fail "status takes no arguments"
     runner_status
+    ;;
+  source-sha)
+    [[ $# -eq 1 ]] || fail "source-sha takes no arguments"
+    source_snapshot_sha
+    ;;
+  runtime-smoke-16k)
+    [[ $# -ge 2 ]] || fail "runtime-smoke-16k requires a subcommand"
+    [[ -x "$runtime_tool" ]] ||
+      fail "missing executable 16 KB runtime helper: $runtime_tool"
+    shift
+    exec "$runtime_tool" "$@"
     ;;
   exec)
     shift

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/upload-key-receipt.schema.json",
+  "title": "Games Factory public Android upload-key identity receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "package",
+    "playAppId",
+    "itemId",
+    "itemTitle",
+    "vaultId",
+    "alias",
+    "certificateSha256",
+    "certificateExpires",
+    "references",
+    "verification"
+  ],
+  "properties": {
+    "$schema": { "const": "../../../../../schemas/upload-key-receipt.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-android-upload-key-identity" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "playAppId": { "type": "string", "pattern": "^[0-9]+$" },
+    "itemId": { "type": "string", "pattern": "^[a-z0-9]{26}$" },
+    "itemTitle": { "type": "string", "minLength": 1 },
+    "vaultId": { "type": "string", "pattern": "^[a-z0-9]{26}$" },
+    "alias": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "certificateSha256": {
+      "type": "string",
+      "pattern": "^([0-9A-F]{2}:){31}[0-9A-F]{2}$"
+    },
+    "certificateExpires": { "type": "string", "minLength": 1 },
+    "references": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keystore", "storePassword", "keyPassword", "alias", "certificate"],
+      "properties": {
+        "keystore": { "$ref": "#/$defs/opReference" },
+        "storePassword": { "$ref": "#/$defs/opReference" },
+        "keyPassword": { "$ref": "#/$defs/opReference" },
+        "alias": { "$ref": "#/$defs/opReference" },
+        "certificate": { "$ref": "#/$defs/opReference" }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemIdentityMatched",
+        "binaryAttachmentsReadable",
+        "keystorePrivateKeyReadable",
+        "publicCertificateMatched",
+        "credentialMaterialPersistedOnHost",
+        "kubernetesAccessed"
+      ],
+      "properties": {
+        "itemIdentityMatched": { "const": true },
+        "binaryAttachmentsReadable": { "const": true },
+        "keystorePrivateKeyReadable": { "const": true },
+        "publicCertificateMatched": { "const": true },
+        "credentialMaterialPersistedOnHost": { "const": false },
+        "kubernetesAccessed": { "const": false }
+      }
+    }
+  },
+  "$defs": {
+    "opReference": {
+      "type": "string",
+      "pattern": "^op://[a-z0-9]{26}/[a-z0-9]{26}/[^/]+$"
+    }
+  }
+}

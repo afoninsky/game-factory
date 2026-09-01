@@ -7,3 +7,4 @@ environment:
 
 workspace:
   - games/endless-blocks
+  - games/route-puzzle

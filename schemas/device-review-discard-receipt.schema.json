@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/device-review-discard-receipt.schema.json",
+  "title": "Games Factory discarded physical-device review guard receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "discardedAt",
+    "reason",
+    "observedInstalledArtifact",
+    "game",
+    "activeGuardSha256",
+    "handoffManifest",
+    "device",
+    "artifact"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../schemas/device-review-discard-receipt.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-discarded-device-review-handoff" },
+    "discardedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "reason": { "const": "installed-apk-drift" },
+    "observedInstalledArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "sha256"],
+      "properties": {
+        "status": { "enum": ["missing", "sha256-mismatch"] },
+        "sha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          ]
+        }
+      }
+    },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "activeGuardSha256": { "$ref": "#/$defs/sha256" },
+    "handoffManifest": { "$ref": "#/$defs/fileBinding" },
+    "device": { "$ref": "device-review-handoff.schema.json#/properties/device" },
+    "artifact": { "$ref": "device-review-handoff.schema.json#/properties/artifact" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/evidence/[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

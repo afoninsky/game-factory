@@ -1,45 +1,59 @@
 # Endless Blocks
 
-Status: non-publishable implementation scaffold.
+Status: killed at G1 on 2026-08-31; retained as a non-publishable historical
+framework experiment. No further owner, device, or release action is pending.
 
 This is the first Games Factory capability prototype: an endless block-placement
-game with an original rule that must materially change player decisions. The
+game with an original rule that materially changes player decisions. The
 generic product rationale comes from the read-only Obsidian note
 `Work/GamesFactory/02 Clone experiment - candidate ranking.md`; this capsule is
 the source of truth for the selected game's implementation.
 
-## Prototype contract
+## Core loop
 
-- Offline, single-player, short-session, score-chasing loop.
-- Original grid rules, piece distribution, scoring, visual identity, copy,
-  sound, and effects.
-- Drag preview, valid-placement feedback, line clearing, combo scoring,
-  game-over detection, resume, local best score, tutorial, and sound/haptics
-  settings are the intended MVP surface.
-- No account, backend, leaderboard, daily challenge, currency, skin store,
-  event calendar, or production monetization SDK in the gameplay prototype.
-- Never copy another game's assets, levels, UI, timing, title, listing, or
-  distinctive presentation.
+- Place every shape from a three-piece hand onto a 9×9 board.
+- Completing a row or column clears it. Consecutive clearing placements grow
+  the line combo.
+- Two numbered contract knots share a row or column. Clear through both within
+  two hands to advance the contract chain; expiry resets only that chain.
+- The run ends when none of the remaining pieces fits. Score, best score,
+  settings, tutorial state, the exact board, hand, contract, and seeded random
+  state are saved through Flutter restoration.
+- Replay starts immediately and preserves the local best score.
 
-## Open design gate
+## Controls
 
-Before implementing any gameplay, record the owner-approved decision-changing
-differentiator in `docs/design/brief.md`. A target-cell contract mechanic is one
-researched example, not an approved default. Agents must not silently choose it
-or turn a cosmetic reskin into the differentiator.
+- Tap a hand shape, then tap the empty board area where it should land. For
+  odd-sized shapes, the touched square is the center. A shape can also be
+  dragged directly onto the board.
+- First-run guidance demonstrates the two-tap control before explaining line
+  clears and the optional paired-knot bonus. A live prompt advances from shape
+  selection to board placement and reports rejected placements explicitly.
+- Pause, help, sound, and haptic controls are Flutter overlays with semantic
+  labels and 48-pixel minimum controls.
+- The compact layout stacks status, Flame surface, and active contract. At
+  780 logical pixels and above, status moves to a constrained side rail.
 
-## Intended code seams
+## Rules and state invariants
 
-- Plain Dart: immutable board/run state, placements, clears, scoring, piece
-  generation, save snapshots, clocks, and seeded randomness.
-- Flame: board components, drag input, animation, particles, sound, and haptic
-  triggers.
-- Flutter overlays: tutorial, pause/settings, results, consent, purchases, and
-  other semantic UI.
+- Contract knots are always distinct and aligned on one row or column.
+- A failed placement changes no gameplay state; the UI keeps the selected
+  shape and asks the player to try another square.
+- A completed contract refreshes to a full two-hand window. If it is completed
+  on the last piece of a hand, the newly issued contract does not lose a hand.
+- Save schema version 1 rejects malformed or incompatible data and starts a
+  clean run instead of partially restoring it. Guide revisions are versioned
+  independently so an upgraded guide can appear once without discarding a run.
+- Random generation uses a serializable injected seed; gameplay correctness
+  does not depend on frame timing.
+- Plain Dart owns rules and snapshots, Flame owns the playable surface and
+  pointer input, and Flutter owns restoration and semantic overlays.
 
-Keep game rules runnable without a display and without vendor SDKs.
+The approved scope and validation thresholds are in
+`docs/design/brief.md`. There is no account, backend, production monetization
+SDK, analytics SDK, or network requirement in the debug prototype.
 
-## Commands
+## Historical diagnostic commands
 
 From the repository root:
 
@@ -48,11 +62,10 @@ From the repository root:
 ./tool/gf build endless-blocks android
 ./tool/gf build endless-blocks web
 ./tool/gf build endless-blocks linux
-./tool/gf device smoke endless-blocks
 ```
 
-Checks and builds run on Kubernetes; the smoke command installs the returned
-debug APK on the repository's default physical Android device.
+Checks and builds run on Kubernetes. Do not schedule routine device or release
+work for this stopped experiment.
 
 The current Android ID, `dev.gamesfactory.prototype.endless_blocks`, is a local
 placeholder. It is publishing-ineligible and must be replaced before any Play

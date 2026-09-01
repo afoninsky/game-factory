@@ -30,21 +30,36 @@
 - Agents own routine coding, inspection, tests, builds, emulator control, and
   evidence capture. No required step may depend on the user operating an IDE.
 - Use `./tool/gf` as the repository entry point. Before handing off a change,
-  run `./tool/gf check`; add the affected platform build for platform changes.
+  run `./tool/gf check`. It runs the repository's offline shell/tooling suites
+  on the NAS before dispatching manifest, dependency, formatting, analysis, and
+  game tests to Kubernetes. Add the Android build for Android or shared
+  gameplay, rendering, framework, or packaging changes. Android is the only
+  required product and release target. Run web or Linux builds only as optional
+  diagnostics when a change specifically affects those backends or when a
+  shared-code portability check is useful; their failures block a gate only
+  when they expose a defect that also affects the required Android path.
 - The NAS-hosted VM owns Git source, agent orchestration, formatting, cheap
   manifest checks, artifact inspection, and physical-device ADB. Kubernetes is
   the mandatory default for dependency resolution, analysis, tests, `check`,
-  and every platform build. The CLI must fail closed when the runner is
+  and every invoked platform build. The CLI must fail closed when the runner is
   unavailable; it must never silently compile on the NAS. See
   `docs/development/remote-execution.md`.
 - The default physical Android test target is recorded in
-  `config/test-devices.yaml`. Use `./tool/gf device smoke <game>`; do not ask the
-  owner to run an IDE or manually install routine debug builds.
-- Wireless debugging on the default phone is intentionally enabled only on
-  request. Before every command that will install or launch an APK, ask the
-  owner to enable Wireless debugging and wait for confirmation. Do not request
-  a new pairing code unless the retained NAS pairing has actually been lost;
-  never pair the phone to Kubernetes.
+  `config/test-devices.yaml`. The configured Pixel is an always-on,
+  agent-managed Wi-Fi target: agents own reconnect, exclusive locking, install,
+  launch, smoke, capture, and review setup without a lease or owner confirmation.
+  Routine endpoint rotation or a transient offline state is an agent-owned
+  technical failure. If Android has actually revoked ADB trust, requires a new
+  pairing code, or presents a secure keyguard credential, fail closed and bundle
+  the minimum unlock/re-pair action as `HUMAN_ASSIST`; it is not a product
+  decision. Never pair the phone to Kubernetes.
+- Before any physical-device APK install, accept only the canonical current-source
+  debug artifact with its exact host qualification, then independently verify
+  its checksum, package, version, and pinned debug signer using pinned Android tools.
+  Reject symlinks, custom-root escapes, drift, or receipt mismatch before ADB.
+  Never automatically uninstall or clear app data to recover an install. In the
+  normal always-on path, the owner's only device-loop interaction is feedback on
+  the ready prototype.
 - Never use `pumpAndSettle` against a live Flame game loop. Advance widget and
   game tests by explicit bounded frames or durations.
 - Keep changes scoped and update the relevant game README or ADR when behavior
@@ -58,6 +73,67 @@
   commands are defined in `docs/development/google-platform.md` and
   `config/google-publishing.conf`. Use `./tool/gf google`; do not improvise
   credential files, print secrets, or send credentials to the build runner.
+- Treat `.envrc` and every credential-bearing local file as opaque. Never read
+  or print one with a generic file command; use the scoped `./tool/gf google`
+  and signer diagnostics, which expose only redacted identity/status. If a
+  credential reaches logs or a task transcript, stop authenticated work and
+  require that exact credential to be revoked and replaced before reuse.
+
+## Release authority and autonomy
+
+- Use these four terms consistently in release plans and handoffs:
+  `HUMAN_DECISION` selects product direction or accepts a material irreversible
+  boundary; `HUMAN_ASSIST` supplies access such as MFA, a secure device
+  unlock/re-pair, or an unavailable Console-only operation without making a new
+  product choice;
+  `AUTO_WITHIN_CONTRACT` is agent-owned execution already authorized by the
+  release contract; `WAIT_EXTERNAL` is real elapsed time or an outcome controlled
+  by Play, reviewers, or testers.
+- A new scaffold carries a publishing-ineligible publisher-prefix package/name/
+  capability proposal, not a disposable package that must be migrated after
+  device review. Initialize its inactive schema-validated release state before
+  recording decisions; no Play app, signing material, or external authority is
+  created at this point.
+- Before game-specific gameplay starts, obtain one `HUMAN_DECISION` approving
+  the core mechanic and prototype contract. Before autonomous release work,
+  obtain one owner device-feedback disposition of the independently reviewed
+  prototype: GO, PIVOT, or KILL. Because the reviewed APK already uses the
+  proposed identity, GO can bind that exact package/name, audience, free/paid
+  posture, capability profile, and authorization through internal and closed
+  testing without a migration or third review. Do not split those facts into
+  repeated confirmations.
+- Under `AUTO_WITHIN_CONTRACT`, agents own production hardening, independent
+  review, release preflight, immutable source snapshot and candidate creation,
+  upload-key provisioning and signing, internal/closed-track mutations, approved
+  tester-group assignment, API-supported listing/details/assets and Data Safety
+  submission, evidence-derived declaration drafts, evidence capture, and
+  monitoring. Console-only declarations/attestations, privacy-policy control,
+  and the first Draft→Published control remain `HUMAN_ASSIST` until an
+  authenticated agent path exists. Validate external
+  mutations first and bind every commit to the contract plus exact candidate,
+  package, version, track, status, tester group, and artifact SHA-256. A CLI
+  confirmation string is a safety assertion by the agent, not a new human gate.
+- Agents also own the small conventional local Git commits needed to make an
+  approved design, review receipt, release-state transition, or candidate
+  snapshot immutable. Do not ask the owner to stage or commit routine evidence.
+  A remote push, PR/merge, history rewrite, or destructive Git operation is not
+  implied by this standing authority.
+- After prototype GO commits the contract, run the closed-test doctor early and
+  use `./tool/gf release advance <game> --until closed-testing` as the preferred
+  resumable path. Snapshot/build/runtime-smoke/plan/apply commands are explicit
+  audit and recovery primitives, not owner interaction points.
+- The closed-testing contract never authorizes production publication, a paid
+  service or free/paid change, a different package, wider audience or markets,
+  a new SDK/data/permission capability, invented declaration facts, or recruiting
+  or impersonating testers. Those are new `HUMAN_DECISION` or out-of-contract
+  boundaries. Real tester participation, elapsed eligibility periods, Play
+  review, and production-access decisions are `WAIT_EXTERNAL`, not blockers and
+  not automatable evidence.
+- Run independent spec, lifecycle, accessibility, placeholder, capability, and
+  fallback-path review before presenting the prototype to the owner and again
+  before freezing a release candidate. Build, sign, and upload only an immutable
+  candidate tied to a clean commit and retained release evidence; never publish
+  from an uncommitted Git-visible worktree snapshot.
 
 ## Safety
 
@@ -67,12 +143,16 @@
   `docs/architecture/decisions/0002-isolate-android-release-signing.md`.
   Do not create `android/key.properties` or send an upload key to the normal
   runner. `release-check` and `android-bundle` remain fail-closed until the
-  isolated signer is implemented after owner-approved production commitment.
-- The initial Android application ID is a prototype placeholder. Do not create
-  a Play app or upload an artifact until the owner chooses the permanent ID.
-- Never publish, modify store configuration, enable paid services, or perform
-  another external release action without explicit owner authorization.
-- Play commits require authorization for the exact game, artifact/version,
-  track, and rollout intent. Run the validate-only publishing path first. A
-  command-line confirmation is a safety assertion by the agent, not a
-  substitute for owner authorization.
+  isolated signer is healthy and the game has complete approved release
+  identity, secret-store references, certificate identity, and release contract.
+- A prototype Android application ID is publishing-ineligible. Do not create a
+  Play app or upload it until the approved design/release profile chooses and
+  records the permanent identity.
+- Never publish to production, enable paid services, change price, or broaden
+  audience, SDK, data, permission, or package scope without a new exact
+  `HUMAN_DECISION`.
+- Internal and closed Play mutations are authorized when the active release
+  contract explicitly covers them. Run validate-only first and keep their
+  exact machine confirmation and evidence fail-closed. The current CLI rejects
+  production. Any future production workflow must begin with a separate exact
+  owner decision for the candidate, countries, status/rollout, and price posture.

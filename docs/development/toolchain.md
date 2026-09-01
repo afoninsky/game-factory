@@ -15,7 +15,8 @@
 | Android Build Tools | 36.0.0 (AGP default) and 36.1.0 |
 | Android CMake | 3.22.1 |
 | `bundletool` | 1.18.3 |
-| Bundle inspection helpers | jq 1.7, GNU readelf 2.44, sha256sum 9.7, unzip 6.00, JDK keytool |
+| 16-KB emulator | API 35 `google_apis_ps16k` x86_64 revision 5; emulator 37.1.11; platform-tools 37.0.1 |
+| Bundle/publishing inspection helpers | jq 1.7, Python 3 (standard-library CSV parser), GNU readelf 2.44, sha256sum 9.7, unzip 6.00, JDK keytool |
 
 The current host installs Flutter under
 `~/.local/share/flutter/3.47.2` and exposes `flutter` and `dart` through
@@ -35,15 +36,69 @@ missing-command error rather than requiring an IDE.
 ```bash
 ./tool/gf runner status
 ./tool/gf doctor
+./tool/gf game create <slug> --title "Game Name"
+./tool/gf release init <slug>
 ./tool/gf deps
+./tool/gf tooling-test
 ./tool/gf check
-./tool/gf build endless-blocks android
-./tool/gf device smoke endless-blocks
+./tool/gf capability-inventory route-puzzle
+./tool/gf verify route-puzzle --profile prototype \
+  --review /absolute/path/to/independent-prototype-assessment.json
+./tool/gf build route-puzzle android
+./tool/gf device review route-puzzle
+./tool/gf runtime-smoke-16k preflight
+./tool/gf release doctor route-puzzle --profile closed-test
+./tool/gf release status route-puzzle
+./tool/gf verify route-puzzle --profile candidate \
+  --review /absolute/path/to/independent-candidate-assessment.json
+./tool/gf release advance route-puzzle --until closed-testing
 ```
 
-`check` verifies formatting, static analysis, and tests. Platform changes also
-need the corresponding `build` command. Web and Linux builds prove source
-portability; Android remains the first publication target.
+`check` is the canonical handoff proof. It first runs every offline shell/tooling
+suite on the NAS, including release, signer, Google, scaffold, device, and
+runtime tests, then dispatches manifest/lockfile validation, formatting, static
+analysis, and game tests to Kubernetes. `tooling-test` runs only the first half
+for a focused tooling diagnostic. Android is the only required product and
+release target. Android or shared gameplay, rendering, framework, and packaging
+changes also need the Android `build` command. Web and Linux builds are optional
+portability diagnostics for changes relevant to those backends; do not run them
+routinely or treat a backend-only failure as a release blocker. A failure that
+exposes a shared-code defect affecting Android remains blocking.
+
+The host Android debug-build command routes compilation through Kubernetes.
+After the APK and checksum return, the NAS independently inspects them and writes
+a content-bound host qualification. The record is attributed to
+`gf-device-host`, not `gf-k8s`; physical-device commands revalidate that exact
+APK and qualification before allowing ADB installation.
+
+`game create` produces the smallest deterministic Android-only Flutter/Flame
+prototype capsule and adds it to the Dart workspace. It derives the proposed
+public name, publisher-prefix package, and capability profile but keeps the
+game publishing-ineligible; those proposals grant no external authority. It
+does not resolve dependencies, provision a credential, contact an external
+service, or implement a game mechanic. Complete the brief, run `release init`
+to create the inactive schema-v2 contract, and record the core-design decision.
+Only an approved design receipt makes the proposal implementation-ready. Then
+use `deps` and the prototype verification profile.
+
+`verify` is a fail-closed, non-publishing readiness composition:
+
+- `prototype` runs repository formatting, manifest, analysis, and tests;
+- `candidate` adds committed, snapshot-bound release authority, signer
+  infrastructure plus configured-credential readability/identity, and the KVM
+  preflight; and
+- `closed-test` adds the complete release doctor for account, Play, tester, and
+  factory readiness, but deliberately remains resumable when an immutable
+  candidate is already on Play and unrelated source is dirty.
+
+Each profile attempts every independent read-only check, reports all failures
+and relevant warnings together, then exits nonzero if any required check failed.
+This avoids serial fix-and-rerun discovery without turning readiness checks into
+product mutations.
+
+These profiles do not build, install, sign, upload, or prove artifact/device
+behavior. Candidate qualification still needs the immutable build/inspection and
+runtime evidence described below.
 
 `deps`, analysis, tests, `check`, and builds execute on Kubernetes. `deps`
 returns an updated workspace lockfile only when the source dependency manifests
@@ -70,52 +125,116 @@ The owner has the verified personal Google Play developer account **Polar
 Thread** and Google Cloud project `polar-thread`. Non-secret identifiers,
 the 1Password boundary, one-time setup, supported API operations, and release
 safeguards are recorded in [Google platform access](google-platform.md). Recheck
-transient account and policy state in the Console at production commitment.
-Account state does not block local framework work. Before the first uploadable
-release, the owner must make these non-secret decisions:
+transient account and policy state through the closed-test release doctor and
+again before production.
+Account state does not block local framework work. A new scaffold proposes a
+publisher-prefix application ID, public name, and smallest capability profile
+but remains publishing-ineligible with an inactive contract. Across the two
+planned `HUMAN_DECISION` interactions, the design and prototype-GO receipts bind
+these non-secret facts before the first uploadable release:
 
-1. choose the permanent Android application ID and public game name, then
-   record them in the game capsule and native manifests;
-2. create a Play Console app entry matching that permanent application ID;
-3. when their adapters are implemented, create the AdMob, UMP, and Firebase
-   app configuration and record non-secret identifiers in repository-owned
-   configuration.
+1. permanent Android application ID and public game name;
+2. audience/children path, free/paid posture, markets/locales, and the smallest
+   truthful capability profile; and
+3. autonomous authorization through `CLOSED_TEST_STARTED`, with explicit
+   prohibitions on production and scope expansion.
+
+After prototype GO, the agent creates the matching Play app and applicable
+configuration under that standing contract. When an initial Console control has
+no supported authenticated agent route, the owner supplies only
+`HUMAN_ASSIST`; the product values are not decided again. AdMob, UMP, Firebase,
+Billing, analytics, or another vendor service is created only when its capability
+was explicitly approved—not as default release scaffolding.
 
 If Play reports a new-personal-account device-verification task, the owner must
 complete it in the Play Console mobile app on a non-rooted physical Android 10+
 device. An emulator or remote desktop host does not satisfy that account step.
 Whether the account also needs the current closed-test path is confirmed from
-the Console at production commitment, never inferred from this document.
+the Console by the release doctor, never inferred from this document. Device
+verification is `HUMAN_ASSIST`; tester participation, elapsed requirements, and
+Play review are `WAIT_EXTERNAL`.
 
 Keep the upload keystore and passwords in 1Password beside the Google
 automation credential—not Git, Obsidian, chat, or Kubernetes source snapshots.
 The host-side `./tool/gf google` interface obtains short-lived OAuth tokens from
-that credential and applies the documented least-privilege and exact-release
-gates. Provider configuration files must still be reviewed before commit; a
-file being downloadable from a console does not make it a secret, but it also
-does not make every field safe to publish.
+that credential and applies the documented least-privilege, release-contract,
+and exact-candidate gates. Provider configuration files must still be reviewed
+before commit; a file being downloadable from a console does not make it a
+secret, but it also does not make every field safe to publish.
 
-The prototype identifier is deliberately temporary and publishing-ineligible.
-Never upload it to Play. It is valid for the low-cost debug prototype. After the
-behavioral gate passes, production commitment approves the permanent identity,
-then proves the signed AAB and current Android artifact requirements. AdMob,
-Billing, and Firebase remain post-MVP integrations and must not be added
-speculatively.
+`./tool/gf signer credential-doctor <game>` reads the configured keystore,
+password, alias, and certificate attachments into NAS tmpfs, verifies that the
+keystore and public certificate match the committed fingerprint, and removes the
+temporary files. It performs no credential mutation; the closed-test doctor runs
+this proof before candidate work.
 
-`./tool/gf release-check endless-blocks` and
-`./tool/gf build endless-blocks android-bundle` are expected to fail before
-cluster dispatch during prototyping. The isolated signer is deliberately not
-implemented before owner-approved production commitment and permanent identity;
-`android/key.properties` is neither expected nor supported. Do not try to
-unblock the commands by exposing signing material to Gradle or the normal
-runner.
+`./tool/gf signer provision <game>` is the idempotent agent-owned remediation
+when that doctor reports signing as `AUTO_PENDING`. Under the active contract it
+creates or reuses the one canonical 1Password item, verifies every attachment,
+retains the public identity receipt, and atomically writes the matching
+non-secret references, certificate fingerprint/expiry, and
+`release_signing_configured: true` to `game.yaml`. The agent commits that coherent
+update before independent candidate review; no owner transcribes references or
+confirms the same signing choice again.
+
+The generated publisher-prefix identity is only a local proposal: never upload
+it while `publishing_eligible: false` or the release contract is inactive.
+`release init` creates the complete inactive state before the design decision;
+the integrated prototype is built under that same proposed package so the owner
+does not review one identity and release another. Prototype GO approves and
+activates the exact identity/profile before Play registration or signing, then
+the agent proves the signed AAB and current Android artifact requirements.
+Route Forge declares the
+`local_only_no_sdk` profile; AdMob, Billing, Firebase, accounts, network services,
+and analytics remain out of its approved v1 contract.
+
+`./tool/gf release-check <game>` and
+`./tool/gf build <game> android-bundle` are enabled only for a committed active
+release contract and matching immutable snapshot. The latter compiles an
+explicit unsigned release in the normal runner, creates an exact content-addressed
+signing request, signs it in the isolated memory-only Job, and retains the
+inspected signed AAB plus immutable signing/build receipts. The request is
+validated before 1Password or Kubernetes access. Signing uses a private
+request-hash-verified input copy; exact replay proves the fixed signer Job absent
+before reusing the verified result without 1Password or a new workload. Both commands fail
+closed while the worktree/contract is uncommitted or a game lacks complete
+secret-store/public-certificate references. `android/key.properties` remains
+unsupported.
 
 [ADR 0002](../architecture/decisions/0002-isolate-android-release-signing.md)
-defines the later two-stage unsigned compile and isolated signing job. Release
+defines the two-stage unsigned compile and isolated signing job. Release
 variants never fall back to the debug key. For a signed artifact,
 `./tool/gf inspect-bundle <game> <aab-path>` verifies manifest identity/version,
 ARM64 presence, bundle 16 KB configuration, ELF LOAD alignment, artifact
 SHA-256, and upload-certificate identity without uploading.
+
+After prototype GO commits the contract, run the doctor early. Once its reported
+assistance and agent work are resolved, the preferred path resumes through one
+orchestrated command:
+
+```bash
+./tool/gf release doctor <game> --profile closed-test
+./tool/gf release advance <game> --until closed-testing
+```
+
+The explicit audit/recovery path exposes the same immutable boundaries:
+
+```bash
+./tool/gf release snapshot <game>
+./tool/gf build <game> android-bundle
+./tool/gf runtime-smoke-16k run <game> \
+  --artifact /absolute/path/to/app-release.aab
+./tool/gf release plan <game> --track internal \
+  --artifact /absolute/path/to/app-release.aab
+```
+
+The doctor proves factory, account, tester, and KVM readiness early. The snapshot
+requires clean committed source and retains its archive/manifest; full runtime
+smoke binds retained PASS evidence to the exact AAB and runtime contract; the
+plan binds those to the version, retained receipt with upload-certificate
+evidence, release contract, track, and tester group. Routine Kubernetes builds
+may still use a deterministic dirty Git-visible snapshot, but such a transient
+snapshot is never an uploadable release candidate.
 
 ## Host notes
 
@@ -124,7 +243,9 @@ SHA-256, and upload-certificate identity without uploading.
   test execution.
 - Linux graphical tests and builds use the cluster's Xvfb/GTK toolchain.
 - Android emulator work remains a separate KVM-capable cluster workload; it is
-  not embedded in the compilation runner.
+  not embedded in the compilation runner. `runtime-smoke-16k preflight` proves
+  KVM placement before image work; `bootstrap` verifies the rebuildable pinned
+  cache, and `run` records exact candidate evidence.
 - iOS/macOS artifacts require macOS with Xcode. Windows desktop artifacts
   require Windows.
 
@@ -134,7 +255,10 @@ The configured Kubernetes cluster has three AMD64 Ryzen nodes with 12 CPU
 threads and about 16 GB RAM each. A persistent, resource-bounded Games Factory
 runner now performs the demanding repository commands. Source is streamed from
 the current Git-visible NAS worktree, so an unborn branch or uncommitted change
-is still represented exactly; the cluster does not require a Git remote.
+is still represented exactly for development; the cluster does not require a
+Git remote. Release candidates are different: `release snapshot` requires a
+clean commit and retains immutable source evidence before an artifact can enter
+a release plan.
 
 Earlier runtime evidence used Google's official no-metrics Android 30
 emulator container on that node. The cached image booted in about 30 seconds;
@@ -144,8 +268,26 @@ It confirmed `minSdk=24`, `targetSdk=36`, and version `0.1.0`. The older image
 did emit one non-fatal Impeller pipeline-link warning while still rendering
 correctly, so it is a smoke surface, not API 36 or renderer certification.
 
+The reusable 16-KB path begins with `./tool/gf runtime-smoke-16k preflight`,
+which fails fast unless the selected ready Kubernetes node exposes functional
+KVM. It is a readiness probe, not runtime evidence. `runtime-smoke-16k bootstrap`
+populates and verifies the pinned cache. `runtime-smoke-16k run <game> --artifact
+<absolute-aab>` validates the signed receipt and exact AAB, then records 16-KB
+ZIP alignment, `PAGE_SIZE=16384`, install, foreground/semantic path, UI, launch,
+and fatal-log evidence. Evidence is reusable only for the same AAB SHA-256 and
+committed execution-contract SHA, which covers the runtime config, orchestrator,
+and workload jobs/scripts.
+
+After internal upload, `runtime-smoke-16k run-apk <game> --artifact
+<play-generated-apk>` validates the plan-bound download receipt, source AAB,
+package/version, Play app-signing certificate, APK signature/ABI/alignment, and
+then repeats the same semantic runtime proof. That separate evidence is required
+for `INTERNAL_QUALIFIED`; generated-APK metadata alone is not sufficient.
+
 Do not preserve ADB private keys in Kubernetes. Remote emulator jobs must use
-ephemeral ADB identity and clean it up with the job. The paired Honor V5 is
-controlled only from the NAS. Future Apple builds belong on the MacBook; Windows
+ephemeral ADB identity and clean it up with the job. The configured physical
+Android device is controlled only from the NAS. Future Apple builds belong on
+the MacBook; Windows
 desktop builds belong on the gaming PC. Neither remote host is needed for the
-current Android/web/Linux development path.
+current Android development path. Web and Linux compilation remain available
+only as optional diagnostics on Kubernetes.

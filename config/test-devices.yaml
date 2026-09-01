@@ -1,12 +1,28 @@
-# Non-secret connection hints for agent-controlled physical smoke tests.
+# Non-secret always-on Pixel connection and debug-artifact trust policy.
 default_android:
-  label: Honor V5 (HONOR MBH-N49)
+  label: Pixel 7a (Google lynx)
   control_host: codex NAS VM
-  manual_wireless_debugging: true
-  adb_serial: adb-AWRT025910000565-YnzDhX._adb-tls-connect._tcp
-  endpoint_hint: 192.168.1.129:44747
+  availability: always_on
+  agent_managed: true
+  transport: wifi
+  manual_wireless_debugging: false
+  adb_serial: adb-39151JEHN14458-KoaWgD._adb-tls-connect._tcp
+  endpoint_hint: 192.168.1.72:36499
+  hardware_serial: 39151JEHN14458
+  product_device: lynx
+  manufacturer: Google
+  model: Pixel 7a
+  android_sdk_root: /opt/android-sdk
+  platform_tools_revision: 37.0.1
+  adb_sha256: a902be8f45c6c62e76c9efaf6947a0fa747c9cabd89a2ac8e0d16ecb30b3ed01
+  build_tools_revision: 36.0.0
+  aapt2_sha256: 1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7
+  apksigner_sha256: b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0
+  apksigner_jar_sha256: 3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec
+  debug_signer_certificate_sha256: f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf
   android_version: 16
   api_level: 36
-  outer_display_px: 1060x2376
-  inner_display_px: 2172x2352
+  display_px: 1080x2400
+  physical_density_dpi: 420
+  primary_abi: arm64-v8a
   page_size_bytes: 4096

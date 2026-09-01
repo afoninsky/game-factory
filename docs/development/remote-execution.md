@@ -4,12 +4,16 @@
 
 The NAS is the source and orchestration host. Kubernetes is the mandatory
 execution host for dependency resolution, static analysis, tests, `check`, and
-Android, web, and Linux compilation. Physical-device ADB remains on the NAS so
-wireless-debugging credentials never enter the cluster.
+all invoked compilation. Android is the only required build and release target;
+web and Linux compilation are optional diagnostics for relevant backend or
+shared-code changes. Physical-device ADB remains on the NAS so wireless-debugging
+credentials never enter the cluster.
 
-`./tool/gf` performs the routing. There is no automatic local fallback: runner
-failure is a command failure. `GF_EXECUTION=local` exists only for an explicit
-diagnostic and must not be used as the normal workflow.
+`./tool/gf` performs the routing. There is no local override or automatic local
+fallback: runner failure is a command failure. Cheap host-only manifest,
+artifact-inspection, orchestration, and tooling diagnostics remain explicit
+commands; dependency, analysis, test, `check`, and compilation paths cannot be
+redirected to the NAS with an environment variable.
 
 ## Runner lifecycle
 
@@ -24,6 +28,40 @@ build output use a bounded 20 GiB disposable workspace; `/tmp` is bounded at
 2 GiB. Commands are serialized around the shared cache. Scale-out is deferred
 until queue contention is measured; a single warm runner keeps the initial
 workflow predictable.
+
+Android emulator qualification is a separate Kubernetes/KVM workload, never a
+NAS fallback. Before a closed-test candidate depends on it, run
+`./tool/gf runtime-smoke-16k preflight`; the command requires a ready node with
+the pinned KVM label and allocatable device-plugin resource, requests that
+resource from a short-lived restricted probe workload, deletes the probe, and
+fails before any emulator download when virtualization is unavailable. The
+full candidate check uses `./tool/gf runtime-smoke-16k run <game> --artifact
+<absolute-aab>` with the pinned 16-KB emulator profile and records `adb shell
+getconf PAGE_SIZE` as `16384`. `runtime-smoke-16k bootstrap` populates and
+checksum-verifies the rebuildable SDK/system-image PVC so downloads are not
+repeated per game; emulator data and ADB identity remain ephemeral.
+After internal upload, `runtime-smoke-16k run-apk <game> --artifact
+<play-generated-apk>` repeats the semantic path against the exact APK delivered
+by Play and proves its distinct app-signing identity.
+
+KVM probe/smoke containers run as UID/GID 10001, receive only the pinned
+supplemental KVM device group from `config/runtime-16k.json`, drop every Linux
+capability, prohibit privilege escalation, use RuntimeDefault seccomp and a
+read-only root, and explicitly set `privileged: false`. Runtime Jobs request the
+pinned `devices.kubevirt.io/kvm` extended resource; the policy validator rejects
+direct `/dev/kvm` hostPath mounts, and the namespace enforces the Restricted Pod
+Security profile. Cluster bootstrap must install and own the KVM device plugin
+on a dedicated, tainted worker and expose the resource only on nodes bearing
+`games-factory.openai.com/kvm=true`. Preflight fails immediately when no labeled
+node reports the resource rather than scheduling a broader or privileged
+fallback.
+
+As verified on 2026-09-01, the current cluster advertises neither that label nor
+the extended resource. This is an explicit infrastructure prerequisite, not a
+reason to reintroduce a privileged runtime Job or NAS compilation fallback. The
+cluster administrator must deploy a maintained, digest-pinned device-plugin
+provider and deliberately label a KVM-capable worker; rerun preflight afterward.
+Do not use the archived standalone KubeVirt KVM plugin as an unreviewed default.
 
 The runner downloads the official Flutter 3.47.2 archive and verifies its
 SHA-256 before use. The public host image is pinned by amd64 digest; Android SDK,
@@ -51,6 +89,19 @@ modified, staged, and non-ignored untracked files. `.git`, ignored build output,
 local credentials, and caches are excluded. A credential-like filename denylist
 fails before upload. Both sides verify the source archive checksum.
 
+That flexible snapshot is appropriate for development, not a releasable
+candidate. `./tool/gf release snapshot <game>` refuses a dirty worktree, binds a
+clean commit, and retains the content-addressed source archive and manifest under
+`.gf/releases/<slug>/<versionCode>/`. Candidate planning then binds that source
+to the runner's deterministic source hash and signed build receipt, retains the
+exact AAB content-addressed beside the release evidence, and requires a retained
+PASS from the same artifact SHA-256 and committed 16-KB execution-contract SHA. It
+then binds version, upload-certificate evidence, contract, track, and tester
+group. Release apply/advance revalidate the immutable plan and fail on source,
+artifact, runtime evidence, contract, or external-state drift. Never upload a
+candidate that can be reproduced only from a deleted Git-visible worktree
+tarball.
+
 The command runs in a unique disposable directory. Build output is copied back
 only after a checksum-verified transfer, under:
 
@@ -58,23 +109,61 @@ only after a checksum-verified transfer, under:
 .gf/artifacts/<game>/<source-sha>/<platform>/
 ```
 
-`.gf/` is ignored by Git. `./tool/gf device install` consumes the exact returned
-debug APK. Local run logs under `.gf/runs/` identify the Pod, invocation, and
-source checksum when a remote command fails.
+`.gf/` is ignored by Git. After `gf-k8s` transfers the debug APK and checksum,
+NAS-side `tool/gf` independently inspects those bytes and writes an exact host
+qualification binding source/artifact SHA-256, package, version, pinned debug
+signer certificate, build-tool revision, and qualification time. The
+qualification truthfully identifies `gf-device-host` as its producer; it does
+not claim that `gf-k8s` emitted the JSON record.
+`./tool/gf device install` accepts only that current-source canonical artifact
+and independently re-inspects it with pinned NAS `aapt2`/`apksigner` before ADB.
+Qualification drift, checksum drift, identity mismatch, symlinks, or custom-root escape
+fail before a device mutation. Local run logs under `.gf/runs/` identify the Pod,
+invocation, and source checksum when a remote command fails.
 
 The cache is rebuildable Longhorn state rather than source or release data.
 Source stays on the NAS and returned artifacts stay local; loss of the runner
-or cache costs rebuild time, not repository or release history.
+or cache costs rebuild time, not repository or release history. Immutable
+release source/artifact manifests are NAS release evidence and must outlive the
+disposable runner workspace.
+
+Full 16-KB receipts, the ephemeral-install-key universal APK, UI captures,
+launch metadata, runtime result, and reviewed logs are retained under
+`.gf/evidence/<game>/runtime-16k/<aab-sha>/<execution-contract-sha>/`. The workload,
+AVD, and ADB home are deleted after the run. Only checksum-verified rebuildable
+SDK cache content remains on the PVC; no ADB private key persists there.
+Equivalent Play-delivered evidence is separate under
+`.gf/evidence/<game>/runtime-16k/play-apk/<apk-sha>/<execution-contract-sha>/`;
+metadata or certificate inspection alone is not runtime qualification.
 
 ## Release-signing boundary
 
 The normal runner never receives an upload keystore, password, signing
 properties file, or Play credential; its source denylist and PVC boundary stay
 in force. `./tool/gf release-check` and `./tool/gf build <game> android-bundle`
-currently fail on the NAS before remote dispatch because the isolated signer is
-intentionally not implemented before production commitment.
+fail on the NAS before remote dispatch until the isolated signer passes, the
+active release contract authorizes signing, and complete
+secret-store/public-certificate references are present. For an authorized game,
+only the unsigned compile runs in the normal runner; the host then streams the
+artifact and tmpfs-only signing material into the isolated memory-only signer.
+Before credentials or cluster access, a content-addressed request must match the
+active contract, current immutable snapshot, exact runner AAB/checksum, package,
+version, capability profile, and output path. A content-addressed signing receipt
+and byte-for-byte non-signature payload comparison bind the result. The signer
+copies the request-bound input into a private read-only staging directory and
+hash-checks the original, copy, and Pod transfer around signing. Exact replay
+does not access 1Password or start a signer workload; it contacts Kubernetes only
+to delete and prove absence of the fixed signer Job before accepting retained
+local evidence. The unsigned AAB and checksum are retained so the complete chain
+can also skip a redundant normal-runner compile; partial evidence fails closed.
+Signing an immutable internal/closed candidate is `AUTO_WITHIN_CONTRACT`; it does
+not require a fresh confirmation after every build command.
 
-Do not create `android/key.properties` to bypass that gate. After permanent
-identity approval, implement the explicit unsigned compilation and short-lived,
-memory-only signer job specified in
+Do not create `android/key.properties` to bypass that gate. Prepare and verify
+the restricted signer namespace with `./tool/gf signer apply`; rerun its
+throwaway-key proof with `./tool/gf signer test`, and prove the configured
+1Password attachments non-mutatingly with
+`./tool/gf signer credential-doctor <game>`. The NAS streams credentials directly
+into the short-lived memory-only Pod, and no keystore or password is stored as a
+Kubernetes Secret. Production credentials remain gated as specified in
 [ADR 0002](../architecture/decisions/0002-isolate-android-release-signing.md).

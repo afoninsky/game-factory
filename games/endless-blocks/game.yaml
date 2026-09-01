@@ -9,4 +9,4 @@ android_application_id: dev.gamesfactory.prototype.endless_blocks
 
 # Used by the non-interactive physical-device smoke command. Keep this aligned
 # with the root semantic node rendered by the current debug build.
-debug_smoke_semantics: Endless Blocks prototype scaffold is ready
+debug_smoke_semantics: Signal Loom game ready

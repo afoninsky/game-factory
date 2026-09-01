@@ -1,0 +1,47 @@
+{
+  "$schema": "../schemas/android-release-policy.schema.json",
+  "schemaVersion": 1,
+  "reviewedOn": "2026-09-01",
+  "targetApiSource": "https://support.google.com/googleplay/android-developer/answer/11926878?hl=en",
+  "minimumTargetSdk": 36,
+  "requireArm64": true,
+  "required64BitPairs": {
+    "armeabi-v7a": "arm64-v8a",
+    "x86": "x86_64"
+  },
+  "require16KPageAlignment": true,
+  "capabilityProfiles": {
+    "local_only_no_sdk": {
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ],
+      "allowedReleasePermissions": [
+        "android.permission.VIBRATE"
+      ],
+      "forbiddenDirectDependencies": [
+        "amplitude_flutter",
+        "appsflyer_sdk",
+        "cloud_firestore",
+        "connectivity_plus",
+        "dio",
+        "facebook_app_events",
+        "firebase_analytics",
+        "firebase_auth",
+        "firebase_core",
+        "firebase_crashlytics",
+        "firebase_remote_config",
+        "google_mobile_ads",
+        "http",
+        "in_app_purchase",
+        "purchases_flutter",
+        "sentry_flutter",
+        "supabase_flutter"
+      ],
+      "forbiddenSourcePatterns": [
+        "import ['\"]dart:io['\"]",
+        "package:(http|dio|connectivity_plus|firebase_|google_mobile_ads|in_app_purchase|purchases_flutter|sentry_flutter|supabase_flutter)"
+      ]
+    }
+  }
+}

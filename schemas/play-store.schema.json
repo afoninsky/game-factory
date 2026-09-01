@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/play-store.schema.json",
+  "title": "Games Factory Google Play store inputs",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "details",
+    "listings",
+    "assets",
+    "dataSafetyCsv",
+    "dataSafetyDeclaration",
+    "contentRatingQuestionnaire",
+    "contentRatingResult",
+    "privacyPolicyUrl"
+  ],
+  "properties": {
+    "$schema": { "const": "../../../../schemas/play-store.schema.json" },
+    "schemaVersion": { "const": 2 },
+    "details": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultLanguage"],
+      "properties": {
+        "defaultLanguage": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        }
+      }
+    },
+    "listings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language",
+          "title",
+          "shortDescription",
+          "fullDescription"
+        ],
+        "properties": {
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+          },
+          "title": { "type": "string", "minLength": 1, "maxLength": 30 },
+          "shortDescription": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\r\\n]+$"
+          },
+          "fullDescription": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "video": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["icon", "featureGraphic", "phoneScreenshots"],
+      "properties": {
+        "icon": { "$ref": "#/$defs/repositoryPath" },
+        "featureGraphic": {
+          "anyOf": [
+            { "$ref": "#/$defs/repositoryPath" },
+            { "type": "null" }
+          ]
+        },
+        "phoneScreenshots": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/repositoryPath" }
+        }
+      }
+    },
+    "dataSafetyCsv": {
+      "anyOf": [
+        { "$ref": "#/$defs/repositoryPath" },
+        { "type": "null" }
+      ]
+    },
+    "dataSafetyDeclaration": {
+      "anyOf": [
+        { "$ref": "#/$defs/repositoryPath" },
+        { "type": "null" }
+      ]
+    },
+    "contentRatingQuestionnaire": {
+      "anyOf": [
+        { "$ref": "#/$defs/contentRatingQuestionnairePath" },
+        { "type": "null" }
+      ]
+    },
+    "contentRatingResult": {
+      "anyOf": [
+        { "$ref": "#/$defs/contentRatingResultPath" },
+        { "type": "null" }
+      ]
+    },
+    "privacyPolicyUrl": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^https://\\S+$"
+        },
+        { "type": "null" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "dataSafetyCsv": { "type": "null" } }
+      },
+      "then": {
+        "properties": { "dataSafetyDeclaration": { "type": "null" } }
+      },
+      "else": {
+        "properties": { "dataSafetyDeclaration": { "$ref": "#/$defs/repositoryPath" } }
+      }
+    },
+    {
+      "if": {
+        "properties": { "contentRatingQuestionnaire": { "type": "null" } }
+      },
+      "then": {
+        "properties": { "contentRatingResult": { "type": "null" } }
+      }
+    }
+  ],
+  "$defs": {
+    "repositoryPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._/-]+$"
+    },
+    "contentRatingQuestionnairePath": {
+      "type": "string",
+      "pattern": "^publishing/play/content-rating/questionnaires/[0-9a-f]{64}\\.json$"
+    },
+    "contentRatingResultPath": {
+      "type": "string",
+      "pattern": "^publishing/play/content-rating/results/[0-9a-f]{64}\\.json$"
+    }
+  }
+}

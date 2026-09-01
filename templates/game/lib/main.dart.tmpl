@@ -1,0 +1,49 @@
+import 'package:flame/game.dart';
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const @@CLASS_NAME@@App());
+}
+
+class @@CLASS_NAME@@App extends StatelessWidget {
+  const @@CLASS_NAME@@App({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: '@@TITLE@@',
+      home: const @@CLASS_NAME@@Prototype(),
+    );
+  }
+}
+
+class @@CLASS_NAME@@Prototype extends StatefulWidget {
+  const @@CLASS_NAME@@Prototype({super.key});
+
+  @override
+  State<@@CLASS_NAME@@Prototype> createState() => _@@CLASS_NAME@@PrototypeState();
+}
+
+class _@@CLASS_NAME@@PrototypeState extends State<@@CLASS_NAME@@Prototype> {
+  final @@CLASS_NAME@@PrototypeGame game = @@CLASS_NAME@@PrototypeGame();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Semantics(
+        label: '@@TITLE@@ game ready',
+        container: true,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            GameWidget<@@CLASS_NAME@@PrototypeGame>(game: game),
+            const Center(child: Text('Prototype ready')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class @@CLASS_NAME@@PrototypeGame extends FlameGame {}

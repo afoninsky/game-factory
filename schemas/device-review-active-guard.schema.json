@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/device-review-active-guard.schema.json",
+  "title": "Games Factory active physical-device review guard",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "handoffManifest",
+    "device",
+    "artifact"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../schemas/device-review-active-guard.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-active-device-review-handoff" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "handoffManifest": { "$ref": "#/$defs/fileBinding" },
+    "device": { "$ref": "device-review-handoff.schema.json#/properties/device" },
+    "artifact": { "$ref": "device-review-handoff.schema.json#/properties/artifact" }
+  },
+  "$defs": {
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/evidence/[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

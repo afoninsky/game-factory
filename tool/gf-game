@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+template_root="$repo_root/templates/game"
+automation_config="$repo_root/config/release-automation.json"
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+activate_game_test_override() {
+  local sentinel sentinel_root resolved command_name
+  [[ -n "${GF_GAME_REPO_ROOT:-}" ]] || return 0
+  sentinel="${GF_GAME_VERIFY_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only game root override requires GF_GAME_VERIFY_TEST_SENTINEL"
+  for command_name in realpath stat id; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required to validate the game test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid game/verify test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-game-verify-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-game-verify-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" &&
+    "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "invalid game/verify test sentinel"
+  grep -Fxq 'games-factory-game-verify-test:v1' "$sentinel" ||
+    fail "invalid game/verify test sentinel content"
+  resolved="$(realpath -e -- "$GF_GAME_REPO_ROOT" 2>/dev/null)" ||
+    fail "GF_GAME_REPO_ROOT must resolve inside the isolated test root"
+  [[ "$GF_GAME_REPO_ROOT" == "$sentinel_root/"* &&
+    "$resolved" == "$GF_GAME_REPO_ROOT" && ! -L "$GF_GAME_REPO_ROOT" &&
+    -d "$GF_GAME_REPO_ROOT" ]] ||
+    fail "GF_GAME_REPO_ROOT must be a canonical directory inside the isolated test root"
+  repo_root="$GF_GAME_REPO_ROOT"
+  template_root="$repo_root/templates/game"
+  automation_config="$repo_root/config/release-automation.json"
+}
+
+activate_game_test_override
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf game create <slug> [--title <display-name>]
+
+Creates a deterministic Android-only Flutter/Flame debug prototype with the
+publisher-prefix package proposed for the design packet. The game remains
+publishing-ineligible and the command creates no release authority or external
+state. It does not resolve dependencies, provision credentials, or call an
+external service.
+USAGE
+}
+
+slug_to_title() {
+  LC_ALL=C awk -F- '{
+    for (i = 1; i <= NF; i++) {
+      $i = toupper(substr($i, 1, 1)) substr($i, 2)
+    }
+    print
+  }' OFS=' ' <<<"$1"
+}
+
+slug_to_class() {
+  LC_ALL=C awk -F- '{
+    result = ""
+    for (i = 1; i <= NF; i++) {
+      result = result toupper(substr($i, 1, 1)) substr($i, 2)
+    }
+    print result
+  }' <<<"$1"
+}
+
+render_template() {
+  local source="$1" destination="$2"
+  sed \
+    -e "s/@@SLUG@@/$slug/g" \
+    -e "s/@@DART_NAME@@/$dart_name/g" \
+    -e "s/@@CLASS_NAME@@/$class_name/g" \
+    -e "s/@@TITLE@@/$title/g" \
+    -e "s/@@PACKAGE@@/$application_id/g" \
+    -e "s/@@SUPPORT_EMAIL@@/$support_email/g" \
+    -e "s/@@CAPABILITY_PROFILE@@/$capability_profile/g" \
+    "$source" > "$destination"
+}
+
+render_game() {
+  local destination="$1" template relative target
+  while IFS= read -r -d '' template; do
+    relative="${template#"$template_root"/}"
+    relative="${relative%.tmpl}"
+    target="$destination/$relative"
+    mkdir -p "$(dirname "$target")"
+    render_template "$template" "$target"
+  done < <(
+    find "$template_root" -type f -name '*.tmpl' -print0 | LC_ALL=C sort -z
+  )
+
+  target="$destination/android/app/src/main/kotlin/${application_id//.//}/MainActivity.kt"
+  mkdir -p "$(dirname "$target")"
+  render_template "$template_root/MainActivity.kt.template" "$target"
+  dart format "$destination/lib" "$destination/test" >/dev/null 2>&1 ||
+    fail "Dart could not format the generated composition root and test"
+}
+
+render_workspace() {
+  local destination="$1" workspace_line list_end total_lines line member
+  local -a members=()
+  [[ -f "$repo_root/pubspec.yaml" ]] || fail "missing root pubspec.yaml"
+  [[ "$(grep -c '^workspace:$' "$repo_root/pubspec.yaml")" == 1 ]] ||
+    fail "root pubspec.yaml must contain exactly one workspace list"
+  workspace_line="$(grep -n '^workspace:$' "$repo_root/pubspec.yaml" | cut -d: -f1)"
+  total_lines="$(wc -l < "$repo_root/pubspec.yaml")"
+  list_end="$workspace_line"
+  while ((list_end < total_lines)); do
+    line="$(sed -n "$((list_end + 1))p" "$repo_root/pubspec.yaml")"
+    [[ "$line" == '  - '* ]] || break
+    member="${line#  - }"
+    [[ "$member" =~ ^[A-Za-z0-9._/-]+$ && "$member" != /* &&
+      "$member" != *'..'* ]] ||
+      fail "unsupported root workspace member: $member"
+    members+=("$member")
+    ((list_end += 1))
+  done
+  ((${#members[@]} > 0)) || fail "root workspace list is empty or malformed"
+  if ((list_end < total_lines)) &&
+    tail -n "+$((list_end + 1))" "$repo_root/pubspec.yaml" |
+      grep -Eq '^  - '; then
+    fail "root workspace members must form one contiguous list"
+  fi
+  member="games/$slug"
+  for line in "${members[@]}"; do
+    [[ "$line" != "$member" ]] || fail "$member is already a workspace member"
+  done
+  members+=("$member")
+
+  head -n "$workspace_line" "$repo_root/pubspec.yaml" > "$destination"
+  printf '  - %s\n' "${members[@]}" | LC_ALL=C sort >> "$destination"
+  if ((list_end < total_lines)); then
+    tail -n "+$((list_end + 1))" "$repo_root/pubspec.yaml" >> "$destination"
+  fi
+  chmod --reference="$repo_root/pubspec.yaml" "$destination"
+}
+
+create_game() {
+  local target staging workspace_temp workspace_backup workspace_original_sha
+  local package_prefix capability_profile support_email
+  local target_created=false workspace_replaced=false completed=false
+  [[ "$slug" =~ ^[a-z]([a-z0-9-]*[a-z0-9])?$ ]] ||
+    fail "slug must start with a letter and contain only lowercase letters, digits, and single separators"
+  [[ "$slug" != *--* ]] || fail "slug must not contain adjacent hyphens"
+  ((${#slug} <= 40)) || fail "slug must be at most 40 characters"
+  ((${#title} <= 30)) ||
+    fail "title must be at most 30 characters so the generated Play proposal is valid"
+  [[ "$title" != *$'\n'* && "$title" != *$'\r'* ]] ||
+    fail "title must be a single line"
+  LC_ALL=C grep -Eq '^[A-Za-z0-9][A-Za-z0-9 ._-]*$' <<<"$title" ||
+    fail "title may contain only ASCII letters, digits, spaces, dots, underscores, and hyphens"
+  [[ -d "$repo_root/games" ]] || fail "missing games directory"
+  [[ -d "$template_root" ]] || fail "missing game templates: $template_root"
+  command -v dart >/dev/null 2>&1 ||
+    fail "the pinned Dart formatter is required for deterministic scaffolding"
+
+  dart_name="${slug//-/_}"
+  class_name="$(slug_to_class "$slug")"
+  command -v jq >/dev/null 2>&1 ||
+    fail "jq is required to read the release automation defaults"
+  [[ -r "$automation_config" ]] ||
+    fail "missing release automation defaults: $automation_config"
+  package_prefix="$(jq -r '.publisherProfile.packagePrefix // empty' "$automation_config")"
+  support_email="$(jq -r '.publisherProfile.supportEmail // empty' "$automation_config")"
+  capability_profile="$(jq -r '.publisherProfile.defaultCapabilityProfile // empty' "$automation_config")"
+  [[ "$package_prefix" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]] ||
+    fail "release automation package prefix is invalid"
+  [[ "$capability_profile" =~ ^[a-z0-9_]+$ ]] ||
+    fail "release automation default capability profile is invalid"
+  [[ "$support_email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] ||
+    fail "release automation support email is invalid"
+  jq -e --arg profile "$capability_profile" \
+    '.capabilityProfiles[$profile] != null' "$automation_config" >/dev/null ||
+    fail "release automation default capability profile is undefined"
+  application_id="$package_prefix.$dart_name"
+  target="$repo_root/games/$slug"
+  [[ ! -e "$target" && ! -L "$target" ]] || fail "game already exists: $slug"
+  workspace_original_sha="$(sha256sum "$repo_root/pubspec.yaml" | awk '{print $1}')"
+  staging="$(mktemp -d "$repo_root/games/.gf-game-$slug.XXXXXXXX")"
+  chmod 755 "$staging"
+  workspace_temp="$(mktemp "$repo_root/.pubspec.game-$slug.XXXXXXXX")"
+  workspace_backup="$(mktemp "$repo_root/.pubspec.backup-$slug.XXXXXXXX")"
+  cp -- "$repo_root/pubspec.yaml" "$workspace_backup"
+  cleanup() {
+    if [[ "$completed" == true ]]; then
+      rm -f -- "$workspace_backup"
+    else
+      rm -rf -- "$staging"
+      rm -f -- "$workspace_temp"
+      [[ "$target_created" == false ]] || rm -rf -- "$target"
+      if [[ "$workspace_replaced" == true ]]; then
+        mv -- "$workspace_backup" "$repo_root/pubspec.yaml"
+      else
+        rm -f -- "$workspace_backup"
+      fi
+    fi
+  }
+  trap cleanup EXIT INT TERM
+
+  render_game "$staging"
+  render_workspace "$workspace_temp"
+  [[ "$(sha256sum "$repo_root/pubspec.yaml" | awk '{print $1}')" == \
+    "$workspace_original_sha" ]] ||
+    fail "root pubspec.yaml changed during scaffolding; no game was created"
+  mv -- "$staging" "$target"
+  target_created=true
+  workspace_replaced=true
+  mv -- "$workspace_temp" "$repo_root/pubspec.yaml"
+  completed=true
+  cleanup
+  trap - EXIT INT TERM
+
+  printf 'created game: %s\n' "$target"
+  printf 'proposed application ID: %s (publishing-ineligible)\n' "$application_id"
+  printf 'next: complete the design brief, initialize release state, and record the design decision\n'
+  printf 'then: ./tool/gf deps && ./tool/gf verify %s --profile prototype\n' "$slug"
+}
+
+[[ "${1:-}" == "create" ]] || {
+  usage >&2
+  exit 2
+}
+shift
+(($# >= 1)) || fail "game create requires a slug"
+slug="$1"
+shift
+title=""
+while (($# > 0)); do
+  case "$1" in
+    --title)
+      (($# >= 2)) || fail "--title requires a display name"
+      [[ -z "$title" ]] || fail "--title may be specified only once"
+      title="$2"
+      shift 2
+      ;;
+    *) fail "unknown game create option: $1" ;;
+  esac
+done
+[[ -n "$title" ]] || title="$(slug_to_title "$slug")"
+create_game

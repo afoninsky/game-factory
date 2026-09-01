@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: games-factory-runtime
+  labels:
+    app.kubernetes.io/part-of: games-factory
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.36
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.36
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.36
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: games-factory-runtime-16k
+  namespace: games-factory-runtime
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: games-factory-runtime-16k
+  namespace: games-factory-runtime
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: games-factory-runtime-16k
+  namespace: games-factory-runtime
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: games-factory-runtime-16k
+subjects:
+  - kind: ServiceAccount
+    name: games-factory-runtime-16k
+    namespace: games-factory-runtime
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: games-factory-runtime-16k-cache-v1
+  namespace: games-factory-runtime
+  labels:
+    app.kubernetes.io/name: games-factory-runtime-16k
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: games-factory-runtime-16k
+  namespace: games-factory-runtime
+spec:
+  hard:
+    count/jobs.batch: "1"
+    count/pods: "1"
+    limits.cpu: "8"
+    limits.memory: 10Gi
+    requests.cpu: "2"
+    requests.memory: 4Gi
+    requests.storage: 20Gi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: games-factory-runtime
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bootstrap-public-downloads
+  namespace: games-factory-runtime
+spec:
+  podSelector:
+    matchLabels:
+      games-factory.openai.com/runtime-role: bootstrap
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443

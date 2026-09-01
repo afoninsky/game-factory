@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/release-chain-retention.schema.json",
+  "title": "Games Factory retained release provenance chain",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "versionCode",
+    "artifactSha256",
+    "createdAt",
+    "entries"
+  ],
+  "properties": {
+    "$schema": { "const": "../../../../../schemas/release-chain-retention.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-release-chain-retention" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "artifactSha256": { "$ref": "#/$defs/sha256" },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "originalPath", "retainedPath", "sha256"],
+        "properties": {
+          "role": {
+            "enum": [
+              "artifact",
+              "buildReceipt",
+              "snapshotManifest",
+              "sourceArchive",
+              "unsignedArtifact",
+              "unsignedChecksumSidecar",
+              "signingRequest",
+              "signerTransfer",
+              "signingReceipt"
+            ]
+          },
+          "originalPath": { "type": "string", "pattern": "^/[^\\u0000]+$" },
+          "retainedPath": { "type": "string", "pattern": "^/[^\\u0000]+$" },
+          "sha256": { "$ref": "#/$defs/sha256" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

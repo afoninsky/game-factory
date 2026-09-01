@@ -1,8 +1,46 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-config_file="${GF_GOOGLE_CONFIG:-$repo_root/config/google-publishing.conf}"
+# Resolve the repository with shell builtins so no inherited credential or
+# apply authority reaches a helper before the optional direnv bootstrap.
+google_original_directory="$PWD"
+google_script_directory="${BASH_SOURCE[0]%/*}"
+[[ "$google_script_directory" != "${BASH_SOURCE[0]}" ]] || google_script_directory='.'
+builtin cd -P -- "$google_script_directory/.."
+repo_root="$PWD"
+builtin cd -- "$google_original_directory"
+unset google_original_directory google_script_directory
+
+# direnv is the sole controlled re-exec allowed to inherit the caller's apply
+# authority.  The restarted process takes the branch below immediately, before
+# it invokes any validation, credential, hashing, or network helper.
+if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -f "$repo_root/.envrc" &&
+  -z "${GF_DIRENV_ACTIVE:-}" ]]; then
+  command -v direnv >/dev/null 2>&1 || {
+    echo 'error: direnv is required' >&2
+    exit 1
+  }
+  GF_DIRENV_ACTIVE=1 exec direnv exec "$repo_root" "$0" "$@"
+fi
+
+# Apply authority and 1Password authentication are process-local.  Capture
+# them before invoking any child and remove the inherited exports.  The token
+# is re-exported only for the exact `op read` process.
+release_apply_capability="${GF_RELEASE_APPLY_CAPABILITY:-}"
+release_apply_result="${GF_RELEASE_APPLY_RESULT:-}"
+google_op_service_account_token="${OP_SERVICE_ACCOUNT_TOKEN:-}"
+google_op_connect_token="${OP_CONNECT_TOKEN:-}"
+unset GF_RELEASE_APPLY_CAPABILITY GF_RELEASE_APPLY_RESULT
+unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
+
+config_file="$repo_root/config/google-publishing.conf"
+gf_command="$repo_root/tool/gf"
+gf_k8s_command="$repo_root/tool/gf-k8s"
+gf_release_command="$repo_root/tool/gf-release"
+gf_content_rating_command="$repo_root/tool/gf-content-rating"
+release_automation_config="$repo_root/config/release-automation.json"
+android_release_policy="$repo_root/config/android-release-policy.json"
+release_root="$repo_root/.gf/releases"
 play_api="https://androidpublisher.googleapis.com/androidpublisher/v3"
 play_upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3"
 service_usage_api="https://serviceusage.googleapis.com/v1"
@@ -16,6 +54,104 @@ fail() {
   exit 1
 }
 
+activate_release_tool_test_overrides() {
+  local names=(GF_GOOGLE_CONFIG GF_GF_COMMAND GF_GF_K8S_COMMAND
+    GF_GF_RELEASE_COMMAND GF_RELEASE_ROOT GF_PLAY_STORE_MANIFEST
+    GF_RELEASE_AUTOMATION_CONFIG GF_ANDROID_RELEASE_POLICY)
+  local configured=() name sentinel sentinel_root expected
+  for name in "${names[@]}"; do
+    [[ -z "${!name:-}" ]] || configured+=("$name")
+  done
+  if ((${#configured[@]} == 0)); then
+    return 0
+  fi
+
+  sentinel="${GF_RELEASE_TOOLS_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only release-tool overrides require GF_RELEASE_TOOLS_TEST_SENTINEL: ${configured[*]}"
+  for expected in realpath stat id; do
+    command -v "$expected" >/dev/null 2>&1 ||
+      fail "$expected is required to validate the release-tool test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid release-tool test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-release-tools-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/games-factory-release-tools-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" ]] ||
+    fail "invalid release-tool test sentinel location"
+  [[ "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" ]] ||
+    fail "release-tool test sentinel path must be canonical"
+  [[ "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "release-tool test sentinel ownership or permissions are unsafe"
+  [[ "$(wc -l <"$sentinel" | tr -d ' ')" == 1 ]] ||
+    fail "invalid release-tool test sentinel content"
+  expected='games-factory-release-tools-test:v1'
+  grep -Fxq "$expected" "$sentinel" ||
+    fail "invalid release-tool test sentinel content"
+
+  validate_test_override() {
+    local override_name="$1" override_value="$2" override_kind="$3"
+    local override_resolved
+    [[ "$override_value" == "$sentinel_root/"* && ! -L "$override_value" ]] ||
+      fail "$override_name must stay inside the isolated release-tool test root"
+    override_resolved="$(realpath -e -- "$override_value" 2>/dev/null)" ||
+      fail "$override_name must resolve to an existing test fixture"
+    [[ "$override_resolved" == "$override_value" &&
+      "$override_resolved" == "$sentinel_root/"* ]] ||
+      fail "$override_name must be a canonical path inside the isolated release-tool test root"
+    case "$override_kind" in
+      executable) [[ -f "$override_value" && -x "$override_value" ]] ;;
+      file) [[ -f "$override_value" && -r "$override_value" ]] ;;
+      directory) [[ -d "$override_value" && -w "$override_value" ]] ;;
+      *) return 1 ;;
+    esac || fail "$override_name has the wrong test-fixture type"
+  }
+
+  [[ -z "${GF_GOOGLE_CONFIG:-}" ]] ||
+    validate_test_override GF_GOOGLE_CONFIG "$GF_GOOGLE_CONFIG" file
+  [[ -z "${GF_GF_COMMAND:-}" ]] ||
+    validate_test_override GF_GF_COMMAND "$GF_GF_COMMAND" executable
+  [[ -z "${GF_GF_K8S_COMMAND:-}" ]] ||
+    validate_test_override GF_GF_K8S_COMMAND "$GF_GF_K8S_COMMAND" executable
+  [[ -z "${GF_GF_RELEASE_COMMAND:-}" ]] ||
+    validate_test_override GF_GF_RELEASE_COMMAND "$GF_GF_RELEASE_COMMAND" executable
+  [[ -z "${GF_RELEASE_ROOT:-}" ]] ||
+    validate_test_override GF_RELEASE_ROOT "$GF_RELEASE_ROOT" directory
+  [[ -z "${GF_PLAY_STORE_MANIFEST:-}" ]] ||
+    validate_test_override GF_PLAY_STORE_MANIFEST "$GF_PLAY_STORE_MANIFEST" file
+  [[ -z "${GF_RELEASE_AUTOMATION_CONFIG:-}" ]] ||
+    validate_test_override GF_RELEASE_AUTOMATION_CONFIG \
+      "$GF_RELEASE_AUTOMATION_CONFIG" file
+  [[ -z "${GF_ANDROID_RELEASE_POLICY:-}" ]] ||
+    validate_test_override GF_ANDROID_RELEASE_POLICY "$GF_ANDROID_RELEASE_POLICY" file
+
+  config_file="${GF_GOOGLE_CONFIG:-$config_file}"
+  gf_command="${GF_GF_COMMAND:-$gf_command}"
+  gf_k8s_command="${GF_GF_K8S_COMMAND:-$gf_k8s_command}"
+  gf_release_command="${GF_GF_RELEASE_COMMAND:-$gf_release_command}"
+  release_root="${GF_RELEASE_ROOT:-$release_root}"
+  release_automation_config="${GF_RELEASE_AUTOMATION_CONFIG:-$release_automation_config}"
+  android_release_policy="${GF_ANDROID_RELEASE_POLICY:-$android_release_policy}"
+}
+
+activate_release_tool_test_overrides
+
+run_release_authority_checker() {
+  local -a clean_environment=(/usr/bin/env)
+  local name
+  while IFS= read -r name; do
+    case "$name" in
+      GF_RELEASE_*|GF_RUNTIME_16K_*) clean_environment+=(-u "$name") ;;
+    esac
+  done < <(compgen -e)
+  "${clean_environment[@]}" "$gf_release_command" "$@"
+}
+
 usage() {
   cat <<'USAGE'
 Usage:
@@ -23,14 +159,34 @@ Usage:
   ./tool/gf google auth
   ./tool/gf google doctor
   ./tool/gf google cloud doctor
-  ./tool/gf google cloud enable <service> --confirm enable:<project>:<service>
   ./tool/gf google play doctor
   ./tool/gf google play status <game>
-  ./tool/gf google play publish <game> <track> <draft|completed|inProgress> \
-    [--artifact <aab>] [--fraction <0..1>] --validate-only
-  ./tool/gf google play publish <game> <track> <draft|completed|inProgress> \
-    [--artifact <aab>] [--fraction <0..1>] --commit \
-    --confirm publish:<package>:<version-code>:<track>:<status>[:<fraction>]
+  ./tool/gf google play generated-apks <game> <version-code>
+  ./tool/gf google play generated-apks download-universal <game> <version-code> \
+    --source-aab-sha <artifact-sha256> --track internal
+  ./tool/gf google play listing plan <game>
+  ./tool/gf google play listing sync <game> --validate-only
+  ./tool/gf google play listing sync <game> --commit \
+    --confirm listing:<package>:<api-content-sha256>
+  ./tool/gf google play testers status <game> <track>
+  ./tool/gf google play testers plan <game> <track> \
+    --group <google-group-email> [--group <google-group-email> ...]
+  ./tool/gf google play testers sync <game> <track> \
+    --group <google-group-email> [--group <google-group-email> ...] \
+    --validate-only
+  ./tool/gf google play testers sync <game> <track> \
+    --group <google-group-email> [--group <google-group-email> ...] \
+    --commit --confirm testers:<package>:<track>:<sorted-comma-separated-groups>
+  ./tool/gf google play promote <game> <source-track> <target-track> \
+    <version-code> <draft|completed> --validate-only
+  ./tool/gf google play promote <game> <source-track> <target-track> \
+    <version-code> <draft|completed> --commit \
+    --confirm promote:<package>:<version-code>:<source-track>:<target-track>:<status>
+  ./tool/gf google play publish <game> <testing-track> <draft|completed> \
+    [--artifact <aab>] --validate-only
+  ./tool/gf google play publish <game> <testing-track> <draft|completed> \
+    [--artifact <aab>] --commit \
+    --confirm publish:<package>:<version-code>:<artifact-sha256>:<track>:<status>
 
 Credentials are read at runtime from the 1Password reference committed in
 config/google-publishing.conf. OP_SERVICE_ACCOUNT_TOKEN must be supplied by
@@ -40,6 +196,125 @@ USAGE
 
 require_command() {
   command -v "$1" >/dev/null 2>&1 || fail "$1 is required"
+}
+
+require_release_plan_authority() {
+  local game="$1" action="$2" plan="${GF_RELEASE_PLAN:-}"
+  [[ "$plan" == /* && -r "$plan" ]] ||
+    fail "$action is an internal release primitive; invoke it through ./tool/gf release apply/advance"
+  [[ -x "$gf_release_command" ]] ||
+    fail "missing release authority checker: $gf_release_command"
+  run_release_authority_checker \
+    authorize "$game" "$action" --plan "$plan" >/dev/null
+}
+
+require_release_apply_capability() {
+  local game="$1" action="$2" binding="$3" plan="${4:-}"
+  local nonce="$release_apply_capability"
+  local result="$release_apply_result"
+  local expected_dir version_code plan_sha='' expected_plan_json expected_plan_sha_json
+  local result_sha_before result_sha_after started_at started_epoch now_epoch
+  local current path_part relative_path
+  local -a path_parts
+
+  [[ "$binding" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "internal error: release apply capability binding is not a SHA-256"
+  case "$action" in
+    upload_internal|verify_play_generated_apks|assign_configured_tester_group|start_closed_test|update_play_listing|submit_evidence_derived_test_declarations) ;;
+    *) fail "internal error: unsupported Google release capability action: $action" ;;
+  esac
+  [[ "$nonce" =~ ^[0-9a-f]{64}$ && "$result" == /* ]] ||
+    fail "$action requires an active journaled release apply capability"
+  [[ "$release_root" == /* && -d "$release_root" && ! -L "$release_root" &&
+    "$(realpath -e -- "$release_root" 2>/dev/null)" == "$release_root" &&
+    "$(stat -c %u -- "$release_root")" == "$(id -u)" ]] ||
+    fail "release evidence root is not a canonical nonsymlink directory"
+
+  if [[ -n "$plan" ]]; then
+    [[ "$plan" == /* && "$plan" == "${GF_RELEASE_PLAN:-}" && -f "$plan" && ! -L "$plan" &&
+      "$(realpath -e -- "$plan" 2>/dev/null)" == "$plan" ]] ||
+      fail "$action requires the exact validated release plan"
+    plan_sha="$(sha256sum "$plan" | awk '{print $1}')"
+    [[ "$plan_sha" =~ ^[0-9a-f]{64}$ ]] || fail "cannot hash the release plan"
+    version_code="$(jq -r '.versionCode // empty' "$plan")"
+    expected_plan_json="$(jq -cn --arg value "$plan" '$value')"
+    expected_plan_sha_json="$(jq -cn --arg value "$plan_sha" '$value')"
+  else
+    IFS=$'\t' read -r _ version_code < <(game_version_fields "$(game_directory "$game")")
+    expected_plan_json='null'
+    expected_plan_sha_json='null'
+  fi
+  [[ "$version_code" =~ ^[1-9][0-9]*$ ]] ||
+    fail "$action has no valid release version binding"
+  expected_dir="$release_root/$game/$version_code/results"
+  [[ "$(dirname "$result")" == "$expected_dir" &&
+    "$(basename "$result")" =~ ^[a-z0-9][a-z0-9._-]*\.json$ ]] ||
+    fail "$action capability result is outside the exact release results directory"
+  [[ -d "$expected_dir" && ! -L "$expected_dir" &&
+    "$(realpath -e -- "$expected_dir" 2>/dev/null)" == "$expected_dir" &&
+    -f "$result" && ! -L "$result" &&
+    "$(realpath -e -- "$result" 2>/dev/null)" == "$result" ]] ||
+    fail "$action capability result or one of its parents is not canonical"
+
+  # realpath equality above rejects a symlink anywhere in the absolute path.
+  # Check ownership on every release-specific parent as well, so a journal
+  # cannot be redirected through a directory controlled by another uid.
+  relative_path="${expected_dir#"$release_root"/}"
+  current="$release_root"
+  IFS='/' read -r -a path_parts <<<"$relative_path"
+  for path_part in "${path_parts[@]}"; do
+    current="$current/$path_part"
+    [[ -d "$current" && ! -L "$current" && "$(stat -c %u -- "$current")" == "$(id -u)" ]] ||
+      fail "$action capability result has an unsafe parent directory"
+  done
+  [[ "$(stat -c %F -- "$result")" == "regular file" &&
+    "$(stat -c %u -- "$result")" == "$(id -u)" &&
+    "$(stat -c %h -- "$result")" == 1 &&
+    ( "$(stat -c %a -- "$result")" == 600 || "$(stat -c %a -- "$result")" == 400 ) ]] ||
+    fail "$action capability result ownership, links, or permissions are unsafe"
+
+  result_sha_before="$(sha256sum "$result" | awk '{print $1}')"
+  jq -e --arg game "$game" --arg action "$action" --arg binding "$binding" \
+    --arg capabilitySha256 "$(printf '%s' "$nonce" | sha256sum | awk '{print $1}')" \
+    --argjson versionCode "$version_code" \
+    --argjson expectedPlan "$expected_plan_json" \
+    --argjson expectedPlanSha256 "$expected_plan_sha_json" '
+      type == "object" and .schemaVersion == 1 and .status == "applying" and
+      .game == $game and .versionCode == $versionCode and
+      .plan == $expectedPlan and .planSha256 == $expectedPlanSha256 and
+      .capabilitySha256 == $capabilitySha256 and
+      (.startedAt | type == "string") and
+      (.allowedActions | type == "array" and
+        . == (sort | unique) and
+        all(.[];
+          . == "upload_internal" or . == "verify_play_generated_apks" or
+          . == "assign_configured_tester_group" or . == "start_closed_test" or
+          . == "update_play_listing" or
+          . == "submit_evidence_derived_test_declarations")) and
+      (.actionBindings | type == "object") and
+      ((.actionBindings | keys) == .allowedActions) and
+      (.actionBindings | all(.[]; type == "string" and test("^[0-9a-f]{64}$"))) and
+      (.allowedActions | index($action) != null) and
+      .actionBindings[$action] == $binding
+    ' "$result" >/dev/null ||
+    fail "$action capability is stale, mismatched, or not permitted by the active apply journal"
+
+  started_at="$(jq -r .startedAt "$result")"
+  [[ "$started_at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
+    fail "$action capability journal has an invalid start time"
+  started_epoch="$(date -u -d "$started_at" +%s 2>/dev/null)" ||
+    fail "$action capability journal has an invalid start time"
+  [[ "$(date -u -d "@$started_epoch" +%Y-%m-%dT%H:%M:%SZ)" == "$started_at" ]] ||
+    fail "$action capability journal has an invalid start time"
+  now_epoch="$(date -u +%s)"
+  ((started_epoch <= now_epoch && started_epoch >= now_epoch - 86400)) ||
+    fail "$action capability journal is stale or has a future start time"
+
+  result_sha_after="$(sha256sum "$result" | awk '{print $1}')"
+  [[ "$result_sha_before" == "$result_sha_after" &&
+    "$(stat -c %h -- "$result")" == 1 &&
+    ( "$(stat -c %a -- "$result")" == 600 || "$(stat -c %a -- "$result")" == 400 ) ]] ||
+    fail "$action capability journal changed while it was being validated"
 }
 
 config_value() {
@@ -123,9 +398,17 @@ google_access_token() {
   done
   credentials_ref="$(config_value credentials_ref)"
   project_id="$(config_value cloud_project_id)"
-  credentials="$(op read "$credentials_ref")" ||
-    fail "cannot read Google credentials from $credentials_ref; configure 1Password CLI authentication"
-  unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
+  if [[ -n "$google_op_service_account_token" && -n "$google_op_connect_token" ]]; then
+    credentials="$(OP_SERVICE_ACCOUNT_TOKEN="$google_op_service_account_token" \
+      OP_CONNECT_TOKEN="$google_op_connect_token" op read "$credentials_ref")"
+  elif [[ -n "$google_op_service_account_token" ]]; then
+    credentials="$(OP_SERVICE_ACCOUNT_TOKEN="$google_op_service_account_token" \
+      op read "$credentials_ref")"
+  elif [[ -n "$google_op_connect_token" ]]; then
+    credentials="$(OP_CONNECT_TOKEN="$google_op_connect_token" op read "$credentials_ref")"
+  else
+    credentials="$(op read "$credentials_ref")"
+  fi || fail "cannot read Google credentials from $credentials_ref; configure 1Password CLI authentication"
   jq -e '
     .type == "service_account" and
     (.project_id | type == "string") and
@@ -197,6 +480,41 @@ api_request() {
   printf '%s' "$output"
 }
 
+captured_api_response_body=''
+captured_api_response_status=''
+captured_api_response_sha256=''
+
+api_request_capture_status() {
+  local token="$1" method="$2" url="$3"
+  shift 3
+  local output_file status curl_status
+  output_file="$(umask 077; mktemp "${TMPDIR:-/tmp}/gf-google-response.XXXXXXXX")"
+  set +e
+  status="$(
+    curl --fail-with-body --silent --show-error \
+      --connect-timeout 15 --max-time 600 \
+      --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") \
+      --output "$output_file" --write-out '%{http_code}' \
+      -X "$method" "$@" "$url"
+  )"
+  curl_status=$?
+  set -e
+  captured_api_response_sha256="$(sha256sum "$output_file" | awk '{print $1}')"
+  captured_api_response_body="$(<"$output_file")"
+  rm -f -- "$output_file"
+  if ((curl_status != 0)); then
+    [[ -z "$captured_api_response_body" ]] ||
+      printf '%s\n' "$captured_api_response_body" >&2
+    echo "error: Google API request failed: $method $url" >&2
+    return 1
+  fi
+  if [[ ! "$status" =~ ^2[0-9]{2}$ ]]; then
+    echo "error: Google API request returned an invalid success status: $method $url" >&2
+    return 1
+  fi
+  captured_api_response_status="$status"
+}
+
 auth_status() {
   local token email
   token="$(google_access_token)"
@@ -234,21 +552,7 @@ cloud_doctor() {
 }
 
 cloud_enable() {
-  local service="${1:-}" flag="${2:-}" confirmation="${3:-}"
-  local project_id expected token response
-  [[ "$service" =~ ^[a-z][a-z0-9.-]+\.googleapis\.com$ ]] ||
-    fail "invalid Google API service name: $service"
-  [[ "$flag" == "--confirm" && -n "$confirmation" ]] ||
-    fail "cloud enable requires --confirm enable:<project>:<service>"
-  project_id="$(config_value cloud_project_id)"
-  expected="enable:$project_id:$service"
-  [[ "$confirmation" == "$expected" ]] ||
-    fail "confirmation mismatch; expected $expected"
-  token="$(google_access_token)"
-  response="$(api_request "$token" POST \
-    "$service_usage_api/projects/$project_id/services/$service:enable" \
-    -H 'Content-Type: application/json' --data-binary '{}')"
-  jq '{name, done: (.done // false), error: (.error // null)}' <<<"$response"
+  fail "cloud service enablement is outside the closed-testing release contract; enable it only through a separately authorized workflow"
 }
 
 game_directory() {
@@ -260,15 +564,21 @@ game_directory() {
   printf '%s\n' "$directory"
 }
 
-publishable_package() {
-  local directory="$1" package eligible
+play_package() {
+  local directory="$1" package
   package="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
-  eligible="$(sed -n 's/^publishing_eligible: //p' "$directory/game.yaml")"
-  [[ "$eligible" == "true" ]] ||
-    fail "$(basename "$directory") is not publishing-eligible"
   [[ "$package" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]] ||
     fail "invalid Android application ID: $package"
   [[ "$package" != *".prototype."* ]] || fail "refusing to access a prototype package in Play"
+  printf '%s\n' "$package"
+}
+
+publishable_package() {
+  local directory="$1" package eligible
+  package="$(play_package "$directory")"
+  eligible="$(sed -n 's/^publishing_eligible: //p' "$directory/game.yaml")"
+  [[ "$eligible" == "true" ]] ||
+    fail "$(basename "$directory") is not publishing-eligible"
   printf '%s\n' "$package"
 }
 
@@ -322,48 +632,1864 @@ play_doctor() {
 }
 
 play_status() {
-  local game="$1" directory package token edit_id tracks
+  local game="$1" directory package token edit_id tracks bundles
   directory="$(game_directory "$game")"
-  package="$(publishable_package "$directory")"
+  package="$(play_package "$directory")"
   token="$(google_access_token)"
   play_insert_edit "$token" "$package"
   edit_id="$active_play_edit"
   tracks="$(api_request "$token" GET \
     "$play_api/applications/$package/edits/$edit_id/tracks")"
+  bundles="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/bundles")"
   play_discard_active_edit
-  jq --arg package "$package" '{package: $package, tracks: (.tracks // [])}' <<<"$tracks"
+  jq -n --arg package "$package" --argjson tracks "$tracks" \
+    --argjson bundles "$bundles" '
+      {package: $package, tracks: ($tracks.tracks // []),
+       bundles: ($bundles.bundles // [])}
+    '
 }
 
-valid_fraction() {
-  local fraction="$1"
-  awk -v value="$fraction" 'BEGIN {
-    exit !(value ~ /^0(\.[0-9]+)?$/ && value > 0 && value < 1)
-  }'
+play_generated_apks() {
+  local game="$1" version_code="$2" directory package token response
+  [[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "version code must be a positive integer"
+  directory="$(game_directory "$game")"
+  package="$(play_package "$directory")"
+  token="$(google_access_token)"
+  response="$(api_request "$token" GET \
+    "$play_api/applications/$package/generatedApks/$version_code")"
+  jq --arg package "$package" --argjson versionCode "$version_code" '
+    {
+      package: $package,
+      versionCode: $versionCode,
+      signingKeys: [(.generatedApks // [])[] | {
+        certificateSha256Hash,
+        protectedSplitApkCount: ((.generatedSplitApks // []) | length),
+        unprotectedSplitApkCount: ((.unprotectedGeneratedSplitApks // []) | length),
+        standaloneApkCount: ((.generatedStandaloneApks // []) | length),
+        unprotectedStandaloneApkCount: ((.unprotectedGeneratedStandaloneApks // []) | length),
+        hasUniversalApk: (.generatedUniversalApk != null)
+      }]
+    }
+  ' <<<"$response"
+}
+
+normalize_certificate_sha256() {
+  local value="${1//:/}"
+  value="${value// /}"
+  value="${value,,}"
+  [[ "$value" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "invalid certificate SHA-256: $1"
+  printf '%s\n' "$value"
+}
+
+game_version_fields() {
+  local directory="$1" version version_name version_code
+  version="$(awk -F': ' '$1 == "version" {print $2; count++}
+    END {if (count != 1) exit 1}' "$directory/pubspec.yaml")" ||
+    fail "pubspec.yaml must define exactly one version"
+  [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+    fail "pubspec.yaml version must use semantic-version+positive-build-number"
+  version_name="${BASH_REMATCH[1]}"
+  version_code="${BASH_REMATCH[2]}"
+  printf '%s\t%s\n' "$version_name" "$version_code"
+}
+
+api_download() {
+  local token="$1" url="$2" output="$3"
+  if ! curl --fail-with-body --silent --show-error --location \
+      --connect-timeout 15 --max-time 600 \
+      --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") \
+      --output "$output" "$url"; then
+    fail "Google API download failed: GET $url"
+  fi
+}
+
+play_generated_apks_download_universal() {
+  (($# >= 2)) || fail "generated APK download requires a game and version code"
+  local game="$1" version_code="$2"
+  shift 2
+  local source_aab_sha='' track='' plan='' plan_sha='' directory package expected_certificate
+  local expected_normalized version_name manifest_version_code play_app_id token response
+  local download_id encoded_download_id evidence_dir artifact temporary artifact_sha
+  local artifact_relative checksum_file checksum_temporary receipt_file receipt_temporary downloaded_at
+  while (($# > 0)); do
+    case "$1" in
+      --source-aab-sha)
+        (($# >= 2)) || fail "--source-aab-sha requires a SHA-256"
+        source_aab_sha="${2,,}"
+        shift 2
+        ;;
+      --track)
+        (($# >= 2)) || fail "--track requires internal"
+        track="$2"
+        shift 2
+        ;;
+      *) fail "unknown generated APK download option: $1" ;;
+    esac
+  done
+  [[ "$version_code" =~ ^[1-9][0-9]*$ ]] ||
+    fail "version code must be a positive integer"
+  [[ "$source_aab_sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "--source-aab-sha must be a lowercase SHA-256"
+  [[ "$track" == internal ]] ||
+    fail "generated universal APK download is restricted to the internal track"
+  plan="${GF_RELEASE_PLAN:-}"
+  [[ "$plan" == /* && -r "$plan" ]] ||
+    fail "generated APK download is an internal release primitive; invoke it through ./tool/gf release apply/advance"
+
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  run_release_authority_checker \
+    authorize "$game" verify_play_generated_apks --plan "$plan" >/dev/null
+  jq -e --arg game "$game" --arg package "$package" \
+    --argjson versionCode "$version_code" --arg sourceSha "$source_aab_sha" \
+    --arg track "$track" '
+      .schemaVersion == 1 and .game == $game and .package == $package and
+      .versionCode == $versionCode and .artifactSha256 == $sourceSha and
+      ((.requestedTrack == "internal" and .mode == "upload" and
+          .track == $track) or
+       (.requestedTrack == "closed" and .mode == "promote" and
+          .sourceTrack == $track and .track != "production"))
+    ' "$plan" >/dev/null ||
+    fail "generated APK inputs do not match the validated upload or legacy promotion plan"
+  plan_sha="$(sha256sum "$plan" | awk '{print $1}')"
+  require_release_apply_capability "$game" verify_play_generated_apks "$plan_sha" "$plan"
+
+  IFS=$'\t' read -r version_name manifest_version_code < <(game_version_fields "$directory")
+  [[ "$manifest_version_code" == "$version_code" ]] ||
+    fail "requested generated APK version does not match pubspec.yaml"
+  play_app_id="$(game_manifest_value "$directory" play_console_app_id)"
+  play_app_id="${play_app_id#\"}"
+  play_app_id="${play_app_id%\"}"
+  [[ "$play_app_id" =~ ^[0-9]+$ ]] || fail "invalid play_console_app_id"
+  expected_certificate="$(game_manifest_value "$directory" android_app_signing_classical_certificate_sha256)"
+  expected_normalized="$(normalize_certificate_sha256 "$expected_certificate")"
+
+  token="$(google_access_token)"
+  response="$(api_request "$token" GET \
+    "$play_api/applications/$package/generatedApks/$version_code")"
+  mapfile -t download_ids < <(jq -r --arg expected "$expected_normalized" '
+    def normalized_certificate:
+      ascii_downcase | gsub("[^0-9a-f]"; "");
+    [.generatedApks[]? |
+      select((.certificateSha256Hash // "" | normalized_certificate) == $expected) |
+      .generatedUniversalApk.downloadId? |
+      select(type == "string" and length > 0)] | unique[]
+  ' <<<"$response")
+  ((${#download_ids[@]} == 1)) ||
+    fail "Play did not return exactly one universal APK for the approved app-signing certificate"
+  download_id="${download_ids[0]}"
+  if ((${#download_id} > 512)) ||
+    [[ "$download_id" == *$'\n'* || "$download_id" == *$'\r'* ]]; then
+    fail "Play returned an invalid universal APK download ID"
+  fi
+  encoded_download_id="$(jq -rn --arg value "$download_id" '$value | @uri')"
+
+  evidence_dir="$release_root/$game/$version_code/evidence/play-generated"
+  artifact="$evidence_dir/universal.apk"
+  checksum_file="$artifact.sha256"
+  receipt_file="$artifact.receipt.json"
+  artifact_relative="${artifact#"$repo_root/"}"
+  mkdir -p "$evidence_dir"
+
+  if [[ -e "$artifact" || -e "$checksum_file" || -e "$receipt_file" ]]; then
+    if [[ -f "$artifact" && -f "$checksum_file" && -f "$receipt_file" ]] &&
+      artifact_sha="$(sha256sum "$artifact" | awk '{print $1}')" &&
+      grep -Fxq "$artifact_sha  $artifact_relative" "$checksum_file" &&
+      jq -e --arg artifact "$artifact" --arg sha "$artifact_sha" \
+        --arg source "$source_aab_sha" --arg package "$package" \
+        --arg versionName "$version_name" --argjson versionCode "$version_code" \
+        --arg certificate "$expected_certificate" --arg playAppId "$play_app_id" \
+        --arg track "$track" '
+          .schemaVersion == 1 and .artifact == $artifact and
+          .artifactSha256 == $sha and .sourceAabSha256 == $source and
+          .package == $package and .versionName == $versionName and
+          .versionCode == $versionCode and
+          .appSigningCertificateSha256 == $certificate and
+          .playAppId == $playAppId and .track == $track
+        ' "$receipt_file" >/dev/null; then
+      jq '. + {reused: true}' "$receipt_file"
+      return
+    fi
+    fail "existing retained Play-generated APK evidence is incomplete or conflicts with the exact release plan"
+  fi
+
+  require_command unzip
+  temporary="$(mktemp "$evidence_dir/.universal.apk.tmp.XXXXXXXX")"
+  if ! api_download "$token" \
+      "$play_api/applications/$package/generatedApks/$version_code/downloads/$encoded_download_id:download" \
+      "$temporary"; then
+    rm -f -- "$temporary"
+    return 1
+  fi
+  [[ -s "$temporary" ]] || {
+    rm -f -- "$temporary"
+    fail "Play returned an empty universal APK"
+  }
+  unzip -tqq "$temporary" >/dev/null 2>&1 || {
+    rm -f -- "$temporary"
+    fail "Play returned an invalid universal APK archive"
+  }
+  artifact_sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  [[ "$artifact_sha" =~ ^[0-9a-f]{64}$ ]] || {
+    rm -f -- "$temporary"
+    fail "cannot hash the Play-generated universal APK"
+  }
+  run_release_authority_checker \
+    authorize "$game" verify_play_generated_apks --plan "$plan" >/dev/null
+  require_release_apply_capability "$game" verify_play_generated_apks "$plan_sha" "$plan"
+  mv -- "$temporary" "$artifact"
+  checksum_temporary="$(mktemp "$evidence_dir/.universal.apk.sha256.tmp.XXXXXXXX")"
+  printf '%s  %s\n' "$artifact_sha" "$artifact_relative" >"$checksum_temporary"
+  mv -- "$checksum_temporary" "$checksum_file"
+  downloaded_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  receipt_temporary="$(mktemp "$evidence_dir/.universal.apk.receipt.tmp.XXXXXXXX")"
+  jq -n --arg game "$game" --arg artifact "$artifact" \
+    --arg artifactSha256 "$artifact_sha" --arg package "$package" \
+    --arg versionName "$version_name" --argjson versionCode "$version_code" \
+    --arg certificate "$expected_certificate" --arg sourceAabSha256 "$source_aab_sha" \
+    --arg playAppId "$play_app_id" --arg track "$track" --arg downloadedAt "$downloaded_at" '
+      {schemaVersion: 1, game: $game, artifact: $artifact,
+       artifactSha256: $artifactSha256, package: $package,
+       versionName: $versionName, versionCode: $versionCode,
+       appSigningCertificateSha256: $certificate,
+       sourceAabSha256: $sourceAabSha256, playAppId: $playAppId,
+       track: $track, downloadedAt: $downloadedAt}
+    ' >"$receipt_temporary"
+  mv -- "$receipt_temporary" "$receipt_file"
+  jq '. + {reused: false}' "$receipt_file"
+}
+
+game_manifest_value() {
+  local directory="$1" key="$2" value
+  value="$(awk -F': ' -v wanted="$key" '
+    $1 == wanted { print substr($0, length($1) + 3); count++ }
+    END { if (count != 1) exit 1 }
+  ' "$directory/game.yaml")" || fail "game.yaml must define exactly one $key"
+  [[ -n "$value" ]] || fail "$key is empty in game.yaml"
+  printf '%s\n' "$value"
+}
+
+play_store_manifest_file() {
+  local directory="$1" manifest
+  manifest="${GF_PLAY_STORE_MANIFEST:-$directory/publishing/play/store.json}"
+  [[ -f "$manifest" ]] ||
+    fail "missing Play store inputs: $manifest"
+  printf '%s\n' "$manifest"
+}
+
+validate_repository_relative_path() {
+  local relative="$1"
+  [[ "$relative" =~ ^[A-Za-z0-9._/-]+$ && "$relative" != /* &&
+    "$relative" != ".." && "$relative" != ../* &&
+    "$relative" != */../* && "$relative" != */.. ]] ||
+    fail "invalid repository-relative Play asset path: $relative"
+}
+
+validate_repository_asset_path() {
+  local directory="$1" relative="$2"
+  validate_repository_relative_path "$relative"
+  [[ -f "$directory/$relative" ]] ||
+    fail "referenced Play asset does not exist: $relative"
+}
+
+play_store_data_safety_input_path() {
+  local directory="$1" manifest="$2" relative="$3" base candidate
+  local canonical_base canonical_candidate
+  validate_repository_relative_path "$relative"
+  base="$directory"
+  if [[ "$manifest" != "$directory/publishing/play/store.json" ]]; then
+    # A test-only manifest override is already restricted to the guarded test
+    # root. Resolve its Data Safety fixtures beside that manifest while all
+    # production paths remain game-relative.
+    base="$(dirname "$manifest")"
+  fi
+  candidate="$base/$relative"
+  [[ ! -L "$candidate" && -f "$candidate" ]] ||
+    fail "referenced Data Safety input does not exist or is a symbolic link: $relative"
+  canonical_base="$(realpath -e -- "$base")" ||
+    fail "cannot resolve Data Safety input root"
+  canonical_candidate="$(realpath -e -- "$candidate")" ||
+    fail "cannot resolve Data Safety input: $relative"
+  [[ "$canonical_candidate" == "$canonical_base/"* ]] ||
+    fail "Data Safety input escapes its approved root: $relative"
+  printf '%s\n' "$canonical_candidate"
+}
+
+play_store_parse_data_safety_csv() {
+  local csv_file="$1"
+  require_command python3
+  python3 - "$csv_file" <<'PY'
+import csv
+import json
+import re
+import sys
+
+path = sys.argv[1]
+expected_header = [
+    "Question ID (machine readable)",
+    "Response ID (machine readable)",
+    "Response value",
+    "Answer requirement",
+    "Human-friendly question label",
+]
+allowed_requirements = {
+    "OPTIONAL",
+    "REQUIRED",
+    "MULTIPLE_CHOICE",
+    "SINGLE_CHOICE",
+    "MAYBE_REQUIRED",
+}
+identifier = re.compile(r"^PSL_[A-Z0-9_:]+$")
+
+try:
+    with open(path, "r", encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.reader(source, strict=True))
+except (OSError, UnicodeDecodeError, csv.Error) as error:
+    raise SystemExit(f"Data Safety CSV cannot be parsed: {error}")
+
+if not rows or rows[0] != expected_header:
+    raise SystemExit("Data Safety CSV header does not match Google's five-column export format")
+if len(rows) < 2:
+    raise SystemExit("Data Safety CSV contains no response rows")
+
+seen = set()
+records = []
+for line, row in enumerate(rows[1:], start=2):
+    if len(row) != 5:
+        raise SystemExit(f"Data Safety CSV row {line} does not have exactly five columns")
+    question, response, value, requirement, label = row
+    if not identifier.fullmatch(question):
+        raise SystemExit(f"Data Safety CSV row {line} has an invalid question ID")
+    if response and not identifier.fullmatch(response):
+        raise SystemExit(f"Data Safety CSV row {line} has an invalid response ID")
+    if value not in {"", "TRUE", "FALSE"}:
+        raise SystemExit(f"Data Safety CSV row {line} has an invalid response value")
+    if requirement not in allowed_requirements:
+        raise SystemExit(f"Data Safety CSV row {line} has an invalid answer requirement")
+    if not label.strip():
+        raise SystemExit(f"Data Safety CSV row {line} has no human-friendly label")
+    key = (question, response)
+    if key in seen:
+        raise SystemExit(f"Data Safety CSV row {line} duplicates a question/response pair")
+    seen.add(key)
+    records.append((question, response, value, requirement))
+
+for line, (_, _, value, requirement) in enumerate(records, start=2):
+    if requirement == "REQUIRED" and not value:
+        raise SystemExit(f"Data Safety CSV row {line} leaves a required answer blank")
+
+core = [row for row in records if row[0] == "PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA" and not row[1]]
+if len(core) != 1 or core[0][3] != "REQUIRED" or core[0][2] not in {"TRUE", "FALSE"}:
+    raise SystemExit("Data Safety CSV must contain one required collection/sharing answer")
+
+collects = core[0][2] == "TRUE"
+if not collects:
+    if any(value for question, response, value, requirement in records if (question, response) != (core[0][0], core[0][1])):
+        raise SystemExit("Data Safety CSV says no data is collected or shared but contains additional answers")
+    selected_types = []
+else:
+    selected_types = sorted({
+        response
+        for question, response, value, requirement in records
+        if question.startswith("PSL_DATA_TYPES_") and response and value == "TRUE"
+    })
+    if not selected_types:
+        raise SystemExit("Data Safety CSV declares collection or sharing without selecting a data type")
+
+print(json.dumps({
+    "collectsOrSharesRequiredUserData": collects,
+    "dataTypeResponseIds": selected_types,
+}, sort_keys=True, separators=(",", ":")))
+PY
+}
+
+play_store_contract_binding_record() {
+  local directory="$1" manifest="$2" game package version_name version_code state_file
+  local support_email default_language listing_languages contract_profile manifest_profile
+  local release_profile_sha android_profile_sha allowed_direct_dependencies expected_policy
+  local contract_sha state_relative
+  game="$(basename "$directory")"
+  package="$(publishable_package "$directory")"
+  IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
+  state_file="$directory/docs/releases/$version_name/release-state.json"
+  [[ ! -L "$state_file" && -f "$state_file" ]] ||
+    fail "missing immutable release contract for Play listing: $state_file"
+  [[ ! -L "$release_automation_config" && -f "$release_automation_config" ]] ||
+    fail "missing release automation capability policy: $release_automation_config"
+  [[ ! -L "$android_release_policy" && -f "$android_release_policy" ]] ||
+    fail "missing Android release capability policy: $android_release_policy"
+
+  support_email="$(game_manifest_value "$directory" play_support_email)"
+  [[ "$support_email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] ||
+    fail "invalid play_support_email in game.yaml"
+  default_language="$(jq -r .details.defaultLanguage "$manifest")"
+  listing_languages="$(jq -cS '[.listings[].language] | sort' "$manifest")"
+  contract_profile="$(jq -r '.automationContract.capabilityProfile // empty' "$state_file")"
+  manifest_profile="$(game_manifest_value "$directory" capability_profile)"
+  [[ "$contract_profile" == "$manifest_profile" ]] ||
+    fail "game capability profile conflicts with the approved release contract"
+  jq -e --arg profile "$contract_profile" '.capabilityProfiles[$profile] | type == "object"' \
+    "$release_automation_config" >/dev/null ||
+    fail "approved release capability profile is missing: $contract_profile"
+  jq -e --arg profile "$contract_profile" '
+      (.capabilityProfiles[$profile] | type == "object") and
+      (.capabilityProfiles[$profile].allowedDirectDependencies | type == "array" and
+        length == (unique | length))
+    ' "$android_release_policy" >/dev/null ||
+    fail "approved Android capability profile is missing or invalid: $contract_profile"
+  release_profile_sha="$(jq -cS --arg profile "$contract_profile" \
+    '.capabilityProfiles[$profile]' "$release_automation_config" |
+    sha256sum | awk '{print $1}')"
+  android_profile_sha="$(jq -cS --arg profile "$contract_profile" \
+    '.capabilityProfiles[$profile]' "$android_release_policy" |
+    sha256sum | awk '{print $1}')"
+  allowed_direct_dependencies="$(jq -cS --arg profile "$contract_profile" \
+    '.capabilityProfiles[$profile].allowedDirectDependencies | sort' \
+    "$android_release_policy")"
+  expected_policy="$(jq -cnS --arg release "$release_profile_sha" \
+    --arg android "$android_profile_sha" \
+    --argjson dependencies "$allowed_direct_dependencies" \
+    '{releaseProfileSha256:$release,androidProfileSha256:$android,
+      allowedDirectDependencies:$dependencies}')"
+  jq -e --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg supportEmail "$support_email" \
+    --arg defaultLanguage "$default_language" --argjson languages "$listing_languages" \
+    --arg profile "$contract_profile" --argjson policy "$expected_policy" '
+      .schemaVersion == 2 and .game == $game and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .automationContract.active == true and
+      .automationContract.package == $package and
+      .automationContract.capabilityProfile == $profile and
+      .automationContract.capabilityPolicy == $policy and
+      .automationContract.productProfile.supportEmail == $supportEmail and
+      .automationContract.productProfile.defaultLanguage == $defaultLanguage and
+      ((.automationContract.productProfile.locales | sort) == $languages)
+    ' "$state_file" >/dev/null ||
+    fail "Play listing identity or capability policy conflicts with the active release contract"
+  contract_sha="$(jq -cS .automationContract "$state_file" | sha256sum | awk '{print $1}')"
+  state_relative="${state_file#"$repo_root"/}"
+  jq -cnS --arg releaseContractPath "$state_relative" \
+    --arg releaseContractSha256 "$contract_sha" --arg capabilityProfile "$contract_profile" \
+    --arg releaseProfileSha256 "$release_profile_sha" \
+    --arg androidProfileSha256 "$android_profile_sha" \
+    --argjson allowedDirectDependencies "$allowed_direct_dependencies" '
+      {releaseContractPath:$releaseContractPath,
+       releaseContractSha256:$releaseContractSha256,
+       capabilityProfile:$capabilityProfile,
+       releaseProfileSha256:$releaseProfileSha256,
+       androidProfileSha256:$androidProfileSha256,
+       allowedDirectDependencies:$allowedDirectDependencies}
+    '
+}
+
+play_store_data_safety_record() {
+  local directory="$1" manifest="$2" csv_relative="$3" declaration_relative="$4"
+  local game package version_name version_code state_file state_relative csv_file declaration_file
+  local csv_facts contract_profile expected_practices inventory_report inventory
+  local csv_sha declaration_sha canonical_declaration canonical_declaration_sha
+  local contract_sha automation_sha android_policy_sha inventory_sha expected_inventory_sha
+  local request_body request_body_sha contract_bindings
+  game="$(basename "$directory")"
+  package="$(publishable_package "$directory")"
+  IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
+  state_file="$directory/docs/releases/$version_name/release-state.json"
+  [[ ! -L "$state_file" && -f "$state_file" ]] ||
+    fail "missing immutable release contract for Data Safety: $state_file"
+  state_relative="${state_file#"$repo_root"/}"
+  contract_bindings="$(play_store_contract_binding_record "$directory" "$manifest")"
+  jq -e --arg game "$game" --arg package "$package" \
+    --arg versionName "$version_name" --argjson versionCode "$version_code" '
+      (.schemaVersion == 1 or .schemaVersion == 2) and .game == $game and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .automationContract.active == true and
+      .automationContract.package == $package and
+      (.automationContract.allowedActions |
+        index("submit_evidence_derived_test_declarations") != null)
+    ' "$state_file" >/dev/null ||
+    fail "Data Safety input is not covered by the active release contract"
+
+  [[ ! -L "$release_automation_config" && -f "$release_automation_config" ]] ||
+    fail "missing release automation capability policy: $release_automation_config"
+  [[ ! -L "$android_release_policy" && -f "$android_release_policy" ]] ||
+    fail "missing Android release capability policy: $android_release_policy"
+  contract_profile="$(jq -r .automationContract.capabilityProfile "$state_file")"
+  jq -e --arg profile "$contract_profile" '
+      .schemaVersion == 1 and
+      (.capabilityProfiles[$profile] | type == "object") and
+      (.capabilityProfiles[$profile].dataSafety.collectsOrSharesRequiredUserData |
+        type == "boolean") and
+      (.capabilityProfiles[$profile].dataSafety.dataTypeResponseIds |
+        type == "array" and length == (unique | length))
+    ' "$release_automation_config" >/dev/null ||
+    fail "approved capability profile has no complete Data Safety truth model: $contract_profile"
+  [[ "$(game_manifest_value "$directory" capability_profile)" == "$contract_profile" ]] ||
+    fail "game capability profile conflicts with the approved release contract"
+
+  csv_file="$(play_store_data_safety_input_path "$directory" "$manifest" "$csv_relative")"
+  declaration_file="$(play_store_data_safety_input_path "$directory" "$manifest" "$declaration_relative")"
+  [[ "${csv_relative,,}" == *.csv ]] ||
+    fail "Data Safety responses must use a .csv file"
+  csv_facts="$(play_store_parse_data_safety_csv "$csv_file")" ||
+    fail "Data Safety CSV preflight failed"
+  jq empty "$declaration_file" >/dev/null 2>&1 ||
+    fail "invalid Data Safety declaration JSON: $declaration_relative"
+  jq -e --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg profile "$contract_profile" '
+      type == "object" and
+      ((keys_unsorted | sort) == (["$schema", "capabilityProfile", "dataPractices",
+        "package", "schemaVersion", "versionCode", "versionName"] | sort)) and
+      .["$schema"] == "../../../../schemas/play-data-safety-declaration.schema.json" and
+      .schemaVersion == 1 and .package == $package and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .capabilityProfile == $profile and
+      (.dataPractices | type == "object") and
+      ((.dataPractices | keys_unsorted | sort) ==
+        (["collectsOrSharesRequiredUserData", "dataTypeResponseIds"] | sort)) and
+      (.dataPractices.collectsOrSharesRequiredUserData | type == "boolean") and
+      (.dataPractices.dataTypeResponseIds | type == "array" and
+        length == (unique | length)) and
+      all(.dataPractices.dataTypeResponseIds[];
+        type == "string" and test("^PSL_[A-Z0-9_:]+$"))
+    ' "$declaration_file" >/dev/null ||
+    fail "Data Safety declaration does not match its schema or release identity"
+  jq -e --argjson csvFacts "$csv_facts" '.dataPractices == $csvFacts' \
+    "$declaration_file" >/dev/null ||
+    fail "Data Safety declaration conflicts with parsed CSV answers"
+  expected_practices="$(jq -cS --arg profile "$contract_profile" \
+    '.capabilityProfiles[$profile].dataSafety' "$release_automation_config")"
+  [[ "$(jq -cS . <<<"$csv_facts")" == "$expected_practices" ]] ||
+    fail "Data Safety answers conflict with the approved capability profile"
+  [[ "$(jq -r .collectsOrSharesRequiredUserData <<<"$expected_practices")" == false ]] ||
+    fail "Data Safety collection/sharing profiles require a reviewed semantic mapper before automation"
+  if [[ "$(jq -r .collectsOrSharesRequiredUserData <<<"$expected_practices")" == false ]]; then
+    jq -e --arg profile "$contract_profile" '
+      .capabilityProfiles[$profile] as $profile |
+      [$profile.ads, $profile.billing, $profile.analytics, $profile.crashReporting,
+       $profile.remoteConfig, $profile.accounts, $profile.runtimeNetwork] |
+      all(. == false)
+    ' "$release_automation_config" >/dev/null ||
+      fail "no-data Data Safety posture conflicts with enabled SDK or network capabilities"
+  fi
+  [[ "$(jq -r .automationContract.productProfile.containsAds "$state_file")" == \
+    "$(jq -r --arg profile "$contract_profile" '.capabilityProfiles[$profile].ads' \
+      "$release_automation_config")" ]] ||
+    fail "Data Safety capability evidence conflicts with the approved ads posture"
+
+  inventory_report="$("$gf_command" capability-inventory "$game")" ||
+    fail "cannot derive current capability inventory for Data Safety"
+  inventory="$(jq -cS '.' <<<"$inventory_report")"
+  jq -e --arg profile "$contract_profile" '
+      type == "object" and .schemaVersion == 1 and
+      .capabilityProfile == $profile and
+      (.policySchemaVersion | type == "number") and
+      (.policyReviewedOn | type == "string" and length > 0) and
+      (.directDependencies | type == "array") and
+      (.releaseManifestPermissions | type == "array") and
+      .forbiddenDependencyMatches == [] and .forbiddenSourceMatches == [] and
+      (.sha256 | test("^[0-9a-f]{64}$"))
+    ' <<<"$inventory" >/dev/null ||
+    fail "current capability inventory cannot support Data Safety declarations"
+  inventory_sha="$(jq -r .sha256 <<<"$inventory")"
+  expected_inventory_sha="$(jq -cS 'del(.sha256)' <<<"$inventory" | sha256sum | awk '{print $1}')"
+  [[ "$inventory_sha" == "$expected_inventory_sha" ]] ||
+    fail "current capability inventory has an invalid content hash"
+
+  csv_sha="$(sha256sum "$csv_file" | awk '{print $1}')"
+  declaration_sha="$(sha256sum "$declaration_file" | awk '{print $1}')"
+  canonical_declaration="$(jq -cS . "$declaration_file")"
+  canonical_declaration_sha="$(printf '%s' "$canonical_declaration" | sha256sum | awk '{print $1}')"
+  contract_sha="$(jq -r .releaseContractSha256 <<<"$contract_bindings")"
+  automation_sha="$(jq -r .releaseProfileSha256 <<<"$contract_bindings")"
+  android_policy_sha="$(jq -r .androidProfileSha256 <<<"$contract_bindings")"
+  request_body="$(jq -Rs -c '{safetyLabels: .}' "$csv_file")"
+  request_body_sha="$(printf '%s' "$request_body" | sha256sum | awk '{print $1}')"
+  jq -cnS --arg path "$csv_relative" --arg sha256 "$csv_sha" \
+    --arg declarationPath "$declaration_relative" --arg declarationSha256 "$declaration_sha" \
+    --arg canonicalDeclarationSha256 "$canonical_declaration_sha" \
+    --arg releaseContractPath "$state_relative" --arg releaseContractSha256 "$contract_sha" \
+    --arg capabilityPolicySha256 "$automation_sha" \
+    --arg androidReleasePolicySha256 "$android_policy_sha" \
+    --arg capabilityProfile "$contract_profile" \
+    --arg capabilityInventorySha256 "$inventory_sha" \
+    --arg requestBodySha256 "$request_body_sha" --argjson dataPractices "$csv_facts" '
+      {path: $path, sha256: $sha256,
+       declarationPath: $declarationPath,
+       declarationSha256: $declarationSha256,
+       canonicalDeclarationSha256: $canonicalDeclarationSha256,
+       releaseContractPath: $releaseContractPath,
+       releaseContractSha256: $releaseContractSha256,
+       capabilityPolicySha256: $capabilityPolicySha256,
+       androidReleasePolicySha256: $androidReleasePolicySha256,
+       capabilityProfile: $capabilityProfile,
+       capabilityInventorySha256: $capabilityInventorySha256,
+       requestBodySha256: $requestBodySha256,
+       dataPractices: $dataPractices}
+    '
+}
+
+validate_play_store_manifest() {
+  local directory="$1" manifest="$2" default_language default_title app_name
+  local support_email path
+  jq empty "$manifest" >/dev/null 2>&1 || fail "invalid Play store JSON: $manifest"
+  jq -e '
+    type == "object" and
+    ((keys_unsorted - ["$schema", "schemaVersion", "details", "listings",
+      "assets", "dataSafetyCsv", "dataSafetyDeclaration",
+      "contentRatingQuestionnaire", "contentRatingResult",
+      "privacyPolicyUrl"]) | length == 0) and
+    .["$schema"] == "../../../../schemas/play-store.schema.json" and
+    .schemaVersion == 2 and
+    has("dataSafetyCsv") and has("dataSafetyDeclaration") and
+    has("contentRatingQuestionnaire") and has("contentRatingResult") and
+    has("privacyPolicyUrl") and
+    (.details | type == "object") and
+    ((.details | keys_unsorted) == ["defaultLanguage"]) and
+    (.details.defaultLanguage | type == "string" and
+      test("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")) and
+    (.listings | type == "array" and length > 0) and
+    ([.listings[].language] | length == (unique | length)) and
+    all(.listings[];
+      type == "object" and
+      ((keys_unsorted - ["language", "title", "shortDescription",
+        "fullDescription", "video"]) | length == 0) and
+      (.language | type == "string" and
+        test("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")) and
+      (.title | type == "string" and length > 0 and length <= 30 and
+        (contains("\n") | not) and (contains("\r") | not)) and
+      (.shortDescription | type == "string" and length > 0 and length <= 80 and
+        (contains("\n") | not) and (contains("\r") | not)) and
+      (.fullDescription | type == "string" and length > 0 and length <= 4000) and
+      ((.video == null) or
+        (.video | type == "string" and
+          test("^https://(www\\.)?(youtube\\.com/watch\\?v=|youtu\\.be/)[A-Za-z0-9_-]+$")))) and
+    (.assets | type == "object") and
+    ((.assets | keys_unsorted | sort) ==
+      ["featureGraphic", "icon", "phoneScreenshots"]) and
+    (.assets.icon | type == "string" and length > 0) and
+    ((.assets.featureGraphic == null) or
+      (.assets.featureGraphic | type == "string" and length > 0)) and
+    (.assets.phoneScreenshots | type == "array") and
+    (.assets.phoneScreenshots | length == (unique | length)) and
+    all(.assets.phoneScreenshots[]; type == "string" and length > 0) and
+    (((.dataSafetyCsv == null) and (.dataSafetyDeclaration == null)) or
+      ((.dataSafetyCsv | type == "string" and length > 0) and
+       (.dataSafetyDeclaration | type == "string" and length > 0))) and
+    ((.contentRatingQuestionnaire == null) or
+      (.contentRatingQuestionnaire | type == "string" and
+        test("^publishing/play/content-rating/questionnaires/[0-9a-f]{64}\\.json$"))) and
+    ((.contentRatingResult == null) or
+      (.contentRatingResult | type == "string" and
+        test("^publishing/play/content-rating/results/[0-9a-f]{64}\\.json$"))) and
+    ((.contentRatingResult == null) or (.contentRatingQuestionnaire != null)) and
+    ((.privacyPolicyUrl == null) or
+      (.privacyPolicyUrl | type == "string" and test("^https://\\S+$")))
+  ' "$manifest" >/dev/null ||
+    fail "Play store inputs do not match schemas/play-store.schema.json"
+
+  default_language="$(jq -r .details.defaultLanguage "$manifest")"
+  [[ "$(jq --arg language "$default_language" \
+    '[.listings[] | select(.language == $language)] | length' "$manifest")" == 1 ]] ||
+    fail "defaultLanguage must have exactly one localized listing"
+  default_title="$(jq -r --arg language "$default_language" \
+    '.listings[] | select(.language == $language) | .title' "$manifest")"
+  app_name="$(game_manifest_value "$directory" play_app_name)"
+  [[ "$default_title" == "$app_name" ]] ||
+    fail "default Play listing title must match play_app_name: $app_name"
+  support_email="$(game_manifest_value "$directory" play_support_email)"
+  [[ "$support_email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] ||
+    fail "invalid play_support_email in game.yaml"
+  play_store_contract_binding_record "$directory" "$manifest" >/dev/null
+
+  while IFS= read -r path; do
+    validate_repository_asset_path "$directory" "$path"
+  done < <(jq -r '[.assets.icon, .assets.featureGraphic,
+    .assets.phoneScreenshots[]] | .[] | select(. != null)' "$manifest")
+  if [[ "$(jq -c .dataSafetyCsv "$manifest")" != null ]]; then
+    play_store_data_safety_input_path "$directory" "$manifest" \
+      "$(jq -r .dataSafetyCsv "$manifest")" >/dev/null
+    play_store_data_safety_input_path "$directory" "$manifest" \
+      "$(jq -r .dataSafetyDeclaration "$manifest")" >/dev/null
+  fi
+}
+
+play_store_desired_state() {
+  local directory="$1" manifest="$2" readiness="$3" support_email
+  support_email="$(game_manifest_value "$directory" play_support_email)"
+  jq -cS --arg supportEmail "$support_email" --argjson readiness "$readiness" '
+    {
+      details: {
+        defaultLanguage: .details.defaultLanguage,
+        contactEmail: $supportEmail
+      },
+      listings: (.listings | sort_by(.language) | map({
+        language,
+        title,
+        fullDescription,
+        shortDescription,
+        video: (.video // "")
+      })),
+      assets: ([
+        {language: .details.defaultLanguage, imageType: "icon",
+         images: [$readiness.assets.icon]},
+        (if $readiness.assets.featureGraphic != null then
+          {language: .details.defaultLanguage, imageType: "featureGraphic",
+           images: [$readiness.assets.featureGraphic]}
+         else empty end),
+        (if ($readiness.assets.phoneScreenshots | length) > 0 then
+          {language: .details.defaultLanguage, imageType: "phoneScreenshots",
+           images: $readiness.assets.phoneScreenshots}
+         else empty end)
+      ]),
+      dataSafetyCsv: $readiness.dataSafetyCsv,
+      consoleOnlyInputs: {
+        privacyPolicyUrl: .privacyPolicyUrl,
+        contentRating: $readiness.contentRating
+      }
+    }
+  ' "$manifest"
+}
+
+play_store_current_state() {
+  local details="$1" listings="$2" assets="$3" desired="$4" data_safety="$5"
+  jq -cnS --argjson details "$details" --argjson listings "$listings" \
+    --argjson assets "$assets" --argjson desired "$desired" \
+    --argjson dataSafety "$data_safety" '
+    {
+      details: {
+        defaultLanguage: ($details.defaultLanguage // ""),
+        contactEmail: ($details.contactEmail // "")
+      },
+      listings: [
+        $desired.listings[] as $wanted |
+        (($listings.listings // [] |
+          map(select(.language == $wanted.language))[0]) // {}) as $current |
+        {
+          language: $wanted.language,
+          title: ($current.title // ""),
+          fullDescription: ($current.fullDescription // ""),
+          shortDescription: ($current.shortDescription // ""),
+          video: ($current.video // "")
+        }
+      ],
+      assets: $assets,
+      dataSafetyCsv: $dataSafety
+    }
+  '
+}
+
+play_store_asset_record() {
+  local directory="$1" relative="$2" sha256
+  sha256="$(sha256sum "$directory/$relative" | awk '{print $1}')"
+  jq -cn --arg path "$relative" --arg sha256 "$sha256" \
+    '{path: $path, sha256: $sha256}'
+}
+
+play_store_repository_readiness() {
+  local directory="$1" manifest="$2" icon feature data_safety data_safety_declaration screenshots
+  local icon_record feature_record=null data_safety_record=null screenshot_records='[]'
+  local api_missing='[]' console_missing='[]' privacy_policy path record content_rating
+  icon="$(jq -r .assets.icon "$manifest")"
+  feature="$(jq -r '.assets.featureGraphic // empty' "$manifest")"
+  data_safety="$(jq -r '.dataSafetyCsv // empty' "$manifest")"
+  data_safety_declaration="$(jq -r '.dataSafetyDeclaration // empty' "$manifest")"
+  screenshots="$(jq -c .assets.phoneScreenshots "$manifest")"
+  icon_record="$(play_store_asset_record "$directory" "$icon")"
+  if [[ -n "$feature" ]]; then
+    feature_record="$(play_store_asset_record "$directory" "$feature")"
+  else
+    api_missing="$(jq -c '. + [
+      "assets.featureGraphic: 1024x500 JPEG or 24-bit PNG"
+    ]' <<<"$api_missing")"
+  fi
+  while IFS= read -r path; do
+    record="$(play_store_asset_record "$directory" "$path")"
+    screenshot_records="$(jq -c --argjson record "$record" '. + [$record]' \
+      <<<"$screenshot_records")"
+  done < <(jq -r '.assets.phoneScreenshots[]' "$manifest")
+  if (($(jq 'length' <<<"$screenshots") < 2)); then
+    api_missing="$(jq -c '. + [
+      "assets.phoneScreenshots: at least two current in-game screenshots"
+    ]' <<<"$api_missing")"
+  fi
+  if [[ -n "$data_safety" ]]; then
+    data_safety_record="$(play_store_data_safety_record "$directory" "$manifest" \
+      "$data_safety" "$data_safety_declaration")"
+  else
+    api_missing="$(jq -c '. + [
+      "dataSafetyCsv/dataSafetyDeclaration: current Play-export-compatible CSV plus approved local truth model"
+    ]' <<<"$api_missing")"
+  fi
+  privacy_policy="$(jq -r '.privacyPolicyUrl // empty' "$manifest")"
+  if [[ -z "$privacy_policy" ]]; then
+    console_missing="$(jq -c '. + [
+      "privacyPolicyUrl: public HTTPS privacy-policy URL"
+    ]' <<<"$console_missing")"
+  fi
+  [[ -x "$gf_content_rating_command" ]] ||
+    fail "missing read-only content-rating validator: $gf_content_rating_command"
+  content_rating="$("$gf_content_rating_command" validate "$(basename "$directory")" \
+    --manifest "$manifest")" || fail "content-rating repository validation failed"
+  console_missing="$(jq -cn --argjson current "$console_missing" \
+    --argjson rating "$content_rating" '$current + $rating.missing')"
+  jq -cn --argjson icon "$icon_record" --argjson feature "$feature_record" \
+    --argjson screenshots "$screenshot_records" \
+    --argjson dataSafetyCsv "$data_safety_record" --argjson apiMissing "$api_missing" \
+    --argjson consoleMissing "$console_missing" --arg privacyPolicyUrl "$privacy_policy" \
+    --argjson contentRating "$content_rating" '
+    {
+      repositoryInputsComplete:
+        ((($apiMissing | length) + ($consoleMissing | length)) == 0),
+      assets: {
+        icon: $icon,
+        featureGraphic: $feature,
+        phoneScreenshots: $screenshots
+      },
+      dataSafetyCsv: $dataSafetyCsv,
+      contentRating: $contentRating,
+      apiSupportedPendingRepositoryInputs: $apiMissing,
+      consoleOnlyPendingRepositoryInputs: $consoleMissing,
+      consoleOnlyReadiness: {
+        privacyPolicy: {
+          value: (if ($privacyPolicyUrl | length) > 0 then $privacyPolicyUrl else null end),
+          status: "HUMAN_ASSIST"
+        },
+        categoryAndTags: "HUMAN_ASSIST",
+        contentRating: {
+          status: (if $contentRating.status == "missing_questionnaire" then "AUTO_PENDING"
+                   elif $contentRating.status == "questionnaire_prepared" then "HUMAN_ASSIST"
+                   else "COMPLETE" end),
+          evidence: $contentRating
+        },
+        targetAudienceAndChildDirectedContent: "HUMAN_ASSIST",
+        ads: "HUMAN_ASSIST",
+        appAccess: "HUMAN_ASSIST",
+        firstDraftToPublishedTransition: "HUMAN_ASSIST"
+      }
+    }
+  '
+}
+
+play_store_data_safety_receipt_path() {
+  local game="$1" version_code="$2" csv_sha256="$3" declaration_sha256="$4" body_sha256="$5"
+  [[ "$release_root" == /* ]] || fail "GF_RELEASE_ROOT must be absolute"
+  [[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "invalid Data Safety receipt version"
+  [[ "$csv_sha256" =~ ^[0-9a-f]{64}$ ]] || fail "invalid Data Safety receipt SHA-256"
+  [[ "$declaration_sha256" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "invalid canonical Data Safety declaration SHA-256"
+  [[ "$body_sha256" =~ ^[0-9a-f]{64}$ ]] || fail "invalid Data Safety request-body SHA-256"
+  printf '%s\n' \
+    "$release_root/$game/$version_code/evidence/play-listing/data-safety/$csv_sha256/$declaration_sha256/$body_sha256/receipt.json"
+}
+
+validate_data_safety_receipt_file() {
+  local receipt_file="$1" receipt_dir current relative_path path_part submitted_at
+  local submitted_epoch now_epoch
+  local -a path_parts
+  [[ "$release_root" == /* && -d "$release_root" && ! -L "$release_root" &&
+    "$(realpath -e -- "$release_root" 2>/dev/null)" == "$release_root" &&
+    "$(stat -c %u -- "$release_root")" == "$(id -u)" ]] ||
+    fail "Data Safety receipt root is not a canonical nonsymlink directory"
+  [[ "$receipt_file" == "$release_root/"* && -f "$receipt_file" && ! -L "$receipt_file" &&
+    "$(realpath -e -- "$receipt_file" 2>/dev/null)" == "$receipt_file" ]] ||
+    fail "Data Safety success receipt or one of its parents is not canonical: $receipt_file"
+  [[ "$(stat -c %F -- "$receipt_file")" == "regular file" &&
+    "$(stat -c %u -- "$receipt_file")" == "$(id -u)" &&
+    "$(stat -c %h -- "$receipt_file")" == 1 &&
+    "$(stat -c %a -- "$receipt_file")" == 444 ]] ||
+    fail "Data Safety success receipt ownership, links, or permissions are unsafe: $receipt_file"
+  receipt_dir="$(dirname "$receipt_file")"
+  relative_path="${receipt_dir#"$release_root"/}"
+  current="$release_root"
+  IFS='/' read -r -a path_parts <<<"$relative_path"
+  for path_part in "${path_parts[@]}"; do
+    current="$current/$path_part"
+    [[ -d "$current" && ! -L "$current" &&
+      "$(realpath -e -- "$current" 2>/dev/null)" == "$current" &&
+      "$(stat -c %u -- "$current")" == "$(id -u)" ]] ||
+      fail "Data Safety success receipt has an unsafe parent directory: $current"
+  done
+  submitted_at="$(jq -r '.submittedAt // empty' "$receipt_file")"
+  [[ "$submitted_at" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
+    fail "Data Safety success receipt has an invalid submittedAt: $receipt_file"
+  submitted_epoch="$(date -u -d "$submitted_at" +%s 2>/dev/null)" ||
+    fail "Data Safety success receipt has an invalid submittedAt: $receipt_file"
+  [[ "$(date -u -d "@$submitted_epoch" +%Y-%m-%dT%H:%M:%SZ)" == "$submitted_at" ]] ||
+    fail "Data Safety success receipt has an invalid submittedAt: $receipt_file"
+  now_epoch="$(date -u +%s)"
+  ((submitted_epoch >= 1577836800 && submitted_epoch <= now_epoch)) ||
+    fail "Data Safety success receipt submittedAt is outside the accepted nonfuture range: $receipt_file"
+}
+
+ensure_data_safety_receipt_directory() {
+  local receipt_dir="$1" current relative_path path_part
+  local -a path_parts
+  [[ "$release_root" == /* && -d "$release_root" && ! -L "$release_root" &&
+    "$(realpath -e -- "$release_root" 2>/dev/null)" == "$release_root" &&
+    "$(stat -c %u -- "$release_root")" == "$(id -u)" ]] ||
+    fail "Data Safety receipt root is not a canonical nonsymlink directory"
+  [[ "$receipt_dir" == "$release_root/"* ]] ||
+    fail "Data Safety receipt directory is outside the release evidence root"
+  relative_path="${receipt_dir#"$release_root"/}"
+  current="$release_root"
+  IFS='/' read -r -a path_parts <<<"$relative_path"
+  for path_part in "${path_parts[@]}"; do
+    [[ "$path_part" =~ ^[A-Za-z0-9._-]+$ ]] ||
+      fail "Data Safety receipt directory contains an unsafe component"
+    current="$current/$path_part"
+    if [[ ! -e "$current" ]]; then
+      mkdir -m 0700 -- "$current"
+    fi
+    [[ -d "$current" && ! -L "$current" &&
+      "$(realpath -e -- "$current" 2>/dev/null)" == "$current" &&
+      "$(stat -c %u -- "$current")" == "$(id -u)" ]] ||
+      fail "Data Safety receipt directory is unsafe: $current"
+  done
+}
+
+data_safety_response_evidence_sha256() {
+  local http_status="$1" response_sha256="$2" request_body_sha256="$3" canonical
+  [[ "$http_status" =~ ^2[0-9]{2}$ &&
+    "$response_sha256" =~ ^[0-9a-f]{64}$ &&
+    "$request_body_sha256" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "invalid Data Safety response evidence inputs"
+  canonical="$(jq -cnS --argjson responseHttpStatus "$http_status" \
+    --arg responseSha256 "$response_sha256" \
+    --arg requestBodySha256 "$request_body_sha256" '
+      {requestBodySha256: $requestBodySha256,
+       responseHttpStatus: $responseHttpStatus,
+       responseSha256: $responseSha256}
+    ')"
+  printf '%s' "$canonical" | sha256sum | awk '{print $1}'
+}
+
+play_store_data_safety_receipt_status() {
+  local game="$1" directory="$2" package="$3" desired="$4"
+  local record path csv_sha256 declaration_path declaration_sha declaration_canonical_sha
+  local contract_path contract_sha automation_sha capability_profile inventory_sha body_sha
+  local version_name version_code receipt_file receipt_sha256 response_status response_sha
+  local response_evidence_sha
+  record="$(jq -c .dataSafetyCsv <<<"$desired")"
+  if [[ "$record" == null ]]; then
+    jq -n '{configured: false, readableFromPlayApi: false,
+      synchronized: null, receiptPath: null,
+      reason: "no versioned Data Safety CSV is configured"}'
+    return
+  fi
+  path="$(jq -r .path <<<"$record")"
+  csv_sha256="$(jq -r .sha256 <<<"$record")"
+  declaration_path="$(jq -r .declarationPath <<<"$record")"
+  declaration_sha="$(jq -r .declarationSha256 <<<"$record")"
+  declaration_canonical_sha="$(jq -r .canonicalDeclarationSha256 <<<"$record")"
+  contract_path="$(jq -r .releaseContractPath <<<"$record")"
+  contract_sha="$(jq -r .releaseContractSha256 <<<"$record")"
+  automation_sha="$(jq -r .capabilityPolicySha256 <<<"$record")"
+  capability_profile="$(jq -r .capabilityProfile <<<"$record")"
+  inventory_sha="$(jq -r .capabilityInventorySha256 <<<"$record")"
+  body_sha="$(jq -r .requestBodySha256 <<<"$record")"
+  IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
+  receipt_file="$(play_store_data_safety_receipt_path "$game" "$version_code" \
+    "$csv_sha256" "$declaration_canonical_sha" "$body_sha")"
+  if [[ -L "$receipt_file" ]]; then
+    fail "Data Safety success receipt must not be a symbolic link: $receipt_file"
+  fi
+  if [[ ! -f "$receipt_file" ]]; then
+    jq -n --arg receiptPath "$receipt_file" '
+      {configured: true, readableFromPlayApi: false, synchronized: false,
+       basis: "retained_success_receipt_absent", receiptPath: $receiptPath,
+       reason: "Play exposes no read method; an exact successful POST receipt is required"}
+    '
+    return
+  fi
+  validate_data_safety_receipt_file "$receipt_file"
+  response_status="$(jq -r '.responseHttpStatus // empty' "$receipt_file")"
+  response_sha="$(jq -r '.responseSha256 // empty' "$receipt_file")"
+  response_evidence_sha="$(data_safety_response_evidence_sha256 \
+    "$response_status" "$response_sha" "$body_sha")"
+  jq -e --arg game "$game" --arg package "$package" \
+    --arg versionName "$version_name" --argjson versionCode "$version_code" \
+    --arg csvPath "$path" --arg csvSha256 "$csv_sha256" \
+    --arg declarationPath "$declaration_path" --arg declarationSha256 "$declaration_sha" \
+    --arg canonicalDeclarationSha256 "$declaration_canonical_sha" \
+    --arg releaseContractPath "$contract_path" --arg releaseContractSha256 "$contract_sha" \
+    --arg capabilityPolicySha256 "$automation_sha" \
+    --arg androidReleasePolicySha256 "$(jq -r .androidReleasePolicySha256 <<<"$record")" \
+    --arg capabilityProfile "$capability_profile" \
+    --arg capabilityInventorySha256 "$inventory_sha" \
+    --arg requestBodySha256 "$body_sha" \
+    --arg responseEvidenceSha256 "$response_evidence_sha" \
+    --argjson dataPractices "$(jq -c .dataPractices <<<"$record")" '
+      .schemaVersion == 3 and .kind == "google-play-data-safety-success" and
+      .success == true and .game == $game and .package == $package and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .csvPath == $csvPath and .csvSha256 == $csvSha256 and
+      .declarationPath == $declarationPath and
+      .declarationSha256 == $declarationSha256 and
+      .canonicalDeclarationSha256 == $canonicalDeclarationSha256 and
+      .releaseContractPath == $releaseContractPath and
+      .releaseContractSha256 == $releaseContractSha256 and
+      .capabilityPolicySha256 == $capabilityPolicySha256 and
+      .androidReleasePolicySha256 == $androidReleasePolicySha256 and
+      .capabilityProfile == $capabilityProfile and
+      .capabilityInventorySha256 == $capabilityInventorySha256 and
+      .requestBodySha256 == $requestBodySha256 and
+      .dataPractices == $dataPractices and
+      (.responseHttpStatus | type == "number" and
+        . >= 200 and . <= 299 and (floor == .)) and
+      (.responseSha256 | type == "string" and test("^[0-9a-f]{64}$")) and
+      .responseEvidenceSha256 == $responseEvidenceSha256 and
+      (.submittedAt | type == "string" and
+        test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$receipt_file" >/dev/null ||
+    fail "invalid or mismatched immutable Data Safety success receipt: $receipt_file"
+  receipt_sha256="$(sha256sum "$receipt_file" | awk '{print $1}')"
+  jq -n --arg receiptPath "$receipt_file" --arg receiptSha256 "$receipt_sha256" \
+    --arg submittedAt "$(jq -r .submittedAt "$receipt_file")" \
+    --arg requestBodySha256 "$(jq -r .requestBodySha256 "$receipt_file")" \
+    --arg responseSha256 "$(jq -r .responseSha256 "$receipt_file")" \
+    --arg responseEvidenceSha256 "$(jq -r .responseEvidenceSha256 "$receipt_file")" \
+    --argjson responseHttpStatus "$(jq -r .responseHttpStatus "$receipt_file")" \
+    --arg canonicalDeclarationSha256 "$declaration_canonical_sha" \
+    --arg capabilityInventorySha256 "$inventory_sha" '
+      {configured: true, readableFromPlayApi: false, synchronized: true,
+       basis: "retained_success_receipt", receiptPath: $receiptPath,
+       receiptSha256: $receiptSha256, submittedAt: $submittedAt,
+       requestBodySha256: $requestBodySha256,
+       responseSha256: $responseSha256, responseHttpStatus: $responseHttpStatus,
+       responseEvidenceSha256: $responseEvidenceSha256,
+       canonicalDeclarationSha256: $canonicalDeclarationSha256,
+       capabilityInventorySha256: $capabilityInventorySha256}
+    '
+}
+
+play_store_write_data_safety_receipt() {
+  local game="$1" directory="$2" package="$3" desired="$4"
+  local response_http_status="$5" response_sha256="$6"
+  local record path csv_sha256 declaration_path declaration_sha declaration_canonical_sha
+  local contract_path contract_sha automation_sha capability_profile inventory_sha body_sha256
+  local version_name version_code receipt_file receipt_dir
+  local temporary submitted_at status response_evidence_sha256
+  record="$(jq -c .dataSafetyCsv <<<"$desired")"
+  [[ "$record" != null ]] || fail "cannot write a Data Safety receipt without a CSV"
+  path="$(jq -r .path <<<"$record")"
+  csv_sha256="$(jq -r .sha256 <<<"$record")"
+  declaration_path="$(jq -r .declarationPath <<<"$record")"
+  declaration_sha="$(jq -r .declarationSha256 <<<"$record")"
+  declaration_canonical_sha="$(jq -r .canonicalDeclarationSha256 <<<"$record")"
+  contract_path="$(jq -r .releaseContractPath <<<"$record")"
+  contract_sha="$(jq -r .releaseContractSha256 <<<"$record")"
+  automation_sha="$(jq -r .capabilityPolicySha256 <<<"$record")"
+  capability_profile="$(jq -r .capabilityProfile <<<"$record")"
+  inventory_sha="$(jq -r .capabilityInventorySha256 <<<"$record")"
+  body_sha256="$(jq -r .requestBodySha256 <<<"$record")"
+  [[ "$body_sha256" =~ ^[0-9a-f]{64}$ ]] || fail "invalid Data Safety request-body SHA-256"
+  [[ "$response_http_status" =~ ^2[0-9]{2}$ && "$response_sha256" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "invalid Data Safety success response evidence"
+  response_evidence_sha256="$(data_safety_response_evidence_sha256 \
+    "$response_http_status" "$response_sha256" "$body_sha256")"
+  IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
+  receipt_file="$(play_store_data_safety_receipt_path "$game" "$version_code" \
+    "$csv_sha256" "$declaration_canonical_sha" "$body_sha256")"
+  receipt_dir="$(dirname "$receipt_file")"
+  ensure_data_safety_receipt_directory "$receipt_dir"
+  submitted_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(umask 077; mktemp "$receipt_dir/.receipt.tmp.XXXXXXXX")"
+  jq -nS --arg game "$game" --arg package "$package" \
+    --arg versionName "$version_name" --argjson versionCode "$version_code" \
+    --arg csvPath "$path" --arg csvSha256 "$csv_sha256" \
+    --arg declarationPath "$declaration_path" --arg declarationSha256 "$declaration_sha" \
+    --arg canonicalDeclarationSha256 "$declaration_canonical_sha" \
+    --arg releaseContractPath "$contract_path" --arg releaseContractSha256 "$contract_sha" \
+    --arg capabilityPolicySha256 "$automation_sha" \
+    --arg androidReleasePolicySha256 "$(jq -r .androidReleasePolicySha256 <<<"$record")" \
+    --arg capabilityProfile "$capability_profile" \
+    --arg capabilityInventorySha256 "$inventory_sha" \
+    --arg requestBodySha256 "$body_sha256" --arg submittedAt "$submitted_at" \
+    --argjson responseHttpStatus "$response_http_status" \
+    --arg responseSha256 "$response_sha256" \
+    --arg responseEvidenceSha256 "$response_evidence_sha256" \
+    --argjson dataPractices "$(jq -c .dataPractices <<<"$record")" '
+      {schemaVersion: 3, kind: "google-play-data-safety-success", success: true,
+       game: $game, package: $package, versionName: $versionName,
+       versionCode: $versionCode, csvPath: $csvPath, csvSha256: $csvSha256,
+       declarationPath: $declarationPath, declarationSha256: $declarationSha256,
+       canonicalDeclarationSha256: $canonicalDeclarationSha256,
+       releaseContractPath: $releaseContractPath,
+       releaseContractSha256: $releaseContractSha256,
+       capabilityPolicySha256: $capabilityPolicySha256,
+       androidReleasePolicySha256: $androidReleasePolicySha256,
+       capabilityProfile: $capabilityProfile,
+       capabilityInventorySha256: $capabilityInventorySha256,
+       dataPractices: $dataPractices,
+       requestBodySha256: $requestBodySha256,
+       responseHttpStatus: $responseHttpStatus,
+       responseSha256: $responseSha256,
+       responseEvidenceSha256: $responseEvidenceSha256,
+       submittedAt: $submittedAt}
+    ' >"$temporary"
+  chmod 0444 "$temporary"
+  mv -n -T -- "$temporary" "$receipt_file"
+  [[ ! -e "$temporary" ]] || rm -f -- "$temporary"
+  status="$(play_store_data_safety_receipt_status "$game" "$directory" "$package" "$desired")"
+  [[ "$(jq -r .synchronized <<<"$status")" == true ]] ||
+    fail "failed to retain the immutable Data Safety success receipt"
+  printf '%s\n' "$status"
+}
+
+play_store_change_plan() {
+  local package="$1" desired="$2" current="$3" readiness="$4" content_sha="$5"
+  jq -cnS --arg package "$package" --arg contentSha256 "$content_sha" \
+    --argjson desired "$desired" --argjson current "$current" \
+    --argjson readiness "$readiness" '
+    ([range(0; $desired.listings | length) |
+      select($desired.listings[.] != $current.listings[.]) |
+      $desired.listings[.].language]) as $changedLanguages |
+    ([$desired.assets[] as $wanted |
+      (($current.assets |
+        map(select(.language == $wanted.language and
+          .imageType == $wanted.imageType))[0]) // {sha256: []}) as $observed |
+      ($wanted.images | map(.sha256)) as $desiredSha256 |
+      {
+        language: $wanted.language,
+        imageType: $wanted.imageType,
+        currentSha256: ($observed.sha256 // []),
+        desiredSha256: $desiredSha256,
+        desiredImages: $wanted.images,
+        changed: (($observed.sha256 // []) != $desiredSha256)
+      }]) as $assetChanges |
+    (($desired.details != $current.details) or
+      ($changedLanguages | length > 0) or
+      any($assetChanges[]; .changed)) as $changedInEdit |
+    (($desired.dataSafetyCsv != null) and
+      ($current.dataSafetyCsv.synchronized != true)) as $changedDataSafety |
+    {
+      package: $package,
+      scope: "main_store_listing_shared_across_all_tracks",
+      apiContentSha256: $contentSha256,
+      commitConfirmation: ("listing:" + $package + ":" + $contentSha256),
+      current: $current,
+      desired: $desired,
+      changedDetails: ($desired.details != $current.details),
+      changedLanguages: $changedLanguages,
+      assetChanges: $assetChanges,
+      changedAssetScopes: [$assetChanges[] | select(.changed) |
+        {language, imageType}],
+      changedInEdit: $changedInEdit,
+      changedDataSafety: $changedDataSafety,
+      changed: ($changedInEdit or $changedDataSafety),
+      repositoryReadiness: $readiness,
+      boundaries: {
+        managedByThisCommand: [
+          "edits.details: defaultLanguage and user-visible support email",
+          "edits.listings: localized title, short/full descriptions, and video URL",
+          "edits.images: exact language-scoped icon, feature graphic, and screenshots",
+          "applications.dataSafety: exact versioned Safety Labels CSV after edit commit"
+        ],
+        consoleOnly: [
+          "app/game category and tags",
+          "content rating questionnaire",
+          "target audience and child-directed-content declarations",
+          "ads, app access, privacy-policy, and other App content declarations",
+          "the first app-level Draft-to-Published transition"
+        ]
+      }
+    }
+  '
+}
+
+play_store_current_assets() {
+  local token="$1" package="$2" edit_id="$3" desired="$4"
+  local current='[]' wanted language image_type response record
+  while IFS= read -r wanted; do
+    language="$(jq -r .language <<<"$wanted")"
+    image_type="$(jq -r .imageType <<<"$wanted")"
+    response="$(api_request "$token" GET \
+      "$play_api/applications/$package/edits/$edit_id/listings/$language/$image_type")"
+    record="$(jq -cnS --arg language "$language" --arg imageType "$image_type" \
+      --argjson response "$response" '
+        {language: $language, imageType: $imageType,
+         sha256: [($response.images // [])[] |
+           ((.sha256 // "") | ascii_downcase | gsub("[: ]"; ""))]}
+      ')"
+    current="$(jq -cnS --argjson current "$current" --argjson record "$record" \
+      '$current + [$record]')"
+  done < <(jq -c '.assets[]' <<<"$desired")
+  printf '%s\n' "$current"
+}
+
+verify_play_store_file_sha256() {
+  local directory="$1" path="$2" expected="$3" actual
+  validate_repository_asset_path "$directory" "$path"
+  actual="$(sha256sum "$directory/$path" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] ||
+    fail "versioned Play input changed after planning: $path"
+}
+
+verify_play_store_desired_files() {
+  local game="$1" directory="$2" manifest="$3" desired="$4"
+  local record path sha data_safety observed_data_safety
+  while IFS= read -r record; do
+    path="$(jq -r .path <<<"$record")"
+    sha="$(jq -r .sha256 <<<"$record")"
+    verify_play_store_file_sha256 "$directory" "$path" "$sha"
+  done < <(jq -c '.assets[].images[]' <<<"$desired")
+  data_safety="$(jq -c '.dataSafetyCsv' <<<"$desired")"
+  if [[ "$data_safety" != null ]]; then
+    observed_data_safety="$(play_store_data_safety_record "$directory" "$manifest" \
+      "$(jq -r .path <<<"$data_safety")" \
+      "$(jq -r .declarationPath <<<"$data_safety")")"
+    [[ "$(jq -cS . <<<"$observed_data_safety")" == "$(jq -cS . <<<"$data_safety")" ]] ||
+      fail "Data Safety declaration evidence changed after planning for $game"
+  fi
+}
+
+play_store_image_content_type() {
+  local path="${1,,}"
+  case "$path" in
+    *.png) printf '%s\n' image/png ;;
+    *.jpg|*.jpeg) printf '%s\n' image/jpeg ;;
+    *) fail "Play image must use .png, .jpg, or .jpeg: $1" ;;
+  esac
+}
+
+play_store_apply_image_changes() {
+  local token="$1" package="$2" edit_id="$3" directory="$4" plan="$5"
+  local change language image_type image path sha content_type response observed
+  while IFS= read -r change; do
+    language="$(jq -r .language <<<"$change")"
+    image_type="$(jq -r .imageType <<<"$change")"
+    api_request "$token" DELETE \
+      "$play_api/applications/$package/edits/$edit_id/listings/$language/$image_type" \
+      >/dev/null
+    while IFS= read -r image; do
+      path="$(jq -r .path <<<"$image")"
+      sha="$(jq -r .sha256 <<<"$image")"
+      verify_play_store_file_sha256 "$directory" "$path" "$sha"
+      content_type="$(play_store_image_content_type "$path")"
+      response="$(api_request "$token" POST \
+        "$play_upload_api/applications/$package/edits/$edit_id/listings/$language/$image_type?uploadType=media" \
+        -H "Content-Type: $content_type" --data-binary "@$directory/$path")"
+      observed="$(jq -r '(.image.sha256 // .sha256 // "") |
+        ascii_downcase | gsub("[: ]"; "")' \
+        <<<"$response")"
+      [[ "$observed" == "$sha" ]] ||
+        fail "Play image upload hash mismatch for $language/$image_type: $path"
+    done < <(jq -c '.desiredImages[]' <<<"$change")
+  done < <(jq -c '.assetChanges[] | select(.changed)' <<<"$plan")
+}
+
+play_store_data_safety_validation() {
+  local plan="$1"
+  jq -cn --argjson wanted "$(jq -c .desired.dataSafetyCsv <<<"$plan")" \
+    --argjson current "$(jq -c .current.dataSafetyCsv <<<"$plan")" '
+    if $wanted == null then
+      {present: false, preflightComplete: false, apiMutationAttempted: false}
+    else
+      {present: true, preflightComplete: true, apiMutationAttempted: false,
+       path: $wanted.path, sha256: $wanted.sha256,
+       declarationPath: $wanted.declarationPath,
+       declarationSha256: $wanted.declarationSha256,
+       canonicalDeclarationSha256: $wanted.canonicalDeclarationSha256,
+       releaseContractSha256: $wanted.releaseContractSha256,
+       capabilityPolicySha256: $wanted.capabilityPolicySha256,
+       androidReleasePolicySha256: $wanted.androidReleasePolicySha256,
+       capabilityProfile: $wanted.capabilityProfile,
+       capabilityInventorySha256: $wanted.capabilityInventorySha256,
+       requestBodySha256: $wanted.requestBodySha256,
+       dataPractices: $wanted.dataPractices,
+       checks: {
+         playCsvStructureAndSemantics: true,
+         declarationModelMatchesCsv: true,
+         approvedReleaseContractMatches: true,
+         capabilityPolicyAndInventoryMatch: true,
+         exactRequestBodyBound: true
+       },
+       alreadySynchronized: ($current.synchronized == true),
+       receiptPath: ($current.receiptPath // null),
+       playAccepted: ($current.synchronized == true),
+       limitation: "local preflight does not prove Play acceptance; Play exposes no edit-scoped validation or readable current Data Safety state"}
+    end
+  '
+}
+
+play_store_submit_data_safety() {
+  local game="$1" token="$2" package="$3" directory="$4" manifest="$5" desired="$6" edit_committed="$7"
+  local record observed path sha csv_file body body_sha body_csv_sha response='' receipt_status
+  record="$(jq -c .dataSafetyCsv <<<"$desired")"
+  [[ "$record" != null ]] || {
+    jq -n '{attempted: false, succeeded: false}'
+    return
+  }
+  receipt_status="$(play_store_data_safety_receipt_status \
+    "$game" "$directory" "$package" "$desired")"
+  if [[ "$(jq -r .synchronized <<<"$receipt_status")" == true ]]; then
+    jq -cn --argjson receipt "$receipt_status" '
+      {attempted: false, succeeded: true, alreadySynchronized: true,
+       retrySafeForExactContent: true, receipt: $receipt}
+    '
+    return
+  fi
+  path="$(jq -r .path <<<"$record")"
+  sha="$(jq -r .sha256 <<<"$record")"
+  observed="$(play_store_data_safety_record "$directory" "$manifest" "$path" \
+    "$(jq -r .declarationPath <<<"$record")")"
+  [[ "$(jq -cS . <<<"$observed")" == "$(jq -cS . <<<"$record")" ]] ||
+    fail "Data Safety declaration evidence changed before submission"
+  csv_file="$(play_store_data_safety_input_path "$directory" "$manifest" "$path")"
+  body="$(jq -Rs -c '{safetyLabels: .}' "$csv_file")"
+  body_csv_sha="$(printf '%s' "$body" | jq -j .safetyLabels | sha256sum | awk '{print $1}')"
+  [[ "$body_csv_sha" == "$sha" ]] ||
+    fail "versioned Data Safety CSV changed while its request body was created"
+  body_sha="$(printf '%s' "$body" | sha256sum | awk '{print $1}')"
+  [[ "$body_sha" == "$(jq -r .requestBodySha256 <<<"$record")" ]] ||
+    fail "Data Safety request body changed after local preflight"
+  run_release_authority_checker authorize \
+    "$game" submit_evidence_derived_test_declarations >/dev/null
+  require_release_apply_capability "$game" \
+    submit_evidence_derived_test_declarations "$body_sha"
+  if ! api_request_capture_status "$token" POST \
+      "$play_api/applications/$package/dataSafety" \
+      -H 'Content-Type: application/json' --data-binary "$body"; then
+    fail "Data Safety submission outcome is unknown after editCommitted=$edit_committed; retry only the same content-bound listing command ($sha)"
+  fi
+  response="$captured_api_response_body"
+  receipt_status="$(play_store_write_data_safety_receipt \
+    "$game" "$directory" "$package" "$desired" \
+    "$captured_api_response_status" "$captured_api_response_sha256")"
+  jq -cn --arg path "$path" --arg sha256 "$sha" --arg bodySha256 "$body_sha" \
+    --arg declarationSha256 "$(jq -r .canonicalDeclarationSha256 <<<"$record")" \
+    --arg capabilityInventorySha256 "$(jq -r .capabilityInventorySha256 <<<"$record")" \
+    --argjson editCommitted "$edit_committed" --arg response "$response" \
+    --argjson receipt "$receipt_status" '
+      {attempted: true, succeeded: true, path: $path, sha256: $sha256,
+       requestBodySha256: $bodySha256, editCommittedBeforeSubmission: $editCommitted,
+       canonicalDeclarationSha256: $declarationSha256,
+       capabilityInventorySha256: $capabilityInventorySha256,
+       retrySafeForExactContent: true, receipt: $receipt,
+       response: (try ($response | fromjson) catch null)}
+    '
+}
+
+play_store_context() {
+  local game="$1" directory="$2" package="$3" token="$4" edit_id="$5"
+  local desired="$6" readiness="$7" details listings assets data_safety current content_sha
+  details="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/details")"
+  listings="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/listings")"
+  assets="$(play_store_current_assets "$token" "$package" "$edit_id" "$desired")"
+  data_safety="$(play_store_data_safety_receipt_status \
+    "$game" "$directory" "$package" "$desired")"
+  current="$(play_store_current_state \
+    "$details" "$listings" "$assets" "$desired" "$data_safety")"
+  content_sha="$(printf '%s' "$desired" | sha256sum | awk '{print $1}')"
+  play_store_change_plan "$package" "$desired" "$current" "$readiness" "$content_sha"
+}
+
+play_store_plan() {
+  local game="$1" directory package manifest readiness desired token edit_id plan
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  require_command sha256sum
+  manifest="$(play_store_manifest_file "$directory")"
+  validate_play_store_manifest "$directory" "$manifest"
+  readiness="$(play_store_repository_readiness "$directory" "$manifest")"
+  desired="$(play_store_desired_state "$directory" "$manifest" "$readiness")"
+  verify_play_store_desired_files "$game" "$directory" "$manifest" "$desired"
+  play_store_data_safety_receipt_status \
+    "$game" "$directory" "$package" "$desired" >/dev/null
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  plan="$(play_store_context "$game" "$directory" "$package" "$token" "$edit_id" \
+    "$desired" "$readiness")"
+  play_discard_active_edit
+  jq '. + {temporaryEditDeleted: true}' <<<"$plan"
+}
+
+play_store_sync() {
+  (($# >= 2)) || fail "play listing sync requires a game and mode"
+  local game="$1"
+  shift
+  local mode='' confirmation='' directory package manifest desired readiness content_sha
+  local expected token edit_id details listings assets data_safety current plan details_body listing
+  local validation='{}' result='{}' data_safety_validation data_safety_submission
+  local edit_committed=false
+  while (($# > 0)); do
+    case "$1" in
+      --validate-only|--commit)
+        [[ -z "$mode" ]] || fail "choose exactly one of --validate-only or --commit"
+        mode="$1"
+        shift
+        ;;
+      --confirm)
+        (($# >= 2)) || fail "--confirm requires a value"
+        confirmation="$2"
+        shift 2
+        ;;
+      *) fail "unknown play listing sync option: $1" ;;
+    esac
+  done
+  [[ -n "$mode" ]] || fail "choose --validate-only or --commit"
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  require_command sha256sum
+  manifest="$(play_store_manifest_file "$directory")"
+  validate_play_store_manifest "$directory" "$manifest"
+  readiness="$(play_store_repository_readiness "$directory" "$manifest")"
+  desired="$(play_store_desired_state "$directory" "$manifest" "$readiness")"
+  verify_play_store_desired_files "$game" "$directory" "$manifest" "$desired"
+  content_sha="$(printf '%s' "$desired" | sha256sum | awk '{print $1}')"
+  expected="listing:$package:$content_sha"
+  if [[ "$mode" == "--commit" ]]; then
+    [[ "$confirmation" == "$expected" ]] ||
+      fail "commit confirmation mismatch; expected --confirm $expected"
+    require_release_apply_capability "$game" update_play_listing "$content_sha"
+  else
+    [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
+  fi
+
+  [[ -x "$gf_release_command" ]] ||
+    fail "missing release authority checker: $gf_release_command"
+  run_release_authority_checker \
+    authorize "$game" update_play_listing >/dev/null
+  data_safety="$(play_store_data_safety_receipt_status \
+    "$game" "$directory" "$package" "$desired")"
+  if [[ "$(jq -r .synchronized <<<"$data_safety")" != true &&
+    "$(jq -c .dataSafetyCsv <<<"$desired")" != null ]]; then
+    run_release_authority_checker authorize \
+      "$game" submit_evidence_derived_test_declarations >/dev/null
+    if [[ "$mode" == "--commit" ]]; then
+      require_release_apply_capability "$game" \
+        submit_evidence_derived_test_declarations \
+        "$(jq -r .dataSafetyCsv.requestBodySha256 <<<"$desired")"
+    fi
+  fi
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  details="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/details")"
+  listings="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/listings")"
+  assets="$(play_store_current_assets "$token" "$package" "$edit_id" "$desired")"
+  current="$(play_store_current_state \
+    "$details" "$listings" "$assets" "$desired" "$data_safety")"
+  plan="$(play_store_change_plan "$package" "$desired" "$current" "$readiness" "$content_sha")"
+  if [[ "$(jq -r .changed <<<"$plan")" == false ]]; then
+    play_discard_active_edit
+    jq --arg mode "$mode" '. + {
+      validated: true,
+      committed: false,
+      alreadySynchronized: true,
+      temporaryEditDeleted: true,
+      requestedMode: (if $mode == "--commit" then "commit" else "validate-only" end)
+    }' <<<"$plan"
+    return
+  fi
+
+  if [[ "$(jq -r .changedDetails <<<"$plan")" == true ]]; then
+    details_body="$(jq -c --argjson wanted "$(jq -c .details <<<"$desired")" '
+      {
+        defaultLanguage: $wanted.defaultLanguage,
+        contactEmail: $wanted.contactEmail,
+        contactWebsite: (.contactWebsite // ""),
+        contactPhone: (.contactPhone // "")
+      }
+    ' <<<"$details")"
+    api_request "$token" PUT \
+      "$play_api/applications/$package/edits/$edit_id/details" \
+      -H 'Content-Type: application/json' --data-binary "$details_body" >/dev/null
+  fi
+  while IFS= read -r listing; do
+    api_request "$token" PUT \
+      "$play_api/applications/$package/edits/$edit_id/listings/$(jq -r .language <<<"$listing")" \
+      -H 'Content-Type: application/json' --data-binary "$listing" >/dev/null
+  done < <(jq -c --argjson changed "$(jq -c .changedLanguages <<<"$plan")" '
+    .listings[] | select(.language as $language | $changed | index($language))
+  ' <<<"$desired")
+  play_store_apply_image_changes "$token" "$package" "$edit_id" "$directory" "$plan"
+  data_safety_validation="$(play_store_data_safety_validation "$plan")"
+  verify_play_store_desired_files "$game" "$directory" "$manifest" "$desired"
+  if [[ "$(jq -r .changedInEdit <<<"$plan")" == true ]]; then
+    validation="$(api_request "$token" POST \
+      "$play_api/applications/$package/edits/$edit_id:validate" \
+      -H 'Content-Type: application/json' --data-binary '{}')"
+  fi
+  if [[ "$mode" == "--validate-only" ]]; then
+    play_discard_active_edit
+    jq --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$validation")" \
+      --argjson editValidated "$(jq -r .changedInEdit <<<"$plan")" \
+      --argjson dataSafetyValidation "$data_safety_validation" '
+        . + {validated: true, committed: false, temporaryEditDeleted: true,
+          editValidated: $editValidated, editExpiryTimeSeconds: $expiry,
+          dataSafetyValidation: $dataSafetyValidation}
+      ' <<<"$plan"
+    return
+  fi
+  if [[ "$(jq -r .changedInEdit <<<"$plan")" == true ]]; then
+    run_release_authority_checker authorize "$game" update_play_listing >/dev/null
+    require_release_apply_capability "$game" update_play_listing "$content_sha"
+    result="$(api_request "$token" POST \
+      "$play_api/applications/$package/edits/$edit_id:commit" \
+      -H 'Content-Type: application/json' --data-binary '{}')"
+    active_play_edit=''
+    edit_committed=true
+  else
+    play_discard_active_edit
+  fi
+  data_safety_submission="$(play_store_submit_data_safety "$game" "$token" "$package" \
+    "$directory" "$manifest" "$desired" "$edit_committed")"
+  jq --arg editId "$(jq -r '.id // empty' <<<"$result")" \
+    --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$result")" \
+    --argjson editCommitted "$edit_committed" \
+    --argjson dataSafetySubmission "$data_safety_submission" '
+      . + {validated: true, committed: true, editCommitted: $editCommitted,
+        editId: (if ($editId | length) > 0 then $editId else null end),
+        editExpiryTimeSeconds: $expiry,
+        dataSafetySubmission: $dataSafetySubmission}
+    ' <<<"$plan"
+}
+
+valid_play_track() {
+  [[ "$1" =~ ^[a-zA-Z0-9._:-]+$ ]]
+}
+
+require_tester_track() {
+  valid_play_track "$1" || fail "invalid Play track: $1"
+  [[ "$1" != "production" ]] || fail "production does not support tester groups"
+}
+
+normalize_google_group() {
+  local group="${1,,}" local_part domain label
+  local -a domain_labels
+  ((${#group} <= 254)) || fail "invalid Google Group email: $1"
+  [[ "$group" == *@* && "$group" != *@*@* ]] ||
+    fail "invalid Google Group email: $1"
+  local_part="${group%@*}"
+  domain="${group#*@}"
+  ((${#local_part} <= 64 && ${#domain} <= 253)) ||
+    fail "invalid Google Group email: $1"
+  [[ "$local_part" =~ ^[a-z0-9][a-z0-9._%+-]*$ ]] ||
+    fail "invalid Google Group email: $1"
+  [[ "$local_part" != *..* && "$local_part" != *. ]] ||
+    fail "invalid Google Group email: $1"
+  IFS='.' read -r -a domain_labels <<<"$domain"
+  ((${#domain_labels[@]} >= 2)) || fail "invalid Google Group email: $1"
+  for label in "${domain_labels[@]}"; do
+    ((${#label} >= 1 && ${#label} <= 63)) || fail "invalid Google Group email: $1"
+    [[ "$label" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] ||
+      fail "invalid Google Group email: $1"
+  done
+  printf '%s\n' "$group"
+}
+
+tester_groups_json() {
+  (($# > 0)) || fail "at least one --group is required"
+  local group
+  for group in "$@"; do
+    normalize_google_group "$group"
+  done | LC_ALL=C sort -u | jq -Rsc 'split("\n") | map(select(length > 0))'
+}
+
+play_tester_groups() {
+  local token="$1" package="$2" edit_id="$3" track="$4" response
+  response="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/testers/$track")"
+  jq -c '(.googleGroups // []) | map(ascii_downcase) | unique | sort' <<<"$response"
+}
+
+tester_plan() {
+  local package="$1" track="$2" current="$3" desired="$4" confirmation="$5"
+  jq -n \
+    --arg package "$package" \
+    --arg track "$track" \
+    --arg confirmation "$confirmation" \
+    --argjson current "$current" \
+    --argjson desired "$desired" '
+      {package: $package, track: $track,
+       currentGoogleGroups: $current, desiredGoogleGroups: $desired,
+       addGoogleGroups: ($desired - $current),
+       removeGoogleGroups: ($current - $desired),
+       changed: ($current != $desired),
+       commitConfirmation: $confirmation}'
+}
+
+play_testers_status() {
+  local game="$1" track="$2" directory package token edit_id groups
+  require_tester_track "$track"
+  directory="$(game_directory "$game")"
+  package="$(play_package "$directory")"
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  groups="$(play_tester_groups "$token" "$package" "$edit_id" "$track")"
+  play_discard_active_edit
+  jq -n --arg package "$package" --arg track "$track" \
+    --argjson groups "$groups" \
+    '{package: $package, track: $track, googleGroups: $groups,
+      temporaryEditDeleted: true}'
+}
+
+play_testers_plan() {
+  (($# >= 4)) ||
+    fail "play testers plan requires a game, track, and at least one --group"
+  local game="$1" track="$2"
+  shift 2
+  local directory package token edit_id current desired confirmation groups_csv
+  local -a groups=()
+  require_tester_track "$track"
+  while (($# > 0)); do
+    case "$1" in
+      --group)
+        (($# >= 2)) || fail "--group requires an email"
+        groups+=("$2")
+        shift 2
+        ;;
+      *) fail "unknown play testers plan option: $1" ;;
+    esac
+  done
+  desired="$(tester_groups_json "${groups[@]}")"
+  groups_csv="$(jq -r 'join(",")' <<<"$desired")"
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  confirmation="testers:$package:$track:$groups_csv"
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  current="$(play_tester_groups "$token" "$package" "$edit_id" "$track")"
+  play_discard_active_edit
+  tester_plan "$package" "$track" "$current" "$desired" "$confirmation" |
+    jq '. + {temporaryEditDeleted: true}'
+}
+
+play_testers_sync() {
+  (($# >= 5)) ||
+    fail "play testers sync requires a game, track, groups, and a mode"
+  local game="$1" track="$2"
+  shift 2
+  local mode="" confirmation="" directory package expected token edit_id current
+  local desired groups_csv plan validation result body release_plan plan_sha
+  local -a groups=()
+  require_tester_track "$track"
+  while (($# > 0)); do
+    case "$1" in
+      --group)
+        (($# >= 2)) || fail "--group requires an email"
+        groups+=("$2")
+        shift 2
+        ;;
+      --validate-only|--commit)
+        [[ -z "$mode" ]] || fail "choose exactly one of --validate-only or --commit"
+        mode="$1"
+        shift
+        ;;
+      --confirm)
+        (($# >= 2)) || fail "--confirm requires a value"
+        confirmation="$2"
+        shift 2
+        ;;
+      *) fail "unknown play testers sync option: $1" ;;
+    esac
+  done
+  [[ -n "$mode" ]] || fail "choose --validate-only or --commit"
+  desired="$(tester_groups_json "${groups[@]}")"
+  groups_csv="$(jq -r 'join(",")' <<<"$desired")"
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  expected="testers:$package:$track:$groups_csv"
+  if [[ "$mode" == "--commit" ]]; then
+    [[ "$confirmation" == "$expected" ]] ||
+      fail "commit confirmation mismatch; expected --confirm $expected"
+  else
+    [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
+  fi
+
+  require_release_plan_authority "$game" assign_configured_tester_group
+  if [[ "$mode" == "--commit" ]]; then
+    release_plan="${GF_RELEASE_PLAN:-}"
+    plan_sha="$(sha256sum "$release_plan" | awk '{print $1}')"
+    require_release_apply_capability "$game" assign_configured_tester_group \
+      "$plan_sha" "$release_plan"
+  fi
+
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  current="$(play_tester_groups "$token" "$package" "$edit_id" "$track")"
+  plan="$(tester_plan "$package" "$track" "$current" "$desired" "$expected")"
+  if [[ "$(jq -r .changed <<<"$plan")" == "false" ]]; then
+    play_discard_active_edit
+    jq --arg mode "$mode" '. + {
+      validated: true, committed: false, alreadySynchronized: true,
+      temporaryEditDeleted: true,
+      requestedMode: (if $mode == "--commit" then "commit" else "validate-only" end)
+    }' <<<"$plan"
+    return
+  fi
+
+  body="$(jq -cn --argjson groups "$desired" '{googleGroups: $groups}')"
+  api_request "$token" PUT \
+    "$play_api/applications/$package/edits/$edit_id/testers/$track" \
+    -H 'Content-Type: application/json' --data-binary "$body" >/dev/null
+  validation="$(api_request "$token" POST \
+    "$play_api/applications/$package/edits/$edit_id:validate" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+  if [[ "$mode" == "--validate-only" ]]; then
+    play_discard_active_edit
+    jq --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$validation")" \
+      '. + {validated: true, committed: false,
+        temporaryEditDeleted: true, editExpiryTimeSeconds: $expiry}' <<<"$plan"
+    return
+  fi
+
+  require_release_plan_authority "$game" assign_configured_tester_group
+  require_release_apply_capability "$game" assign_configured_tester_group \
+    "$plan_sha" "$release_plan"
+  result="$(api_request "$token" POST \
+    "$play_api/applications/$package/edits/$edit_id:commit" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+  active_play_edit=""
+  jq --arg editId "$(jq -r '.id // empty' <<<"$result")" \
+    --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$result")" \
+    '. + {validated: true, committed: true, editId: $editId,
+      editExpiryTimeSeconds: $expiry}' <<<"$plan"
+}
+
+play_promote() {
+  (($# >= 5)) ||
+    fail "play promote requires a game, source track, target track, version code, and status"
+  local game="$1" source_track="$2" target_track="$3" version_code="$4"
+  local release_status="$5"
+  shift 5
+  local mode="" confirmation="" directory package expected token edit_id
+  local source_response source_release release_name track_body validation result
+  local release_plan plan_sha
+
+  valid_play_track "$source_track" || fail "invalid source Play track"
+  valid_play_track "$target_track" || fail "invalid target Play track"
+  [[ "$source_track" != "$target_track" ]] || fail "source and target tracks must differ"
+  [[ "$source_track" != "production" && "$target_track" != "production" ]] ||
+    fail "production promotion requires separate owner authorization and is not supported"
+  [[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "version code must be a positive integer"
+  case "$release_status" in
+    draft|completed) ;;
+    *) fail "testing-track promotion status must be draft or completed" ;;
+  esac
+
+  while (($# > 0)); do
+    case "$1" in
+      --validate-only|--commit)
+        [[ -z "$mode" ]] || fail "choose exactly one of --validate-only or --commit"
+        mode="$1"
+        shift
+        ;;
+      --confirm)
+        (($# >= 2)) || fail "--confirm requires a value"
+        confirmation="$2"
+        shift 2
+        ;;
+      *) fail "unknown play promote option: $1" ;;
+    esac
+  done
+  [[ -n "$mode" ]] || fail "choose --validate-only or --commit"
+
+  directory="$(game_directory "$game")"
+  package="$(publishable_package "$directory")"
+  require_release_plan_authority "$game" start_closed_test
+  expected="promote:$package:$version_code:$source_track:$target_track:$release_status"
+  if [[ "$mode" == "--commit" ]]; then
+    [[ "$confirmation" == "$expected" ]] ||
+      fail "commit confirmation mismatch; expected --confirm $expected"
+    release_plan="${GF_RELEASE_PLAN:-}"
+    plan_sha="$(sha256sum "$release_plan" | awk '{print $1}')"
+    require_release_apply_capability "$game" start_closed_test "$plan_sha" "$release_plan"
+  else
+    [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
+  fi
+
+  token="$(google_access_token)"
+  play_insert_edit "$token" "$package"
+  edit_id="$active_play_edit"
+  source_response="$(api_request "$token" GET \
+    "$play_api/applications/$package/edits/$edit_id/tracks/$source_track")"
+  source_release="$(jq -c --arg version "$version_code" \
+    '[.releases[]? | select((.versionCodes // []) | index($version))][0] // empty' \
+    <<<"$source_response")"
+  [[ -n "$source_release" ]] ||
+    fail "version code $version_code is not present on source track $source_track"
+  release_name="$(jq -r '.name // empty' <<<"$source_release")"
+  track_body="$(jq -cn \
+    --arg track "$target_track" --arg version "$version_code" \
+    --arg status "$release_status" --arg name "$release_name" '
+      {track:$track,releases:[
+        ({versionCodes:[$version],status:$status} +
+          (if ($name | length) > 0 then {name:$name} else {} end))
+      ]}')"
+  api_request "$token" PUT \
+    "$play_api/applications/$package/edits/$edit_id/tracks/$target_track" \
+    -H 'Content-Type: application/json' --data-binary "$track_body" >/dev/null
+  validation="$(api_request "$token" POST \
+    "$play_api/applications/$package/edits/$edit_id:validate" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+
+  if [[ "$mode" == "--validate-only" ]]; then
+    play_discard_active_edit
+    jq -n --arg package "$package" --arg sourceTrack "$source_track" \
+      --arg targetTrack "$target_track" --arg status "$release_status" \
+      --arg versionCode "$version_code" \
+      --arg editExpiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$validation")" \
+      '{validated: true, committed: false, temporaryEditDeleted: true,
+        package: $package, versionCode: ($versionCode | tonumber),
+        sourceTrack: $sourceTrack, targetTrack: $targetTrack, status: $status,
+        editExpiryTimeSeconds: $editExpiry}'
+    return
+  fi
+
+  require_release_plan_authority "$game" start_closed_test
+  require_release_apply_capability "$game" start_closed_test "$plan_sha" "$release_plan"
+  result="$(api_request "$token" POST \
+    "$play_api/applications/$package/edits/$edit_id:commit" \
+    -H 'Content-Type: application/json' --data-binary '{}')"
+  active_play_edit=""
+  jq -n --arg package "$package" --arg sourceTrack "$source_track" \
+    --arg targetTrack "$target_track" --arg status "$release_status" \
+    --arg versionCode "$version_code" --arg editId "$(jq -r '.id // empty' <<<"$result")" \
+    --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$result")" \
+    '{validated: true, committed: true, package: $package,
+      versionCode: ($versionCode | tonumber), sourceTrack: $sourceTrack,
+      targetTrack: $targetTrack, status: $status, editId: $editId,
+      editExpiryTimeSeconds: $expiry}'
+}
+
+verify_artifact_sha256() {
+  local artifact="$1" expected="$2" actual
+  actual="$(sha256sum "$artifact" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] ||
+    fail "release bundle changed after its confirmation hash was calculated"
 }
 
 play_publish() {
   (($# >= 3)) || fail "play publish requires a game, track, and status"
   local game="$1" track="$2" release_status="$3"
   shift 3
-  local artifact="" fraction="" mode="" confirmation="" directory package
-  local bundle_summary bundle_package version_code expected token edit_id upload
-  local uploaded_code track_body validation result
+  local artifact="" mode="" confirmation="" directory package
+  local bundle_summary bundle_package version_code artifact_sha256 expected token edit_id upload
+  local uploaded_code uploaded_sha256 track_body validation result release_plan plan_sha
 
-  [[ "$track" =~ ^[a-zA-Z0-9._:-]+$ ]] || fail "invalid Play track: $track"
+  valid_play_track "$track" || fail "invalid Play track: $track"
+  [[ "$track" != "production" ]] ||
+    fail "production publishing requires separate owner authorization and is not supported"
   case "$release_status" in
-    draft|completed|inProgress) ;;
-    *) fail "release status must be draft, completed, or inProgress" ;;
+    draft|completed) ;;
+    *) fail "testing-track release status must be draft or completed" ;;
   esac
   while (($# > 0)); do
     case "$1" in
       --artifact)
         (($# >= 2)) || fail "--artifact requires an AAB path"
         artifact="$2"
-        shift 2
-        ;;
-      --fraction)
-        (($# >= 2)) || fail "--fraction requires a value"
-        fraction="$2"
         shift 2
         ;;
       --validate-only|--commit)
@@ -380,35 +2506,30 @@ play_publish() {
     esac
   done
   [[ -n "$mode" ]] || fail "choose --validate-only or --commit"
-  if [[ "$release_status" == "inProgress" ]]; then
-    [[ "$track" == "production" ]] || fail "inProgress is only valid for production"
-    [[ -n "$fraction" ]] || fail "inProgress requires --fraction"
-    valid_fraction "$fraction" || fail "fraction must be greater than 0 and less than 1"
-  else
-    [[ -z "$fraction" ]] || fail "--fraction is only valid with inProgress"
-  fi
-  if [[ "$track" == "production" && "$release_status" == "completed" ]]; then
-    fail "new production uploads must use a staged inProgress rollout; complete it separately after evidence review"
-  fi
-
   directory="$(game_directory "$game")"
   package="$(publishable_package "$directory")"
-  "$repo_root/tool/gf" release-check "$game"
+  require_release_plan_authority "$game" upload_internal
+  "$gf_command" release-check "$game" >/dev/null
   if [[ -z "$artifact" ]]; then
-    artifact="$("$repo_root/tool/gf-k8s" latest "$game" android-bundle)"
+    artifact="$("$gf_k8s_command" latest "$game" android-bundle)"
   fi
   [[ -f "$artifact" ]] || fail "AAB not found: $artifact"
-  bundle_summary="$("$repo_root/tool/gf" inspect-bundle "$game" "$artifact" --release)"
+  require_command sha256sum
+  bundle_summary="$("$gf_command" inspect-bundle "$game" "$artifact" --release)"
   bundle_package="$(jq -r .package <<<"$bundle_summary")"
   version_code="$(jq -r .versionCode <<<"$bundle_summary")"
   [[ "$bundle_package" == "$package" ]] || fail "bundle package does not match game identity"
   [[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "bundle has an invalid version code"
+  artifact_sha256="$(sha256sum "$artifact" | awk '{print $1}')"
+  [[ "$artifact_sha256" =~ ^[0-9a-f]{64}$ ]] || fail "cannot hash release bundle"
 
-  expected="publish:$package:$version_code:$track:$release_status"
-  [[ -z "$fraction" ]] || expected="$expected:$fraction"
+  expected="publish:$package:$version_code:$artifact_sha256:$track:$release_status"
   if [[ "$mode" == "--commit" ]]; then
     [[ "$confirmation" == "$expected" ]] ||
       fail "commit confirmation mismatch; expected --confirm $expected"
+    release_plan="${GF_RELEASE_PLAN:-}"
+    plan_sha="$(sha256sum "$release_plan" | awk '{print $1}')"
+    require_release_apply_capability "$game" upload_internal "$plan_sha" "$release_plan"
   else
     [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
   fi
@@ -416,23 +2537,21 @@ play_publish() {
   token="$(google_access_token)"
   play_insert_edit "$token" "$package"
   edit_id="$active_play_edit"
+  verify_artifact_sha256 "$artifact" "$artifact_sha256"
   upload="$(api_request "$token" POST \
     "$play_upload_api/applications/$package/edits/$edit_id/bundles?uploadType=media" \
     -H 'Content-Type: application/octet-stream' --data-binary "@$artifact")"
   uploaded_code="$(jq -r '.versionCode // empty' <<<"$upload")"
+  uploaded_sha256="$(jq -r '.sha256 // empty | ascii_downcase' <<<"$upload")"
+  verify_artifact_sha256 "$artifact" "$artifact_sha256"
   [[ "$uploaded_code" == "$version_code" ]] ||
     fail "Play uploaded version code $uploaded_code instead of $version_code"
+  [[ "$uploaded_sha256" == "$artifact_sha256" ]] ||
+    fail "Play reported AAB SHA-256 $uploaded_sha256 instead of the exact candidate $artifact_sha256"
 
-  if [[ -n "$fraction" ]]; then
-    track_body="$(jq -cn \
-      --arg track "$track" --arg version "$version_code" \
-      --arg status "$release_status" --argjson fraction "$fraction" \
-      '{track:$track,releases:[{versionCodes:[$version],status:$status,userFraction:$fraction}]}')"
-  else
-    track_body="$(jq -cn \
-      --arg track "$track" --arg version "$version_code" --arg status "$release_status" \
-      '{track:$track,releases:[{versionCodes:[$version],status:$status}]}')"
-  fi
+  track_body="$(jq -cn \
+    --arg track "$track" --arg version "$version_code" --arg status "$release_status" \
+    '{track:$track,releases:[{versionCodes:[$version],status:$status}]}')"
   api_request "$token" PUT \
     "$play_api/applications/$package/edits/$edit_id/tracks/$track" \
     -H 'Content-Type: application/json' --data-binary "$track_body" >/dev/null
@@ -444,31 +2563,38 @@ play_publish() {
     play_discard_active_edit
     jq -n --arg package "$package" --arg track "$track" \
       --arg status "$release_status" --arg versionCode "$version_code" \
+      --arg artifactSha256 "$artifact_sha256" --arg commitConfirmation "$expected" \
+      --arg playArtifactSha256 "$uploaded_sha256" \
       --arg editExpiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$validation")" \
       '{validated: true, committed: false, temporaryEditDeleted: true,
         package: $package, versionCode: ($versionCode | tonumber), track: $track,
-        status: $status, editExpiryTimeSeconds: $editExpiry}'
+        artifactSha256: $artifactSha256, status: $status,
+        playArtifactSha256: $playArtifactSha256,
+        commitConfirmation: $commitConfirmation,
+        editExpiryTimeSeconds: $editExpiry}'
     return
   fi
 
+  verify_artifact_sha256 "$artifact" "$artifact_sha256"
+  require_release_plan_authority "$game" upload_internal
+  require_release_apply_capability "$game" upload_internal "$plan_sha" "$release_plan"
+  verify_artifact_sha256 "$artifact" "$artifact_sha256"
   result="$(api_request "$token" POST \
     "$play_api/applications/$package/edits/$edit_id:commit" \
     -H 'Content-Type: application/json' --data-binary '{}')"
   active_play_edit=""
   jq -n --arg package "$package" --arg track "$track" \
     --arg status "$release_status" --arg versionCode "$version_code" \
+    --arg artifactSha256 "$artifact_sha256" \
+    --arg playArtifactSha256 "$uploaded_sha256" \
     --arg editId "$(jq -r '.id // empty' <<<"$result")" \
     --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$result")" \
     '{validated: true, committed: true, package: $package,
       versionCode: ($versionCode | tonumber), track: $track, status: $status,
+      artifactSha256: $artifactSha256,
+      playArtifactSha256: $playArtifactSha256,
       editId: $editId, editExpiryTimeSeconds: $expiry}'
 }
-
-if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -f "$repo_root/.envrc" &&
-  -z "${GF_DIRENV_ACTIVE:-}" ]]; then
-  require_command direnv
-  exec direnv exec "$repo_root" env GF_DIRENV_ACTIVE=1 "$0" "$@"
-fi
 
 command_name="${1:-}"
 case "$command_name" in
@@ -508,6 +2634,49 @@ case "$command_name" in
       status)
         [[ $# -eq 3 ]] || fail "play status requires a game"
         play_status "$3"
+        ;;
+      generated-apks)
+        if [[ "${3:-}" == download-universal ]]; then
+          shift 3
+          play_generated_apks_download_universal "$@"
+        else
+          [[ $# -eq 4 ]] || fail "play generated-apks requires a game and version code"
+          play_generated_apks "$3" "$4"
+        fi
+        ;;
+      listing)
+        case "${3:-}" in
+          plan)
+            [[ $# -eq 4 ]] || fail "play listing plan requires a game"
+            play_store_plan "$4"
+            ;;
+          sync)
+            shift 3
+            play_store_sync "$@"
+            ;;
+          *) usage >&2; exit 2 ;;
+        esac
+        ;;
+      testers)
+        case "${3:-}" in
+          status)
+            [[ $# -eq 5 ]] || fail "play testers status requires a game and track"
+            play_testers_status "$4" "$5"
+            ;;
+          plan)
+            shift 3
+            play_testers_plan "$@"
+            ;;
+          sync)
+            shift 3
+            play_testers_sync "$@"
+            ;;
+          *) usage >&2; exit 2 ;;
+        esac
+        ;;
+      promote)
+        shift 2
+        play_promote "$@"
         ;;
       publish)
         shift 2

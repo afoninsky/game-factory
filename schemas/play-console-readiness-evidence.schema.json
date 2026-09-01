@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/play-console-readiness-evidence.schema.json",
+  "title": "Google Play Console readiness observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "package",
+    "versionCode",
+    "playAppId",
+    "observedAt",
+    "source",
+    "reference",
+    "approvedInputSha256",
+    "capture",
+    "controls"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../../schemas/play-console-readiness-evidence.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "google-play-console-readiness-observation" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "playAppId": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "observedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "source": { "const": "owner_assisted_console" },
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "approvedInputSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "sha256"],
+      "properties": {
+        "kind": { "enum": ["sanitized_dom", "redacted_screenshot"] },
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/releases/[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "privacyPolicy",
+        "categoryAndTags",
+        "contentRating",
+        "targetAudienceAndChildDirectedContent",
+        "ads",
+        "appAccess",
+        "firstDraftToPublishedTransition"
+      ],
+      "properties": {
+        "privacyPolicy": { "type": "string", "format": "uri" },
+        "categoryAndTags": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["categoryId", "tagIds"],
+          "properties": {
+            "categoryId": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]+$" },
+            "tagIds": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+            }
+          }
+        },
+        "contentRating": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["questionnaire", "result"],
+          "properties": {
+            "questionnaire": { "$ref": "#/$defs/contentRatingQuestionnaire" },
+            "result": { "$ref": "#/$defs/contentRatingResult" }
+          }
+        },
+        "targetAudienceAndChildDirectedContent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["targetAgeGroups", "childDirectedContent"],
+          "properties": {
+            "targetAgeGroups": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            },
+            "childDirectedContent": { "type": "boolean" }
+          }
+        },
+        "ads": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["containsAds"],
+          "properties": { "containsAds": { "type": "boolean" } }
+        },
+        "appAccess": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value"],
+          "properties": { "value": { "type": "string", "minLength": 1 } }
+        },
+        "firstDraftToPublishedTransition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["complete"],
+          "properties": { "complete": { "const": true } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "sha256", "redacted"],
+      "properties": {
+        "kind": { "enum": ["sanitized_dom", "redacted_screenshot"] },
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/releases/(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "redacted": { "const": true }
+      }
+    },
+    "regionalRating": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ratingAuthorityId",
+        "ratingAuthorityName",
+        "territories",
+        "rating",
+        "descriptors",
+        "interactiveElements"
+      ],
+      "properties": {
+        "ratingAuthorityId": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]*$"
+        },
+        "ratingAuthorityName": { "$ref": "#/$defs/line" },
+        "territories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_-]*$" }
+        },
+        "rating": { "$ref": "#/$defs/line" },
+        "descriptors": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/line" }
+        },
+        "interactiveElements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/line" }
+        }
+      }
+    },
+    "contentRatingQuestionnaire": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "canonicalAnswersSha256", "preparedAt"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^publishing/play/content-rating/questionnaires/[0-9a-f]{64}\\.json$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "canonicalAnswersSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "preparedAt": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "contentRatingResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "submittedAt",
+        "observedAt",
+        "certificateReference",
+        "regionalRatings",
+        "captures"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^publishing/play/content-rating/results/[0-9a-f]{64}\\.json$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "submittedAt": { "$ref": "#/$defs/timestamp" },
+        "observedAt": { "$ref": "#/$defs/timestamp" },
+        "certificateReference": { "$ref": "#/$defs/line" },
+        "regionalRatings": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/regionalRating" }
+        },
+        "captures": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["questionnaireSubmission", "ratingResult"],
+          "properties": {
+            "questionnaireSubmission": { "$ref": "#/$defs/capture" },
+            "ratingResult": { "$ref": "#/$defs/capture" }
+          }
+        }
+      }
+    }
+  }
+}

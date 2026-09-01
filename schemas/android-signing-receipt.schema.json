@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/android-signing-receipt.schema.json",
+  "title": "Games Factory immutable Android signing result receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "package",
+    "versionName",
+    "versionCode",
+    "capabilityProfile",
+    "contractSha256",
+    "snapshotManifest",
+    "snapshotManifestSha256",
+    "gitCommit",
+    "gitTree",
+    "buildSourceSha256",
+    "signingRequest",
+    "signingRequestSha256",
+    "unsignedArtifact",
+    "unsignedArtifactSha256",
+    "unsignedChecksumSidecarSha256",
+    "signerTransfer",
+    "signerTransferSha256",
+    "signedArtifact",
+    "signedArtifactSha256",
+    "uploadCertificateSha256",
+    "verifiedAt",
+    "verification"
+  ],
+  "properties": {
+    "$schema": { "const": "../../../../../schemas/android-signing-receipt.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-android-signing-result" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionName": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "capabilityProfile": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "contractSha256": { "$ref": "#/$defs/sha256" },
+    "snapshotManifest": { "type": "string", "pattern": "^/" },
+    "snapshotManifestSha256": { "$ref": "#/$defs/sha256" },
+    "gitCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "gitTree": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "buildSourceSha256": { "$ref": "#/$defs/sha256" },
+    "signingRequest": { "type": "string", "pattern": "^/" },
+    "signingRequestSha256": { "$ref": "#/$defs/sha256" },
+    "unsignedArtifact": { "type": "string", "pattern": "^/" },
+    "unsignedArtifactSha256": { "$ref": "#/$defs/sha256" },
+    "unsignedChecksumSidecarSha256": { "$ref": "#/$defs/sha256" },
+    "signerTransfer": { "type": "string", "pattern": "^/" },
+    "signerTransferSha256": { "$ref": "#/$defs/sha256" },
+    "signedArtifact": { "type": "string", "pattern": "^/" },
+    "signedArtifactSha256": { "$ref": "#/$defs/sha256" },
+    "uploadCertificateSha256": {
+      "type": "string",
+      "pattern": "^([0-9A-F]{2}:){31}[0-9A-F]{2}$"
+    },
+    "verifiedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestContentAddressed",
+        "contractMatched",
+        "snapshotMatched",
+        "runnerChecksumMatched",
+        "isolatedSignerTransferMatched",
+        "signedPayloadMatchedUnsignedArtifact",
+        "uploadCertificateMatched",
+        "productionCredentialPersistedOnHost",
+        "kubernetesSecretCreated"
+      ],
+      "properties": {
+        "requestContentAddressed": { "const": true },
+        "contractMatched": { "const": true },
+        "snapshotMatched": { "const": true },
+        "runnerChecksumMatched": { "const": true },
+        "isolatedSignerTransferMatched": { "const": true },
+        "signedPayloadMatchedUnsignedArtifact": { "const": true },
+        "uploadCertificateMatched": { "const": true },
+        "productionCredentialPersistedOnHost": { "const": false },
+        "kubernetesSecretCreated": { "const": false }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

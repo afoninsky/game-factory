@@ -1,0 +1,84 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: games-factory-runtime-16k-smoke
+  namespace: games-factory-runtime
+  labels:
+    app.kubernetes.io/name: games-factory-runtime-16k-smoke
+    app.kubernetes.io/part-of: games-factory
+spec:
+  activeDeadlineSeconds: 900
+  backoffLimit: 0
+  completions: 1
+  parallelism: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: games-factory-runtime-16k-smoke
+        app.kubernetes.io/part-of: games-factory
+        games-factory.openai.com/runtime-role: smoke
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      nodeSelector:
+        games-factory.openai.com/kvm: "true"
+      restartPolicy: Never
+      serviceAccountName: games-factory-runtime-16k
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+        supplementalGroups:
+          - 108
+      containers:
+        - name: smoke
+          image: ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - /opt/games-factory-runtime/smoke.sh
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "8"
+              memory: 10Gi
+              devices.kubevirt.io/kvm: "1"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: cache
+              mountPath: /cache
+              readOnly: true
+            - name: program
+              mountPath: /opt/games-factory-runtime
+              readOnly: true
+            - name: work
+              mountPath: /work
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: cache
+          persistentVolumeClaim:
+            claimName: games-factory-runtime-16k-cache-v1
+            readOnly: true
+        - name: program
+          configMap:
+            name: games-factory-runtime-16k-program
+            defaultMode: 0555
+        - name: work
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

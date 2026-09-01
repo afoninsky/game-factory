@@ -1,0 +1,491 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf-content-rating validate <game> [--manifest <absolute-store-json>] [--state <absolute-release-state-json>] [--require questionnaire|result]
+
+Validates repository-owned IARC questionnaire and observed-result evidence.
+The command is read-only and never contacts Google or predicts a rating.
+USAGE
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 || fail "$1 is required"
+}
+
+manifest_value() {
+  local file="$1" key="$2" value
+  value="$(awk -F': ' -v wanted="$key" '
+    $1 == wanted { print substr($0, length($1) + 3); count++ }
+    END { if (count != 1) exit 1 }
+  ' "$file")" || fail "$(basename "$file") must define exactly one $key"
+  value="${value#\"}"
+  value="${value%\"}"
+  [[ -n "$value" ]] || fail "$key is empty in $(basename "$file")"
+  printf '%s\n' "$value"
+}
+
+require_canonical_file() {
+  local file="$1" purpose="$2"
+  [[ "$file" == /* && -f "$file" && ! -L "$file" ]] ||
+    fail "$purpose must be an absolute nonsymlink file"
+  [[ "$(realpath -e -- "$file" 2>/dev/null)" == "$file" ]] ||
+    fail "$purpose path must be canonical and contain no symbolic-link component"
+}
+
+require_nonfuture_timestamp() {
+  local value="$1" purpose="$2" epoch now
+  [[ "$value" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
+    fail "$purpose is not an exact UTC timestamp"
+  epoch="$(date -u -d "$value" +%s 2>/dev/null)" ||
+    fail "$purpose is not a real timestamp"
+  now="$(date -u +%s)"
+  ((epoch <= now)) || fail "$purpose is in the future"
+  printf '%s\n' "$epoch"
+}
+
+require_owner_bounded_file() {
+  local file="$1" purpose="$2" maximum_size="$3" mode_policy="$4" owner links mode size
+  owner="$(stat -c %u -- "$file")"
+  links="$(stat -c %h -- "$file")"
+  mode="$(stat -c %a -- "$file")"
+  size="$(stat -c %s -- "$file")"
+  [[ "$owner" == "$(id -u)" && "$links" == 1 &&
+    "$size" =~ ^[0-9]+$ && "$size" -gt 0 && "$size" -le "$maximum_size" ]] ||
+    fail "$purpose must be owner-held, single-link, nonempty, and at most $maximum_size bytes"
+  case "$mode_policy" in
+    repository)
+      [[ "$mode" == 400 || "$mode" == 444 || "$mode" == 600 || "$mode" == 644 ]] ||
+        fail "$purpose mode must be one of 0400, 0444, 0600, or 0644"
+      ;;
+    retained-capture)
+      [[ "$mode" == 400 || "$mode" == 444 ]] ||
+        fail "$purpose mode must be 0400 or 0444"
+      ;;
+    *) fail "unknown bounded-file mode policy: $mode_policy" ;;
+  esac
+}
+
+require_git_tracked_unchanged() {
+  local file="$1" purpose="$2" expected_root="${3:-}" git_root relative
+  git_root="$(git -C "$(dirname "$file")" rev-parse --show-toplevel 2>/dev/null)" ||
+    fail "$purpose is not inside a Git worktree"
+  git_root="$(realpath -e -- "$git_root")" || fail "cannot resolve $purpose Git root"
+  if [[ -n "$expected_root" && "$git_root" != "$expected_root" ]]; then
+    fail "$purpose must be tracked by the Games Factory repository"
+  fi
+  [[ "$file" == "$git_root/"* ]] || fail "$purpose escapes its Git worktree"
+  relative="${file#"$git_root"/}"
+  git -C "$git_root" ls-files --error-unmatch -- "$relative" >/dev/null 2>&1 ||
+    fail "$purpose must be tracked in Git"
+  git -C "$git_root" diff --quiet HEAD -- "$relative" ||
+    fail "$purpose has uncommitted changes"
+}
+
+require_no_secret_material() {
+  local file="$1" purpose="$2"
+  jq -e '
+    ([.. | objects | keys[]] |
+      all(. as $key | ($key | ascii_downcase) |
+        test("^(password|passphrase|secret|token|credential|private_?key|keystore|mfa|otp|recovery_?code|service_?account_?key)$") | not)) and
+    ([.. | strings] |
+      all(test("-----BEGIN [A-Z ]*PRIVATE KEY-----|(^|[^A-Za-z0-9])ya29\\.|AIza[0-9A-Za-z_-]{30,}|(^|[^A-Za-z0-9])AKIA[0-9A-Z]{16}|op://") | not))
+  ' "$file" >/dev/null ||
+    fail "$purpose contains a secret-like key or credential value"
+}
+
+resolve_content_file() {
+  local base="$1" relative="$2" pattern="$3" purpose="$4" candidate base_real candidate_real
+  [[ "$relative" =~ $pattern && "$relative" != *..* ]] ||
+    fail "$purpose has an invalid content-addressed path: $relative"
+  candidate="$base/$relative"
+  [[ -f "$candidate" && ! -L "$candidate" ]] ||
+    fail "$purpose does not exist or is a symbolic link: $relative"
+  base_real="$(realpath -e -- "$base")" || fail "cannot resolve content-rating input root"
+  candidate_real="$(realpath -e -- "$candidate")" || fail "cannot resolve $purpose"
+  [[ "$candidate_real" == "$base_real/"* && "$candidate_real" == "$candidate" ]] ||
+    fail "$purpose escapes its root or contains a symbolic-link component"
+  printf '%s\n' "$candidate"
+}
+
+require_raw_sha_filename() {
+  local file="$1" expected actual
+  expected="$(basename "$file" .json)"
+  actual="$(sha256sum "$file" | awk '{print $1}')"
+  [[ "$expected" == "$actual" ]] ||
+    fail "content-rating filename must equal the raw file SHA-256: $(basename "$file")"
+  printf '%s\n' "$actual"
+}
+
+validate_questionnaire_shape() {
+  local file="$1"
+  jq -e '
+    def line: type == "string" and length > 0 and length <= 500 and
+      (test("[\\r\\n]") | not);
+    def qid: type == "string" and length > 0 and length <= 160 and
+      test("^[A-Za-z0-9][A-Za-z0-9._:/-]*$");
+    def option: type == "object" and
+      ((keys | sort) == (["label", "optionId"] | sort)) and
+      ((.optionId == null) or (.optionId | qid)) and (.label | line);
+    def answer:
+      if .kind == "boolean" then
+        ((keys | sort) == (["displayedValue", "kind", "value"] | sort)) and
+        (.value | type == "boolean") and (.displayedValue | line)
+      elif .kind == "single_choice" then
+        ((keys | sort) == (["kind", "selected"] | sort)) and
+        (.selected | option)
+      elif .kind == "multiple_choice" then
+        ((keys | sort) == (["kind", "selected"] | sort)) and
+        (.selected | type == "array" and length > 0 and
+          length == (unique | length) and all(.[]; option))
+      elif .kind == "text" then
+        ((keys | sort) == (["kind", "value"] | sort)) and
+        (.value | type == "string" and length > 0 and length <= 2000)
+      else false end;
+    def evidence: type == "object" and
+      ((keys | sort) == (["path", "sha256"] | sort)) and
+      (.path | type == "string" and
+        test("^(games|config|docs|schemas)/[A-Za-z0-9._/-]+$") and
+        (contains("..") | not)) and
+      (.sha256 | test("^[0-9a-f]{64}$"));
+    type == "object" and
+    ((keys | sort) == (["$schema", "answers", "contractSha256", "game", "kind",
+      "package", "preparedAt", "questionnaire", "schemaVersion", "supportEmail",
+      "versionCode", "versionName"] | sort)) and
+    .["$schema"] == "../../../../../../schemas/play-content-rating-questionnaire.schema.json" and
+    .schemaVersion == 1 and .kind == "google-play-iarc-questionnaire-declaration" and
+    (.game | test("^[a-z0-9-]+$")) and
+    (.package | test("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")) and
+    (.versionName | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+    (.versionCode | type == "number" and floor == . and . >= 1) and
+    (.contractSha256 | test("^[0-9a-f]{64}$")) and
+    (.preparedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+    (.questionnaire | type == "object" and
+      ((keys | sort) == (["authority", "locale", "revisionReference", "surface"] | sort)) and
+      .authority == "IARC" and .surface == "Google Play Console" and
+      (.locale | test("^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")) and
+      (.revisionReference | line)) and
+    (.supportEmail | type == "string" and
+      test("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$")) and
+    (.answers | type == "array" and length > 0 and
+      ([.[].questionId] | length == (unique | length)) and
+      ([.[].consoleQuestionId | select(. != null)] | length == (unique | length)) and
+      all(.[];
+        type == "object" and
+        ((keys | sort) == (["answer", "basis", "consoleQuestionId", "prompt", "questionId"] | sort)) and
+        (.questionId | qid) and
+        ((.consoleQuestionId == null) or (.consoleQuestionId | qid)) and
+        (.prompt | type == "string" and length > 0 and length <= 2000) and
+        (.answer | answer) and
+        (.basis | type == "object" and
+          ((keys | sort) == (["factualBasis", "repositoryEvidence"] | sort)) and
+          (.repositoryEvidence | type == "array" and
+            length == (unique | length) and all(.[]; evidence)) and
+          ((.factualBasis == null) or (.factualBasis | line)) and
+          ((.repositoryEvidence | length) > 0 or .factualBasis != null))))
+  ' "$file" >/dev/null ||
+    fail "content-rating questionnaire does not match its exact schema"
+}
+
+validate_result_shape() {
+  local file="$1"
+  jq -e '
+    def line: type == "string" and length > 0 and length <= 500 and
+      (test("[\\r\\n]") | not);
+    type == "object" and
+    ((keys | sort) == (["$schema", "captures", "certificateReference", "contractSha256",
+      "game", "kind", "observedAt", "package", "playAppId", "questionnaire",
+      "reference", "regionalRatings", "schemaVersion", "source",
+      "submissionAttestation", "submittedAt", "versionCode", "versionName"] | sort)) and
+    .["$schema"] == "../../../../../../schemas/play-content-rating-result.schema.json" and
+    .schemaVersion == 1 and .kind == "google-play-iarc-content-rating-observation" and
+    (.game | test("^[a-z0-9-]+$")) and
+    (.package | test("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")) and
+    (.versionName | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+    (.versionCode | type == "number" and floor == . and . >= 1) and
+    (.contractSha256 | test("^[0-9a-f]{64}$")) and
+    (.playAppId | test("^[1-9][0-9]*$")) and
+    (.questionnaire | type == "object" and
+      ((keys | sort) == (["canonicalAnswersSha256", "path", "sha256"] | sort)) and
+      (.path | test("^publishing/play/content-rating/questionnaires/[0-9a-f]{64}\\.json$")) and
+      (.sha256 | test("^[0-9a-f]{64}$")) and
+      (.canonicalAnswersSha256 | test("^[0-9a-f]{64}$"))) and
+    (.submittedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+    (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+    .source == "owner_assisted_console" and (.reference | line) and
+    (.submissionAttestation | type == "object" and
+      ((keys | sort) == (["answersChangedInConsole", "exactQuestionnaireSubmitted"] | sort)) and
+      .exactQuestionnaireSubmitted == true and .answersChangedInConsole == false) and
+    (.captures | type == "object" and
+      ((keys | sort) == (["questionnaireSubmission", "ratingResult"] | sort)) and
+      all([.questionnaireSubmission, .ratingResult][];
+        type == "object" and
+        ((keys | sort) == (["kind", "path", "redacted", "sha256"] | sort)) and
+        (.kind == "sanitized_dom" or .kind == "redacted_screenshot") and
+        (.path | test("^\\.gf/releases/[A-Za-z0-9._/-]+$") and (contains("..") | not)) and
+        (.sha256 | test("^[0-9a-f]{64}$")) and .redacted == true)) and
+    (.certificateReference | line) and
+    (.regionalRatings | type == "array" and length > 0 and
+      ([.[].ratingAuthorityId] | length == (unique | length)) and
+      all(.[];
+        type == "object" and
+        ((keys | sort) == (["descriptors", "interactiveElements", "rating",
+          "ratingAuthorityId", "ratingAuthorityName", "territories"] | sort)) and
+        (.ratingAuthorityId | test("^[A-Z][A-Z0-9_-]*$")) and
+        (.ratingAuthorityName | line) and
+        (.territories | type == "array" and length > 0 and
+          length == (unique | length) and
+          all(.[]; test("^[A-Z][A-Z0-9_-]*$"))) and
+        (.rating | line) and
+        (.descriptors | type == "array" and length == (unique | length) and
+          all(.[]; line)) and
+        (.interactiveElements | type == "array" and length == (unique | length) and
+          all(.[]; line))))
+  ' "$file" >/dev/null ||
+    fail "content-rating result does not match its exact schema"
+}
+
+validate_repository_bases() {
+  local questionnaire="$1" path expected candidate candidate_real
+  while IFS=$'\t' read -r path expected; do
+    [[ -n "$path" && "$path" != *..* ]] ||
+      fail "content-rating answer evidence has an invalid repository path"
+    candidate="$repo_root/$path"
+    [[ -f "$candidate" && ! -L "$candidate" ]] ||
+      fail "content-rating answer evidence is missing or a symbolic link: $path"
+    candidate_real="$(realpath -e -- "$candidate" 2>/dev/null)" ||
+      fail "cannot resolve content-rating answer evidence: $path"
+    [[ "$candidate_real" == "$candidate" && "$candidate_real" == "$repo_root/"* ]] ||
+      fail "content-rating answer evidence escapes the repository or uses a symbolic link: $path"
+    require_git_tracked_unchanged "$candidate" \
+      "content-rating answer evidence $path" "$repo_root"
+    [[ "$(sha256sum "$candidate" | awk '{print $1}')" == "$expected" ]] ||
+      fail "content-rating answer evidence SHA-256 mismatch: $path"
+  done < <(jq -r '.answers[].basis.repositoryEvidence[] | [.path, .sha256] | @tsv' "$questionnaire")
+}
+
+validate_capture() {
+  local result="$1" evidence_root="$2" capture_name="$3" relative expected capture capture_real
+  relative="$(jq -r --arg name "$capture_name" '.captures[$name].path' "$result")"
+  expected="$(jq -r --arg name "$capture_name" '.captures[$name].sha256' "$result")"
+  [[ "$relative" == ".gf/releases/"* && "$relative" != *..* ]] ||
+    fail "content-rating result capture path is invalid"
+  capture="$evidence_root/$relative"
+  [[ -f "$capture" && ! -L "$capture" ]] ||
+    fail "content-rating result capture is missing or a symbolic link"
+  capture_real="$(realpath -e -- "$capture" 2>/dev/null)" ||
+    fail "cannot resolve content-rating result capture"
+  [[ "$capture_real" == "$capture" && "$capture_real" == "$evidence_root/.gf/releases/"* ]] ||
+    fail "content-rating result capture escapes the retained release root or uses a symbolic link"
+  require_owner_bounded_file "$capture" "content-rating result capture $capture_name" \
+    10485760 retained-capture
+  [[ "$(sha256sum "$capture" | awk '{print $1}')" == "$expected" ]] ||
+    fail "content-rating result capture SHA-256 mismatch"
+}
+
+validate_content_rating() {
+  local game="$1" manifest="$2" state_file="$3" requirement="$4"
+  local directory game_manifest canonical_manifest input_base evidence_root content_git_root package support_email
+  local version_name version_code state_package contract_sha play_app_id
+  local pubspec_version pubspec_version_name pubspec_version_code manifest_play_app_id
+  local questionnaire_relative result_relative questionnaire_file result_file
+  local questionnaire_sha canonical_answers_sha result_sha prepared_epoch submitted_epoch observed_epoch
+  local questionnaire_record=null result_record=null status missing
+
+  [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  directory="$repo_root/games/$game"
+  [[ -d "$directory" && ! -L "$directory" ]] || fail "unknown game: $game"
+  [[ "$(realpath -e -- "$directory")" == "$directory" ]] ||
+    fail "game directory must be canonical and contain no symbolic-link component"
+  game_manifest="$directory/game.yaml"
+  require_canonical_file "$game_manifest" "game manifest"
+  require_canonical_file "$manifest" "Play store manifest"
+  require_canonical_file "$state_file" "release state"
+
+  canonical_manifest="$directory/publishing/play/store.json"
+  if [[ "$manifest" == "$canonical_manifest" ]]; then
+    input_base="$directory"
+    evidence_root="$repo_root"
+    content_git_root="$repo_root"
+  else
+    input_base="$(dirname "$manifest")"
+    evidence_root="$input_base"
+    content_git_root=''
+  fi
+  package="$(manifest_value "$game_manifest" android_application_id)"
+  support_email="$(manifest_value "$game_manifest" play_support_email)"
+  version_name="$(jq -r '.versionName // empty' "$state_file")"
+  version_code="$(jq -r '.versionCode // empty' "$state_file")"
+  state_package="$(jq -r '.automationContract.package // empty' "$state_file")"
+  contract_sha="$(jq -cS .automationContract "$state_file" | sha256sum | awk '{print $1}')"
+  play_app_id="$(jq -r '.external.playAppId // empty' "$state_file")"
+  pubspec_version="$(sed -n 's/^version:[[:space:]]*//p' "$directory/pubspec.yaml" | head -1)"
+  pubspec_version_name="${pubspec_version%%+*}"
+  pubspec_version_code="${pubspec_version##*+}"
+  jq -e --arg game "$game" --arg package "$package" '
+    (.schemaVersion == 2) and .game == $game and .automationContract.package == $package
+  ' "$state_file" >/dev/null ||
+    fail "content-rating state does not match the game identity"
+  [[ "$state_package" == "$package" && "$version_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ &&
+    "$version_code" =~ ^[1-9][0-9]*$ && "$pubspec_version_name" == "$version_name" &&
+    "$pubspec_version_code" == "$version_code" ]] ||
+    fail "content-rating release identity conflicts with pubspec.yaml"
+
+  questionnaire_relative="$(jq -r '.contentRatingQuestionnaire // empty' "$manifest")"
+  result_relative="$(jq -r '.contentRatingResult // empty' "$manifest")"
+  if [[ -z "$questionnaire_relative" ]]; then
+    [[ -z "$result_relative" ]] || fail "content-rating result cannot exist without its questionnaire"
+    [[ "$requirement" == none ]] || fail "content-rating questionnaire is missing"
+    jq -cnS '{schemaVersion:1,status:"missing_questionnaire",complete:false,
+      questionnaire:null,result:null,
+      missing:["contentRatingQuestionnaire: exact evidence-backed IARC answers",
+        "contentRatingResult: observed IARC regional ratings and certificate"]}'
+    return
+  fi
+
+  jq -e '
+    .automationContract.active == true and
+    (.automationContract.allowedActions |
+      index("submit_evidence_derived_test_declarations") != null)
+  ' "$state_file" >/dev/null ||
+    fail "content-rating evidence is not covered by an active release contract"
+
+  questionnaire_file="$(resolve_content_file "$input_base" "$questionnaire_relative" \
+    '^publishing/play/content-rating/questionnaires/[0-9a-f]{64}\.json$' \
+    "content-rating questionnaire")"
+  require_owner_bounded_file "$questionnaire_file" "content-rating questionnaire" \
+    1048576 repository
+  require_git_tracked_unchanged "$questionnaire_file" "content-rating questionnaire" \
+    "$content_git_root"
+  validate_questionnaire_shape "$questionnaire_file"
+  require_no_secret_material "$questionnaire_file" "content-rating questionnaire"
+  questionnaire_sha="$(require_raw_sha_filename "$questionnaire_file")"
+  canonical_answers_sha="$(jq -cS .answers "$questionnaire_file" | sha256sum | awk '{print $1}')"
+  prepared_epoch="$(require_nonfuture_timestamp \
+    "$(jq -r .preparedAt "$questionnaire_file")" "content-rating questionnaire preparedAt")"
+  jq -e --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg contractSha "$contract_sha" \
+    --arg supportEmail "$support_email" '
+      .game == $game and .package == $package and .versionName == $versionName and
+      .versionCode == $versionCode and .contractSha256 == $contractSha and
+      .supportEmail == $supportEmail
+    ' "$questionnaire_file" >/dev/null ||
+    fail "content-rating questionnaire conflicts with release identity or public support email"
+  validate_repository_bases "$questionnaire_file"
+  questionnaire_record="$(jq -cnS --arg path "$questionnaire_relative" \
+    --arg sha256 "$questionnaire_sha" --arg canonicalAnswersSha256 "$canonical_answers_sha" \
+    --arg preparedAt "$(jq -r .preparedAt "$questionnaire_file")" \
+    '{path:$path,sha256:$sha256,canonicalAnswersSha256:$canonicalAnswersSha256,
+      preparedAt:$preparedAt}')"
+
+  if [[ -z "$result_relative" ]]; then
+    [[ "$requirement" != result ]] || fail "content-rating observed result is missing"
+    jq -cnS --argjson questionnaire "$questionnaire_record" '
+      {schemaVersion:1,status:"questionnaire_prepared",complete:false,
+       questionnaire:$questionnaire,result:null,
+       missing:["contentRatingResult: observed IARC regional ratings and certificate"]}'
+    return
+  fi
+
+  result_file="$(resolve_content_file "$input_base" "$result_relative" \
+    '^publishing/play/content-rating/results/[0-9a-f]{64}\.json$' \
+    "content-rating result")"
+  require_owner_bounded_file "$result_file" "content-rating result" 1048576 repository
+  require_git_tracked_unchanged "$result_file" "content-rating result" "$content_git_root"
+  validate_result_shape "$result_file"
+  require_no_secret_material "$result_file" "content-rating result"
+  result_sha="$(require_raw_sha_filename "$result_file")"
+  submitted_epoch="$(require_nonfuture_timestamp \
+    "$(jq -r .submittedAt "$result_file")" "content-rating result submittedAt")"
+  observed_epoch="$(require_nonfuture_timestamp \
+    "$(jq -r .observedAt "$result_file")" "content-rating result observedAt")"
+  ((prepared_epoch <= submitted_epoch && submitted_epoch <= observed_epoch)) ||
+    fail "content-rating timestamps are not chronological"
+  [[ -n "$play_app_id" ]] || fail "content-rating result requires a recorded Play app ID"
+  manifest_play_app_id="$(manifest_value "$game_manifest" play_console_app_id)"
+  [[ "$manifest_play_app_id" == "$play_app_id" ]] ||
+    fail "content-rating result conflicts with the manifest Play app ID"
+  jq -e --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg contractSha "$contract_sha" \
+    --arg playAppId "$play_app_id" --arg questionnairePath "$questionnaire_relative" \
+    --arg questionnaireSha "$questionnaire_sha" --arg canonicalAnswersSha "$canonical_answers_sha" '
+      .game == $game and .package == $package and .versionName == $versionName and
+      .versionCode == $versionCode and .contractSha256 == $contractSha and
+      .playAppId == $playAppId and
+      .questionnaire.path == $questionnairePath and
+      .questionnaire.sha256 == $questionnaireSha and
+      .questionnaire.canonicalAnswersSha256 == $canonicalAnswersSha
+    ' "$result_file" >/dev/null ||
+    fail "content-rating result conflicts with its questionnaire or release identity"
+  validate_capture "$result_file" "$evidence_root" questionnaireSubmission
+  validate_capture "$result_file" "$evidence_root" ratingResult
+  result_record="$(jq -cS --arg path "$result_relative" --arg sha256 "$result_sha" '
+    {path:$path,sha256:$sha256,submittedAt,observedAt,certificateReference,
+     regionalRatings,captures}
+  ' "$result_file")"
+  status=complete
+  missing='[]'
+  jq -cnS --arg status "$status" --argjson questionnaire "$questionnaire_record" \
+    --argjson result "$result_record" --argjson missing "$missing" '
+    {schemaVersion:1,status:$status,complete:true,
+     questionnaire:$questionnaire,result:$result,missing:$missing}'
+}
+
+for required in jq sha256sum realpath date awk stat id git; do
+  require_command "$required"
+done
+
+[[ "${1:-}" == validate ]] || {
+  usage >&2
+  exit 2
+}
+shift
+game="${1:-}"
+[[ -n "$game" ]] || {
+  usage >&2
+  exit 2
+}
+shift
+manifest="$repo_root/games/$game/publishing/play/store.json"
+state_file=''
+requirement=none
+while (($#)); do
+  case "$1" in
+    --manifest)
+      (($# >= 2)) || fail "--manifest requires an absolute path"
+      manifest="$2"
+      shift 2
+      ;;
+    --state)
+      (($# >= 2)) || fail "--state requires an absolute path"
+      state_file="$2"
+      shift 2
+      ;;
+    --require)
+      (($# >= 2)) || fail "--require needs questionnaire or result"
+      requirement="$2"
+      [[ "$requirement" == questionnaire || "$requirement" == result ]] ||
+        fail "--require needs questionnaire or result"
+      shift 2
+      ;;
+    *)
+      fail "unknown content-rating option: $1"
+      ;;
+  esac
+done
+if [[ -z "$state_file" ]]; then
+  version_name="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' \
+    "$repo_root/games/$game/pubspec.yaml" | head -1)"
+  [[ -n "$version_name" ]] || fail "cannot derive the current game version"
+  state_file="$repo_root/games/$game/docs/releases/$version_name/release-state.json"
+fi
+validate_content_rating "$game" "$manifest" "$state_file" "$requirement"

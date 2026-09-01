@@ -1,0 +1,1907 @@
+#!/usr/bin/env bash
+# Remote snippets are deliberately single-quoted so expansion occurs in the Pod.
+# shellcheck disable=SC2016
+set -euo pipefail
+
+# 1Password credentials may arrive from the caller or from the single
+# controlled direnv re-exec below. Capture them before this script starts any
+# child process, then keep them as non-exported shell state. Each exact `op`
+# invocation receives the credentials explicitly through run_1password_cli;
+# unrelated helpers must never inherit them.
+gf_signer_op_service_account_token="${OP_SERVICE_ACCOUNT_TOKEN:-}"
+gf_signer_op_connect_token="${OP_CONNECT_TOKEN:-}"
+unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
+export -n gf_signer_op_service_account_token gf_signer_op_connect_token
+readonly gf_signer_op_service_account_token gf_signer_op_connect_token
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+publisher_config_file="$repo_root/config/google-publishing.conf"
+release_command="$repo_root/tool/gf-release"
+namespace="games-factory-release"
+job="games-factory-signer"
+container="signer"
+release_manifests="$repo_root/tools/k8s/release"
+job_manifest="$release_manifests/signer-job.yaml"
+signer_lock_fd=""
+signer_test_dir=""
+signer_secret_dir=""
+signer_output=""
+signer_output_verified=false
+signer_job_active=false
+provision_lock_fd=""
+provision_identity_file=""
+provision_receipt_file=""
+provision_result_file=""
+provision_result_update=""
+signer_input_dir=""
+signer_input_artifact=""
+signer_input_sidecar=""
+signer_result_file=""
+validated_request=""
+validated_request_sha256=""
+validated_contract_sha256=""
+validated_snapshot_manifest=""
+validated_snapshot_manifest_sha256=""
+validated_build_source_sha256=""
+validated_unsigned_artifact=""
+validated_unsigned_artifact_sha256=""
+validated_unsigned_sidecar_sha256=""
+validated_output_artifact=""
+validated_package=""
+validated_version_name=""
+validated_version_code=""
+validated_capability_profile=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+activate_release_tool_test_overrides() {
+  local names=(GF_GOOGLE_CONFIG GF_GF_RELEASE_COMMAND GF_SIGNER_REPO_ROOT)
+  local configured=() name sentinel sentinel_root expected
+  for name in "${names[@]}"; do
+    [[ -z "${!name:-}" ]] || configured+=("$name")
+  done
+  if ((${#configured[@]} == 0)); then
+    return 0
+  fi
+
+  sentinel="${GF_RELEASE_TOOLS_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only release-tool overrides require GF_RELEASE_TOOLS_TEST_SENTINEL: ${configured[*]}"
+  for expected in realpath stat id; do
+    command -v "$expected" >/dev/null 2>&1 ||
+      fail "$expected is required to validate the release-tool test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid release-tool test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-release-tools-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/games-factory-release-tools-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" ]] ||
+    fail "invalid release-tool test sentinel location"
+  [[ "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" ]] ||
+    fail "release-tool test sentinel path must be canonical"
+  [[ "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "release-tool test sentinel ownership or permissions are unsafe"
+  [[ "$(wc -l <"$sentinel" | tr -d ' ')" == 1 ]] ||
+    fail "invalid release-tool test sentinel content"
+  expected='games-factory-release-tools-test:v1'
+  grep -Fxq "$expected" "$sentinel" ||
+    fail "invalid release-tool test sentinel content"
+
+  validate_test_override() {
+    local override_name="$1" override_value="$2" override_kind="$3"
+    local override_resolved
+    [[ "$override_value" == "$sentinel_root/"* && ! -L "$override_value" ]] ||
+      fail "$override_name must stay inside the isolated release-tool test root"
+    override_resolved="$(realpath -e -- "$override_value" 2>/dev/null)" ||
+      fail "$override_name must resolve to an existing test fixture"
+    [[ "$override_resolved" == "$override_value" &&
+      "$override_resolved" == "$sentinel_root/"* ]] ||
+      fail "$override_name must be a canonical path inside the isolated release-tool test root"
+    case "$override_kind" in
+      executable) [[ -f "$override_value" && -x "$override_value" ]] ;;
+      file) [[ -f "$override_value" && -r "$override_value" ]] ;;
+      directory) [[ -d "$override_value" && -x "$override_value" ]] ;;
+      *) return 1 ;;
+    esac || fail "$override_name has the wrong test-fixture type"
+  }
+
+  [[ -z "${GF_GOOGLE_CONFIG:-}" ]] ||
+    validate_test_override GF_GOOGLE_CONFIG "$GF_GOOGLE_CONFIG" file
+  [[ -z "${GF_GF_RELEASE_COMMAND:-}" ]] ||
+    validate_test_override GF_GF_RELEASE_COMMAND "$GF_GF_RELEASE_COMMAND" executable
+  [[ -z "${GF_SIGNER_REPO_ROOT:-}" ]] ||
+    validate_test_override GF_SIGNER_REPO_ROOT "$GF_SIGNER_REPO_ROOT" directory
+  repo_root="${GF_SIGNER_REPO_ROOT:-$repo_root}"
+  publisher_config_file="${GF_GOOGLE_CONFIG:-$repo_root/config/google-publishing.conf}"
+  release_command="${GF_GF_RELEASE_COMMAND:-$repo_root/tool/gf-release}"
+  release_manifests="$repo_root/tools/k8s/release"
+  job_manifest="$release_manifests/signer-job.yaml"
+}
+
+activate_release_tool_test_overrides
+
+run_release_authority_checker() {
+  local -a clean_environment=(/usr/bin/env)
+  local name
+  while IFS= read -r name; do
+    case "$name" in
+      GF_RELEASE_*|GF_RUNTIME_16K_*|GF_SIGNER_*) clean_environment+=(-u "$name") ;;
+    esac
+  done < <(compgen -e)
+  "${clean_environment[@]}" "$release_command" "$@"
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf-signer apply
+  ./tool/gf-signer doctor
+  ./tool/gf-signer credential-doctor <game>
+  ./tool/gf-signer test
+  ./tool/gf-signer identity <game>
+  ./tool/gf-signer provision <game>
+  ./tool/gf-signer adopt <game> <1password-item-id>
+  ./tool/gf-signer prepare-request <game> --unsigned <absolute-aab> --output <absolute-aab>
+  ./tool/gf-signer validate-request <game> --request <absolute-json>
+  ./tool/gf-signer sign <game> --request <absolute-json>
+
+`provision` is a contract-authorized one-time operation that creates the upload
+key on NAS tmpfs and stores it in 1Password. `sign` accepts only an immutable,
+content-addressed request that binds the approved contract, clean source
+snapshot, runner artifact, package/version, and output. It retrieves the key to
+tmpfs and uses only the isolated signer Job. Neither command uploads to Play.
+USAGE
+}
+
+require_host_signing_commands() {
+  local command_name
+  for command_name in cp flock jar jarsigner jq keytool openssl realpath sha256sum stat unzip; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required for the isolated signer"
+  done
+}
+
+require_provisioning_commands() {
+  local command_name
+  for command_name in awk cmp flock grep jq keytool mktemp mv openssl realpath sed sha256sum stat; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required for upload-key provisioning"
+  done
+}
+
+require_signer_infrastructure() {
+  require_host_signing_commands
+  command -v kubectl >/dev/null 2>&1 || fail "kubectl is required for the isolated signer"
+  kubectl cluster-info >/dev/null 2>&1 || fail "the Kubernetes cluster is unavailable"
+}
+
+game_directory() {
+  local game="${1:-}"
+  [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  local directory="$repo_root/games/$game"
+  [[ -f "$directory/game.yaml" ]] || fail "unknown game: $game"
+  printf '%s\n' "$directory"
+}
+
+manifest_value() {
+  local directory="$1" key="$2" value
+  value="$(sed -n "s/^${key}:[[:space:]]*//p" "$directory/game.yaml" | head -1)"
+  value="${value#\"}"
+  value="${value%\"}"
+  [[ -n "$value" ]] || fail "missing $key in $directory/game.yaml"
+  printf '%s\n' "$value"
+}
+
+publisher_config_value() {
+  local key="$1" value
+  [[ -f "$publisher_config_file" ]] ||
+    fail "missing publisher configuration: $publisher_config_file"
+  value="$(awk -F= -v wanted="$key" '
+    $1 == wanted {
+      sub(/^[^=]*=/, "")
+      print
+      found = 1
+      exit
+    }
+    END { if (!found) exit 1 }
+  ' "$publisher_config_file")" ||
+    fail "missing $key in $publisher_config_file"
+  [[ -n "$value" ]] || fail "$key is empty in $publisher_config_file"
+  printf '%s\n' "$value"
+}
+
+validate_distinguished_name_component() {
+  local label="$1" value="$2"
+  ((${#value} <= 64)) || fail "$label must be at most 64 characters"
+  LC_ALL=C grep -Eq \
+    '^[A-Za-z0-9]([A-Za-z0-9 ._&()/-]{0,62}[A-Za-z0-9._&()/-])?$' \
+    <<<"$value" ||
+    fail "$label contains characters unsafe for an upload certificate subject"
+}
+
+signing_identity() {
+  local game="$1" directory manifest_id package app_name publisher_name
+  local common_name alias dname
+  directory="$(game_directory "$game")"
+  manifest_id="$(manifest_value "$directory" id)"
+  [[ "$manifest_id" == "$game" ]] ||
+    fail "game manifest ID $manifest_id does not match directory slug $game"
+  package="$(manifest_value "$directory" android_application_id)"
+  [[ "$package" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]] ||
+    fail "invalid Android application ID: $package"
+  app_name="$(manifest_value "$directory" play_app_name)"
+  publisher_name="$(publisher_config_value account_name)"
+  common_name="$app_name Android Upload"
+  validate_distinguished_name_component "upload certificate common name" "$common_name"
+  validate_distinguished_name_component "publisher account_name" "$publisher_name"
+  alias="$manifest_id-upload"
+  ((${#alias} <= 100)) || fail "derived upload key alias is too long"
+  [[ "$alias" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid derived upload key alias"
+  dname="CN=$common_name,O=$publisher_name"
+  jq -n \
+    --arg game "$game" \
+    --arg package "$package" \
+    --arg appName "$app_name" \
+    --arg publisher "$publisher_name" \
+    --arg alias "$alias" \
+    --arg distinguishedName "$dname" \
+    '{game: $game, package: $package, appName: $appName,
+      publisher: $publisher, alias: $alias,
+      distinguishedName: $distinguishedName}'
+}
+
+require_1password() {
+  command -v op >/dev/null 2>&1 || fail "op is required for production signing"
+  [[ -n "$gf_signer_op_service_account_token" ]] ||
+    fail "OP_SERVICE_ACCOUNT_TOKEN is required for production signing"
+  run_1password_cli vault get 'Polar Thread' >/dev/null 2>&1 ||
+    fail "the configured 1Password identity cannot read the Polar Thread vault"
+}
+
+run_1password_cli() {
+  [[ -n "$gf_signer_op_service_account_token" ]] ||
+    fail "OP_SERVICE_ACCOUNT_TOKEN is required for production signing"
+  if [[ -n "$gf_signer_op_connect_token" ]]; then
+    OP_SERVICE_ACCOUNT_TOKEN="$gf_signer_op_service_account_token" \
+      OP_CONNECT_TOKEN="$gf_signer_op_connect_token" command op "$@"
+  else
+    OP_SERVICE_ACCOUNT_TOKEN="$gf_signer_op_service_account_token" \
+      command op "$@"
+  fi
+}
+
+require_release_authority() {
+  local game="$1" action="$2"
+  [[ -x "$release_command" ]] ||
+    fail "missing release authority checker: $release_command"
+  run_release_authority_checker authorize "$game" "$action" >/dev/null
+}
+
+secure_temp_dir() {
+  [[ -d /dev/shm ]] || fail "/dev/shm is required for signing credentials"
+  [[ "$(stat -f -c %T /dev/shm)" == "tmpfs" ]] ||
+    fail "/dev/shm is not memory-backed tmpfs"
+  umask 077
+  mktemp -d /dev/shm/games-factory-signing.XXXXXXXX
+}
+
+prove_keystore_private_key() {
+  local keystore="$1" store_password="$2" key_password="$3" key_alias="$4"
+  local proof="$5"
+  keytool -certreq -alias "$key_alias" -keystore "$keystore" \
+    -storepass:file "$store_password" -keypass:file "$key_password" \
+    -file "$proof" >/dev/null
+  [[ -s "$proof" ]] || fail "keystore private-key proof produced no certificate request"
+}
+
+delete_signer_job() {
+  local attempt job_resource pod_resources
+  kubectl -n "$namespace" delete "job/$job" \
+    --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || return 1
+  for ((attempt = 0; attempt < 60; attempt++)); do
+    job_resource="$(
+      kubectl -n "$namespace" get "job/$job" -o name 2>/dev/null || true
+    )"
+    pod_resources="$(
+      kubectl -n "$namespace" get pods -l "job-name=$job" \
+        -o name 2>/dev/null || true
+    )"
+    [[ -z "$job_resource" && -z "$pod_resources" ]] && return 0
+    sleep 1
+  done
+  echo "error: signer Job cleanup did not finish within 60 seconds" >&2
+  return 1
+}
+
+reconcile_signer_job() {
+  delete_signer_job ||
+    fail "could not prove cleanup of the residual credential-bearing signer Job"
+}
+
+cleanup_test() {
+  delete_signer_job || true
+  if [[ "$signer_test_dir" == /tmp/games-factory-signer-test.* &&
+    -d "$signer_test_dir" ]]; then
+    rm -r -- "$signer_test_dir"
+  fi
+}
+
+release_signer_lock() {
+  if [[ -n "$signer_lock_fd" ]]; then
+    flock --unlock "$signer_lock_fd" >/dev/null 2>&1 || true
+    exec {signer_lock_fd}>&- || true
+    signer_lock_fd=""
+  fi
+}
+
+release_provision_lock() {
+  if [[ -n "$provision_lock_fd" ]]; then
+    flock --unlock "$provision_lock_fd" >/dev/null 2>&1 || true
+    exec {provision_lock_fd}>&- || true
+    provision_lock_fd=""
+  fi
+}
+
+cleanup_production() {
+  local provision_temporary
+  if [[ "$signer_job_active" == "true" ]]; then
+    delete_signer_job || true
+    signer_job_active=false
+  fi
+  if [[ "$signer_secret_dir" == /dev/shm/games-factory-signing.* &&
+    -d "$signer_secret_dir" ]]; then
+    rm -r -- "$signer_secret_dir"
+  fi
+  if [[ "$signer_input_dir" == "$repo_root/.gf/.signing-input."* &&
+    -d "$signer_input_dir" ]]; then
+    rm -r -- "$signer_input_dir"
+  fi
+  signer_input_dir=""
+  signer_input_artifact=""
+  signer_input_sidecar=""
+  if [[ "$signer_result_file" == "$repo_root/.gf/locks/.signing-result."* &&
+    -f "$signer_result_file" ]]; then
+    rm -f -- "$signer_result_file"
+  fi
+  signer_result_file=""
+  for provision_temporary in "$provision_identity_file" "$provision_receipt_file" \
+    "$provision_result_file" "$provision_result_update"; do
+    if [[ "$provision_temporary" == "$repo_root/.gf/locks/.upload-key-"* &&
+      -f "$provision_temporary" && ! -L "$provision_temporary" ]]; then
+      rm -f -- "$provision_temporary"
+    fi
+  done
+  provision_identity_file=""
+  provision_receipt_file=""
+  provision_result_file=""
+  provision_result_update=""
+  if [[ -n "$signer_output" && "$signer_output_verified" != "true" &&
+    "$signer_output" == "$repo_root/.gf/artifacts/"*"/app-release.aab" ]]; then
+    rm -f -- "$signer_output" "$signer_output.partial" \
+      "$signer_output.signer-transfer.json" "$signer_output.signing-receipt"
+  fi
+  release_signer_lock
+  release_provision_lock
+}
+
+acquire_signer_lock() {
+  mkdir -p "$repo_root/.gf/locks"
+  exec {signer_lock_fd}>"$repo_root/.gf/locks/release-signer.lock"
+  flock --wait 60 "$signer_lock_fd" || fail "timed out waiting for the signer lock"
+}
+
+acquire_provision_lock() {
+  local game="$1"
+  mkdir -p "$repo_root/.gf/locks"
+  exec {provision_lock_fd}>"$repo_root/.gf/locks/upload-key-$game.lock"
+  flock --wait 120 "$provision_lock_fd" ||
+    fail "timed out waiting for the $game upload-key provisioning lock"
+}
+
+assert_validated_unsigned_evidence() {
+  local unsigned_sha sidecar_sha relative_unsigned
+  [[ -s "$validated_unsigned_artifact" && ! -L "$validated_unsigned_artifact" ]] ||
+    fail "request-bound unsigned runner artifact is missing or unsafe"
+  [[ -f "$validated_unsigned_artifact.sha256" &&
+    ! -L "$validated_unsigned_artifact.sha256" ]] ||
+    fail "request-bound unsigned runner checksum sidecar is missing or unsafe"
+  unsigned_sha="$(sha256sum "$validated_unsigned_artifact" | awk '{print $1}')"
+  sidecar_sha="$(sha256sum "$validated_unsigned_artifact.sha256" | awk '{print $1}')"
+  [[ "$unsigned_sha" == "$validated_unsigned_artifact_sha256" ]] ||
+    fail "request-bound unsigned runner artifact changed after validation"
+  [[ "$sidecar_sha" == "$validated_unsigned_sidecar_sha256" ]] ||
+    fail "request-bound unsigned runner checksum sidecar changed after validation"
+  relative_unsigned="${validated_unsigned_artifact#"$repo_root"/}"
+  [[ "$relative_unsigned" != "$validated_unsigned_artifact" ]] ||
+    fail "request-bound unsigned runner artifact is outside the repository"
+  grep -Fxq "$validated_unsigned_artifact_sha256  $relative_unsigned" \
+    "$validated_unsigned_artifact.sha256" ||
+    fail "request-bound checksum sidecar no longer identifies the exact unsigned artifact"
+}
+
+assert_staged_signing_input() {
+  local staged_sha staged_sidecar_sha relative_unsigned
+  [[ -n "$signer_input_dir" && -s "$signer_input_artifact" &&
+    ! -L "$signer_input_artifact" && -f "$signer_input_sidecar" &&
+    ! -L "$signer_input_sidecar" ]] ||
+    fail "private signing input is missing or unsafe"
+  [[ "$(realpath -e -- "$signer_input_dir")" == "$signer_input_dir" &&
+    "$(realpath -e -- "$signer_input_artifact")" == "$signer_input_artifact" &&
+    "$(realpath -e -- "$signer_input_sidecar")" == "$signer_input_sidecar" &&
+    "$(stat -c %a -- "$signer_input_dir")" == 700 &&
+    "$(stat -c %a -- "$signer_input_artifact")" == 400 &&
+    "$(stat -c %a -- "$signer_input_sidecar")" == 400 ]] ||
+    fail "private signing input is noncanonical or has unsafe permissions"
+  staged_sha="$(sha256sum "$signer_input_artifact" | awk '{print $1}')"
+  staged_sidecar_sha="$(sha256sum "$signer_input_sidecar" | awk '{print $1}')"
+  [[ "$staged_sha" == "$validated_unsigned_artifact_sha256" ]] ||
+    fail "private signing input does not match the request-bound unsigned artifact"
+  [[ "$staged_sidecar_sha" == "$validated_unsigned_sidecar_sha256" ]] ||
+    fail "private signing checksum evidence does not match the request"
+  relative_unsigned="${validated_unsigned_artifact#"$repo_root"/}"
+  grep -Fxq "$validated_unsigned_artifact_sha256  $relative_unsigned" \
+    "$signer_input_sidecar" ||
+    fail "private signing checksum evidence names the wrong unsigned artifact"
+}
+
+stage_validated_signing_input() {
+  [[ -z "$signer_input_dir" ]] || fail "private signing input is already staged"
+  assert_validated_unsigned_evidence
+  mkdir -p "$repo_root/.gf"
+  umask 077
+  signer_input_dir="$(mktemp -d "$repo_root/.gf/.signing-input.XXXXXXXX")"
+  signer_input_artifact="$signer_input_dir/app-release-unsigned.aab"
+  signer_input_sidecar="$signer_input_dir/app-release-unsigned.aab.sha256"
+  cp --reflink=never -- "$validated_unsigned_artifact" "$signer_input_artifact"
+  cp --reflink=never -- "$validated_unsigned_artifact.sha256" "$signer_input_sidecar"
+  chmod 0400 "$signer_input_artifact" "$signer_input_sidecar"
+  assert_staged_signing_input
+  # Prove that neither source file changed while its private copy was made.
+  assert_validated_unsigned_evidence
+}
+
+remove_staged_signing_input() {
+  if [[ "$signer_input_dir" == "$repo_root/.gf/.signing-input."* &&
+    -d "$signer_input_dir" ]]; then
+    rm -r -- "$signer_input_dir"
+  fi
+  signer_input_dir=""
+  signer_input_artifact=""
+  signer_input_sidecar=""
+}
+
+apply_signer() {
+  require_signer_infrastructure
+  kubectl apply -k "$release_manifests"
+  doctor_signer
+}
+
+doctor_signer() {
+  require_signer_infrastructure
+  local enforce network_policy automount can_list_secrets
+  enforce="$(
+    kubectl get "namespace/$namespace" \
+      -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce}' 2>/dev/null || true
+  )"
+  [[ "$enforce" == "restricted" ]] ||
+    fail "$namespace does not enforce Restricted Pod Security"
+  network_policy="$(
+    kubectl -n "$namespace" get networkpolicy/default-deny \
+      -o jsonpath='{.spec.policyTypes[*]}' 2>/dev/null || true
+  )"
+  [[ "$network_policy" == *Ingress* && "$network_policy" == *Egress* ]] ||
+    fail "$namespace does not default-deny ingress and egress"
+  automount="$(
+    kubectl -n "$namespace" get serviceaccount/games-factory-signer \
+      -o jsonpath='{.automountServiceAccountToken}' 2>/dev/null || true
+  )"
+  [[ "$automount" == "false" ]] ||
+    fail "the signer service account can automount API credentials"
+  can_list_secrets="$(
+    kubectl auth can-i list secrets \
+      --as="system:serviceaccount:$namespace:games-factory-signer" \
+      --namespace="$namespace" || true
+  )"
+  [[ "$can_list_secrets" == "no" ]] ||
+    fail "the signer service account can list Kubernetes Secrets"
+
+  jq -n \
+    --arg namespace "$namespace" \
+    '{ready: true, namespace: $namespace, podSecurity: "restricted",
+      network: "default-deny", serviceAccountToken: false,
+      kubernetesSecretUsed: false, persistentStorageUsed: false}'
+}
+
+signer_pod() {
+  local -a pods
+  mapfile -t pods < <(
+    kubectl -n "$namespace" get pods -l "job-name=$job" \
+      -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
+  )
+  ((${#pods[@]} == 1)) ||
+    fail "expected one signer Pod; found ${#pods[@]}"
+  printf '%s\n' "${pods[0]}"
+}
+
+stream_file() {
+  local pod="$1" source="$2" destination="$3"
+  [[ -s "$source" ]] || fail "signer input is missing or empty: $source"
+  kubectl -n "$namespace" exec --stdin -c "$container" "$pod" -- \
+    /bin/bash -c 'umask 077; cat > "$1"' _ "$destination" < "$source"
+}
+
+wait_for_signer_pod() {
+  local pod phase reason attempt
+  local -a pods
+  for ((attempt = 0; attempt < 120; attempt++)); do
+    mapfile -t pods < <(
+      kubectl -n "$namespace" get pods -l "job-name=$job" \
+        -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
+    )
+    if ((${#pods[@]} == 0)); then
+      sleep 1
+      continue
+    fi
+    ((${#pods[@]} == 1)) ||
+      fail "expected one signer Pod; found ${#pods[@]}"
+    pod="${pods[0]}"
+    phase="$(kubectl -n "$namespace" get "pod/$pod" -o jsonpath='{.status.phase}')"
+    if [[ "$phase" == "Running" ]]; then
+      printf '%s\n' "$pod"
+      return
+    fi
+    if [[ "$phase" == "Failed" || "$phase" == "Succeeded" ]]; then
+      kubectl -n "$namespace" logs -c "$container" "$pod" >&2 || true
+      fail "signer Pod entered unexpected phase $phase before receiving input"
+    fi
+    reason="$(
+      kubectl -n "$namespace" get "pod/$pod" \
+        -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true
+    )"
+    [[ "$reason" != "ErrImagePull" && "$reason" != "ImagePullBackOff" ]] ||
+      fail "signer image could not be pulled: $reason"
+    sleep 1
+  done
+  fail "signer Pod did not become Running within 120 seconds"
+}
+
+sign_bundle() {
+  local input="$1" keystore="$2" store_password="$3" key_password="$4"
+  local key_alias="$5" output="$6" pod expected actual partial attempt phase
+  local input_sha remote_input_sha
+  [[ -s "$input" ]] || fail "bundle is missing or empty: $input"
+  [[ -s "$keystore" ]] || fail "keystore is missing or empty: $keystore"
+  [[ -s "$store_password" ]] || fail "store-password file is missing or empty"
+  [[ -s "$key_password" ]] || fail "key-password file is missing or empty"
+  [[ "$key_alias" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid key alias"
+  [[ "$output" == /* ]] || fail "signed output must use an absolute path"
+  mkdir -p "$(dirname "$output")"
+  [[ -n "$signer_lock_fd" ]] || fail "signer lock must be held before signing"
+  [[ ! -e "$output" && ! -e "$output.partial" ]] ||
+    fail "signed output already exists: $output"
+
+  reconcile_signer_job
+  signer_job_active=true
+  kubectl create -f "$job_manifest" >/dev/null
+  pod="$(wait_for_signer_pod)"
+  input_sha="$(sha256sum "$input" | awk '{print $1}')"
+  if [[ -n "$validated_request" ]]; then
+    [[ "$input_sha" == "$validated_unsigned_artifact_sha256" ]] ||
+      fail "private signing input drifted before transfer"
+  fi
+  stream_file "$pod" "$input" /work/input.aab
+  remote_input_sha="$(
+    kubectl -n "$namespace" exec -c "$container" "$pod" -- \
+      sha256sum /work/input.aab | awk '{print $1}'
+  )"
+  [[ "$remote_input_sha" == "$input_sha" ]] ||
+    fail "signer input transfer checksum mismatch"
+  [[ "$(sha256sum "$input" | awk '{print $1}')" == "$input_sha" ]] ||
+    fail "private signing input changed during transfer"
+  stream_file "$pod" "$keystore" /work/upload.jks
+  stream_file "$pod" "$store_password" /work/store-password
+  stream_file "$pod" "$key_password" /work/key-password
+  printf '%s\n' "$key_alias" |
+    kubectl -n "$namespace" exec --stdin -c "$container" "$pod" -- \
+      /bin/bash -c 'umask 077; cat > /work/key-alias'
+  kubectl -n "$namespace" exec -c "$container" "$pod" -- touch /work/ready
+
+  for ((attempt = 0; attempt < 300; attempt++)); do
+    if kubectl -n "$namespace" exec -c "$container" "$pod" -- \
+      test -f /work/done 2>/dev/null; then
+      break
+    fi
+    phase="$(kubectl -n "$namespace" get "pod/$pod" -o jsonpath='{.status.phase}')"
+    if [[ "$phase" == "Failed" || "$phase" == "Succeeded" ]]; then
+      kubectl -n "$namespace" logs -c "$container" "$pod" >&2 || true
+      fail "signer Pod entered $phase before returning a bundle"
+    fi
+    sleep 1
+  done
+  ((attempt < 300)) || fail "signer did not return a bundle within 300 seconds"
+
+  expected="$(
+    kubectl -n "$namespace" exec -c "$container" "$pod" -- \
+      cat /work/signed.sha256 | tr -d '\r\n'
+  )"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || fail "signer returned an invalid checksum"
+  partial="$output.partial"
+  kubectl -n "$namespace" exec -c "$container" "$pod" -- \
+    cat /work/signed.aab > "$partial"
+  actual="$(sha256sum "$partial" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] || {
+    rm -f -- "$partial"
+    fail "signed-bundle transfer checksum mismatch"
+  }
+  if [[ -n "$validated_request" ]]; then
+    write_signer_transfer_marker "$actual" "$pod"
+  fi
+  mv -- "$partial" "$output"
+  delete_signer_job
+  signer_job_active=false
+}
+
+test_signer() {
+  require_signer_infrastructure
+  doctor_signer >/dev/null
+  local password_file keystore input output alias certificate sha256 residual
+  signer_test_dir="$(mktemp -d /tmp/games-factory-signer-test.XXXXXXXX)"
+  trap cleanup_test EXIT
+  password_file="$signer_test_dir/password"
+  keystore="$signer_test_dir/upload.jks"
+  input="$signer_test_dir/input.aab"
+  output="$signer_test_dir/signed.aab"
+  alias="throwaway-upload"
+
+  openssl rand -base64 -out "$password_file" 32
+  keytool -genkeypair -noprompt \
+    -alias "$alias" \
+    -keyalg RSA \
+    -keysize 3072 \
+    -sigalg SHA256withRSA \
+    -validity 2 \
+    -dname "CN=Games Factory Throwaway Signer Test" \
+    -keystore "$keystore" \
+    -storetype JKS \
+    -storepass:file "$password_file" \
+    -keypass:file "$password_file" >/dev/null
+  jar --create --file "$input" -C /etc hostname
+  acquire_signer_lock
+  sign_bundle "$input" "$keystore" "$password_file" "$password_file" \
+    "$alias" "$output"
+  release_signer_lock
+  jarsigner -verify -certs "$output" >/dev/null
+  certificate="$(LC_ALL=C keytool -printcert -jarfile "$output")"
+  grep -Fq 'Owner: CN=Games Factory Throwaway Signer Test' <<<"$certificate" ||
+    fail "signed test artifact does not contain the throwaway certificate"
+  sha256="$(sha256sum "$output" | awk '{print $1}')"
+  residual="$(
+    kubectl -n "$namespace" get jobs,pods,secrets,persistentvolumeclaims \
+      -o name 2>/dev/null || true
+  )"
+  [[ -z "$residual" ]] || fail "signer test left Kubernetes resources behind: $residual"
+  jq -n --arg sha256 "$sha256" \
+    '{passed: true, productionCredentialUsed: false,
+      kubernetesSecretCreated: false, persistentStorageCreated: false,
+      residualKubernetesResources: false, signedArtifactSha256: $sha256}'
+}
+
+ensure_1password_environment() {
+  [[ -n "$gf_signer_op_service_account_token" ]] && return 0
+  [[ -f "$repo_root/.envrc" && -z "${GF_DIRENV_ACTIVE:-}" ]] || return 0
+  command -v direnv >/dev/null 2>&1 || fail "direnv is required for 1Password access"
+  release_signer_lock
+  release_provision_lock
+  # direnv starts without a credential, loads the repository environment, and
+  # directly replaces itself with this script. The next process entry captures
+  # and unexports the token before running any helper. GF_DIRENV_ACTIVE makes
+  # the handoff single-shot even when .envrc does not supply a usable token.
+  export GF_DIRENV_ACTIVE=1
+  exec direnv exec "$repo_root" "$0" "$@"
+}
+
+signing_item_ids() {
+  local vault_id="$1" title="$2" listing
+  listing="$(run_1password_cli item list --vault "$vault_id" --format=json)" ||
+    fail "cannot list upload-key items in the configured 1Password vault"
+  jq -e 'type == "array"' <<<"$listing" >/dev/null ||
+    fail "1Password returned an invalid item listing"
+  jq -r --arg title "$title" '.[] | select(.title == $title) | .id' <<<"$listing"
+}
+
+verify_signing_item() {
+  local game="$1" item_id="$2" vault_id="$3" output_file="$4"
+  local directory package app_id identity app_name title expected_alias item_metadata
+  local keystore_ref store_password_ref key_password_ref alias_ref certificate_ref
+  local fingerprint_ref expires_ref package_ref app_id_ref
+  local keystore store_password key_password alias_file certificate exported_certificate private_key_proof
+  local key_alias expected_fingerprint actual_fingerprint keystore_fingerprint expires actual_expires
+  [[ "$item_id" =~ ^[a-z0-9]{26}$ ]] || fail "invalid 1Password item ID"
+  directory="$(game_directory "$game")"
+  identity="$(signing_identity "$game")"
+  package="$(jq -r .package <<<"$identity")"
+  app_id="$(manifest_value "$directory" play_console_app_id)"
+  [[ "$app_id" =~ ^[0-9]+$ ]] || fail "invalid Play Console app ID"
+  app_name="$(jq -r .appName <<<"$identity")"
+  expected_alias="$(jq -r .alias <<<"$identity")"
+  title="$app_name Android upload signing"
+  item_metadata="$(run_1password_cli item get "$item_id" --vault "$vault_id" --format=json)" ||
+    fail "cannot read the existing 1Password signing item"
+  jq -e --arg id "$item_id" --arg title "$title" '
+      .id == $id and .title == $title and
+      ((.category // "SECURE_NOTE") == "SECURE_NOTE")
+    ' <<<"$item_metadata" >/dev/null ||
+    fail "existing 1Password signing item has an unexpected identity or category"
+
+  keystore_ref="op://$vault_id/$item_id/upload-keystore"
+  store_password_ref="op://$vault_id/$item_id/store-password"
+  key_password_ref="op://$vault_id/$item_id/key-password"
+  alias_ref="op://$vault_id/$item_id/key-alias"
+  certificate_ref="op://$vault_id/$item_id/upload-certificate"
+  fingerprint_ref="op://$vault_id/$item_id/certificate-sha256"
+  expires_ref="op://$vault_id/$item_id/certificate-expires"
+  package_ref="op://$vault_id/$item_id/package"
+  app_id_ref="op://$vault_id/$item_id/play-app-id"
+
+  signer_secret_dir="$(secure_temp_dir)"
+  keystore="$signer_secret_dir/upload.jks"
+  store_password="$signer_secret_dir/store-password"
+  key_password="$signer_secret_dir/key-password"
+  alias_file="$signer_secret_dir/key-alias"
+  certificate="$signer_secret_dir/upload-certificate.pem"
+  exported_certificate="$signer_secret_dir/exported-certificate.pem"
+  private_key_proof="$signer_secret_dir/private-key-proof.csr"
+  run_1password_cli read --force --out-file "$keystore" "$keystore_ref" >/dev/null
+  run_1password_cli read --force --out-file "$store_password" "$store_password_ref" >/dev/null
+  run_1password_cli read --force --out-file "$key_password" "$key_password_ref" >/dev/null
+  run_1password_cli read --force --out-file "$alias_file" "$alias_ref" >/dev/null
+  run_1password_cli read --force --out-file "$certificate" "$certificate_ref" >/dev/null
+  [[ "$(run_1password_cli read --no-newline "$package_ref")" == "$package" ]] ||
+    fail "1Password item package does not match $package"
+  [[ "$(run_1password_cli read --no-newline "$app_id_ref")" == "$app_id" ]] ||
+    fail "1Password item Play app ID does not match $app_id"
+  expected_fingerprint="$(run_1password_cli read --no-newline "$fingerprint_ref")"
+  expires="$(run_1password_cli read --no-newline "$expires_ref")"
+  [[ -s "$keystore" && -s "$store_password" && -s "$key_password" &&
+    -s "$alias_file" && -s "$certificate" ]] ||
+    fail "existing 1Password signing item has empty credential material"
+  key_alias="$(tr -d '\r\n' < "$alias_file")"
+  [[ "$key_alias" == "$expected_alias" ]] ||
+    fail "1Password key alias does not match the canonical game identity"
+  [[ "$expected_fingerprint" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] ||
+    fail "1Password item has an invalid certificate fingerprint"
+  keytool -list -alias "$key_alias" -keystore "$keystore" \
+    -storepass:file "$store_password" >/dev/null
+  keytool -exportcert -rfc -alias "$key_alias" -keystore "$keystore" \
+    -storepass:file "$store_password" -file "$exported_certificate" >/dev/null
+  prove_keystore_private_key "$keystore" "$store_password" "$key_password" \
+    "$key_alias" "$private_key_proof"
+  actual_fingerprint="$(openssl x509 -in "$certificate" -noout -fingerprint -sha256 |
+    sed 's/^sha256 Fingerprint=//; s/^SHA256 Fingerprint=//')"
+  keystore_fingerprint="$(openssl x509 -in "$exported_certificate" -noout -fingerprint -sha256 |
+    sed 's/^sha256 Fingerprint=//; s/^SHA256 Fingerprint=//')"
+  actual_expires="$(openssl x509 -in "$certificate" -noout -enddate | cut -d= -f2-)"
+  [[ "$actual_fingerprint" == "$expected_fingerprint" &&
+    "$keystore_fingerprint" == "$expected_fingerprint" ]] ||
+    fail "stored certificate, keystore, and public fingerprint do not match"
+  [[ -n "$expires" && "$expires" == "$actual_expires" ]] ||
+    fail "stored certificate expiration does not match the public certificate"
+
+  rm -r -- "$signer_secret_dir"
+  signer_secret_dir=""
+  jq -S -n \
+    --arg game "$game" --arg package "$package" --arg appId "$app_id" \
+    --arg itemId "$item_id" --arg itemTitle "$title" --arg vaultId "$vault_id" \
+    --arg keystoreRef "$keystore_ref" --arg storePasswordRef "$store_password_ref" \
+    --arg keyPasswordRef "$key_password_ref" --arg aliasRef "$alias_ref" \
+    --arg certificateRef "$certificate_ref" --arg alias "$key_alias" \
+    --arg fingerprint "$expected_fingerprint" --arg expires "$expires" '
+      {verified: true, game: $game, package: $package, playAppId: $appId,
+       itemId: $itemId, itemTitle: $itemTitle, vaultId: $vaultId,
+       keystoreRef: $keystoreRef, storePasswordRef: $storePasswordRef,
+       keyPasswordRef: $keyPasswordRef, aliasRef: $aliasRef,
+       certificateRef: $certificateRef, alias: $alias,
+       certificateSha256: $fingerprint, certificateExpires: $expires}' \
+    > "$output_file"
+}
+
+write_upload_key_receipt() {
+  local game="$1" identity_file="$2" output_file="$3"
+  local directory receipt_dir temporary sha destination relative
+  directory="$(game_directory "$game")"
+  receipt_dir="$directory/docs/signing/upload-key"
+  mkdir -p "$receipt_dir"
+  temporary="$(mktemp "$receipt_dir/.upload-key-receipt.tmp.XXXXXXXX")"
+  jq -S '
+    {
+      "$schema": "../../../../../schemas/upload-key-receipt.schema.json",
+      schemaVersion: 1,
+      kind: "games-factory-android-upload-key-identity",
+      game, package, playAppId, itemId, itemTitle, vaultId,
+      alias, certificateSha256, certificateExpires,
+      references: {
+        keystore: .keystoreRef,
+        storePassword: .storePasswordRef,
+        keyPassword: .keyPasswordRef,
+        alias: .aliasRef,
+        certificate: .certificateRef
+      },
+      verification: {
+        itemIdentityMatched: true,
+        binaryAttachmentsReadable: true,
+        keystorePrivateKeyReadable: true,
+        publicCertificateMatched: true,
+        credentialMaterialPersistedOnHost: false,
+        kubernetesAccessed: false
+      }
+    }
+  ' "$identity_file" > "$temporary"
+  sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  destination="$receipt_dir/$sha.json"
+  if [[ -e "$destination" ]]; then
+    [[ -f "$destination" && ! -L "$destination" ]] ||
+      fail "existing upload-key receipt is not a regular file: $destination"
+    cmp -s "$temporary" "$destination" ||
+      fail "content-addressed upload-key receipt conflicts: $destination"
+    rm -f -- "$temporary"
+  else
+    chmod 0444 "$temporary"
+    mv -- "$temporary" "$destination"
+  fi
+  relative="${destination#"$repo_root"/}"
+  jq -n --arg receipt "$relative" --arg sha256 "$sha" \
+    '{receipt: $receipt, receiptSha256: $sha256}' > "$output_file"
+}
+
+configure_upload_key_manifest() {
+  local game="$1" identity_file="$2" directory manifest configured existing_count
+  local keystore_ref store_password_ref key_password_ref alias_ref certificate_ref
+  local fingerprint expires temporary mode changed=false
+  directory="$(game_directory "$game")"
+  manifest="$directory/game.yaml"
+  keystore_ref="$(jq -r .keystoreRef "$identity_file")"
+  store_password_ref="$(jq -r .storePasswordRef "$identity_file")"
+  key_password_ref="$(jq -r .keyPasswordRef "$identity_file")"
+  alias_ref="$(jq -r .aliasRef "$identity_file")"
+  certificate_ref="$(jq -r .certificateRef "$identity_file")"
+  fingerprint="$(jq -r .certificateSha256 "$identity_file")"
+  expires="$(jq -r .certificateExpires "$identity_file")"
+  configured="$(sed -n 's/^release_signing_configured:[[:space:]]*//p' "$manifest" | head -1)"
+  existing_count="$(grep -Ec '^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):' "$manifest" || true)"
+
+  if [[ "$configured" == true ]]; then
+    [[ "$existing_count" == 7 &&
+      "$(manifest_value "$directory" android_upload_keystore_ref)" == "$keystore_ref" &&
+      "$(manifest_value "$directory" android_upload_store_password_ref)" == "$store_password_ref" &&
+      "$(manifest_value "$directory" android_upload_key_password_ref)" == "$key_password_ref" &&
+      "$(manifest_value "$directory" android_upload_key_alias_ref)" == "$alias_ref" &&
+      "$(manifest_value "$directory" android_upload_certificate_ref)" == "$certificate_ref" &&
+      "$(manifest_value "$directory" android_upload_certificate_sha256)" == "$fingerprint" &&
+      "$(manifest_value "$directory" android_upload_certificate_expires)" == "$expires" ]] ||
+      fail "configured upload-key manifest does not match the verified 1Password identity"
+  else
+    [[ -z "$configured" || "$configured" == false ]] ||
+      fail "release_signing_configured must be true or false"
+    [[ "$existing_count" == 0 ]] ||
+      fail "incomplete upload-key fields exist while release signing is not configured"
+    temporary="$(mktemp "$directory/.game-yaml.signing.tmp.XXXXXXXX")"
+    mode="$(stat -c %a -- "$manifest")"
+    awk \
+      -v keystore="$keystore_ref" \
+      -v storePassword="$store_password_ref" \
+      -v keyPassword="$key_password_ref" \
+      -v aliasRef="$alias_ref" \
+      -v certificate="$certificate_ref" \
+      -v fingerprint="$fingerprint" \
+      -v expires="$expires" '
+      function signing_block() {
+        print "release_signing_configured: true"
+        print "android_upload_keystore_ref: " keystore
+        print "android_upload_store_password_ref: " storePassword
+        print "android_upload_key_password_ref: " keyPassword
+        print "android_upload_key_alias_ref: " aliasRef
+        print "android_upload_certificate_ref: " certificate
+        print "android_upload_certificate_sha256: " fingerprint
+        print "android_upload_certificate_expires: \"" expires "\""
+      }
+      /^release_signing_configured:[[:space:]]*false[[:space:]]*$/ {
+        signing_block()
+        inserted = 1
+        next
+      }
+      { print }
+      END {
+        if (!inserted) {
+          print ""
+          signing_block()
+        }
+      }
+    ' "$manifest" > "$temporary"
+    chmod "$mode" "$temporary"
+    mv -- "$temporary" "$manifest"
+    changed=true
+  fi
+
+  jq -n --argjson changed "$changed" \
+    '{manifestConfigured: true, manifestChanged: $changed}'
+}
+
+provision_signing() {
+  local game="$1" directory package app_id app_name title vault_id identity alias dname
+  local store_password key_password keystore certificate fingerprint expires item_metadata
+  local item_id initial_listing post_listing create_succeeded=false ambiguous_recovery=false
+  local identity_file receipt_file result_file result_update manifest_configuration key_size=4096
+  local -a item_ids=()
+  require_release_authority "$game" provision_and_back_up_upload_key
+  require_provisioning_commands
+  acquire_provision_lock "$game"
+  # Authority can change while this process waits. Recheck under the per-game
+  # lock before any secret-store read or mutation.
+  require_release_authority "$game" provision_and_back_up_upload_key
+  trap cleanup_production EXIT
+  ensure_1password_environment provision "$game"
+  require_1password
+  directory="$(game_directory "$game")"
+  identity="$(signing_identity "$game")"
+  package="$(jq -r .package <<<"$identity")"
+  [[ "$package" != *".prototype."* ]] || fail "refusing to provision a prototype package"
+  app_id="$(manifest_value "$directory" play_console_app_id)"
+  [[ "$app_id" =~ ^[0-9]+$ ]] || fail "invalid Play Console app ID"
+  app_name="$(jq -r .appName <<<"$identity")"
+  alias="$(jq -r .alias <<<"$identity")"
+  dname="$(jq -r .distinguishedName <<<"$identity")"
+  title="$app_name Android upload signing"
+  vault_id="$(run_1password_cli vault get 'Polar Thread' --format=json | jq -r .id)"
+  [[ "$vault_id" =~ ^[a-z0-9]{26}$ ]] || fail "invalid Polar Thread vault ID"
+  initial_listing="$(signing_item_ids "$vault_id" "$title")"
+  if [[ -n "$initial_listing" ]]; then
+    mapfile -t item_ids <<<"$initial_listing"
+  fi
+  ((${#item_ids[@]} <= 1)) ||
+    fail "multiple 1Password items match the canonical signing title: $title"
+
+  identity_file="$(mktemp "$repo_root/.gf/locks/.upload-key-identity.XXXXXXXX")"
+  receipt_file="$(mktemp "$repo_root/.gf/locks/.upload-key-receipt.XXXXXXXX")"
+  result_file="$(mktemp "$repo_root/.gf/locks/.upload-key-result.XXXXXXXX")"
+  provision_identity_file="$identity_file"
+  provision_receipt_file="$receipt_file"
+  provision_result_file="$result_file"
+  if ((${#item_ids[@]} == 1)); then
+    item_id="${item_ids[0]}"
+    verify_signing_item "$game" "$item_id" "$vault_id" "$identity_file"
+    # Verification can be slow. Reuse the item only while the exact authority
+    # remains live at receipt acceptance.
+    require_release_authority "$game" provision_and_back_up_upload_key
+    write_upload_key_receipt "$game" "$identity_file" "$receipt_file"
+    jq -S -n --argjson identity "$(<"$identity_file")" \
+      --argjson receipt "$(<"$receipt_file")" '
+        $identity + $receipt + {created: false, reused: true,
+          recoveredAfterAmbiguousCreate: false}' > "$result_file"
+  else
+    # The repository-root override is accepted only behind the owner-only test
+    # sentinel. A smaller throwaway key keeps the offline concurrency/fault test
+    # fast without weakening production provisioning.
+    [[ -z "${GF_SIGNER_REPO_ROOT:-}" ]] || key_size=2048
+    signer_secret_dir="$(secure_temp_dir)"
+    store_password="$signer_secret_dir/store-password"
+    key_password="$signer_secret_dir/key-password"
+    keystore="$signer_secret_dir/upload.jks"
+    certificate="$signer_secret_dir/upload-certificate.pem"
+    item_metadata="$signer_secret_dir/item.json"
+    openssl rand -base64 -out "$store_password" 48
+    openssl rand -base64 -out "$key_password" 48
+    keytool -genkeypair -noprompt -alias "$alias" -keyalg RSA -keysize "$key_size" \
+      -sigalg SHA256withRSA -validity 10000 -dname "$dname" \
+      -keystore "$keystore" -storetype JKS \
+      -storepass:file "$store_password" -keypass:file "$key_password" >/dev/null
+    keytool -exportcert -rfc -alias "$alias" -keystore "$keystore" \
+      -storepass:file "$store_password" -file "$certificate" >/dev/null
+    fingerprint="$(openssl x509 -in "$certificate" -noout -fingerprint -sha256 |
+      sed 's/^sha256 Fingerprint=//; s/^SHA256 Fingerprint=//')"
+    [[ "$fingerprint" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] ||
+      fail "generated certificate has an invalid SHA-256 fingerprint"
+    expires="$(openssl x509 -in "$certificate" -noout -enddate | cut -d= -f2-)"
+    # Key generation can outlive the authority checked at lock acquisition.
+    # Make creation conditional on authority that is current at the mutation.
+    require_release_authority "$game" provision_and_back_up_upload_key
+    if jq -n \
+        --arg title "$title" --arg package "$package" --arg appId "$app_id" \
+        --arg alias "$alias" --arg fingerprint "$fingerprint" --arg expires "$expires" \
+        --rawfile storePassword "$store_password" --rawfile keyPassword "$key_password" '
+          {title: $title, category: "SECURE_NOTE", fields: [
+            {id: "notesPlain", type: "STRING", purpose: "NOTES", label: "notesPlain",
+             value: ("Owner-authorized Android upload key. Package: " + $package +
+               ". Play app ID: " + $appId + ". Generated on NAS tmpfs; never upload this item or expose it to the normal build runner.")},
+            {id: "store-password", type: "CONCEALED", label: "store-password",
+             value: ($storePassword | rtrimstr("\n"))},
+            {id: "key-password", type: "CONCEALED", label: "key-password",
+             value: ($keyPassword | rtrimstr("\n"))},
+            {id: "key-alias", type: "STRING", label: "key-alias", value: $alias},
+            {id: "package", type: "STRING", label: "package", value: $package},
+            {id: "play-app-id", type: "STRING", label: "play-app-id", value: $appId},
+            {id: "certificate-sha256", type: "STRING", label: "certificate-sha256", value: $fingerprint},
+            {id: "certificate-expires", type: "STRING", label: "certificate-expires", value: $expires}
+          ]}' |
+        run_1password_cli item create --vault "$vault_id" --format=json - \
+          "upload-keystore[file]=$keystore" \
+          "upload-certificate[file]=$certificate" > "$item_metadata"; then
+      create_succeeded=true
+    fi
+    item_id="$(jq -r '.id // empty' "$item_metadata" 2>/dev/null || true)"
+    rm -r -- "$signer_secret_dir"
+    signer_secret_dir=""
+
+    post_listing="$(signing_item_ids "$vault_id" "$title")"
+    item_ids=()
+    if [[ -n "$post_listing" ]]; then
+      mapfile -t item_ids <<<"$post_listing"
+    fi
+    ((${#item_ids[@]} == 1)) || {
+      if ((${#item_ids[@]} > 1)); then
+        fail "upload-key creation is ambiguous: multiple canonical-title items exist"
+      fi
+      fail "1Password did not retain the newly created upload-key item"
+    }
+    if [[ -n "$item_id" && "$item_id" != "${item_ids[0]}" ]]; then
+      fail "1Password create response conflicts with the reconciled canonical item"
+    fi
+    if [[ "$create_succeeded" != "true" ]]; then
+      ambiguous_recovery=true
+    fi
+    item_id="${item_ids[0]}"
+    verify_signing_item "$game" "$item_id" "$vault_id" "$identity_file"
+    require_release_authority "$game" provision_and_back_up_upload_key
+    write_upload_key_receipt "$game" "$identity_file" "$receipt_file"
+    jq -S -n --argjson identity "$(<"$identity_file")" \
+      --argjson receipt "$(<"$receipt_file")" \
+      --argjson recovered "$ambiguous_recovery" '
+        $identity + $receipt + {created: true, reused: false,
+          recoveredAfterAmbiguousCreate: $recovered}' > "$result_file"
+  fi
+  # The public references are deterministic output of the verified item. Record
+  # them atomically so later candidate review sees the exact signing identity;
+  # no user is asked to transcribe secret references into game.yaml.
+  require_release_authority "$game" provision_and_back_up_upload_key
+  manifest_configuration="$(configure_upload_key_manifest "$game" "$identity_file")"
+  result_update="$(mktemp "$repo_root/.gf/locks/.upload-key-result-update.XXXXXXXX")"
+  provision_result_update="$result_update"
+  jq -S --argjson manifest "$manifest_configuration" '. + $manifest' \
+    "$result_file" > "$result_update"
+  mv -- "$result_update" "$result_file"
+  provision_result_update=""
+  rm -f -- "$identity_file" "$receipt_file"
+  provision_identity_file=""
+  provision_receipt_file=""
+  release_provision_lock
+  jq . "$result_file"
+  rm -f -- "$result_file"
+  provision_result_file=""
+  trap - EXIT
+}
+
+adopt_signing() {
+  local game="$1" item_id="$2" vault_id identity_file receipt_file result_file
+  local result_update manifest_configuration
+  [[ "$item_id" =~ ^[a-z0-9]{26}$ ]] || fail "invalid 1Password item ID"
+  require_release_authority "$game" provision_and_back_up_upload_key
+  require_provisioning_commands
+  acquire_provision_lock "$game"
+  # Adoption may also wait behind provisioning; do not read the candidate item
+  # on authority captured before the lock.
+  require_release_authority "$game" provision_and_back_up_upload_key
+  trap cleanup_production EXIT
+  ensure_1password_environment adopt "$game" "$item_id"
+  require_1password
+  vault_id="$(run_1password_cli vault get 'Polar Thread' --format=json | jq -r .id)"
+  [[ "$vault_id" =~ ^[a-z0-9]{26}$ ]] || fail "invalid Polar Thread vault ID"
+  identity_file="$(mktemp "$repo_root/.gf/locks/.upload-key-identity.XXXXXXXX")"
+  receipt_file="$(mktemp "$repo_root/.gf/locks/.upload-key-receipt.XXXXXXXX")"
+  result_file="$(mktemp "$repo_root/.gf/locks/.upload-key-result.XXXXXXXX")"
+  provision_identity_file="$identity_file"
+  provision_receipt_file="$receipt_file"
+  provision_result_file="$result_file"
+  verify_signing_item "$game" "$item_id" "$vault_id" "$identity_file"
+  # Verification can be slow. Accept it into the immutable repository receipt
+  # only while the exact release authority is still live.
+  require_release_authority "$game" provision_and_back_up_upload_key
+  write_upload_key_receipt "$game" "$identity_file" "$receipt_file"
+  jq -S -n --argjson identity "$(<"$identity_file")" \
+    --argjson receipt "$(<"$receipt_file")" '
+      $identity + $receipt + {adopted: true, created: false, reused: true}' > "$result_file"
+  require_release_authority "$game" provision_and_back_up_upload_key
+  manifest_configuration="$(configure_upload_key_manifest "$game" "$identity_file")"
+  result_update="$(mktemp "$repo_root/.gf/locks/.upload-key-result-update.XXXXXXXX")"
+  provision_result_update="$result_update"
+  jq -S --argjson manifest "$manifest_configuration" '. + $manifest' \
+    "$result_file" > "$result_update"
+  mv -- "$result_update" "$result_file"
+  provision_result_update=""
+  rm -f -- "$identity_file" "$receipt_file"
+  provision_identity_file=""
+  provision_receipt_file=""
+  release_provision_lock
+  jq . "$result_file"
+  rm -f -- "$result_file"
+  provision_result_file=""
+  trap - EXIT
+}
+
+prepare_signing_request() {
+  local game="$1" unsigned="$2" output="$3" directory version version_name version_code
+  local package capability state contract_sha pointer snapshot snapshot_sha commit tree source_sha
+  local unsigned_sha sidecar sidecar_sha request_dir temporary request_sha request
+  directory="$(game_directory "$game")"
+  version="$(sed -n 's/^version:[[:space:]]*//p' "$directory/pubspec.yaml" | head -1)"
+  [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+    fail "game version must be semantic version plus a positive Android version code"
+  version_name="${BASH_REMATCH[1]}"
+  version_code="${BASH_REMATCH[2]}"
+  package="$(manifest_value "$directory" android_application_id)"
+  capability="$(manifest_value "$directory" capability_profile)"
+  state="$directory/docs/releases/$version_name/release-state.json"
+  [[ -f "$state" && ! -L "$state" ]] || fail "release state is missing: $state"
+  require_release_authority "$game" build_sign_and_qualify_candidate
+  contract_sha="$(jq -S -c '.automationContract' "$state" | sha256sum | awk '{print $1}')"
+  pointer="$repo_root/.gf/releases/$game/$version_code/current-snapshot"
+  [[ -f "$pointer" && ! -L "$pointer" ]] ||
+    fail "current release snapshot pointer is missing"
+  snapshot="$(<"$pointer")"
+  [[ "$snapshot" == "$repo_root/.gf/releases/$game/$version_code/snapshots/"*"/manifest.json" &&
+    -f "$snapshot" && ! -L "$snapshot" ]] || fail "current release snapshot is invalid"
+  snapshot_sha="$(sha256sum "$snapshot" | awk '{print $1}')"
+  commit="$(jq -r .gitCommit "$snapshot")"
+  tree="$(jq -r .gitTree "$snapshot")"
+  source_sha="$(jq -r .buildSourceSha256 "$snapshot")"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ && "$tree" =~ ^[0-9a-f]{40}$ &&
+    "$source_sha" =~ ^[0-9a-f]{64}$ ]] || fail "current release snapshot identity is invalid"
+  [[ "$unsigned" == "$repo_root/.gf/artifacts/$game/$source_sha/android-bundle/app-release-unsigned.aab" &&
+    -s "$unsigned" && ! -L "$unsigned" ]] ||
+    fail "unsigned artifact is outside the exact current snapshot-derived runner path"
+  [[ "$output" == "$repo_root/.gf/artifacts/$game/$source_sha/android-bundle/app-release.aab" ]] ||
+    fail "signed output is outside the exact current snapshot-derived result path"
+  unsigned_sha="$(sha256sum "$unsigned" | awk '{print $1}')"
+  sidecar="$unsigned.sha256"
+  [[ -f "$sidecar" && ! -L "$sidecar" ]] || fail "runner checksum sidecar is missing"
+  sidecar_sha="$(sha256sum "$sidecar" | awk '{print $1}')"
+  request_dir="$repo_root/.gf/releases/$game/$version_code/signing-requests"
+  mkdir -p "$request_dir"
+  temporary="$(mktemp "$request_dir/.signing-request.tmp.XXXXXXXX")"
+  jq -S -n --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg capability "$capability" \
+    --arg contract "$contract_sha" --arg state "$state" --arg snapshot "$snapshot" \
+    --arg snapshotSha "$snapshot_sha" --arg commit "$commit" --arg tree "$tree" \
+    --arg source "$source_sha" --arg unsigned "$unsigned" --arg unsignedSha "$unsigned_sha" \
+    --arg sidecar "$sidecar" --arg sidecarSha "$sidecar_sha" --arg output "$output" '
+      {
+        "$schema": "../../../../../schemas/android-signing-request.schema.json",
+        schemaVersion: 1,
+        kind: "games-factory-android-signing-request",
+        game: $game,
+        package: $package,
+        versionName: $versionName,
+        versionCode: $versionCode,
+        capabilityProfile: $capability,
+        contractSha256: $contract,
+        releaseState: $state,
+        snapshotManifest: $snapshot,
+        snapshotManifestSha256: $snapshotSha,
+        gitCommit: $commit,
+        gitTree: $tree,
+        buildSourceSha256: $source,
+        unsignedArtifact: $unsigned,
+        unsignedArtifactSha256: $unsignedSha,
+        unsignedChecksumSidecar: $sidecar,
+        unsignedChecksumSidecarSha256: $sidecarSha,
+        outputArtifact: $output
+      }' > "$temporary"
+  request_sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  request="$request_dir/$request_sha.json"
+  if [[ -e "$request" ]]; then
+    if [[ ! -f "$request" || -L "$request" ||
+      "$(realpath -e -- "$request" 2>/dev/null || true)" != "$request" ||
+      "$(stat -c %a -- "$request" 2>/dev/null || true)" != 444 ||
+      "$(sha256sum "$request" 2>/dev/null | awk '{print $1}')" != "$request_sha" ]]; then
+      rm -f -- "$temporary"
+      fail "existing signing request is unsafe, mutable, or not content-addressed"
+    fi
+    if ! cmp -s "$temporary" "$request"; then
+      rm -f -- "$temporary"
+      fail "content-addressed signing request conflicts"
+    fi
+    rm -f -- "$temporary"
+  else
+    chmod 0444 "$temporary"
+    mv -- "$temporary" "$request"
+  fi
+  validate_signing_request "$game" "$request"
+  signing_request_summary
+}
+
+validate_signing_request() {
+  local game="$1" requested="$2" request_sha canonical directory version package capability
+  local version_name version_code expected_state contract_sha snapshot snapshot_sha
+  local snapshot_dir archive archive_sha current_pointer source_sha unsigned unsigned_sha
+  local sidecar sidecar_sha output relative_unsigned expected_head expected_tree temporary
+  command -v jq >/dev/null 2>&1 || fail "jq is required to validate a signing request"
+  command -v realpath >/dev/null 2>&1 || fail "realpath is required to validate a signing request"
+  command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is required to validate a signing request"
+  [[ "$requested" == /* && -f "$requested" && ! -L "$requested" ]] ||
+    fail "signing request must be an absolute, regular, nonsymlink JSON file"
+  canonical="$(realpath -e -- "$requested" 2>/dev/null)" ||
+    fail "signing request path cannot be resolved"
+  [[ "$canonical" == "$requested" ]] || fail "signing request path must be canonical"
+  [[ "$(stat -c %a -- "$requested")" == 444 ]] ||
+    fail "signing request must be retained read-only with mode 0444"
+  request_sha="$(sha256sum "$requested" | awk '{print $1}')"
+  directory="$(game_directory "$game")"
+  version="$(sed -n 's/^version:[[:space:]]*//p' "$directory/pubspec.yaml" | head -1)"
+  [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+    fail "game version must be semantic version plus a positive Android version code"
+  version_name="${BASH_REMATCH[1]}"
+  version_code="${BASH_REMATCH[2]}"
+  package="$(manifest_value "$directory" android_application_id)"
+  capability="$(manifest_value "$directory" capability_profile)"
+  expected_state="$directory/docs/releases/$version_name/release-state.json"
+  [[ -f "$expected_state" && ! -L "$expected_state" ]] ||
+    fail "signing request release state is unavailable: $expected_state"
+  contract_sha="$(jq -S -c '.automationContract' "$expected_state" | sha256sum | awk '{print $1}')"
+
+  mkdir -p "$repo_root/.gf"
+  temporary="$(mktemp "$repo_root/.gf/.signing-request-canonical.XXXXXXXX")"
+  if ! jq -S . "$requested" > "$temporary" || ! cmp -s "$requested" "$temporary"; then
+    rm -f -- "$temporary"
+    fail "signing request JSON must use canonical sorted jq formatting"
+  fi
+  rm -f -- "$temporary"
+  jq -e \
+    --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg capability "$capability" \
+    --arg contractSha "$contract_sha" --arg releaseState "$expected_state" '
+      (keys | sort) == (["$schema", "buildSourceSha256", "capabilityProfile",
+        "contractSha256", "game", "gitCommit", "gitTree", "kind",
+        "outputArtifact", "package", "releaseState", "schemaVersion",
+        "snapshotManifest", "snapshotManifestSha256", "unsignedArtifact",
+        "unsignedArtifactSha256", "unsignedChecksumSidecar",
+        "unsignedChecksumSidecarSha256", "versionCode", "versionName"] | sort) and
+      .["$schema"] == "../../../../../schemas/android-signing-request.schema.json" and
+      .schemaVersion == 1 and .kind == "games-factory-android-signing-request" and
+      .game == $game and .package == $package and .versionName == $versionName and
+      .versionCode == $versionCode and .capabilityProfile == $capability and
+      .contractSha256 == $contractSha and .releaseState == $releaseState and
+      (.snapshotManifest | type == "string" and startswith("/")) and
+      (.snapshotManifestSha256 | test("^[0-9a-f]{64}$")) and
+      (.gitCommit | test("^[0-9a-f]{40}$")) and
+      (.gitTree | test("^[0-9a-f]{40}$")) and
+      (.buildSourceSha256 | test("^[0-9a-f]{64}$")) and
+      (.unsignedArtifact | type == "string" and startswith("/")) and
+      (.unsignedArtifactSha256 | test("^[0-9a-f]{64}$")) and
+      (.unsignedChecksumSidecar | type == "string" and startswith("/")) and
+      (.unsignedChecksumSidecarSha256 | test("^[0-9a-f]{64}$")) and
+      (.outputArtifact | type == "string" and startswith("/"))
+    ' "$requested" >/dev/null ||
+    fail "signing request does not match the exact game, contract, and schema"
+  jq -e --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg capability "$capability" '
+      .schemaVersion == 1 and .game == $game and .versionName == $versionName and
+      .versionCode == $versionCode and .state == "MVP_FROZEN" and
+      .automationContract.active == true and .automationContract.package == $package and
+      .automationContract.capabilityProfile == $capability and
+      (.automationContract.allowedActions | index("build_sign_and_qualify_candidate") != null)
+    ' "$expected_state" >/dev/null ||
+    fail "release state is not an active exact MVP_FROZEN signing contract"
+
+  snapshot="$(jq -r .snapshotManifest "$requested")"
+  snapshot_sha="$(jq -r .snapshotManifestSha256 "$requested")"
+  [[ -f "$snapshot" && ! -L "$snapshot" &&
+    "$(realpath -e -- "$snapshot")" == "$snapshot" ]] ||
+    fail "signing request snapshot manifest is missing or noncanonical"
+  [[ "$(sha256sum "$snapshot" | awk '{print $1}')" == "$snapshot_sha" ]] ||
+    fail "signing request snapshot manifest checksum failed"
+  snapshot_dir="$repo_root/.gf/releases/$game/$version_code/snapshots/$(jq -r .gitCommit "$requested")"
+  [[ "$snapshot" == "$snapshot_dir/manifest.json" ]] ||
+    fail "signing request names a snapshot outside the exact game/version/commit path"
+  current_pointer="$repo_root/.gf/releases/$game/$version_code/current-snapshot"
+  [[ -f "$current_pointer" && ! -L "$current_pointer" && "$(<"$current_pointer")" == "$snapshot" ]] ||
+    fail "signing request does not name the current immutable release snapshot"
+  archive="$(jq -r .sourceArchive "$snapshot")"
+  archive_sha="$(jq -r .sourceArchiveSha256 "$snapshot")"
+  source_sha="$(jq -r .buildSourceSha256 "$snapshot")"
+  jq -e --arg game "$game" --arg package "$package" --arg versionName "$version_name" \
+    --argjson versionCode "$version_code" --arg contract "$contract_sha" \
+    --arg commit "$(jq -r .gitCommit "$requested")" \
+    --arg tree "$(jq -r .gitTree "$requested")" \
+    --arg source "$(jq -r .buildSourceSha256 "$requested")" '
+      .schemaVersion == 1 and .game == $game and .package == $package and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .gitCommit == $commit and .gitTree == $tree and .clean == true and
+      .contractSha256 == $contract and .buildSourceSha256 == $source and
+      (.sourceArchive | type == "string" and startswith("/")) and
+      (.sourceArchiveSha256 | test("^[0-9a-f]{64}$"))
+    ' "$snapshot" >/dev/null ||
+    fail "snapshot manifest conflicts with the signing request"
+  [[ "$archive" == "$snapshot_dir/source.tar" && -f "$archive" && ! -L "$archive" ]] ||
+    fail "snapshot source archive is missing or outside the immutable snapshot"
+  [[ "$archive_sha" =~ ^[0-9a-f]{64}$ &&
+    "$(sha256sum "$archive" | awk '{print $1}')" == "$archive_sha" ]] ||
+    fail "snapshot source archive checksum failed"
+  expected_head="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || true)"
+  [[ "$expected_head" == "$(jq -r .gitCommit "$requested")" ]] ||
+    fail "signing request snapshot commit is not current HEAD"
+  expected_tree="$(git -C "$repo_root" rev-parse "${expected_head}^{tree}" 2>/dev/null || true)"
+  [[ "$expected_tree" == "$(jq -r .gitTree "$requested")" ]] ||
+    fail "signing request snapshot tree does not match its commit"
+
+  unsigned="$(jq -r .unsignedArtifact "$requested")"
+  unsigned_sha="$(jq -r .unsignedArtifactSha256 "$requested")"
+  sidecar="$(jq -r .unsignedChecksumSidecar "$requested")"
+  sidecar_sha="$(jq -r .unsignedChecksumSidecarSha256 "$requested")"
+  output="$(jq -r .outputArtifact "$requested")"
+  [[ "$source_sha" == "$(jq -r .buildSourceSha256 "$requested")" ]] ||
+    fail "signing request source identity conflicts with the snapshot"
+  [[ "$unsigned" == "$repo_root/.gf/artifacts/$game/$source_sha/android-bundle/app-release-unsigned.aab" ]] ||
+    fail "unsigned artifact is outside the exact snapshot-derived runner path"
+  [[ "$output" == "$repo_root/.gf/artifacts/$game/$source_sha/android-bundle/app-release.aab" ]] ||
+    fail "signed output is outside the exact snapshot-derived result path"
+  [[ "$sidecar" == "$unsigned.sha256" ]] ||
+    fail "signing request names the wrong runner checksum sidecar"
+  [[ -s "$unsigned" && ! -L "$unsigned" && -f "$sidecar" && ! -L "$sidecar" ]] ||
+    fail "unsigned runner artifact or checksum sidecar is missing"
+  [[ "$(sha256sum "$unsigned" | awk '{print $1}')" == "$unsigned_sha" ]] ||
+    fail "unsigned runner artifact checksum failed"
+  [[ "$(sha256sum "$sidecar" | awk '{print $1}')" == "$sidecar_sha" ]] ||
+    fail "unsigned runner checksum sidecar drifted after request creation"
+  relative_unsigned="${unsigned#"$repo_root"/}"
+  [[ "$relative_unsigned" != "$unsigned" ]] || fail "unsigned artifact is outside the repository"
+  grep -Fxq "$unsigned_sha  $relative_unsigned" "$sidecar" ||
+    fail "runner checksum sidecar does not identify the exact unsigned artifact"
+
+  [[ "$requested" == "$repo_root/.gf/releases/$game/$version_code/signing-requests/$request_sha.json" ]] ||
+    fail "signing request is not retained at its exact content-addressed path"
+  validated_request="$requested"
+  validated_request_sha256="$request_sha"
+  validated_contract_sha256="$contract_sha"
+  validated_snapshot_manifest="$snapshot"
+  validated_snapshot_manifest_sha256="$snapshot_sha"
+  validated_build_source_sha256="$source_sha"
+  validated_unsigned_artifact="$unsigned"
+  validated_unsigned_artifact_sha256="$unsigned_sha"
+  validated_unsigned_sidecar_sha256="$sidecar_sha"
+  validated_output_artifact="$output"
+  validated_package="$package"
+  validated_version_name="$version_name"
+  validated_version_code="$version_code"
+  validated_capability_profile="$capability"
+}
+
+signing_request_summary() {
+  jq -n --arg game "$(jq -r .game "$validated_request")" \
+    --arg request "$validated_request" --arg requestSha256 "$validated_request_sha256" \
+    --arg package "$validated_package" --arg versionName "$validated_version_name" \
+    --argjson versionCode "$validated_version_code" --arg capability "$validated_capability_profile" \
+    --arg contract "$validated_contract_sha256" --arg snapshot "$validated_snapshot_manifest" \
+    --arg snapshotSha256 "$validated_snapshot_manifest_sha256" \
+    --arg unsigned "$validated_unsigned_artifact" --arg unsignedSha256 "$validated_unsigned_artifact_sha256" \
+    --arg output "$validated_output_artifact" '
+      {valid: true, game: $game, request: $request, requestSha256: $requestSha256,
+       package: $package, versionName: $versionName, versionCode: $versionCode,
+       capabilityProfile: $capability, contractSha256: $contract,
+       snapshotManifest: $snapshot, snapshotManifestSha256: $snapshotSha256,
+       unsignedArtifact: $unsigned, unsignedArtifactSha256: $unsignedSha256,
+       outputArtifact: $output, externalAccessPerformed: false}'
+}
+
+is_jar_signature_entry() {
+  local entry="${1^^}"
+  [[ "$entry" == "META-INF/MANIFEST.MF" ||
+    ("$entry" == META-INF/* &&
+      ("$entry" == *.SF || "$entry" == *.RSA || "$entry" == *.DSA || "$entry" == *.EC)) ]]
+}
+
+write_payload_inventory() {
+  local archive="$1" destination="$2" entries entry hash previous=""
+  entries="$(unzip -Z1 "$archive")" || fail "cannot list AAB entries: $archive"
+  : > "$destination"
+  while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    [[ "$entry" != /* && "$entry" != -* && "$entry" != *$'\r'* && "$entry" != *$'\t'* &&
+      ! "$entry" =~ (^|/)\.\.(/|$) ]] || fail "AAB contains an unsafe entry name"
+    is_jar_signature_entry "$entry" && continue
+    [[ "$entry" != "$previous" ]] || fail "AAB contains duplicate adjacent entries: $entry"
+    if [[ "$entry" == */ ]]; then
+      hash="directory"
+    else
+      hash="$(unzip -p "$archive" "$entry" | sha256sum | awk '{print $1}')" ||
+        fail "cannot hash AAB entry: $entry"
+    fi
+    printf '%s  %s\n' "$hash" "$entry" >> "$destination"
+    previous="$entry"
+  done < <(LC_ALL=C sort <<<"$entries")
+}
+
+prove_signed_payload_matches_unsigned() {
+  local unsigned="$1" signed="$2" temporary unsigned_inventory signed_inventory
+  mkdir -p "$repo_root/.gf"
+  temporary="$(mktemp -d "$repo_root/.gf/.signing-payload.XXXXXXXX")"
+  unsigned_inventory="$temporary/unsigned"
+  signed_inventory="$temporary/signed"
+  write_payload_inventory "$unsigned" "$unsigned_inventory"
+  write_payload_inventory "$signed" "$signed_inventory"
+  if ! cmp -s "$unsigned_inventory" "$signed_inventory"; then
+    rm -r -- "$temporary"
+    fail "signed AAB payload does not match the exact unsigned runner artifact"
+  fi
+  rm -r -- "$temporary"
+}
+
+write_signer_transfer_marker() {
+  local signed_sha="$1" pod="$2" marker temporary transferred_at
+  marker="$validated_output_artifact.signer-transfer.json"
+  [[ ! -e "$marker" ]] || fail "isolated signer transfer marker already exists"
+  temporary="$(mktemp "$(dirname "$marker")/.signer-transfer.tmp.XXXXXXXX")"
+  transferred_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  jq -S -n --arg request "$validated_request" --arg requestSha "$validated_request_sha256" \
+    --arg unsigned "$validated_unsigned_artifact" --arg unsignedSha "$validated_unsigned_artifact_sha256" \
+    --arg signed "$validated_output_artifact" --arg signedSha "$signed_sha" \
+    --arg namespace "$namespace" --arg job "$job" --arg container "$container" \
+    --arg pod "$pod" --arg transferredAt "$transferred_at" '
+      {
+        "$schema": "../../../../../schemas/android-signer-transfer.schema.json",
+        schemaVersion: 1,
+        kind: "games-factory-isolated-signer-transfer",
+        signingRequest: $request,
+        signingRequestSha256: $requestSha,
+        unsignedArtifact: $unsigned,
+        unsignedArtifactSha256: $unsignedSha,
+        signedArtifact: $signed,
+        signedArtifactSha256: $signedSha,
+        namespace: $namespace,
+        job: $job,
+        container: $container,
+        pod: $pod,
+        transferredAt: $transferredAt
+      }' > "$temporary"
+  chmod 0444 "$temporary"
+  mv -- "$temporary" "$marker"
+}
+
+validate_signer_transfer_marker() {
+  local signed_sha="$1" marker
+  marker="$validated_output_artifact.signer-transfer.json"
+  [[ -f "$marker" && ! -L "$marker" ]] ||
+    fail "signed output lacks its isolated signer transfer marker"
+  jq -e --arg request "$validated_request" --arg requestSha "$validated_request_sha256" \
+    --arg unsigned "$validated_unsigned_artifact" --arg unsignedSha "$validated_unsigned_artifact_sha256" \
+    --arg signed "$validated_output_artifact" --arg signedSha "$signed_sha" \
+    --arg namespace "$namespace" --arg job "$job" --arg container "$container" '
+      (keys | sort) == (["$schema", "container", "job", "kind", "namespace", "pod",
+        "schemaVersion", "signedArtifact", "signedArtifactSha256", "signingRequest",
+        "signingRequestSha256", "transferredAt", "unsignedArtifact",
+        "unsignedArtifactSha256"] | sort) and
+      .["$schema"] == "../../../../../schemas/android-signer-transfer.schema.json" and
+      .schemaVersion == 1 and .kind == "games-factory-isolated-signer-transfer" and
+      .signingRequest == $request and .signingRequestSha256 == $requestSha and
+      .unsignedArtifact == $unsigned and .unsignedArtifactSha256 == $unsignedSha and
+      .signedArtifact == $signed and .signedArtifactSha256 == $signedSha and
+      .namespace == $namespace and .job == $job and .container == $container and
+      (.pod | test("^games-factory-signer-[a-z0-9-]+$")) and
+      (.transferredAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$marker" >/dev/null ||
+    fail "isolated signer transfer marker does not match the exact request and output"
+}
+
+verify_signed_output() {
+  local output="$1" payload_source="${2:-$validated_unsigned_artifact}"
+  local expected_fingerprint signed_certificate signed_fingerprint signed_sha
+  [[ -s "$output" && ! -L "$output" ]] || fail "signed output is missing or unsafe: $output"
+  [[ -s "$payload_source" && ! -L "$payload_source" ]] ||
+    fail "request-bound payload comparison input is missing or unsafe"
+  signed_sha="$(sha256sum "$output" | awk '{print $1}')"
+  validate_signer_transfer_marker "$signed_sha"
+  jarsigner -verify -certs "$output" >/dev/null || fail "signed AAB signature verification failed"
+  prove_signed_payload_matches_unsigned "$payload_source" "$output"
+  expected_fingerprint="$(manifest_value "$(game_directory "$(jq -r .game "$validated_request")")" \
+    android_upload_certificate_sha256)"
+  [[ "$expected_fingerprint" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] ||
+    fail "repository upload-certificate fingerprint is invalid"
+  signed_certificate="$(LC_ALL=C keytool -printcert -jarfile "$output")"
+  signed_fingerprint="$(sed -n 's/^[[:space:]]*SHA256: //p' <<<"$signed_certificate" | head -1)"
+  [[ "$signed_fingerprint" == "$expected_fingerprint" ]] ||
+    fail "signed artifact certificate does not match the repository fingerprint"
+  printf '%s\n' "$signed_fingerprint"
+}
+
+write_signing_receipt() {
+  local signed_sha="$1" certificate_sha="$2" output_file="$3"
+  local receipt_dir temporary receipt_sha receipt pointer pointer_temp verified_at transfer transfer_sha
+  receipt_dir="$repo_root/.gf/releases/$(jq -r .game "$validated_request")/$validated_version_code/signing-receipts"
+  mkdir -p "$receipt_dir"
+  temporary="$(mktemp "$receipt_dir/.signing-receipt.tmp.XXXXXXXX")"
+  verified_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  transfer="$validated_output_artifact.signer-transfer.json"
+  validate_signer_transfer_marker "$signed_sha"
+  transfer_sha="$(sha256sum "$transfer" | awk '{print $1}')"
+  jq -S -n \
+    --arg game "$(jq -r .game "$validated_request")" --arg package "$validated_package" \
+    --arg versionName "$validated_version_name" --argjson versionCode "$validated_version_code" \
+    --arg capability "$validated_capability_profile" --arg contract "$validated_contract_sha256" \
+    --arg snapshot "$validated_snapshot_manifest" --arg snapshotSha "$validated_snapshot_manifest_sha256" \
+    --arg commit "$(jq -r .gitCommit "$validated_request")" \
+    --arg tree "$(jq -r .gitTree "$validated_request")" \
+    --arg source "$validated_build_source_sha256" --arg request "$validated_request" \
+    --arg requestSha "$validated_request_sha256" --arg unsigned "$validated_unsigned_artifact" \
+    --arg unsignedSha "$validated_unsigned_artifact_sha256" \
+    --arg sidecarSha "$validated_unsigned_sidecar_sha256" \
+    --arg transfer "$transfer" --arg transferSha "$transfer_sha" \
+    --arg signed "$validated_output_artifact" --arg signedSha "$signed_sha" \
+    --arg certificate "$certificate_sha" --arg verifiedAt "$verified_at" '
+      {
+        "$schema": "../../../../../schemas/android-signing-receipt.schema.json",
+        schemaVersion: 1,
+        kind: "games-factory-android-signing-result",
+        game: $game,
+        package: $package,
+        versionName: $versionName,
+        versionCode: $versionCode,
+        capabilityProfile: $capability,
+        contractSha256: $contract,
+        snapshotManifest: $snapshot,
+        snapshotManifestSha256: $snapshotSha,
+        gitCommit: $commit,
+        gitTree: $tree,
+        buildSourceSha256: $source,
+        signingRequest: $request,
+        signingRequestSha256: $requestSha,
+        unsignedArtifact: $unsigned,
+        unsignedArtifactSha256: $unsignedSha,
+        unsignedChecksumSidecarSha256: $sidecarSha,
+        signerTransfer: $transfer,
+        signerTransferSha256: $transferSha,
+        signedArtifact: $signed,
+        signedArtifactSha256: $signedSha,
+        uploadCertificateSha256: $certificate,
+        verifiedAt: $verifiedAt,
+        verification: {
+          requestContentAddressed: true,
+          contractMatched: true,
+          snapshotMatched: true,
+          runnerChecksumMatched: true,
+          isolatedSignerTransferMatched: true,
+          signedPayloadMatchedUnsignedArtifact: true,
+          uploadCertificateMatched: true,
+          productionCredentialPersistedOnHost: false,
+          kubernetesSecretCreated: false
+        }
+      }' > "$temporary"
+  receipt_sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  receipt="$receipt_dir/$receipt_sha.json"
+  if [[ -e "$receipt" ]]; then
+    [[ -f "$receipt" && ! -L "$receipt" ]] || fail "existing signing receipt is unsafe"
+    cmp -s "$temporary" "$receipt" || fail "content-addressed signing receipt conflicts"
+    rm -f -- "$temporary"
+  else
+    chmod 0444 "$temporary"
+    mv -- "$temporary" "$receipt"
+  fi
+  pointer="$validated_output_artifact.signing-receipt"
+  pointer_temp="$(mktemp "$(dirname "$pointer")/.signing-receipt-pointer.tmp.XXXXXXXX")"
+  jq -S -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
+    '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$pointer_temp"
+  mv -- "$pointer_temp" "$pointer"
+  jq -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
+    '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$output_file"
+}
+
+validate_existing_signing_receipt() {
+  local signed_sha="$1" certificate_sha="$2" output_file="$3"
+  local pointer receipt receipt_sha receipt_dir transfer transfer_sha
+  pointer="$validated_output_artifact.signing-receipt"
+  [[ -f "$pointer" && ! -L "$pointer" ]] || return 1
+  receipt="$(jq -r '.receipt // empty' "$pointer")"
+  receipt_sha="$(jq -r '.receiptSha256 // empty' "$pointer")"
+  receipt_dir="$repo_root/.gf/releases/$(jq -r .game "$validated_request")/$validated_version_code/signing-receipts"
+  [[ "$receipt_sha" =~ ^[0-9a-f]{64}$ &&
+    "$receipt" == "$receipt_dir/$receipt_sha.json" && -f "$receipt" && ! -L "$receipt" ]] ||
+    fail "signing receipt pointer is invalid"
+  [[ "$(sha256sum "$receipt" | awk '{print $1}')" == "$receipt_sha" ]] ||
+    fail "signing receipt checksum failed"
+  transfer="$validated_output_artifact.signer-transfer.json"
+  validate_signer_transfer_marker "$signed_sha"
+  transfer_sha="$(sha256sum "$transfer" | awk '{print $1}')"
+  jq -e \
+    --arg game "$(jq -r .game "$validated_request")" --arg package "$validated_package" \
+    --arg versionName "$validated_version_name" --argjson versionCode "$validated_version_code" \
+    --arg capability "$validated_capability_profile" --arg contract "$validated_contract_sha256" \
+    --arg snapshot "$validated_snapshot_manifest" --arg snapshotSha "$validated_snapshot_manifest_sha256" \
+    --arg commit "$(jq -r .gitCommit "$validated_request")" \
+    --arg tree "$(jq -r .gitTree "$validated_request")" --arg source "$validated_build_source_sha256" \
+    --arg request "$validated_request" --arg requestSha "$validated_request_sha256" \
+    --arg unsigned "$validated_unsigned_artifact" --arg unsignedSha "$validated_unsigned_artifact_sha256" \
+    --arg sidecarSha "$validated_unsigned_sidecar_sha256" --arg transfer "$transfer" \
+    --arg transferSha "$transfer_sha" --arg signed "$validated_output_artifact" \
+    --arg signedSha "$signed_sha" --arg certificate "$certificate_sha" '
+      (keys | sort) == (["$schema", "buildSourceSha256", "capabilityProfile",
+        "contractSha256", "game", "gitCommit", "gitTree", "kind", "package",
+        "schemaVersion", "signedArtifact", "signedArtifactSha256", "signerTransfer",
+        "signerTransferSha256", "signingRequest",
+        "signingRequestSha256", "snapshotManifest", "snapshotManifestSha256",
+        "unsignedArtifact", "unsignedArtifactSha256", "unsignedChecksumSidecarSha256",
+        "uploadCertificateSha256", "verification", "verifiedAt", "versionCode",
+        "versionName"] | sort) and
+      .["$schema"] == "../../../../../schemas/android-signing-receipt.schema.json" and
+      .schemaVersion == 1 and .kind == "games-factory-android-signing-result" and
+      .game == $game and .package == $package and .versionName == $versionName and
+      .versionCode == $versionCode and .capabilityProfile == $capability and
+      .contractSha256 == $contract and .snapshotManifest == $snapshot and
+      .snapshotManifestSha256 == $snapshotSha and .gitCommit == $commit and
+      .gitTree == $tree and .buildSourceSha256 == $source and
+      .signingRequest == $request and .signingRequestSha256 == $requestSha and
+      .unsignedArtifact == $unsigned and .unsignedArtifactSha256 == $unsignedSha and
+      .unsignedChecksumSidecarSha256 == $sidecarSha and .signerTransfer == $transfer and
+      .signerTransferSha256 == $transferSha and .signedArtifact == $signed and
+      .signedArtifactSha256 == $signedSha and .uploadCertificateSha256 == $certificate and
+      (.verifiedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+      .verification == {
+        requestContentAddressed: true, contractMatched: true, snapshotMatched: true,
+        runnerChecksumMatched: true, isolatedSignerTransferMatched: true,
+        signedPayloadMatchedUnsignedArtifact: true,
+        uploadCertificateMatched: true, productionCredentialPersistedOnHost: false,
+        kubernetesSecretCreated: false
+      }
+    ' "$receipt" >/dev/null || fail "signing receipt does not match the exact request and result"
+  jq -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
+    '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$output_file"
+}
+
+signing_result() {
+  local replayed="$1" signed_sha="$2" certificate_sha="$3" receipt_file="$4"
+  jq -n --argjson replayed "$replayed" --arg artifact "$validated_output_artifact" \
+    --arg package "$validated_package" --arg sha256 "$signed_sha" \
+    --arg certificateSha256 "$certificate_sha" --arg request "$validated_request" \
+    --arg requestSha256 "$validated_request_sha256" \
+    --argjson receipt "$(<"$receipt_file")" '
+      {signed: true, replayed: $replayed, artifact: $artifact, package: $package,
+       sha256: $sha256, uploadCertificateSha256: $certificateSha256,
+       signingRequest: $request, signingRequestSha256: $requestSha256,
+       signingReceipt: $receipt.receipt, signingReceiptSha256: $receipt.receiptSha256,
+       signedPayloadMatchedUnsignedArtifact: true,
+       productionCredentialPersistedOnHost: false, kubernetesSecretCreated: false}'
+}
+
+credential_doctor() {
+  local game="$1" directory configured expected_fingerprint keystore_ref
+  local store_password_ref key_password_ref alias_ref certificate_ref
+  local keystore store_password key_password alias_file certificate exported_certificate private_key_proof
+  local key_alias certificate_fingerprint keystore_fingerprint
+  local command_name
+  for command_name in jq keytool openssl op; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required for signing credential verification"
+  done
+  ensure_1password_environment credential-doctor "$game"
+  require_1password
+  directory="$(game_directory "$game")"
+  configured="$(manifest_value "$directory" release_signing_configured)"
+  [[ "$configured" == true ]] || fail "release signing is not configured"
+  expected_fingerprint="$(manifest_value "$directory" android_upload_certificate_sha256)"
+  [[ "$expected_fingerprint" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] ||
+    fail "invalid expected upload-certificate fingerprint"
+  keystore_ref="$(manifest_value "$directory" android_upload_keystore_ref)"
+  store_password_ref="$(manifest_value "$directory" android_upload_store_password_ref)"
+  key_password_ref="$(manifest_value "$directory" android_upload_key_password_ref)"
+  alias_ref="$(manifest_value "$directory" android_upload_key_alias_ref)"
+  certificate_ref="$(manifest_value "$directory" android_upload_certificate_ref)"
+
+  signer_secret_dir="$(secure_temp_dir)"
+  trap cleanup_production EXIT
+  keystore="$signer_secret_dir/upload.jks"
+  store_password="$signer_secret_dir/store-password"
+  key_password="$signer_secret_dir/key-password"
+  alias_file="$signer_secret_dir/key-alias"
+  certificate="$signer_secret_dir/upload-certificate.pem"
+  exported_certificate="$signer_secret_dir/exported-certificate.pem"
+  private_key_proof="$signer_secret_dir/private-key-proof.csr"
+  run_1password_cli read --force --out-file "$keystore" "$keystore_ref" >/dev/null
+  run_1password_cli read --force --out-file "$store_password" "$store_password_ref" >/dev/null
+  run_1password_cli read --force --out-file "$key_password" "$key_password_ref" >/dev/null
+  run_1password_cli read --force --out-file "$alias_file" "$alias_ref" >/dev/null
+  run_1password_cli read --force --out-file "$certificate" "$certificate_ref" >/dev/null
+  [[ -s "$keystore" && -s "$store_password" && -s "$key_password" &&
+    -s "$alias_file" && -s "$certificate" ]] ||
+    fail "one or more configured signing credential attachments are empty"
+  key_alias="$(tr -d '\r\n' < "$alias_file")"
+  [[ "$key_alias" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid stored key alias"
+  keytool -list -alias "$key_alias" -keystore "$keystore" \
+    -storepass:file "$store_password" >/dev/null
+  keytool -exportcert -rfc -alias "$key_alias" -keystore "$keystore" \
+    -storepass:file "$store_password" -file "$exported_certificate" >/dev/null
+  prove_keystore_private_key "$keystore" "$store_password" "$key_password" \
+    "$key_alias" "$private_key_proof"
+  certificate_fingerprint="$(openssl x509 -in "$certificate" -noout -fingerprint -sha256 |
+    sed 's/^sha256 Fingerprint=//; s/^SHA256 Fingerprint=//')"
+  keystore_fingerprint="$(openssl x509 -in "$exported_certificate" -noout -fingerprint -sha256 |
+    sed 's/^sha256 Fingerprint=//; s/^SHA256 Fingerprint=//')"
+  [[ "$certificate_fingerprint" == "$expected_fingerprint" &&
+    "$keystore_fingerprint" == "$expected_fingerprint" ]] ||
+    fail "1Password certificate, keystore, and repository fingerprint do not match"
+  rm -r -- "$signer_secret_dir"
+  signer_secret_dir=''
+  trap - EXIT
+  jq -n --arg game "$game" --arg alias "$key_alias" \
+    --arg certificateSha256 "$expected_fingerprint" '
+      {ready: true, game: $game, alias: $alias,
+       certificateSha256: $certificateSha256,
+       binaryAttachmentsReadable: true, keystorePrivateKeyReadable: true,
+       credentialMutationPerformed: false, credentialFilesPersisted: false}'
+}
+
+sign_production() {
+  local game="$1" request="$2" directory configured
+  local keystore_ref store_password_ref key_password_ref alias_ref certificate_ref
+  local expected_fingerprint keystore store_password key_password alias_file
+  local certificate key_alias actual_fingerprint signed_fingerprint sha256 receipt_file
+  validate_signing_request "$game" "$request"
+  require_release_authority "$game" build_sign_and_qualify_candidate
+  acquire_signer_lock
+  trap cleanup_production EXIT
+  # The lock can be contended while source or authority changes. Revalidate both
+  # after the wait, before any cluster or secret-store access.
+  validate_signing_request "$game" "$request"
+  require_release_authority "$game" build_sign_and_qualify_candidate
+  require_signer_infrastructure
+  reconcile_signer_job
+  directory="$(game_directory "$game")"
+  configured="$(manifest_value "$directory" release_signing_configured)"
+  [[ "$configured" == "true" ]] || fail "release signing is not configured"
+  if [[ -e "$validated_output_artifact" ]]; then
+    [[ ! -e "$validated_output_artifact.partial" ]] ||
+      fail "signed output has an incomplete transfer sibling"
+    stage_validated_signing_input
+    receipt_file="$(mktemp "$repo_root/.gf/locks/.signing-result.XXXXXXXX")"
+    signer_result_file="$receipt_file"
+    signed_fingerprint="$(verify_signed_output \
+      "$validated_output_artifact" "$signer_input_artifact")"
+    assert_staged_signing_input
+    assert_validated_unsigned_evidence
+    sha256="$(sha256sum "$validated_output_artifact" | awk '{print $1}')"
+    if ! validate_existing_signing_receipt "$sha256" "$signed_fingerprint" "$receipt_file"; then
+      write_signing_receipt "$sha256" "$signed_fingerprint" "$receipt_file"
+    fi
+    signing_result true "$sha256" "$signed_fingerprint" "$receipt_file"
+    rm -f -- "$receipt_file"
+    signer_result_file=""
+    remove_staged_signing_input
+    release_signer_lock
+    trap - EXIT
+    return
+  fi
+  [[ ! -e "$validated_output_artifact.partial" &&
+    ! -e "$validated_output_artifact.signer-transfer.json" &&
+    ! -e "$validated_output_artifact.signing-receipt" ]] ||
+    fail "incomplete or contradictory signing output evidence exists"
+  ensure_1password_environment sign "$game" --request "$request"
+  # ensure_1password_environment may re-exec after loading direnv. A re-exec
+  # repeats request, authority, lock, and residual-Job validation above.
+  stage_validated_signing_input
+  receipt_file="$(mktemp "$repo_root/.gf/locks/.signing-result.XXXXXXXX")"
+  signer_result_file="$receipt_file"
+  require_1password
+  keystore_ref="$(manifest_value "$directory" android_upload_keystore_ref)"
+  store_password_ref="$(manifest_value "$directory" android_upload_store_password_ref)"
+  key_password_ref="$(manifest_value "$directory" android_upload_key_password_ref)"
+  alias_ref="$(manifest_value "$directory" android_upload_key_alias_ref)"
+  certificate_ref="$(manifest_value "$directory" android_upload_certificate_ref)"
+  expected_fingerprint="$(manifest_value "$directory" android_upload_certificate_sha256)"
+  [[ "$expected_fingerprint" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] ||
+    fail "invalid expected upload-certificate fingerprint"
+
+  signer_secret_dir="$(secure_temp_dir)"
+  signer_output="$validated_output_artifact"
+  signer_output_verified=false
+  trap cleanup_production EXIT
+  keystore="$signer_secret_dir/upload.jks"
+  store_password="$signer_secret_dir/store-password"
+  key_password="$signer_secret_dir/key-password"
+  alias_file="$signer_secret_dir/key-alias"
+  certificate="$signer_secret_dir/upload-certificate.pem"
+  run_1password_cli read --out-file "$keystore" "$keystore_ref" >/dev/null
+  run_1password_cli read --out-file "$store_password" "$store_password_ref" >/dev/null
+  run_1password_cli read --out-file "$key_password" "$key_password_ref" >/dev/null
+  run_1password_cli read --out-file "$alias_file" "$alias_ref" >/dev/null
+  run_1password_cli read --out-file "$certificate" "$certificate_ref" >/dev/null
+  key_alias="$(tr -d '\r\n' < "$alias_file")"
+  [[ "$key_alias" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid stored key alias"
+  actual_fingerprint="$(
+    openssl x509 -in "$certificate" -noout -fingerprint -sha256 |
+      sed 's/^sha256 Fingerprint=//; s/^SHA256 Fingerprint=//'
+  )"
+  [[ "$actual_fingerprint" == "$expected_fingerprint" ]] ||
+    fail "1Password certificate does not match the repository fingerprint"
+  keytool -list \
+    -alias "$key_alias" \
+    -keystore "$keystore" \
+    -storepass:file "$store_password" >/dev/null
+
+  assert_staged_signing_input
+  assert_validated_unsigned_evidence
+  sign_bundle "$signer_input_artifact" "$keystore" "$store_password" "$key_password" \
+    "$key_alias" "$validated_output_artifact"
+  assert_staged_signing_input
+  assert_validated_unsigned_evidence
+  signed_fingerprint="$(verify_signed_output \
+    "$validated_output_artifact" "$signer_input_artifact")"
+  assert_staged_signing_input
+  assert_validated_unsigned_evidence
+  sha256="$(sha256sum "$validated_output_artifact" | awk '{print $1}')"
+  signer_output_verified=true
+  write_signing_receipt "$sha256" "$signed_fingerprint" "$receipt_file"
+  rm -r -- "$signer_secret_dir"
+  signer_secret_dir=""
+  signing_result false "$sha256" "$signed_fingerprint" "$receipt_file"
+  rm -f -- "$receipt_file"
+  signer_result_file=""
+  remove_staged_signing_input
+  release_signer_lock
+  trap - EXIT
+}
+
+case "${1:-}" in
+  apply)
+    [[ $# -eq 1 ]] || fail "apply takes no arguments"
+    apply_signer
+    ;;
+  doctor)
+    [[ $# -eq 1 ]] || fail "doctor takes no arguments"
+    doctor_signer
+    ;;
+  credential-doctor)
+    [[ $# -eq 2 ]] || fail "credential-doctor requires a game"
+    credential_doctor "$2"
+    ;;
+  test)
+    [[ $# -eq 1 ]] || fail "test takes no arguments"
+    test_signer
+    ;;
+  identity)
+    [[ $# -eq 2 ]] || fail "identity requires a game"
+    signing_identity "$2"
+    ;;
+  validate-request)
+    [[ $# -eq 4 && "$3" == --request ]] ||
+      fail "validate-request requires a game and --request <absolute-json>"
+    validate_signing_request "$2" "$4"
+    signing_request_summary
+    ;;
+  provision)
+    [[ $# -eq 2 ]] || fail "provision requires a game"
+    provision_signing "$2"
+    ;;
+  adopt)
+    [[ $# -eq 3 ]] || fail "adopt requires a game and 1Password item ID"
+    adopt_signing "$2" "$3"
+    ;;
+  prepare-request)
+    [[ $# -eq 6 && "$3" == --unsigned && "$5" == --output ]] ||
+      fail "prepare-request requires a game, --unsigned <absolute-aab>, and --output <absolute-aab>"
+    prepare_signing_request "$2" "$4" "$6"
+    ;;
+  sign)
+    [[ $# -eq 4 && "$3" == --request ]] ||
+      fail "sign requires a game and --request <absolute-json>"
+    sign_production "$2" "$4"
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

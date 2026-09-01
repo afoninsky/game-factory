@@ -1,0 +1,19 @@
+id: @@SLUG@@
+status: prototype
+engine: flame
+publishing_eligible: false
+
+# Proposed permanent identity derived from the configured publisher namespace.
+# It is local and publishing-ineligible until the owner approves the design
+# packet and the inactive release contract; never create Play state before then.
+android_application_id: @@PACKAGE@@
+play_app_name: @@TITLE@@
+play_support_email: @@SUPPORT_EMAIL@@
+capability_profile: @@CAPABILITY_PROFILE@@
+
+# `gf signer provision` replaces this with the verified public upload-key
+# identity and 1Password references after the active contract and Play app exist.
+release_signing_configured: false
+
+# Keep this aligned with the root semantic node rendered by the debug build.
+debug_smoke_semantics: @@TITLE@@ game ready

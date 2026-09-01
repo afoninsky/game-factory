@@ -1,0 +1,117 @@
+{
+  "$schema": "../../../../../schemas/release-state.schema.json",
+  "schemaVersion": 2,
+  "game": "route-puzzle",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "state": "CLOSED_TEST_PREPARED",
+  "currentHumanDecision": null,
+  "humanAssist": [
+    "Configure one reusable owner-approved Google Group for internal and closed testers.",
+    "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
+  ],
+  "externalWait": null,
+  "automationContract": {
+    "active": true,
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "package": "com.polarthread.routeforge",
+    "productProfile": {
+      "appName": "Route Forge",
+      "supportEmail": "play@afoninsky.xyz",
+      "commercialModel": "free",
+      "audiencePolicy": "mixed_ages_6_plus_families",
+      "targetAgeGroups": [
+        "6_8",
+        "9_12",
+        "13_15",
+        "16_17",
+        "18_plus"
+      ],
+      "playCategoryId": "GAME_PUZZLE",
+      "playTagIds": [
+        "puzzle"
+      ],
+      "childDirectedContent": true,
+      "containsAds": false,
+      "appAccess": "all_features_without_special_access",
+      "marketPolicy": "all_play_supported_where_legal_and_compliant",
+      "defaultLanguage": "en-US",
+      "locales": [
+        "en-US"
+      ]
+    },
+    "capabilityProfile": "local_only_no_sdk",
+    "capabilityPolicy": {
+      "releaseProfileSha256": "886d1bb0194928e918c6f00f4e1f7e1cc186f117d4ca1fd9d2cde0a40ca40fbe",
+      "androidProfileSha256": "25b6a79010d17e7fdc165a40feb39e0e55e270ec09edff5c5df08a8bf250bf64",
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ]
+    },
+    "allowedTracks": ["internal", "alpha"],
+    "testerGroup": null,
+    "allowedActions": [
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ]
+  },
+  "candidate": {
+    "gitCommit": null,
+    "sourceSha256": "86e2e7376373b42cfe41c00455c5b313e672633299700a847312bc1b630200fd",
+    "artifactSha256": "98122051b47d2ff85ba0a629e9ed6c448b0e5adbb2db9c94103eb82e16d990ec",
+    "reproducible": false,
+    "provenanceNote": "Legacy internal upload came from a dirty-worktree tar snapshot that was not retained. Replace it with a clean committed candidate before any later binary upload."
+  },
+  "evidence": {
+    "designDecision": {
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/916a8c9ec6bc92bbad110bdd872d14f6788ba58917716e9fc5dec39bbf2ba937.json",
+      "sha256": "916a8c9ec6bc92bbad110bdd872d14f6788ba58917716e9fc5dec39bbf2ba937"
+    },
+    "prototypeReview": {
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/a587f727a5278e9519ced699ec7c90f580ffab2b356ea3d9f5a675b1f224f429.json",
+      "sha256": "a587f727a5278e9519ced699ec7c90f580ffab2b356ea3d9f5a675b1f224f429"
+    },
+    "prototypeDisposition": {
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/565832f25da2af97daaaaa622ed88a26a499c1aa6bfd0ed097fc9d6bf9e57e27.json",
+      "sha256": "565832f25da2af97daaaaa622ed88a26a499c1aa6bfd0ed097fc9d6bf9e57e27"
+    },
+    "candidateReview": {
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/a4f3ad8f74c9a284a4d2d873d592ef7589c0d497aaa34b69b6bf501d3a76863b.json",
+      "sha256": "a4f3ad8f74c9a284a4d2d873d592ef7589c0d497aaa34b69b6bf501d3a76863b"
+    }
+  },
+  "external": {
+    "contractMigration": {
+      "kind": "legacy-no-broadening-capability-binding",
+      "previousContractSha256": "cfa25b9f39948a49178cbf68a556dcb7e6b99fac6d2e2f0a08f5b93c515cd6fd",
+      "currentContractSha256": "2b2ee66e8c046e5f56458f441f733a03e5e15887048d8b15986f43d249be9ee9",
+      "migratedOn": "2026-09-01",
+      "previousDispositionReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/eb11e8e5aceb6b0078c984378ffe68d3aa01c1bf55ddb97b85f227c792f8eb97.json",
+      "previousCandidateReviewReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/971c4fe24d850804f9dfd7b0601c3a98b87df3c55fb4d1b6d77f0c4e2223f47e.json"
+    },
+    "playAppId": "4973525603919218746",
+    "appStatus": "draft",
+    "internalTrack": { "name": "internal", "status": "completed", "versionCode": 1 },
+    "closedTrack": { "name": "alpha", "status": "draft", "versionCode": 1 },
+    "playAppSigningCertificateSha256": "72:37:72:4A:19:0D:D1:30:2A:35:B5:07:60:CB:A2:04:F5:A8:A2:1E:75:DD:7F:6D:49:D2:C6:5A:DC:16:83:C4",
+    "lastVerified": "2026-09-01"
+  }
+}

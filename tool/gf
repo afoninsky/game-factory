@@ -4,15 +4,115 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 default_game="endless-blocks"
 runner_tool="$repo_root/tool/gf-k8s"
+signer_tool="$repo_root/tool/gf-signer"
+release_tool="$repo_root/tool/gf-release"
+game_tool="$repo_root/tool/gf-game"
+verify_tool="$repo_root/tool/gf-verify"
 device_config="$repo_root/config/test-devices.yaml"
+device_artifact_root="$repo_root/.gf/artifacts"
+device_evidence_root="$repo_root/.gf/evidence"
+device_state_root="$repo_root/.gf/device"
+device_test_root=""
+device_runner_tool="$runner_tool"
 runner_sentinel="/tmp/games-factory-runner-ready"
 device_lock_fd=""
+device_stage_dir=""
 google_tool="$repo_root/tool/gf-google"
+content_rating_tool="$repo_root/tool/gf-content-rating"
+android_release_policy="$repo_root/config/android-release-policy.json"
 
 fail() {
   echo "error: $*" >&2
   exit 1
 }
+
+activate_device_test_overrides() {
+  local configured=() name sentinel sentinel_root expected resolved
+  for name in GF_DEVICE_CONFIG GF_DEVICE_ARTIFACT_ROOT GF_DEVICE_EVIDENCE_ROOT \
+    GF_DEVICE_STATE_ROOT GF_DEVICE_RUNNER_TOOL; do
+    [[ -z "${!name:-}" ]] || configured+=("$name")
+  done
+  if ((${#configured[@]} == 0)); then
+    return 0
+  fi
+
+  sentinel="${GF_DEVICE_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only device overrides require GF_DEVICE_TEST_SENTINEL: ${configured[*]}"
+  for expected in realpath stat id; do
+    command -v "$expected" >/dev/null 2>&1 ||
+      fail "$expected is required to validate the device test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid device test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-device-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-device-runtime-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" ]] ||
+    fail "invalid device test sentinel location"
+  [[ "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" ]] ||
+    fail "device test sentinel path must be canonical"
+  [[ "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "device test sentinel ownership or permissions are unsafe"
+  if [[ "$(wc -l <"$sentinel" | tr -d ' ')" != 1 ]] ||
+    ! grep -Fxq 'games-factory-device-test:v1' "$sentinel"; then
+    fail "invalid device test sentinel content"
+  fi
+  device_test_root="$sentinel_root"
+
+  if [[ -n "${GF_DEVICE_CONFIG:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_DEVICE_CONFIG" 2>/dev/null)" ||
+      fail "GF_DEVICE_CONFIG must resolve to an existing test fixture"
+    [[ "$GF_DEVICE_CONFIG" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_DEVICE_CONFIG" && ! -L "$GF_DEVICE_CONFIG" &&
+      -f "$GF_DEVICE_CONFIG" ]] ||
+      fail "GF_DEVICE_CONFIG must be a canonical file inside the isolated device test root"
+    device_config="$GF_DEVICE_CONFIG"
+  fi
+  if [[ -n "${GF_DEVICE_ARTIFACT_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_DEVICE_ARTIFACT_ROOT" 2>/dev/null)" ||
+      fail "GF_DEVICE_ARTIFACT_ROOT must resolve to an existing test fixture"
+    [[ "$GF_DEVICE_ARTIFACT_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_DEVICE_ARTIFACT_ROOT" &&
+      ! -L "$GF_DEVICE_ARTIFACT_ROOT" && -d "$GF_DEVICE_ARTIFACT_ROOT" ]] ||
+      fail "GF_DEVICE_ARTIFACT_ROOT must be a canonical directory inside the isolated device test root"
+    device_artifact_root="$GF_DEVICE_ARTIFACT_ROOT"
+  fi
+  if [[ -n "${GF_DEVICE_EVIDENCE_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_DEVICE_EVIDENCE_ROOT" 2>/dev/null)" ||
+      fail "GF_DEVICE_EVIDENCE_ROOT must resolve to an existing test fixture"
+    [[ "$GF_DEVICE_EVIDENCE_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_DEVICE_EVIDENCE_ROOT" &&
+      ! -L "$GF_DEVICE_EVIDENCE_ROOT" && -d "$GF_DEVICE_EVIDENCE_ROOT" ]] ||
+      fail "GF_DEVICE_EVIDENCE_ROOT must be a canonical directory inside the isolated device test root"
+    device_evidence_root="$GF_DEVICE_EVIDENCE_ROOT"
+  fi
+  if [[ -n "${GF_DEVICE_STATE_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_DEVICE_STATE_ROOT" 2>/dev/null)" ||
+      fail "GF_DEVICE_STATE_ROOT must resolve to an existing test fixture"
+    [[ "$GF_DEVICE_STATE_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_DEVICE_STATE_ROOT" &&
+      ! -L "$GF_DEVICE_STATE_ROOT" && -d "$GF_DEVICE_STATE_ROOT" ]] ||
+      fail "GF_DEVICE_STATE_ROOT must be a canonical directory inside the isolated device test root"
+    device_state_root="$GF_DEVICE_STATE_ROOT"
+  fi
+  if [[ -n "${GF_DEVICE_RUNNER_TOOL:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_DEVICE_RUNNER_TOOL" 2>/dev/null)" ||
+      fail "GF_DEVICE_RUNNER_TOOL must resolve to an existing test fixture"
+    [[ "$GF_DEVICE_RUNNER_TOOL" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_DEVICE_RUNNER_TOOL" &&
+      ! -L "$GF_DEVICE_RUNNER_TOOL" && -f "$GF_DEVICE_RUNNER_TOOL" &&
+      -x "$GF_DEVICE_RUNNER_TOOL" ]] ||
+      fail "GF_DEVICE_RUNNER_TOOL must be a canonical executable inside the isolated device test root"
+    device_runner_tool="$GF_DEVICE_RUNNER_TOOL"
+  fi
+}
+
+activate_device_test_overrides
 
 usage() {
   cat <<'USAGE'
@@ -22,19 +122,33 @@ Usage:
   ./tool/gf format [game]
   ./tool/gf analyze [game]
   ./tool/gf test [game]
+  ./tool/gf tooling-test
   ./tool/gf check [game]
+  ./tool/gf capability-inventory <game>
+  ./tool/gf content-rating validate <game> [--require questionnaire|result]
   ./tool/gf release-check [game]
-  ./tool/gf inspect-bundle <game> <aab-path> [--release]
+  ./tool/gf verify <game> --profile <prototype|candidate|closed-test>
+  ./tool/gf game create <slug> [--title <display-name>]
+  ./tool/gf release <init|doctor|status|decision-record|review-record|play-bootstrap-record|validate-build-receipt|snapshot|authorize|console-record|supersede|plan|apply|advance> ...
+  ./tool/gf inspect-bundle <game> <aab-path> [--release] [--unsigned]
   ./tool/gf runner <apply|status>
-  ./tool/gf device <status|install|smoke> [game]
+  ./tool/gf signer <apply|doctor|test|credential-doctor|provision|adopt|prepare-request|sign> ...
+  ./tool/gf device <status|install|review|smoke> [game] [--artifact <apk>]
+  ./tool/gf device handoff verify <game> --manifest <relative-json> --sha256 <sha256>
+  ./tool/gf device handoff consume <game> --manifest <relative-json> --sha256 <sha256> --decision <absolute-json> --decision-sha256 <sha256> --state <absolute-json>
+  ./tool/gf device handoff discard <game> --manifest <relative-json> --sha256 <sha256> --reason installed-apk-drift
+  ./tool/gf runtime-smoke-16k <preflight|bootstrap>
+  ./tool/gf runtime-smoke-16k run <game> --artifact <signed-aab>
+  ./tool/gf runtime-smoke-16k run-apk <game> --artifact <play-generated-apk>
+  ./tool/gf runtime-smoke-16k <contract-sha|validate-evidence> ...
   ./tool/gf google <config|auth|doctor|cloud|play> ...
-  ./tool/gf run [game]
+  ./tool/gf run [game] [--artifact <apk>]
   ./tool/gf build <game> <android|android-bundle|web|linux>
 
-Heavy commands use Kubernetes. GF_EXECUTION=local is an explicit diagnostic
-override; the tooling never falls back to local compilation automatically.
-Android release bundles remain unavailable until the isolated signer in ADR
-0002 is implemented after production commitment.
+Heavy commands use Kubernetes and reject local-execution overrides. The tooling
+never falls back to local compilation when the runner is unavailable.
+Android release bundles require a contract-authorized 1Password upload key and
+the isolated signer; they never expose credentials to Gradle or the runner.
 USAGE
 }
 
@@ -68,6 +182,15 @@ game_dir() {
   printf '%s\n' "$path"
 }
 
+manifest_value() {
+  local directory="$1" key="$2" value
+  value="$(sed -n "s/^${key}:[[:space:]]*//p" "$directory/game.yaml" | head -1)"
+  value="${value#\"}"
+  value="${value%\"}"
+  [[ -n "$value" ]] || fail "missing $key in $directory/game.yaml"
+  printf '%s\n' "$value"
+}
+
 validate_manifest() {
   local directory="$1" manifest_id
   manifest_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
@@ -83,17 +206,150 @@ validate_manifest() {
     fail "game.yaml application ID does not match the Android namespace"
 }
 
+validate_android_release_policy() {
+  [[ -r "$android_release_policy" ]] ||
+    fail "missing Android release policy: $android_release_policy"
+  jq -e '
+      .schemaVersion == 1 and
+      (.reviewedOn | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and
+      (.targetApiSource | test("^https://")) and
+      (.minimumTargetSdk | type == "number" and . >= 1) and
+      .requireArm64 == true and .require16KPageAlignment == true and
+      (.required64BitPairs | type == "object") and
+      (.capabilityProfiles | type == "object" and length > 0) and
+      all(.capabilityProfiles[];
+        (.allowedDirectDependencies | type == "array" and
+          length == (unique | length) and
+          all(.[]; type == "string" and test("^[a-z0-9_]+$"))) and
+        (.allowedReleasePermissions | type == "array" and
+          length == (unique | length) and
+          all(.[]; type == "string" and length > 0)) and
+        (.forbiddenDirectDependencies | type == "array" and
+          length == (unique | length) and
+          all(.[]; type == "string" and test("^[a-z0-9_]+$"))) and
+        (.forbiddenSourcePatterns | type == "array" and
+          length == (unique | length) and
+          all(.[]; type == "string" and length > 0)))
+    ' "$android_release_policy" >/dev/null ||
+    fail "invalid Android release policy: $android_release_policy"
+}
+
+capability_source_inventory() {
+  local directory="$1" profile main_manifest permission pattern inventory sha
+  local dependencies_json permissions_json allowed_dependencies_json allowed_json forbidden_json
+  local -a dependencies=() permissions=()
+  validate_android_release_policy
+  profile="$(manifest_value "$directory" capability_profile)"
+  jq -e --arg profile "$profile" '.capabilityProfiles[$profile] != null' \
+    "$android_release_policy" >/dev/null ||
+    fail "unknown Android capability profile: $profile"
+  main_manifest="$directory/android/app/src/main/AndroidManifest.xml"
+  [[ -r "$main_manifest" ]] || fail "missing release Android manifest: $main_manifest"
+  mapfile -t dependencies < <(awk '
+    /^dependencies:[[:space:]]*$/ { active=1; next }
+    /^[^[:space:]]/ { active=0 }
+    active && /^  [a-zA-Z0-9_]+:/ {
+      name=$1; sub(/:$/, "", name); print name
+    }
+  ' "$directory/pubspec.yaml" | LC_ALL=C sort -u)
+  mapfile -t permissions < <(
+    grep -oE '<uses-permission(-sdk-23)?[^>]*android:name="[^"]+"' \
+      "$main_manifest" 2>/dev/null |
+      sed -n 's/.*android:name="\([^"]*\)".*/\1/p' |
+      LC_ALL=C sort -u || true
+  )
+  dependencies_json="$(printf '%s\n' "${dependencies[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+  permissions_json="$(printf '%s\n' "${permissions[@]}" | jq -Rsc 'split("\n") | map(select(length > 0))')"
+  allowed_dependencies_json="$(jq -c --arg profile "$profile" \
+    '.capabilityProfiles[$profile].allowedDirectDependencies | sort' "$android_release_policy")"
+  allowed_json="$(jq -c --arg profile "$profile" \
+    '.capabilityProfiles[$profile].allowedReleasePermissions | sort' "$android_release_policy")"
+  forbidden_json="$(jq -c --arg profile "$profile" \
+    '.capabilityProfiles[$profile].forbiddenDirectDependencies | sort' "$android_release_policy")"
+  jq -ne --argjson actual "$permissions_json" --argjson allowed "$allowed_json" \
+    '($actual - $allowed) | length == 0' </dev/null >/dev/null ||
+    fail "release manifest permissions exceed capability profile $profile: $(jq -nr --argjson actual "$permissions_json" --argjson allowed "$allowed_json" '$actual - $allowed | join(", ")' </dev/null)"
+  jq -ne --argjson actual "$dependencies_json" --argjson allowed "$allowed_dependencies_json" \
+    '($actual - $allowed) | length == 0' </dev/null >/dev/null ||
+    fail "direct dependencies are not approved by capability profile $profile: $(jq -nr --argjson actual "$dependencies_json" --argjson allowed "$allowed_dependencies_json" '$actual - $allowed | join(", ")' </dev/null)"
+  if ! jq -ne --argjson actual "$dependencies_json" --argjson forbidden "$forbidden_json" \
+      '($actual - ($actual - $forbidden)) | length == 0' </dev/null >/dev/null; then
+    fail "direct dependencies exceed capability profile $profile: $(jq -nr --argjson actual "$dependencies_json" --argjson forbidden "$forbidden_json" '$actual - ($actual - $forbidden) | join(", ")' </dev/null)"
+  fi
+  while IFS= read -r pattern; do
+    [[ -n "$pattern" ]] || continue
+    if grep -R -E -q --include='*.dart' -- "$pattern" "$directory/lib"; then
+      fail "game source matches forbidden $profile network/SDK pattern: $pattern"
+    fi
+  done < <(jq -r --arg profile "$profile" \
+    '.capabilityProfiles[$profile].forbiddenSourcePatterns[]' "$android_release_policy")
+  inventory="$(jq -n --arg profile "$profile" \
+    --argjson policySchemaVersion "$(jq -r .schemaVersion "$android_release_policy")" \
+    --arg policyReviewedOn "$(jq -r .reviewedOn "$android_release_policy")" \
+    --argjson directDependencies "$dependencies_json" \
+    --argjson releaseManifestPermissions "$permissions_json" '
+      {schemaVersion: 1, capabilityProfile: $profile,
+       policySchemaVersion: $policySchemaVersion, policyReviewedOn: $policyReviewedOn,
+       directDependencies: $directDependencies,
+       releaseManifestPermissions: $releaseManifestPermissions,
+       forbiddenDependencyMatches: [], forbiddenSourceMatches: []}')"
+  sha="$(jq -Sc . <<<"$inventory" | sha256sum | awk '{print $1}')"
+  jq --arg sha256 "$sha" '. + {sha256: $sha256}' <<<"$inventory"
+}
+
 release_check() {
-  local directory="$1"
+  local directory="$1" package app_id configured fingerprint key game capability_inventory
+  game="$(basename "$directory")"
+  if [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]]; then
+    [[ -x "$release_tool" ]] || fail "missing executable release helper: $release_tool"
+    "$release_tool" authorize "$game" build_sign_and_qualify_candidate >/dev/null
+  fi
   validate_manifest "$directory"
-  fail "Android release bundles are intentionally unavailable before production commitment: the isolated Kubernetes signer in ADR 0002 is not implemented. Do not create android/key.properties or send signing credentials to the normal runner."
+  capability_inventory="$(capability_source_inventory "$directory")"
+  package="$(manifest_value "$directory" android_application_id)"
+  app_id="$(manifest_value "$directory" play_console_app_id)"
+  configured="$(manifest_value "$directory" release_signing_configured)"
+  fingerprint="$(manifest_value "$directory" android_upload_certificate_sha256)"
+  [[ "$package" != *".prototype."* ]] || fail "prototype packages cannot produce release bundles"
+  [[ "$app_id" =~ ^[0-9]+$ ]] || fail "invalid Play Console app ID"
+  [[ "$configured" == "true" ]] || fail "release signing is not configured"
+  [[ "$fingerprint" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ ]] ||
+    fail "invalid upload-certificate fingerprint"
+  for key in \
+    android_upload_keystore_ref \
+    android_upload_store_password_ref \
+    android_upload_key_password_ref \
+    android_upload_key_alias_ref \
+    android_upload_certificate_ref; do
+    [[ "$(manifest_value "$directory" "$key")" == op://*/*/* ]] ||
+      fail "$key must be a 1Password secret reference"
+  done
+  [[ ! -e "$directory/android/key.properties" ]] ||
+    fail "android/key.properties is forbidden; use the isolated signer"
+  grep -Fq 'providers.gradleProperty("gfUnsignedRelease")' \
+    "$directory/android/app/build.gradle.kts" ||
+    fail "Android build does not require explicit unsigned-release mode"
+  grep -Fq 'signingConfig = null' "$directory/android/app/build.gradle.kts" ||
+    fail "Android release build is not explicitly unsigned"
+  [[ -x "$signer_tool" ]] || fail "missing executable isolated signer"
+  jq -n --arg package "$package" --arg playAppId "$app_id" \
+    --arg uploadCertificateSha256 "$fingerprint" \
+    --argjson capabilityInventory "$capability_inventory" \
+    '{ready: true, package: $package, playAppId: $playAppId,
+      releaseSigningConfigured: true,
+      uploadCertificateSha256: $uploadCertificateSha256,
+      gradleReceivesCredentials: false,
+      capabilityInventory: $capabilityInventory}'
 }
 
 inspect_bundle() {
   local directory="$1" bundle="$2" strict_release="${3:-false}"
+  local signature_mode="${4:-signed}"
   local manifest config manifest_id package version version_name version_code
   local compile_sdk min_sdk target_sdk alignment sha256 cert cert_sha cert_owner
   local debuggable abis_csv temp_dir alignment_error file load_alignment
+  local minimum_target policy_schema policy_reviewed policy_sha capability_profile capability_inventory
+  local permissions_json allowed_permissions abi32 abi64 permission
   local -a abis
 
   require_release_tools
@@ -111,12 +367,34 @@ inspect_bundle() {
   target_sdk="$(sed -n 's/.*android:targetSdkVersion="\([^"]*\)".*/\1/p' <<<"$manifest" | head -1)"
   alignment="$(jq -r '.optimizations.uncompressNativeLibraries.alignment // "UNKNOWN"' <<<"$config")"
   sha256="$(sha256sum "$bundle" | awk '{print $1}')"
-  cert="$(LC_ALL=C keytool -printcert -jarfile "$bundle" 2>/dev/null)" ||
-    fail "bundle is not signed: $bundle"
-  cert_sha="$(sed -n 's/^[[:space:]]*SHA256: //p' <<<"$cert" | head -1)"
-  cert_owner="$(sed -n 's/^Owner: //p' <<<"$cert" | head -1)"
+  cert_sha=''
+  cert_owner=''
+  case "$signature_mode" in
+    signed)
+      cert="$(LC_ALL=C keytool -printcert -jarfile "$bundle" 2>/dev/null)" ||
+        fail "bundle is not signed: $bundle"
+      cert_sha="$(sed -n 's/^[[:space:]]*SHA256: //p' <<<"$cert" | head -1)"
+      cert_owner="$(sed -n 's/^Owner: //p' <<<"$cert" | head -1)"
+      [[ "$cert_sha" =~ ^([0-9A-F]{2}:){31}[0-9A-F]{2}$ && -n "$cert_owner" ]] ||
+        fail "bundle is not signed: $bundle"
+      ;;
+    unsigned)
+      cert="$(LC_ALL=C keytool -printcert -jarfile "$bundle" 2>&1)" ||
+        fail "could not establish that the runner AAB is unsigned"
+      [[ "$cert" == "Not a signed jar file" ]] ||
+        fail "normal runner unexpectedly returned a signed release AAB"
+      ;;
+    *) fail "unsupported bundle signature inspection mode: $signature_mode" ;;
+  esac
   debuggable=false
   grep -Fq 'android:debuggable="true"' <<<"$manifest" && debuggable=true
+  capability_profile=''
+  capability_inventory='null'
+  permissions_json='[]'
+  minimum_target=''
+  policy_schema=''
+  policy_reviewed=''
+  policy_sha=''
 
   [[ "$package" == "$manifest_id" ]] ||
     fail "bundle package $package does not match game.yaml $manifest_id"
@@ -154,9 +432,44 @@ inspect_bundle() {
   [[ -z "$alignment_error" ]] || fail "$alignment_error; 16 KB is required"
 
   if [[ "$strict_release" == "true" ]]; then
+    local expected_cert_sha
+    validate_android_release_policy
+    minimum_target="$(jq -r .minimumTargetSdk "$android_release_policy")"
+    policy_schema="$(jq -r .schemaVersion "$android_release_policy")"
+    policy_reviewed="$(jq -r .reviewedOn "$android_release_policy")"
+    policy_sha="$(sha256sum "$android_release_policy" | awk '{print $1}')"
+    [[ "$target_sdk" =~ ^[0-9]+$ && "$target_sdk" -ge "$minimum_target" ]] ||
+      fail "release bundle targets API ${target_sdk:-unknown}; policy minimum is API $minimum_target"
+    while IFS=$'\t' read -r abi32 abi64; do
+      [[ -n "$abi32" && -n "$abi64" ]] || continue
+      if [[ " ${abis[*]} " == *" $abi32 "* && " ${abis[*]} " != *" $abi64 "* ]]; then
+        fail "release bundle ships $abi32 without its required 64-bit counterpart $abi64"
+      fi
+    done < <(jq -r '.required64BitPairs | to_entries[] | [.key, .value] | @tsv' \
+      "$android_release_policy")
+    capability_profile="$(manifest_value "$directory" capability_profile)"
+    capability_inventory="$(capability_source_inventory "$directory")"
+    permissions_json="$(
+      { grep -oE '<uses-permission(-sdk-23)?[^>]*android:name="[^"]+"' <<<"$manifest" || true; } |
+        sed -n 's/.*android:name="\([^"]*\)".*/\1/p' |
+        LC_ALL=C sort -u | jq -Rsc 'split("\n") | map(select(length > 0))'
+    )"
+    allowed_permissions="$(jq -c --arg profile "$capability_profile" \
+      '.capabilityProfiles[$profile].allowedReleasePermissions | sort' \
+      "$android_release_policy")"
+    while IFS= read -r permission; do
+      jq -e --arg permission "$permission" 'index($permission) != null' \
+        <<<"$allowed_permissions" >/dev/null ||
+        fail "merged release bundle permission exceeds capability profile $capability_profile: $permission"
+    done < <(jq -r '.[]' <<<"$permissions_json")
+    expected_cert_sha="$(manifest_value "$directory" android_upload_certificate_sha256)"
     [[ "$debuggable" == "false" ]] || fail "release bundle is debuggable"
-    [[ "$cert_owner" != *"CN=Android Debug"* ]] ||
-      fail "release bundle uses the Android debug certificate"
+    if [[ "$signature_mode" == signed ]]; then
+      [[ "$cert_owner" != *"CN=Android Debug"* ]] ||
+        fail "release bundle uses the Android debug certificate"
+      [[ "$cert_sha" == "$expected_cert_sha" ]] ||
+        fail "release bundle certificate does not match game.yaml"
+    fi
   fi
 
   jq -n \
@@ -172,14 +485,30 @@ inspect_bundle() {
     --arg pageAlignment "$alignment" \
     --arg uploadCertificateSha256 "$cert_sha" \
     --arg uploadCertificateOwner "$cert_owner" \
+    --arg minimumTargetSdk "$minimum_target" \
+    --arg policySchemaVersion "$policy_schema" \
+    --arg policyReviewedOn "$policy_reviewed" \
+    --arg policySha256 "$policy_sha" \
+    --arg capabilityProfile "$capability_profile" \
+    --argjson capabilityInventory "$capability_inventory" \
+    --argjson releasePermissions "$permissions_json" \
     --argjson debuggable "$debuggable" \
     '{artifact: $artifact, sha256: $sha256, package: $package,
       versionName: $versionName, versionCode: ($versionCode | tonumber),
       compileSdk: ($compileSdk | tonumber), minSdk: ($minSdk | tonumber),
       targetSdk: ($targetSdk | tonumber), abis: ($abis | split(",")),
       pageAlignment: $pageAlignment, elfLoadAlignment16K: true,
-      uploadCertificateSha256: $uploadCertificateSha256,
-      uploadCertificateOwner: $uploadCertificateOwner,
+      releasePolicy: (if ($minimumTargetSdk | length) > 0 then {
+        schemaVersion: ($policySchemaVersion | tonumber),
+        reviewedOn: $policyReviewedOn,
+        sha256: $policySha256,
+        minimumTargetSdk: ($minimumTargetSdk | tonumber)
+      } else null end),
+      capabilityProfile: (if ($capabilityProfile | length) > 0 then $capabilityProfile else null end),
+      capabilityInventory: $capabilityInventory,
+      releasePermissions: $releasePermissions,
+      uploadCertificateSha256: (if ($uploadCertificateSha256 | length) > 0 then $uploadCertificateSha256 else null end),
+      uploadCertificateOwner: (if ($uploadCertificateOwner | length) > 0 then $uploadCertificateOwner else null end),
       debuggable: $debuggable}'
 }
 
@@ -190,6 +519,21 @@ format_game() {
   else
     (cd "$directory" && dart format lib test)
   fi
+}
+
+run_tooling_tests() {
+  local test_file
+  local -a tests=()
+  while IFS= read -r -d '' test_file; do
+    tests+=("$test_file")
+  done < <(
+    find "$repo_root/tool/test" "$repo_root/tool/tests" -maxdepth 1 \
+      -type f -name '*.sh' -print0 2>/dev/null | LC_ALL=C sort -z
+  )
+  ((${#tests[@]} > 0)) || fail "no Games Factory tooling tests were found"
+  for test_file in "${tests[@]}"; do
+    bash "$test_file"
+  done
 }
 
 link_sdk_entries() {
@@ -271,14 +615,33 @@ flutter_build() {
   fi
 }
 
+build_unsigned_android_bundle() {
+  local directory="$1" certificate_output
+  local -a bundles
+  ORG_GRADLE_PROJECT_gfUnsignedRelease=true \
+    flutter_build "$directory" appbundle --release
+  mapfile -t bundles < <(
+    find "$directory/build/app/outputs/bundle/release" \
+      -maxdepth 1 -type f -name '*.aab' -print
+  )
+  ((${#bundles[@]} == 1)) ||
+    fail "expected one unsigned release AAB; found ${#bundles[@]}"
+  certificate_output="$(LC_ALL=C keytool -printcert -jarfile "${bundles[0]}" 2>&1)"
+  [[ "$certificate_output" == "Not a signed jar file" ]] ||
+    fail "normal runner unexpectedly returned a signed release AAB"
+  echo "unsigned release bundle compiled without signing credentials"
+}
+
 should_dispatch_remote() {
+  [[ -z "${GF_EXECUTION:-}" ]] ||
+    fail "GF_EXECUTION overrides are disabled; heavy commands must use the Kubernetes runner"
   if [[ "${GF_EXECUTION_CONTEXT:-}" == "kubernetes" ]]; then
     [[ -f "$runner_sentinel" && -n "${KUBERNETES_SERVICE_HOST:-}" &&
       "$repo_root" == /workspace/runs/gf-*/repo ]] ||
       fail "GF_EXECUTION_CONTEXT=kubernetes is valid only inside the ready runner"
     return 1
   fi
-  [[ "${GF_EXECUTION:-kubernetes}" != "local" ]]
+  return 0
 }
 
 dispatch_remote() {
@@ -292,32 +655,120 @@ device_config_value() {
   sed -n "s/^[[:space:]]*${key}:[[:space:]]*//p" "$device_config" | head -1
 }
 
+validate_device_configuration() {
+  local serial endpoint platform_revision hardware_serial product_device
+  local manufacturer model api_level endpoint_port
+  [[ "$(device_config_value availability)" == always_on &&
+    "$(device_config_value agent_managed)" == true &&
+    "$(device_config_value transport)" == wifi &&
+    "$(device_config_value manual_wireless_debugging)" == false ]] ||
+    fail "the default Android device must remain always-on and agent-managed"
+  serial="$(device_config_value adb_serial)"
+  endpoint="$(device_config_value endpoint_hint)"
+  endpoint_port="${endpoint##*:}"
+  hardware_serial="$(device_config_value hardware_serial)"
+  product_device="$(device_config_value product_device)"
+  manufacturer="$(device_config_value manufacturer)"
+  model="$(device_config_value model)"
+  api_level="$(device_config_value api_level)"
+  platform_revision="$(device_config_value platform_tools_revision)"
+  [[ "$serial" =~ ^[A-Za-z0-9._:-]+$ ]] ||
+    fail "configured Android device identity is invalid"
+  [[ "$endpoint" =~ ^[A-Za-z0-9.-]+:[1-9][0-9]{0,4}$ &&
+    "$endpoint_port" -le 65535 ]] ||
+    fail "configured Android device endpoint hint is invalid"
+  [[ "$hardware_serial" =~ ^[A-Za-z0-9._-]+$ &&
+    "$product_device" =~ ^[A-Za-z0-9._-]+$ &&
+    "$manufacturer" =~ ^[A-Za-z0-9._-]+([[:space:]][A-Za-z0-9._-]+)*$ &&
+    "$model" =~ ^[A-Za-z0-9._-]+([[:space:]][A-Za-z0-9._-]+)*$ &&
+    "$api_level" =~ ^[1-9][0-9]*$ ]] ||
+    fail "configured Android hardware identity is invalid"
+  [[ "$platform_revision" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+    fail "configured Android platform-tools revision is invalid"
+}
+
+device_pinned_android_tool() {
+  local tool_name="$1" output_name="$2" sdk_root revision path hash_key
+  local expected_hash actual_hash jar expected_jar_hash actual_jar_hash
+  validate_device_configuration
+  sdk_root="$(device_config_value android_sdk_root)"
+  [[ "$sdk_root" == /* && ! -L "$sdk_root" && -d "$sdk_root" &&
+    "$(realpath -e -- "$sdk_root")" == "$sdk_root" ]] ||
+    fail "configured Android SDK root is not a canonical directory"
+  case "$tool_name" in
+    adb)
+      path="$sdk_root/platform-tools/adb"
+      hash_key=adb_sha256
+      ;;
+    aapt2|apksigner)
+      revision="$(device_config_value build_tools_revision)"
+      [[ "$revision" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+        fail "configured Android build-tools revision is invalid"
+      path="$sdk_root/build-tools/$revision/$tool_name"
+      hash_key="${tool_name}_sha256"
+      ;;
+    *) fail "unsupported physical-device Android tool: $tool_name" ;;
+  esac
+  [[ ! -L "$path" && -f "$path" && -x "$path" &&
+    "$(realpath -e -- "$path")" == "$path" ]] ||
+    fail "pinned $tool_name is unavailable at $path"
+  expected_hash="$(device_config_value "$hash_key")"
+  [[ "$expected_hash" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "configured $tool_name SHA-256 is invalid"
+  actual_hash="$(sha256sum "$path" | awk '{print $1}')"
+  [[ "$actual_hash" == "$expected_hash" ]] ||
+    fail "pinned $tool_name checksum does not match config/test-devices.yaml"
+  if [[ "$tool_name" == apksigner ]]; then
+    jar="$(dirname "$path")/lib/apksigner.jar"
+    [[ ! -L "$jar" && -f "$jar" &&
+      "$(realpath -e -- "$jar")" == "$jar" ]] ||
+      fail "pinned apksigner library is unavailable at $jar"
+    expected_jar_hash="$(device_config_value apksigner_jar_sha256)"
+    [[ "$expected_jar_hash" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "configured apksigner library SHA-256 is invalid"
+    actual_jar_hash="$(sha256sum "$jar" | awk '{print $1}')"
+    [[ "$actual_jar_hash" == "$expected_jar_hash" ]] ||
+      fail "pinned apksigner library checksum does not match config/test-devices.yaml"
+  fi
+  printf -v "$output_name" '%s' "$path"
+}
+
 adb_command() {
-  local candidate
-  for candidate in \
-    "${ANDROID_SDK_ROOT:-}/platform-tools/adb" \
-    "${ANDROID_HOME:-}/platform-tools/adb" \
-    /opt/android-sdk/platform-tools/adb; do
-    [[ "$candidate" != /platform-tools/adb && -x "$candidate" ]] && {
-      printf '%s\n' "$candidate"
-      return
-    }
+  local adb
+  device_pinned_android_tool adb adb
+  printf '%s\n' "$adb"
+}
+
+verify_device_identity() {
+  local adb="$1" serial="$2" property expected actual
+  local -a bindings=(
+    "ro.serialno:hardware_serial"
+    "ro.product.device:product_device"
+    "ro.product.manufacturer:manufacturer"
+    "ro.product.model:model"
+    "ro.build.version.sdk:api_level"
+  )
+  for property in "${bindings[@]}"; do
+    expected="$(device_config_value "${property#*:}")"
+    if ! actual="$($adb -s "$serial" shell getprop "${property%%:*}" 2>/dev/null | tr -d '\r')"; then
+      actual=""
+    fi
+    [[ -n "$actual" && "$actual" == "$expected" ]] ||
+      fail "connected Android device identity mismatch for ${property%%:*}: expected $expected, found ${actual:-unavailable}"
   done
-  command -v adb >/dev/null 2>&1 || fail "adb is unavailable on the NAS host"
-  command -v adb
 }
 
 default_device_serial() {
-  local adb serial endpoint state service_name discovered_endpoint
+  local adb serial endpoint state service_prefix discovered_endpoint listed_state
   adb="$(adb_command)"
-  serial="${GF_ADB_SERIAL:-$(device_config_value adb_serial)}"
-  endpoint="${GF_ADB_ENDPOINT:-$(device_config_value endpoint_hint)}"
+  serial="$(device_config_value adb_serial)"
+  endpoint="$(device_config_value endpoint_hint)"
   state="$($adb -s "$serial" get-state 2>/dev/null || true)"
   if [[ "$state" != "device" ]]; then
-    service_name="${serial%._adb-tls-connect._tcp}"
+    service_prefix="adb-$(device_config_value hardware_serial)-"
     discovered_endpoint="$($adb mdns services 2>/dev/null | awk \
-      -v service_name="$service_name" \
-      '$1 == service_name && $2 == "_adb-tls-connect._tcp" { print $3; exit }')"
+      -v service_prefix="$service_prefix" \
+      'index($1, service_prefix) == 1 && $2 == "_adb-tls-connect._tcp" { print $3; exit }')"
     [[ -n "$discovered_endpoint" ]] && endpoint="$discovered_endpoint"
     $adb connect "$endpoint" >/dev/null 2>&1 || true
     state="$($adb -s "$serial" get-state 2>/dev/null || true)"
@@ -326,8 +777,17 @@ default_device_serial() {
     state="$($adb -s "$endpoint" get-state 2>/dev/null || true)"
     [[ "$state" == "device" ]] && serial="$endpoint"
   fi
+  if [[ "$state" != "device" ]]; then
+    listed_state="$($adb devices 2>/dev/null | awk -v serial="$serial" -v endpoint="$endpoint" '
+      ($1 == serial || $1 == endpoint) { print $2; exit }
+    ')"
+    if [[ "$state" == "unauthorized" || "$listed_state" == "unauthorized" ]]; then
+      fail "HUMAN_ASSIST: the configured Android device has lost ADB trust; authorize the retained NAS key on the Pixel, then retry"
+    fi
+  fi
   [[ "$state" == "device" ]] ||
-    fail "default Android device is offline; ask the owner to enable Wireless debugging, then retry (last endpoint hint: $endpoint)"
+    fail "configured agent-managed Android device is offline after mDNS and direct reconnect attempts (last endpoint hint: $endpoint)"
+  verify_device_identity "$adb" "$serial"
   printf '%s\n' "$serial"
 }
 
@@ -346,11 +806,11 @@ device_status() {
 }
 
 build_remote_debug_artifact() {
-  local game="$1" output_name="$2" result_file result relative
+  local game="$1" output_name="$2" result_file result
   mkdir -p "$repo_root/.gf/results"
   result_file="$(mktemp "$repo_root/.gf/results/android.XXXXXXXX")"
   if ! env -u GF_EXECUTION -u GF_EXECUTION_CONTEXT \
-    "$runner_tool" exec --artifact-result "$result_file" \
+    "$device_runner_tool" exec --artifact-result "$result_file" \
     build "$game" android; then
     rm -f -- "$result_file"
     fail "Kubernetes did not return a debug APK for $game"
@@ -361,21 +821,528 @@ build_remote_debug_artifact() {
   }
   result="$(<"$result_file")"
   rm -f -- "$result_file"
-  [[ "$result" == "$repo_root/.gf/artifacts/$game/"*"/android/app-debug.apk" ]] ||
+  [[ "$result" == "$device_artifact_root/$game/"*"/android/app-debug.apk" ]] ||
     fail "runner returned an unexpected artifact path: $result"
   [[ -f "$result" && -f "$result.sha256" ]] ||
     fail "runner artifact or checksum is missing: $result"
-  relative="${result#"$repo_root"/}"
-  (cd "$repo_root" && sha256sum --check --status "$relative.sha256") ||
-    fail "runner artifact checksum failed: $result"
+  write_device_artifact_qualification "$game" "$result"
   printf -v "$output_name" '%s' "$result"
+}
+
+atomic_write_text() {
+  local destination="$1" value="$2" directory temporary
+  directory="$(dirname "$destination")"
+  mkdir -p "$directory"
+  temporary="$(mktemp "$directory/.$(basename "$destination").tmp.XXXXXXXX")"
+  printf '%s\n' "$value" > "$temporary"
+  mv -- "$temporary" "$destination"
+}
+
+current_source_snapshot_sha() {
+  local sha
+  [[ -x "$device_runner_tool" ]] ||
+    fail "missing executable device runner helper: $device_runner_tool"
+  sha="$("$device_runner_tool" source-sha)"
+  [[ "$sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "runner returned an invalid source snapshot SHA-256: ${sha:-empty}"
+  printf '%s\n' "$sha"
+}
+
+device_artifact_fields() {
+  local game="$1" artifact="$2" directory version badging signature
+  local aapt2 apksigner expected_certificate certificate_count
+  directory="$(game_dir "$game")"
+  device_expected_package="$(manifest_value "$directory" android_application_id)"
+  version="$(sed -n 's/^version:[[:space:]]*//p' "$directory/pubspec.yaml" | head -1)"
+  [[ "$version" =~ ^([^+[:space:]]+)\+([1-9][0-9]*)$ ]] ||
+    fail "game version must contain a version name and positive Android version code"
+  device_expected_version_name="${BASH_REMATCH[1]}"
+  device_expected_version_code="${BASH_REMATCH[2]}"
+  expected_certificate="$(device_config_value debug_signer_certificate_sha256)"
+  [[ "$expected_certificate" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "configured debug signer certificate SHA-256 is invalid"
+
+  device_pinned_android_tool aapt2 aapt2
+  device_pinned_android_tool apksigner apksigner
+  badging="$(LC_ALL=C "$aapt2" dump badging "$artifact" 2>&1)" ||
+    fail "pinned aapt2 rejected the device APK"
+  device_inspected_package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
+  device_inspected_version_code="$(sed -n "s/^package: .* versionCode='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
+  device_inspected_version_name="$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
+  [[ "$device_inspected_package" == "$device_expected_package" ]] ||
+    fail "device APK package mismatch: expected $device_expected_package, found ${device_inspected_package:-unknown}"
+  [[ "$device_inspected_version_name" == "$device_expected_version_name" &&
+    "$device_inspected_version_code" == "$device_expected_version_code" ]] ||
+    fail "device APK version mismatch: expected $device_expected_version_name+$device_expected_version_code, found ${device_inspected_version_name:-unknown}+${device_inspected_version_code:-unknown}"
+
+  signature="$(LC_ALL=C "$apksigner" verify --verbose --print-certs "$artifact" 2>&1)" ||
+    fail "pinned apksigner rejected the device APK"
+  grep -Fxq 'Number of signers: 1' <<<"$signature" ||
+    fail "device APK must have exactly one signer"
+  certificate_count="$(grep -Fc 'Signer #1 certificate SHA-256 digest:' <<<"$signature")"
+  [[ "$certificate_count" == 1 ]] ||
+    fail "device APK signer certificate evidence is ambiguous"
+  device_inspected_certificate="$(sed -n \
+    's/^Signer #1 certificate SHA-256 digest:[[:space:]]*//p' \
+    <<<"$signature" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+  [[ "$device_inspected_certificate" == "$expected_certificate" ]] ||
+    fail "device APK signer certificate does not match the pinned runner debug certificate"
+}
+
+device_artifact_location() {
+  local game="$1" requested="$2" output_name="$3"
+  local root resolved_artifact relative
+  [[ -n "$requested" ]] || fail "an artifact path is required"
+  command -v realpath >/dev/null 2>&1 || fail "realpath is required for artifact validation"
+  root="$(realpath -e -- "$device_artifact_root" 2>/dev/null)" ||
+    fail "device artifact root does not exist: $device_artifact_root"
+  [[ "$root" == "$device_artifact_root" && ! -L "$device_artifact_root" ]] ||
+    fail "device artifact root must be a canonical non-symlink directory"
+  [[ "$requested" == /* && ! -L "$requested" ]] ||
+    fail "device artifact path must be absolute, canonical, and non-symlinked"
+  resolved_artifact="$(realpath -e -- "$requested" 2>/dev/null)" ||
+    fail "device artifact does not exist: $requested"
+  [[ "$resolved_artifact" == "$requested" && -f "$resolved_artifact" ]] ||
+    fail "device artifact path must be absolute, canonical, and non-symlinked"
+  relative="${resolved_artifact#"$root/$game/"}"
+  [[ "$relative" != "$resolved_artifact" ]] ||
+    fail "device artifacts must be under the configured artifact root for $game"
+  device_artifact_source_sha="${relative%%/*}"
+  device_artifact_relative="${relative#*/}"
+  [[ "$device_artifact_source_sha" =~ ^[0-9a-f]{64}$ &&
+    "$device_artifact_relative" == "android/app-debug.apk" ]] ||
+    fail "unexpected device artifact path; expected .gf/artifacts/$game/<source-sha>/android/app-debug.apk"
+  printf -v "$output_name" '%s' "$resolved_artifact"
+}
+
+device_artifact_checksum() {
+  local artifact="$1" recorded_path expected_path
+  [[ ! -L "$artifact.sha256" && -f "$artifact.sha256" &&
+    "$(realpath -e -- "$artifact.sha256")" == "$artifact.sha256" ]] ||
+    fail "device artifact checksum is missing or unsafe: $artifact.sha256"
+  device_artifact_recorded_hash="$(awk 'NR == 1 { print $1 }' "$artifact.sha256")"
+  recorded_path="$(sed -n '1{s/^[^[:space:]]*[[:space:]]*//;p;}' "$artifact.sha256")"
+  if [[ "$artifact" == "$repo_root/"* ]]; then
+    expected_path="${artifact#"$repo_root/"}"
+  else
+    expected_path="$artifact"
+  fi
+  [[ "$device_artifact_recorded_hash" =~ ^[0-9a-f]{64}$ &&
+    "$recorded_path" == "$expected_path" ]] ||
+    fail "device artifact checksum metadata does not identify the exact APK"
+  device_artifact_actual_hash="$(sha256sum "$artifact" | awk '{print $1}')"
+  [[ "$device_artifact_actual_hash" == "$device_artifact_recorded_hash" ]] ||
+    fail "device artifact checksum failed: $artifact"
+}
+
+write_device_artifact_qualification() {
+  local game="$1" requested="$2" artifact current_sha receipt temporary
+  local receipt_artifact_path revision qualified_at
+  device_artifact_location "$game" "$requested" artifact
+  device_artifact_checksum "$artifact"
+  current_sha="$(current_source_snapshot_sha)"
+  [[ "$device_artifact_source_sha" == "$current_sha" ]] ||
+    fail "device artifact source $device_artifact_source_sha does not match current source $current_sha"
+  device_artifact_fields "$game" "$artifact"
+  receipt="$artifact.receipt.json"
+  receipt_artifact_path="$game/$device_artifact_source_sha/android/app-debug.apk"
+  revision="$(device_config_value build_tools_revision)"
+  qualified_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$receipt")/.receipt.tmp.XXXXXXXX")"
+  jq -n --arg game "$game" --arg sourceSha256 "$device_artifact_source_sha" \
+    --arg artifactPath "$receipt_artifact_path" \
+    --arg artifactSha256 "$device_artifact_actual_hash" \
+    --arg package "$device_inspected_package" \
+    --arg versionName "$device_inspected_version_name" \
+    --argjson versionCode "$device_inspected_version_code" \
+    --arg debugSignerCertificateSha256 "$device_inspected_certificate" \
+    --arg buildToolsRevision "$revision" --arg qualifiedAt "$qualified_at" '
+      {
+        schemaVersion: 1,
+        kind: "games-factory-debug-apk-host-qualification",
+        producer: "gf-device-host",
+        game: $game,
+        sourceSha256: $sourceSha256,
+        artifactPath: $artifactPath,
+        artifactSha256: $artifactSha256,
+        package: $package,
+        versionName: $versionName,
+        versionCode: $versionCode,
+        debugSignerCertificateSha256: $debugSignerCertificateSha256,
+        buildToolsRevision: $buildToolsRevision,
+        qualifiedAt: $qualifiedAt
+      }
+    ' > "$temporary"
+  chmod 0444 "$temporary"
+  mv -- "$temporary" "$receipt"
+}
+
+validate_device_artifact() {
+  local game="$1" requested="$2"
+  local artifact current_sha receipt receipt_artifact_path revision
+  local qualified_at qualified_epoch now_epoch
+  device_artifact_location "$game" "$requested" artifact
+  device_artifact_checksum "$artifact"
+  current_sha="$(current_source_snapshot_sha)"
+  [[ "$device_artifact_source_sha" == "$current_sha" ]] ||
+    fail "device artifact source $device_artifact_source_sha does not match current source $current_sha; rebuild before device use"
+  device_artifact_fields "$game" "$artifact"
+  receipt="$artifact.receipt.json"
+  [[ ! -L "$receipt" && -f "$receipt" &&
+    "$(realpath -e -- "$receipt")" == "$receipt" &&
+    "$(stat -c %u -- "$receipt")" == "$(id -u)" &&
+    "$(stat -c %h -- "$receipt")" == 1 &&
+    "$(stat -c %a -- "$receipt")" == 444 &&
+    "$(stat -c %s -- "$receipt")" -le 16384 ]] ||
+    fail "device artifact host qualification is missing or unsafe: $receipt"
+  receipt_artifact_path="$game/$device_artifact_source_sha/android/app-debug.apk"
+  revision="$(device_config_value build_tools_revision)"
+  jq -e --arg game "$game" --arg sourceSha256 "$device_artifact_source_sha" \
+    --arg artifactPath "$receipt_artifact_path" \
+    --arg artifactSha256 "$device_artifact_actual_hash" \
+    --arg package "$device_inspected_package" \
+    --arg versionName "$device_inspected_version_name" \
+    --argjson versionCode "$device_inspected_version_code" \
+    --arg debugSignerCertificateSha256 "$device_inspected_certificate" \
+    --arg buildToolsRevision "$revision" '
+      (keys | sort) == ([
+        "artifactPath", "artifactSha256", "buildToolsRevision",
+        "debugSignerCertificateSha256", "game", "kind", "package",
+        "producer", "qualifiedAt", "schemaVersion", "sourceSha256",
+        "versionCode", "versionName"
+      ] | sort) and
+      .schemaVersion == 1 and
+      .kind == "games-factory-debug-apk-host-qualification" and
+      .producer == "gf-device-host" and .game == $game and
+      .sourceSha256 == $sourceSha256 and .artifactPath == $artifactPath and
+      .artifactSha256 == $artifactSha256 and .package == $package and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .debugSignerCertificateSha256 == $debugSignerCertificateSha256 and
+      .buildToolsRevision == $buildToolsRevision and
+      (.qualifiedAt | type == "string" and
+        test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$receipt" >/dev/null ||
+    fail "device artifact host qualification does not bind the exact APK and source"
+  qualified_at="$(jq -r .qualifiedAt "$receipt")"
+  qualified_epoch="$(date -u -d "$qualified_at" +%s 2>/dev/null)" ||
+    fail "device artifact host qualification time is invalid"
+  [[ "$(date -u -d "@$qualified_epoch" +%Y-%m-%dT%H:%M:%SZ)" == "$qualified_at" ]] ||
+    fail "device artifact host qualification time is invalid"
+  now_epoch="$(date -u +%s)"
+  ((qualified_epoch <= now_epoch)) ||
+    fail "device artifact host qualification must not be future-dated"
+  printf '%s\n' "$artifact"
+}
+
+select_device_artifact() {
+  local game="$1" requested="$2" output_name="$3" selected_artifact_path
+  if [[ -n "$requested" ]]; then
+    selected_artifact_path="$(validate_device_artifact "$game" "$requested")"
+  else
+    build_remote_debug_artifact "$game" selected_artifact_path
+    selected_artifact_path="$(validate_device_artifact "$game" "$selected_artifact_path")"
+  fi
+  printf -v "$output_name" '%s' "$selected_artifact_path"
+}
+
+validate_android_signing_result() {
+  local result="$1" request="$2" signed="$3" output_name="$4"
+  local request_sha signed_sha signing_receipt signing_receipt_sha signer_transfer signer_transfer_sha
+  local game version_code expected_receipt_dir
+  request_sha="$(sha256sum "$request" | awk '{print $1}')"
+  [[ -s "$signed" && ! -L "$signed" ]] || fail "isolated signer returned no safe signed AAB"
+  signed_sha="$(sha256sum "$signed" | awk '{print $1}')"
+  jq -e --arg artifact "$signed" --arg sha "$signed_sha" \
+    --arg request "$request" --arg requestSha "$request_sha" '
+      .signed == true and .artifact == $artifact and .sha256 == $sha and
+      .signingRequest == $request and .signingRequestSha256 == $requestSha and
+      (.signingReceipt | type == "string" and startswith("/")) and
+      (.signingReceiptSha256 | test("^[0-9a-f]{64}$")) and
+      .signedPayloadMatchedUnsignedArtifact == true and
+      .productionCredentialPersistedOnHost == false and
+      .kubernetesSecretCreated == false
+    ' <<<"$result" >/dev/null ||
+    fail "isolated signer result does not bind the exact request and artifact"
+  signing_receipt="$(jq -r .signingReceipt <<<"$result")"
+  signing_receipt_sha="$(jq -r .signingReceiptSha256 <<<"$result")"
+  game="$(jq -r .game "$request")"
+  version_code="$(jq -r .versionCode "$request")"
+  expected_receipt_dir="$repo_root/.gf/releases/$game/$version_code/signing-receipts"
+  [[ "$signing_receipt" == "$expected_receipt_dir/$signing_receipt_sha.json" &&
+    -f "$signing_receipt" && ! -L "$signing_receipt" &&
+    "$(realpath -e -- "$signing_receipt")" == "$signing_receipt" &&
+    "$(sha256sum "$signing_receipt" | awk '{print $1}')" == "$signing_receipt_sha" ]] ||
+    fail "isolated signer receipt is missing, unsafe, or hash-mismatched"
+  signer_transfer="$(jq -r '.signerTransfer // empty' "$signing_receipt")"
+  signer_transfer_sha="$(jq -r '.signerTransferSha256 // empty' "$signing_receipt")"
+  [[ "$signer_transfer" == "$signed.signer-transfer.json" &&
+    "$signer_transfer_sha" =~ ^[0-9a-f]{64}$ && -f "$signer_transfer" &&
+    ! -L "$signer_transfer" && "$(realpath -e -- "$signer_transfer")" == "$signer_transfer" &&
+    "$(sha256sum "$signer_transfer" | awk '{print $1}')" == "$signer_transfer_sha" ]] ||
+    fail "isolated signer transfer evidence is missing, unsafe, or hash-mismatched"
+  jq -e --arg game "$game" --arg package "$(jq -r .package "$request")" \
+    --arg versionName "$(jq -r .versionName "$request")" \
+    --argjson versionCode "$version_code" \
+    --arg capability "$(jq -r .capabilityProfile "$request")" \
+    --arg contract "$(jq -r .contractSha256 "$request")" \
+    --arg snapshot "$(jq -r .snapshotManifest "$request")" \
+    --arg snapshotSha "$(jq -r .snapshotManifestSha256 "$request")" \
+    --arg source "$(jq -r .buildSourceSha256 "$request")" \
+    --arg unsigned "$(jq -r .unsignedArtifact "$request")" \
+    --arg unsignedSha "$(jq -r .unsignedArtifactSha256 "$request")" \
+    --arg sidecarSha "$(jq -r .unsignedChecksumSidecarSha256 "$request")" \
+    --arg request "$request" --arg requestSha "$request_sha" \
+    --arg signed "$signed" --arg signedSha "$signed_sha" \
+    --arg transfer "$signer_transfer" --arg transferSha "$signer_transfer_sha" '
+      .game == $game and .package == $package and .versionName == $versionName and
+      .versionCode == $versionCode and .capabilityProfile == $capability and
+      .contractSha256 == $contract and .snapshotManifest == $snapshot and
+      .snapshotManifestSha256 == $snapshotSha and .buildSourceSha256 == $source and
+      .unsignedArtifact == $unsigned and .unsignedArtifactSha256 == $unsignedSha and
+      .unsignedChecksumSidecarSha256 == $sidecarSha and
+      .signingRequest == $request and .signingRequestSha256 == $requestSha and
+      .signedArtifact == $signed and .signedArtifactSha256 == $signedSha and
+      .signerTransfer == $transfer and .signerTransferSha256 == $transferSha and
+      .verification.requestContentAddressed == true and
+      .verification.contractMatched == true and
+      .verification.snapshotMatched == true and
+      .verification.runnerChecksumMatched == true and
+      .verification.isolatedSignerTransferMatched == true and
+      .verification.signedPayloadMatchedUnsignedArtifact == true and
+      .verification.uploadCertificateMatched == true
+    ' "$signing_receipt" >/dev/null ||
+    fail "isolated signing receipt does not prove the requested provenance chain"
+  printf -v "$output_name" '%s' "$(jq -n --arg signingRequest "$request" \
+    --arg signingRequestSha256 "$request_sha" --arg signingReceipt "$signing_receipt" \
+    --arg signingReceiptSha256 "$signing_receipt_sha" --arg signerTransfer "$signer_transfer" \
+    --arg signerTransferSha256 "$signer_transfer_sha" \
+    '{signingRequest: $signingRequest, signingRequestSha256: $signingRequestSha256,
+      signingReceipt: $signingReceipt, signingReceiptSha256: $signingReceiptSha256,
+      signerTransfer: $signerTransfer, signerTransferSha256: $signerTransferSha256}')"
+}
+
+build_remote_signed_bundle() {
+  local game="$1" directory result_file unsigned relative signed pointer sha256
+  local source_sha inspection receipt receipt_tmp current_commit current_tree version version_code
+  local unsigned_inspection request_output request signer_output signer_evidence snapshot snapshot_sha
+  local contract_sha unsigned_sha sidecar_sha snapshot_pointer returned_unsigned
+  local had_build_receipt=false retained_unsigned=false evidence_path
+  directory="$(game_dir "$game")"
+  release_check "$directory"
+  version="$(sed -n 's/^version:[[:space:]]*//p' "$directory/pubspec.yaml" | head -1)"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+([1-9][0-9]*)$ ]] ||
+    fail "game version must contain a semantic version name and positive Android version code"
+  version_code="${BASH_REMATCH[1]}"
+  snapshot_pointer="$repo_root/.gf/releases/$game/$version_code/current-snapshot"
+  [[ -f "$snapshot_pointer" && ! -L "$snapshot_pointer" ]] ||
+    fail "release signing requires an immutable current snapshot"
+  snapshot="$(<"$snapshot_pointer")"
+  [[ "$snapshot" == "$repo_root/.gf/releases/$game/$version_code/snapshots/"*"/manifest.json" &&
+    -f "$snapshot" && ! -L "$snapshot" && "$(realpath -e -- "$snapshot")" == "$snapshot" ]] ||
+    fail "current release snapshot pointer is invalid or noncanonical"
+  source_sha="$(jq -r '.buildSourceSha256 // empty' "$snapshot")"
+  [[ "$source_sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "current release snapshot has no valid deterministic source identity"
+  unsigned="$repo_root/.gf/artifacts/$game/$source_sha/android-bundle/app-release-unsigned.aab"
+  signed="$repo_root/.gf/artifacts/$game/$source_sha/android-bundle/app-release.aab"
+  receipt="${signed}.receipt.json"
+  pointer="$repo_root/.gf/artifacts/$game/latest-android-bundle"
+
+  if [[ -e "$unsigned" || -e "$unsigned.sha256" ]]; then
+    [[ -f "$unsigned" && ! -L "$unsigned" && -f "$unsigned.sha256" &&
+      ! -L "$unsigned.sha256" ]] ||
+      fail "retained unsigned runner evidence is incomplete or unsafe"
+    retained_unsigned=true
+  else
+    for evidence_path in "$signed" "$signed.sha256" "$receipt" \
+      "$signed.signer-transfer.json" "$signed.signing-receipt"; do
+      [[ ! -e "$evidence_path" ]] ||
+        fail "signed candidate evidence cannot be replayed without its exact retained unsigned AAB"
+    done
+  fi
+  if [[ -e "$signed.sha256" || -e "$receipt" ]]; then
+    [[ -f "$signed" && -f "$signed.sha256" && -f "$receipt" ]] ||
+      fail "existing signed candidate build evidence is incomplete; refusing to overwrite it"
+    had_build_receipt=true
+  fi
+
+  if [[ "$retained_unsigned" == false ]]; then
+    mkdir -p "$repo_root/.gf/results"
+    result_file="$(mktemp "$repo_root/.gf/results/android-bundle.XXXXXXXX")"
+    if ! env -u GF_EXECUTION -u GF_EXECUTION_CONTEXT \
+      "$runner_tool" exec --artifact-result "$result_file" \
+      build "$game" android-bundle; then
+      rm -f -- "$result_file"
+      fail "Kubernetes did not return an unsigned AAB for $game"
+    fi
+    [[ -s "$result_file" ]] || {
+      rm -f -- "$result_file"
+      fail "Kubernetes returned no exact unsigned AAB path for $game"
+    }
+    returned_unsigned="$(<"$result_file")"
+    rm -f -- "$result_file"
+    [[ "$returned_unsigned" == "$unsigned" ]] ||
+      fail "runner returned an AAB outside the current immutable source snapshot: $returned_unsigned"
+    [[ -f "$unsigned" && ! -L "$unsigned" && -f "$unsigned.sha256" &&
+      ! -L "$unsigned.sha256" ]] ||
+      fail "runner AAB or checksum is missing or unsafe: $unsigned"
+  fi
+  relative="${unsigned#"$repo_root"/}"
+  (cd "$repo_root" && sha256sum --check --status "$relative.sha256") ||
+    fail "runner AAB checksum failed: $unsigned"
+  current_commit="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || true)"
+  current_tree="$(git -C "$repo_root" rev-parse 'HEAD^{tree}' 2>/dev/null || true)"
+  unsigned_inspection="$(inspect_bundle "$directory" "$unsigned" true unsigned)" ||
+    fail "unsigned runner candidate fails strict pre-signing inspection"
+  request_output="$("$signer_tool" prepare-request "$game" \
+    --unsigned "$unsigned" --output "$signed")" ||
+    fail "could not create the immutable signing request for $game"
+  request="$(jq -r '.request // empty' <<<"$request_output")"
+  [[ "$request" == "$repo_root/.gf/releases/$game/"*"/signing-requests/"*".json" ]] ||
+    fail "isolated signer prepared an unexpected request path"
+  if ! signer_output="$("$signer_tool" sign "$game" --request "$request")"; then
+    rm -f -- "$pointer"
+    fail "isolated signing failed for $game"
+  fi
+  validate_android_signing_result "$signer_output" "$request" "$signed" signer_evidence
+  snapshot="$(jq -r .snapshotManifest "$request")"
+  snapshot_sha="$(jq -r .snapshotManifestSha256 "$request")"
+  contract_sha="$(jq -r .contractSha256 "$request")"
+  unsigned_sha="$(jq -r .unsignedArtifactSha256 "$request")"
+  sidecar_sha="$(jq -r .unsignedChecksumSidecarSha256 "$request")"
+  if [[ "$had_build_receipt" == true ]]; then
+    inspection="$(inspect_bundle "$directory" "$signed" true)" ||
+      fail "existing signed candidate fails strict release inspection"
+    sha256="$(sha256sum "$signed" | awk '{print $1}')"
+    relative="${signed#"$repo_root"/}"
+    grep -Fxq "$sha256  $relative" "$signed.sha256" ||
+      fail "existing signed candidate checksum does not bind the retained AAB"
+    jq -e --arg game "$game" --arg source "$source_sha" \
+      --arg commit "$current_commit" --arg tree "$current_tree" \
+      --arg artifact "$signed" --arg sha "$sha256" \
+      --arg snapshot "$snapshot" --arg snapshotSha "$snapshot_sha" \
+      --arg contract "$contract_sha" --arg unsigned "$unsigned" \
+      --arg unsignedSha "$unsigned_sha" --arg sidecarSha "$sidecar_sha" \
+      --argjson signer "$signer_evidence" --argjson inspection "$inspection" '
+        (keys | sort) == (["$schema", "abis", "artifact", "artifactSha256",
+          "builtAt", "capabilityInventorySha256", "capabilityProfile",
+          "contractSha256", "debuggable", "elfLoadAlignment16K", "game",
+          "gitCommit", "gitTree", "kind", "pageAlignment", "package",
+          "releasePermissions", "releasePolicy", "schemaVersion", "signerTransfer",
+          "signerTransferSha256", "signingReceipt", "signingReceiptSha256",
+          "signingRequest", "signingRequestSha256", "snapshotManifest",
+          "snapshotManifestSha256", "sourceSha256", "targetSdk", "unsignedArtifact",
+          "unsignedArtifactSha256", "unsignedChecksumSidecarSha256",
+          "uploadCertificateSha256", "versionCode", "versionName"] | sort) and
+        .["$schema"] == "../../../../../schemas/android-release-build-receipt.schema.json" and
+        .schemaVersion == 1 and
+        .kind == "games-factory-inspected-android-release-build" and
+        .game == $game and .sourceSha256 == $source and
+        .gitCommit == $commit and .gitTree == $tree and .artifact == $artifact and
+        .artifactSha256 == $sha and .package == $inspection.package and
+        .versionName == $inspection.versionName and
+        .versionCode == $inspection.versionCode and
+        .uploadCertificateSha256 == $inspection.uploadCertificateSha256 and
+        .targetSdk == $inspection.targetSdk and .abis == $inspection.abis and
+        .releasePolicy == $inspection.releasePolicy and
+        .capabilityProfile == $inspection.capabilityProfile and
+        .capabilityInventorySha256 == $inspection.capabilityInventory.sha256 and
+        .releasePermissions == $inspection.releasePermissions and
+        .pageAlignment == $inspection.pageAlignment and
+        .elfLoadAlignment16K == $inspection.elfLoadAlignment16K and
+        .debuggable == $inspection.debuggable and
+        .snapshotManifest == $snapshot and .snapshotManifestSha256 == $snapshotSha and
+        .contractSha256 == $contract and .unsignedArtifact == $unsigned and
+        .unsignedArtifactSha256 == $unsignedSha and
+        .unsignedChecksumSidecarSha256 == $sidecarSha and
+        .signingRequest == $signer.signingRequest and
+        .signingRequestSha256 == $signer.signingRequestSha256 and
+        .signingReceipt == $signer.signingReceipt and
+        .signingReceiptSha256 == $signer.signingReceiptSha256 and
+        .signerTransfer == $signer.signerTransfer and
+        .signerTransferSha256 == $signer.signerTransferSha256
+      ' "$receipt" >/dev/null ||
+      fail "existing signed candidate receipt conflicts with the current deterministic source"
+    atomic_write_text "$pointer" "$relative"
+    printf '%s\n' "$unsigned_inspection" >/dev/null
+    printf '%s\n' "$inspection"
+    printf 'artifact: %s\n' "$signed"
+    printf 'signed candidate: reused immutable artifact\n'
+    return
+  fi
+  if ! inspection="$(inspect_bundle "$directory" "$signed" true)"; then
+    rm -f -- "$pointer"
+    fail "strict release inspection failed for $game"
+  fi
+  printf '%s\n' "$inspection"
+  sha256="$(sha256sum "$signed" | awk '{print $1}')"
+  relative="${signed#"$repo_root"/}"
+  atomic_write_text "$signed.sha256" "$sha256  $relative"
+  receipt_tmp="$(mktemp "$(dirname "$receipt")/.receipt.tmp.XXXXXXXX")"
+  jq -n \
+    --arg game "$game" \
+    --arg sourceSha256 "$source_sha" \
+    --arg gitCommit "$current_commit" \
+    --arg gitTree "$current_tree" \
+    --arg artifact "$signed" \
+    --arg artifactSha256 "$sha256" \
+    --arg snapshotManifest "$snapshot" \
+    --arg snapshotManifestSha256 "$snapshot_sha" \
+    --arg contractSha256 "$contract_sha" \
+    --arg unsignedArtifact "$unsigned" \
+    --arg unsignedArtifactSha256 "$unsigned_sha" \
+    --arg unsignedChecksumSidecarSha256 "$sidecar_sha" \
+    --arg builtAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --argjson signer "$signer_evidence" \
+    --argjson inspection "$inspection" '
+      {
+        "$schema": "../../../../../schemas/android-release-build-receipt.schema.json",
+        schemaVersion: 1,
+        kind: "games-factory-inspected-android-release-build",
+        game: $game,
+        sourceSha256: $sourceSha256,
+        gitCommit: (if ($gitCommit | length) > 0 then $gitCommit else null end),
+        gitTree: (if ($gitTree | length) > 0 then $gitTree else null end),
+        artifact: $artifact,
+        artifactSha256: $artifactSha256,
+        snapshotManifest: $snapshotManifest,
+        snapshotManifestSha256: $snapshotManifestSha256,
+        contractSha256: $contractSha256,
+        unsignedArtifact: $unsignedArtifact,
+        unsignedArtifactSha256: $unsignedArtifactSha256,
+        unsignedChecksumSidecarSha256: $unsignedChecksumSidecarSha256,
+        signingRequest: $signer.signingRequest,
+        signingRequestSha256: $signer.signingRequestSha256,
+        signingReceipt: $signer.signingReceipt,
+        signingReceiptSha256: $signer.signingReceiptSha256,
+        signerTransfer: $signer.signerTransfer,
+        signerTransferSha256: $signer.signerTransferSha256,
+        package: $inspection.package,
+        versionName: $inspection.versionName,
+        versionCode: $inspection.versionCode,
+        uploadCertificateSha256: $inspection.uploadCertificateSha256,
+        targetSdk: $inspection.targetSdk,
+        abis: $inspection.abis,
+        releasePolicy: $inspection.releasePolicy,
+        capabilityProfile: $inspection.capabilityProfile,
+        capabilityInventorySha256: $inspection.capabilityInventory.sha256,
+        releasePermissions: $inspection.releasePermissions,
+        pageAlignment: $inspection.pageAlignment,
+        elfLoadAlignment16K: $inspection.elfLoadAlignment16K,
+        debuggable: $inspection.debuggable,
+        builtAt: $builtAt
+      }
+    ' > "$receipt_tmp"
+  mv -- "$receipt_tmp" "$receipt"
+  atomic_write_text "$pointer" "$relative"
+  printf 'artifact: %s\n' "$signed"
 }
 
 acquire_device_lock() {
   local identity digest timeout lock_file
   command -v flock >/dev/null 2>&1 ||
     fail "flock is required for exclusive physical-device control"
-  identity="${GF_ADB_SERIAL:-$(device_config_value adb_serial)}"
+  identity="$(device_config_value adb_serial)"
   digest="$(printf '%s' "$identity" | sha256sum | awk '{print $1}')"
   timeout="${GF_DEVICE_LOCK_TIMEOUT_SECONDS:-300}"
   [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
@@ -394,29 +1361,55 @@ release_device_lock() {
   device_lock_fd=""
 }
 
+cleanup_device_stage() {
+  [[ -z "$device_stage_dir" ]] && return 0
+  if [[ "$device_stage_dir" == /tmp/games-factory-device.* &&
+    ! -L "$device_stage_dir" && -d "$device_stage_dir" ]]; then
+    rm -rf -- "$device_stage_dir"
+  fi
+  device_stage_dir=""
+}
+
+cleanup_device_resources() {
+  cleanup_device_stage
+  release_device_lock
+}
+
+stage_device_artifact() {
+  local source="$1" output_name="$2" staged_path source_sha_before source_sha_after staged_sha
+  cleanup_device_stage
+  device_stage_dir="$(mktemp -d /tmp/games-factory-device.XXXXXXXX)"
+  chmod 0700 "$device_stage_dir"
+  staged_path="$device_stage_dir/app-debug.apk"
+  source_sha_before="$(sha256sum "$source" | awk '{print $1}')"
+  [[ "$source_sha_before" == "$device_artifact_actual_hash" ]] ||
+    fail "device artifact changed after validation"
+  cp --reflink=never -- "$source" "$staged_path"
+  chmod 0400 "$staged_path"
+  source_sha_after="$(sha256sum "$source" | awk '{print $1}')"
+  staged_sha="$(sha256sum "$staged_path" | awk '{print $1}')"
+  [[ "$source_sha_after" == "$device_artifact_actual_hash" &&
+    "$staged_sha" == "$device_artifact_actual_hash" ]] ||
+    fail "device artifact changed while creating the private install snapshot"
+  printf -v "$output_name" '%s' "$staged_path"
+}
+
+trap cleanup_device_resources EXIT INT TERM
+
 device_install_artifact() {
-  local game="$1" artifact="$2" adb="$3" serial="$4"
-  local directory application_id eligible
+  local artifact="$2" adb="$3" serial="$4"
   local install_output install_status
-  directory="$(game_dir "$game")"
-  application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
-  eligible="$(sed -n 's/^publishing_eligible: //p' "$directory/game.yaml")"
   set +e
   install_output="$($adb -s "$serial" install -r -t "$artifact" 2>&1)"
   install_status=$?
   set -e
-  if ((install_status != 0)) &&
-    grep -Fq 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' <<<"$install_output" &&
-    [[ "$eligible" == "false" && "$application_id" == *".prototype."* ]]; then
-    echo "replacing incompatible locally signed prototype package: $application_id"
-    "$adb" -s "$serial" uninstall "$application_id" >/dev/null
-    set +e
-    install_output="$($adb -s "$serial" install -r -t "$artifact" 2>&1)"
-    install_status=$?
-    set -e
-  fi
   printf '%s\n' "$install_output"
-  ((install_status == 0)) || fail "APK installation failed on $(device_config_value label)"
+  if ((install_status != 0)) &&
+    grep -Fq 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' <<<"$install_output"; then
+    fail "APK signer is incompatible with the installed app; automatic uninstall is disabled so app data remains intact"
+  fi
+  ((install_status == 0)) ||
+    fail "APK installation failed on $(device_config_value label)"
   echo "installed $(basename "$artifact") on $(device_config_value label)"
 }
 
@@ -446,30 +1439,70 @@ device_foreground_package() {
     '
 }
 
+device_keyguard_surface_visible() {
+  local adb="$1" serial="$2" activity
+  activity="$($adb -s "$serial" shell dumpsys activity activities 2>/dev/null | tr -d '\r' || true)"
+  grep -Eiq 'keyguard|bouncer' <<<"$activity"
+}
+
 device_install() {
-  local game="$1" artifact adb serial
-  adb="$(adb_command)"
+  local game="$1" requested_artifact="${2:-}" artifact staged adb serial
+  select_device_artifact "$game" "$requested_artifact" artifact
   acquire_device_lock
+  device_reject_active_handoff
+  validate_device_artifact "$game" "$artifact" >/dev/null
+  stage_device_artifact "$artifact" staged
+  adb="$(adb_command)"
   serial="$(default_device_serial)"
-  build_remote_debug_artifact "$game" artifact
-  device_install_artifact "$game" "$artifact" "$adb" "$serial"
-  release_device_lock
+  device_install_artifact "$game" "$staged" "$adb" "$serial"
+  cleanup_device_resources
 }
 
-device_run() {
-  local game="$1" artifact adb serial
-  adb="$(adb_command)"
-  acquire_device_lock
-  serial="$(default_device_serial)"
-  build_remote_debug_artifact "$game" artifact
-  device_install_artifact "$game" "$artifact" "$adb" "$serial"
-  device_launch_artifact "$game" "$adb" "$serial"
-  release_device_lock
+device_flutter_semantics_dump() {
+  local adb="$1" serial="$2" pid="$3"
+  local vm_log vm_url device_port auth_path host_port base_url vm_json isolate_id
+  local semantics_json semantics
+  command -v curl >/dev/null 2>&1 || return 1
+  command -v jq >/dev/null 2>&1 || return 1
+  vm_log="$($adb -s "$serial" logcat -d --pid="$pid" -t 1000 2>/dev/null || true)"
+  vm_url="$(sed -n \
+    's/.*Dart VM service is listening on \(http[^[:space:]]*\).*/\1/p' \
+    <<<"$vm_log" | tail -n 1)"
+  [[ "$vm_url" =~ ^http://127\.0\.0\.1:([1-9][0-9]{0,4})/([A-Za-z0-9_=.-]{1,200})/$ ]] ||
+    return 1
+  device_port="${BASH_REMATCH[1]}"
+  auth_path="${BASH_REMATCH[2]}"
+  ((device_port <= 65535)) || return 1
+  host_port="$($adb -s "$serial" forward tcp:0 tcp:"$device_port" 2>/dev/null || true)"
+  [[ "$host_port" =~ ^[1-9][0-9]{0,4}$ ]] || return 1
+  ((host_port <= 65535)) || {
+    "$adb" -s "$serial" forward --remove tcp:"$host_port" >/dev/null 2>&1 || true
+    return 1
+  }
+  base_url="http://127.0.0.1:$host_port/$auth_path"
+  vm_json="$(curl --fail --silent --show-error --connect-timeout 2 --max-time 5 \
+    --max-filesize 1048576 --proto '=http' "$base_url/getVM" 2>/dev/null || true)"
+  isolate_id="$(jq -r '.result.isolates[0].id // empty' <<<"$vm_json" 2>/dev/null || true)"
+  semantics_json=''
+  if [[ "$isolate_id" =~ ^isolates/[0-9]+$ ]]; then
+    semantics_json="$(curl --fail --silent --show-error --connect-timeout 2 \
+      --max-time 5 --max-filesize 1048576 --proto '=http' --get \
+      "$base_url/ext.flutter.debugDumpSemanticsTreeInTraversalOrder" \
+      --data-urlencode "isolateId=$isolate_id" 2>/dev/null || true)"
+  fi
+  "$adb" -s "$serial" forward --remove tcp:"$host_port" >/dev/null 2>&1 || true
+  semantics="$(jq -er '.result.data | select(type == "string")' \
+    <<<"$semantics_json" 2>/dev/null || true)"
+  [[ -n "$semantics" && "${#semantics}" -le 1048576 ]] || return 1
+  printf '%s\n' "$semantics"
 }
 
-device_smoke() {
-  local game="$1" directory application_id expected artifact adb serial pid logs
+device_runtime_smoke() {
+  local game="$1" adb="$2" serial="$3" capture_directory="${4:-}"
+  local directory application_id expected pid logs actionable_logs
   local dump_path window_xml foreground marker_found timeout deadline
+  local raw_xml bounded_log log_bytes wake_timeout dump_output dump_status
+  local semantic_source flutter_semantics node_id node_count
   directory="$(game_dir "$game")"
   application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
   expected="$(sed -n 's/^debug_smoke_semantics: //p' "$directory/game.yaml")"
@@ -478,11 +1511,21 @@ device_smoke() {
   [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
     fail "GF_DEVICE_SMOKE_TIMEOUT_SECONDS must be a positive integer"
 
-  adb="$(adb_command)"
-  acquire_device_lock
-  serial="$(default_device_serial)"
-  build_remote_debug_artifact "$game" artifact
-  device_install_artifact "$game" "$artifact" "$adb" "$serial"
+  # The always-on target may have slept between runs. These commands do not
+  # change lock/security settings or supply a credential. A secure keyguard
+  # remains closed and is reported by the bounded foreground check below as a
+  # technical device failure.
+  wake_timeout="${GF_DEVICE_WAKE_TIMEOUT_SECONDS:-5}"
+  [[ "$wake_timeout" =~ ^[1-9][0-9]*$ ]] ||
+    fail "GF_DEVICE_WAKE_TIMEOUT_SECONDS must be a positive integer"
+  command -v timeout >/dev/null 2>&1 ||
+    fail "timeout is required for bounded physical-device wake control"
+  timeout --foreground "$wake_timeout" \
+    "$adb" -s "$serial" shell input keyevent WAKEUP >/dev/null ||
+    fail "could not wake the configured Android device within ${wake_timeout}s"
+  timeout --foreground "$wake_timeout" \
+    "$adb" -s "$serial" shell wm dismiss-keyguard >/dev/null ||
+    fail "could not attempt safe keyguard dismissal within ${wake_timeout}s"
   "$adb" -s "$serial" logcat -c
   device_launch_artifact "$game" "$adb" "$serial"
 
@@ -491,18 +1534,30 @@ device_smoke() {
   while ((SECONDS < deadline)); do
     foreground="$(device_foreground_package "$adb" "$serial")"
     [[ "$foreground" == "$application_id" ]] && break
-    [[ -z "$foreground" ]] ||
-      fail "foreground was taken by $foreground immediately after launching $application_id"
     sleep 1
   done
-  [[ "$foreground" == "$application_id" ]] ||
+  if [[ "$foreground" != "$application_id" ]]; then
+    if [[ "$foreground" == com.android.systemui* ]] &&
+      device_keyguard_surface_visible "$adb" "$serial"; then
+      fail "HUMAN_ASSIST: the Pixel keyguard still blocks the prepared build; unlock the device once, then retry"
+    fi
+    if [[ -n "$foreground" ]]; then
+      fail "foreground remained $foreground while waiting ${timeout}s for $application_id"
+    fi
     fail "could not confirm $application_id as foreground within ${timeout}s"
+  fi
 
   pid="$($adb -s "$serial" shell pidof "$application_id" | tr -d '\r' | awk '{print $1}')"
   [[ "$pid" =~ ^[0-9]+$ ]] || fail "$application_id did not remain running"
 
+  # A notification shade can cover semantics while the game remains the
+  # resumed activity. Collapse it before accessibility verification so smoke
+  # checks the launched app rather than transient system chrome.
+  "$adb" -s "$serial" shell cmd statusbar collapse >/dev/null 2>&1 || true
+
   dump_path="/sdcard/games-factory-window-$$-$RANDOM.xml"
   marker_found=false
+  semantic_source=android-uiautomator
   while ((SECONDS < deadline)); do
     foreground="$(device_foreground_package "$adb" "$serial")"
     [[ "$foreground" == "$application_id" ]] || {
@@ -510,11 +1565,22 @@ device_smoke() {
       fail "foreground was taken by ${foreground:-an unknown activity} before the smoke marker appeared"
     }
     window_xml=""
-    if "$adb" -s "$serial" shell uiautomator dump "$dump_path" \
-      >/dev/null 2>&1; then
+    set +e
+    dump_output="$($adb -s "$serial" shell uiautomator dump "$dump_path" 2>&1)"
+    dump_status=$?
+    set -e
+    if ((dump_status == 0)); then
       window_xml="$($adb -s "$serial" shell cat "$dump_path" 2>/dev/null || true)"
     fi
     "$adb" -s "$serial" shell rm -f "$dump_path" >/dev/null 2>&1 || true
+    if [[ -z "$window_xml" &&
+      "$dump_output" == *"null root node returned by UiTestAutomationBridge"* ]]; then
+      flutter_semantics="$(device_flutter_semantics_dump "$adb" "$serial" "$pid" || true)"
+      if [[ -n "$flutter_semantics" ]]; then
+        window_xml="$flutter_semantics"
+        semantic_source=flutter-vm-service
+      fi
+    fi
     if grep -Fq "$expected" <<<"$window_xml"; then
       marker_found=true
       break
@@ -524,18 +1590,1511 @@ device_smoke() {
   [[ "$marker_found" == "true" ]] ||
     fail "the expected semantic marker was absent for ${timeout}s while the game remained foreground: $expected"
 
+  if [[ -n "$capture_directory" ]]; then
+    [[ "$capture_directory" == "$device_stage_dir/"* &&
+      ! -L "$capture_directory" && -d "$capture_directory" ]] ||
+      fail "device-review capture directory is unsafe"
+    raw_xml="$capture_directory/window.raw.xml"
+    if [[ "$semantic_source" == android-uiautomator ]]; then
+      printf '%s\n' "$window_xml" > "$raw_xml"
+      grep -Eq '<hierarchy([ >])' "$raw_xml" ||
+        fail "physical-device UI dump is not a hierarchy XML document"
+      sed -E \
+        's/(text|content-desc|hint-text|tooltip-text)="[^"]*"/\1="[redacted]"/g' \
+        "$raw_xml" > "$capture_directory/ui.xml"
+      rm -f -- "$raw_xml"
+    else
+      node_count=0
+      {
+        printf '%s\n' '<hierarchy source="flutter-vm-service" semantic-text-redacted="true">'
+        while IFS= read -r node_id; do
+          [[ "$node_id" =~ ^[0-9]+$ ]] || continue
+          printf '  <node id="%s" />\n' "$node_id"
+          node_count=$((node_count + 1))
+        done < <(grep -o 'SemanticsNode#[0-9]\+' <<<"$window_xml" |
+          sed 's/^SemanticsNode#//' | sort -n -u)
+        printf '%s\n' '</hierarchy>'
+      } > "$capture_directory/ui.xml"
+      ((node_count > 0)) ||
+        fail "Flutter VM service returned no semantics nodes for device-review evidence"
+    fi
+    [[ -s "$capture_directory/ui.xml" && ! -L "$capture_directory/ui.xml" ]] ||
+      fail "sanitized physical-device UI evidence is empty or unsafe"
+    ! grep -Fq "$expected" "$capture_directory/ui.xml" ||
+      fail "sanitized physical-device UI evidence retained the semantic text"
+    "$adb" -s "$serial" exec-out screencap -p > "$capture_directory/screenshot.png"
+    [[ "$(od -An -tx1 -N8 "$capture_directory/screenshot.png" | tr -d ' \n')" == 89504e470d0a1a0a ]] ||
+      fail "physical-device screenshot is not a PNG"
+  fi
+
+  foreground="$(device_foreground_package "$adb" "$serial")"
+  [[ "$foreground" == "$application_id" ]] ||
+    fail "foreground was taken by ${foreground:-an unknown activity} during physical-device evidence capture"
+  [[ "$($adb -s "$serial" shell pidof "$application_id" | tr -d '\r' | awk '{print $1}')" == "$pid" ]] ||
+    fail "$application_id restarted or stopped during physical-device evidence capture"
   logs="$($adb -s "$serial" logcat --pid="$pid" -d -v brief)"
-  if grep -Eq 'FATAL EXCEPTION|E/flutter|Dart Error|Lost connection to device' <<<"$logs"; then
-    grep -E 'FATAL EXCEPTION|E/flutter|Dart Error|Lost connection to device' \
-      <<<"$logs" >&2
+  actionable_logs="$(
+    grep -E 'FATAL EXCEPTION|Fatal signal [0-9]+|E/flutter|Dart Error|Lost connection to device' \
+      <<<"$logs" |
+      grep -Fv 'Reported frame time is older than the last one; clamping.' || true
+  )"
+  if [[ -n "$actionable_logs" ]]; then
+    printf '%s\n' "$actionable_logs" >&2
     fail "fatal application markers appeared during the physical-device smoke"
   fi
-  echo "physical-device smoke passed on $(device_config_value label) (PID $pid)"
-  release_device_lock
+
+  if [[ -n "$capture_directory" ]]; then
+    bounded_log="$capture_directory/app.log"
+    if [[ -n "$logs" ]]; then
+      printf '%s\n' "$logs" | tr -d '\r' | tail -n 400 > "$bounded_log"
+    else
+      printf '%s\n' 'No application log entries captured.' > "$bounded_log"
+    fi
+    log_bytes="$(stat -c %s -- "$bounded_log")"
+    if ((log_bytes > 262144)); then
+      tail -c 262100 "$bounded_log" > "$bounded_log.tail"
+      {
+        printf '%s\n' '[older application log bytes truncated]'
+        cat "$bounded_log.tail"
+      } > "$bounded_log.trimmed"
+      mv -- "$bounded_log.trimmed" "$bounded_log"
+      rm -f -- "$bounded_log.tail"
+    fi
+    [[ -s "$bounded_log" && "$(stat -c %s -- "$bounded_log")" -le 262144 ]] ||
+      fail "bounded physical-device application log is empty or oversized"
+  fi
+
+  device_smoke_foreground="$foreground"
+  device_smoke_marker="$expected"
+  device_smoke_pid="$pid"
+}
+
+device_ensure_evidence_directory() {
+  local relative="$1" output_name="$2" parent component path
+  local -a components
+  [[ "$relative" =~ ^[A-Za-z0-9._/-]+$ &&
+    "$relative" != /* && "$relative" != *//* &&
+    "$relative" != .. && "$relative" != ../* && "$relative" != */../* ]] ||
+    fail "invalid device-review evidence directory"
+  parent="$(dirname "$device_evidence_root")"
+  [[ ! -L "$parent" && -d "$parent" &&
+    "$(realpath -e -- "$parent")" == "$parent" &&
+    "$(stat -c %u -- "$parent")" == "$(id -u)" ]] ||
+    fail "device-review evidence parent is unsafe: $parent"
+  if [[ ! -e "$device_evidence_root" && ! -L "$device_evidence_root" ]]; then
+    mkdir -- "$device_evidence_root"
+    chmod 0700 "$device_evidence_root"
+  fi
+  [[ ! -L "$device_evidence_root" && -d "$device_evidence_root" &&
+    "$(realpath -e -- "$device_evidence_root")" == "$device_evidence_root" &&
+    "$(stat -c %u -- "$device_evidence_root")" == "$(id -u)" ]] ||
+    fail "device-review evidence root is unsafe: $device_evidence_root"
+  path="$device_evidence_root"
+  IFS='/' read -r -a components <<< "$relative"
+  for component in "${components[@]}"; do
+    path="$path/$component"
+    if [[ ! -e "$path" && ! -L "$path" ]]; then
+      mkdir -- "$path"
+      chmod 0700 "$path"
+    fi
+    [[ ! -L "$path" && -d "$path" &&
+      "$(realpath -e -- "$path")" == "$path" &&
+      "$(stat -c %u -- "$path")" == "$(id -u)" ]] ||
+      fail "device-review evidence directory is unsafe: $path"
+  done
+  printf -v "$output_name" '%s' "$path"
+}
+
+validate_immutable_device_evidence_file() {
+  local path="$1" expected_sha="$2"
+  [[ "$expected_sha" =~ ^[0-9a-f]{64}$ && ! -L "$path" && -f "$path" &&
+    "$(realpath -e -- "$path")" == "$path" &&
+    "$(stat -c %u -- "$path")" == "$(id -u)" &&
+    "$(stat -c %a -- "$path")" == 444 &&
+    "$(stat -c %h -- "$path")" == 1 ]] ||
+    fail "device-review evidence is not an immutable canonical file: $path"
+  [[ "$(sha256sum "$path" | awk '{print $1}')" == "$expected_sha" ]] ||
+    fail "device-review evidence hash mismatch: $path"
+}
+
+store_immutable_device_evidence() {
+  local source="$1" destination="$2" expected_sha="$3" temporary
+  [[ ! -L "$source" && -f "$source" &&
+    "$(sha256sum "$source" | awk '{print $1}')" == "$expected_sha" ]] ||
+    fail "device-review capture changed before retention"
+  if [[ -e "$destination" || -L "$destination" ]]; then
+    validate_immutable_device_evidence_file "$destination" "$expected_sha"
+    return
+  fi
+  temporary="$(mktemp "$(dirname "$destination")/.evidence.tmp.XXXXXXXX")"
+  if ! (
+    trap 'rm -f -- "$temporary"' EXIT
+    cp --reflink=never -- "$source" "$temporary"
+    chmod 0444 "$temporary"
+    [[ "$(sha256sum "$temporary" | awk '{print $1}')" == "$expected_sha" ]]
+    ln -- "$temporary" "$destination"
+  ); then
+    rm -f -- "$temporary"
+    if [[ -e "$destination" || -L "$destination" ]]; then
+      validate_immutable_device_evidence_file "$destination" "$expected_sha"
+      return
+    fi
+    fail "could not retain immutable device-review evidence: $destination"
+  fi
+  rm -f -- "$temporary"
+  validate_immutable_device_evidence_file "$destination" "$expected_sha"
+}
+
+device_evidence_actual_path() {
+  local relative="$1" output_name="$2"
+  [[ "$relative" =~ ^\.gf/evidence/[A-Za-z0-9._/-]+$ &&
+    "$relative" != *//* && "$relative" != *"/../"* &&
+    "$relative" != */.. && "$relative" != .gf/evidence/../* ]] ||
+    fail "device-review evidence path is outside .gf/evidence: $relative"
+  printf -v "$output_name" '%s' "$device_evidence_root/${relative#.gf/evidence/}"
+}
+
+validate_device_review_handoff() {
+  local manifest="$1" game="$2" artifact_relative="$3" artifact_sha="$4"
+  local serial="$5" captured_at captured_epoch now_epoch evidence_path evidence_sha
+  local evidence_kind media_type actual_path expected_prefix schema
+  schema="$repo_root/schemas/device-review-handoff.schema.json"
+  [[ ! -L "$schema" && -f "$schema" ]] ||
+    fail "missing device-review handoff schema: $schema"
+  jq -e --arg game "$game" --arg capturedSchema \
+    '../../../../../../schemas/device-review-handoff.schema.json' \
+    --arg serial "$serial" --arg label "$(device_config_value label)" \
+    --arg hardwareSerial "$(device_config_value hardware_serial)" \
+    --arg productDevice "$(device_config_value product_device)" \
+    --arg manufacturer "$(device_config_value manufacturer)" \
+    --arg model "$(device_config_value model)" \
+    --argjson apiLevel "$(device_config_value api_level)" \
+    --arg artifactPath "$artifact_relative" --arg artifactSha "$artifact_sha" \
+    --arg sourceSha "$device_artifact_source_sha" \
+    --arg package "$device_inspected_package" \
+    --arg versionName "$device_inspected_version_name" \
+    --argjson versionCode "$device_inspected_version_code" \
+    --arg certificate "$device_inspected_certificate" \
+    --arg foreground "$device_smoke_foreground" --arg marker "$device_smoke_marker" '
+      (keys | sort) == (["$schema", "artifact", "capturedAt", "device",
+        "evidence", "foregroundPackage", "game", "kind", "schemaVersion",
+        "semanticMarker", "technicalSmokePassed"] | sort) and
+      .["$schema"] == $capturedSchema and .schemaVersion == 1 and
+      .kind == "games-factory-device-review-handoff" and .game == $game and
+      (.game | test("^[a-z0-9-]+$")) and
+      (.capturedAt | type == "string" and
+        test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+      (.device | keys | sort) == (["adbSerial", "apiLevel", "hardwareSerial",
+        "identityVerified", "label", "manufacturer", "model", "productDevice"] | sort) and
+      .device == {label:$label, adbSerial:$serial, hardwareSerial:$hardwareSerial,
+        productDevice:$productDevice, manufacturer:$manufacturer, model:$model,
+        apiLevel:$apiLevel, identityVerified:true} and
+      (all([.device.label, .device.productDevice, .device.manufacturer, .device.model][];
+        type == "string" and length >= 1 and length <= 160)) and
+      (all([.device.adbSerial, .device.hardwareSerial][];
+        type == "string" and length >= 1 and length <= 200)) and
+      (.device.apiLevel | type == "number" and . >= 21 and floor == .) and
+      (.artifact | keys | sort) == (["debugSignerCertificateSha256", "package",
+        "path", "sha256", "sourceSha256", "versionCode", "versionName"] | sort) and
+      .artifact == {path:$artifactPath, sha256:$artifactSha, sourceSha256:$sourceSha,
+        package:$package, versionName:$versionName, versionCode:$versionCode,
+        debugSignerCertificateSha256:$certificate} and
+      (.artifact.path | test("^\\.gf/[A-Za-z0-9._/-]+$")) and
+      (.artifact.sha256 | test("^[0-9a-f]{64}$")) and
+      (.artifact.sourceSha256 | test("^[0-9a-f]{64}$")) and
+      (.artifact.package |
+        test("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")) and
+      (.artifact.versionName | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+      (.artifact.versionCode | type == "number" and . >= 1 and floor == .) and
+      (.artifact.debugSignerCertificateSha256 | test("^[0-9a-f]{64}$")) and
+      (.evidence | type == "array" and length == 3) and
+      ([.evidence[].kind] | sort) ==
+        ["boundedAppLog", "sanitizedUiXml", "screenshotPng"] and
+      (all(.evidence[];
+        (keys | sort) == (["kind", "mediaType", "path", "sha256"] | sort) and
+        (.path | type == "string" and test("^\\.gf/evidence/[A-Za-z0-9._/-]+$")) and
+        (.sha256 | type == "string" and test("^[0-9a-f]{64}$")))) and
+      (all(.evidence[];
+        if .kind == "sanitizedUiXml" then .mediaType == "application/xml"
+        elif .kind == "screenshotPng" then .mediaType == "image/png"
+        elif .kind == "boundedAppLog" then .mediaType == "text/plain; charset=utf-8"
+        else false end)) and
+      ([.evidence[].path] | unique | length) == 3 and
+      .foregroundPackage == $foreground and .foregroundPackage == .artifact.package and
+      (.foregroundPackage |
+        test("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")) and
+      .semanticMarker == $marker and
+      (.semanticMarker | type == "string" and length >= 1 and length <= 200) and
+      .technicalSmokePassed == true
+    ' "$manifest" >/dev/null ||
+    fail "device-review handoff does not match its canonical schema contract"
+  captured_at="$(jq -r .capturedAt "$manifest")"
+  captured_epoch="$(date -u -d "$captured_at" +%s 2>/dev/null)" ||
+    fail "device-review handoff timestamp is invalid"
+  now_epoch="$(date -u +%s)"
+  ((captured_epoch <= now_epoch)) ||
+    fail "device-review handoff timestamp is in the future"
+  expected_prefix=".gf/evidence/$game/device-review/$artifact_sha/"
+  while IFS=$'\t' read -r evidence_kind evidence_path evidence_sha media_type; do
+    [[ -n "$evidence_kind" && -n "$media_type" ]] ||
+      fail "device-review handoff evidence metadata is incomplete"
+    [[ "$evidence_path" == "$expected_prefix"* ]] ||
+      fail "device-review handoff $evidence_kind evidence is outside the artifact evidence root"
+    device_evidence_actual_path "$evidence_path" actual_path
+    validate_immutable_device_evidence_file "$actual_path" "$evidence_sha"
+  done < <(jq -r '.evidence[] | [.kind, .path, .sha256, .mediaType] | @tsv' "$manifest")
+}
+
+write_device_review_handoff() {
+  local game="$1" artifact="$2" serial="$3" capture_directory="$4"
+  local output_path="$5" output_sha="$6" artifact_sha artifact_relative base_relative
+  local ui_sha screenshot_sha log_sha ui_relative screenshot_relative log_relative
+  local ui_directory screenshot_directory log_directory manifest_directory
+  local ui_actual screenshot_actual log_actual manifest_temp manifest_sha manifest_relative
+  local manifest_actual captured_at
+  artifact_sha="$device_artifact_actual_hash"
+  artifact_relative=".gf/artifacts/${artifact#"$device_artifact_root/"}"
+  [[ "$artifact_relative" == ".gf/artifacts/$game/$device_artifact_source_sha/android/app-debug.apk" ]] ||
+    fail "device-review artifact path is not canonical"
+  base_relative="$game/device-review/$artifact_sha"
+  device_ensure_evidence_directory "$base_relative/ui" ui_directory
+  device_ensure_evidence_directory "$base_relative/screenshots" screenshot_directory
+  device_ensure_evidence_directory "$base_relative/logs" log_directory
+  device_ensure_evidence_directory "$base_relative/manifests" manifest_directory
+
+  ui_sha="$(sha256sum "$capture_directory/ui.xml" | awk '{print $1}')"
+  screenshot_sha="$(sha256sum "$capture_directory/screenshot.png" | awk '{print $1}')"
+  log_sha="$(sha256sum "$capture_directory/app.log" | awk '{print $1}')"
+  ui_relative=".gf/evidence/$base_relative/ui/$ui_sha.xml"
+  screenshot_relative=".gf/evidence/$base_relative/screenshots/$screenshot_sha.png"
+  log_relative=".gf/evidence/$base_relative/logs/$log_sha.log"
+  ui_actual="$ui_directory/$ui_sha.xml"
+  screenshot_actual="$screenshot_directory/$screenshot_sha.png"
+  log_actual="$log_directory/$log_sha.log"
+  store_immutable_device_evidence "$capture_directory/ui.xml" "$ui_actual" "$ui_sha"
+  store_immutable_device_evidence "$capture_directory/screenshot.png" "$screenshot_actual" "$screenshot_sha"
+  store_immutable_device_evidence "$capture_directory/app.log" "$log_actual" "$log_sha"
+
+  captured_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  manifest_temp="$capture_directory/handoff.json"
+  jq -n --arg game "$game" --arg capturedAt "$captured_at" \
+    --arg label "$(device_config_value label)" --arg adbSerial "$serial" \
+    --arg hardwareSerial "$(device_config_value hardware_serial)" \
+    --arg productDevice "$(device_config_value product_device)" \
+    --arg manufacturer "$(device_config_value manufacturer)" \
+    --arg model "$(device_config_value model)" \
+    --argjson apiLevel "$(device_config_value api_level)" \
+    --arg artifactPath "$artifact_relative" --arg artifactSha "$artifact_sha" \
+    --arg sourceSha "$device_artifact_source_sha" \
+    --arg package "$device_inspected_package" \
+    --arg versionName "$device_inspected_version_name" \
+    --argjson versionCode "$device_inspected_version_code" \
+    --arg certificate "$device_inspected_certificate" \
+    --arg uiPath "$ui_relative" --arg uiSha "$ui_sha" \
+    --arg screenshotPath "$screenshot_relative" --arg screenshotSha "$screenshot_sha" \
+    --arg logPath "$log_relative" --arg logSha "$log_sha" \
+    --arg foregroundPackage "$device_smoke_foreground" \
+    --arg semanticMarker "$device_smoke_marker" '
+      {
+        "$schema": "../../../../../../schemas/device-review-handoff.schema.json",
+        schemaVersion: 1,
+        kind: "games-factory-device-review-handoff",
+        game: $game,
+        capturedAt: $capturedAt,
+        device: {
+          label: $label,
+          adbSerial: $adbSerial,
+          hardwareSerial: $hardwareSerial,
+          productDevice: $productDevice,
+          manufacturer: $manufacturer,
+          model: $model,
+          apiLevel: $apiLevel,
+          identityVerified: true
+        },
+        artifact: {
+          path: $artifactPath,
+          sha256: $artifactSha,
+          sourceSha256: $sourceSha,
+          package: $package,
+          versionName: $versionName,
+          versionCode: $versionCode,
+          debugSignerCertificateSha256: $certificate
+        },
+        evidence: [
+          {kind:"sanitizedUiXml", path:$uiPath, sha256:$uiSha,
+            mediaType:"application/xml"},
+          {kind:"screenshotPng", path:$screenshotPath, sha256:$screenshotSha,
+            mediaType:"image/png"},
+          {kind:"boundedAppLog", path:$logPath, sha256:$logSha,
+            mediaType:"text/plain; charset=utf-8"}
+        ],
+        foregroundPackage: $foregroundPackage,
+        semanticMarker: $semanticMarker,
+        technicalSmokePassed: true
+      }
+    ' > "$manifest_temp"
+  validate_device_review_handoff "$manifest_temp" "$game" "$artifact_relative" \
+    "$artifact_sha" "$serial"
+  manifest_sha="$(sha256sum "$manifest_temp" | awk '{print $1}')"
+  manifest_relative=".gf/evidence/$base_relative/manifests/$manifest_sha.json"
+  manifest_actual="$manifest_directory/$manifest_sha.json"
+  store_immutable_device_evidence "$manifest_temp" "$manifest_actual" "$manifest_sha"
+  validate_device_review_handoff "$manifest_actual" "$game" "$artifact_relative" \
+    "$artifact_sha" "$serial"
+  printf -v "$output_path" '%s' "$manifest_relative"
+  printf -v "$output_sha" '%s' "$manifest_sha"
+}
+
+device_ensure_state_directory() {
+  local relative="${1:-}" output_name="$2" parent component path mode
+  local -a components=()
+  [[ -z "$relative" || ( "$relative" =~ ^[A-Za-z0-9._/-]+$ &&
+    "$relative" != /* && "$relative" != *//* &&
+    "$relative" != .. && "$relative" != ../* && "$relative" != */../* &&
+    "$relative" != */.. ) ]] ||
+    fail "invalid physical-device state directory"
+  parent="$(dirname "$device_state_root")"
+  [[ ! -L "$parent" && -d "$parent" &&
+    "$(realpath -e -- "$parent")" == "$parent" &&
+    "$(stat -c %u -- "$parent")" == "$(id -u)" ]] ||
+    fail "physical-device state parent is unsafe: $parent"
+  if [[ ! -e "$device_state_root" && ! -L "$device_state_root" ]]; then
+    mkdir -- "$device_state_root"
+    chmod 0700 "$device_state_root"
+  fi
+  [[ ! -L "$device_state_root" && -d "$device_state_root" &&
+    "$(realpath -e -- "$device_state_root")" == "$device_state_root" &&
+    "$(stat -c %u -- "$device_state_root")" == "$(id -u)" ]] ||
+    fail "physical-device state root is unsafe: $device_state_root"
+  mode="$(stat -c %a -- "$device_state_root")"
+  (( (8#$mode & 0022) == 0 )) ||
+    fail "physical-device state root is group/world writable"
+  path="$device_state_root"
+  if [[ -n "$relative" ]]; then
+    IFS='/' read -r -a components <<< "$relative"
+  fi
+  for component in "${components[@]}"; do
+    path="$path/$component"
+    if [[ ! -e "$path" && ! -L "$path" ]]; then
+      mkdir -- "$path"
+      chmod 0700 "$path"
+    fi
+    [[ ! -L "$path" && -d "$path" &&
+      "$(realpath -e -- "$path")" == "$path" &&
+      "$(stat -c %u -- "$path")" == "$(id -u)" ]] ||
+      fail "physical-device state directory is unsafe: $path"
+    mode="$(stat -c %a -- "$path")"
+    (( (8#$mode & 0022) == 0 )) ||
+      fail "physical-device state directory is group/world writable: $path"
+  done
+  printf -v "$output_name" '%s' "$path"
+}
+
+device_validate_guard_file_security() {
+  local path="$1"
+  [[ ! -L "$path" && -f "$path" &&
+    "$(realpath -e -- "$path" 2>/dev/null)" == "$path" &&
+    "$(stat -c %u -- "$path")" == "$(id -u)" &&
+    "$(stat -c %a -- "$path")" == 444 &&
+    "$(stat -c %h -- "$path")" == 1 ]] ||
+    fail "active device-review handoff guard is unsafe: $path"
+}
+
+device_handoff_artifact_actual_path() {
+  local game="$1" relative="$2" source_sha="$3" output_name="$4"
+  local expected actual root
+  expected=".gf/artifacts/$game/$source_sha/android/app-debug.apk"
+  [[ "$source_sha" =~ ^[0-9a-f]{64}$ && "$relative" == "$expected" ]] ||
+    fail "device-review handoff artifact path is not canonical"
+  root="$(realpath -e -- "$device_artifact_root" 2>/dev/null)" ||
+    fail "device artifact root does not exist: $device_artifact_root"
+  [[ "$root" == "$device_artifact_root" && ! -L "$device_artifact_root" ]] ||
+    fail "device artifact root must be a canonical non-symlink directory"
+  actual="$device_artifact_root/${relative#.gf/artifacts/}"
+  [[ ! -L "$actual" && -f "$actual" &&
+    "$(realpath -e -- "$actual" 2>/dev/null)" == "$actual" ]] ||
+    fail "reviewed device APK is missing or unsafe: $actual"
+  printf -v "$output_name" '%s' "$actual"
+}
+
+device_inspect_apk_against_handoff() {
+  local apk="$1" handoff="$2" description="$3"
+  local expected_sha package version_name version_code certificate
+  local actual_sha aapt2 apksigner badging signature actual_package
+  local actual_version_name actual_version_code actual_certificate certificate_count
+  expected_sha="$(jq -r .artifact.sha256 "$handoff")"
+  package="$(jq -r .artifact.package "$handoff")"
+  version_name="$(jq -r .artifact.versionName "$handoff")"
+  version_code="$(jq -r .artifact.versionCode "$handoff")"
+  certificate="$(jq -r .artifact.debugSignerCertificateSha256 "$handoff")"
+  [[ ! -L "$apk" && -f "$apk" ]] ||
+    fail "$description APK is missing or unsafe"
+  actual_sha="$(sha256sum "$apk" | awk '{print $1}')"
+  [[ "$actual_sha" == "$expected_sha" ]] ||
+    fail "$description APK bytes do not match the reviewed artifact SHA-256"
+  device_pinned_android_tool aapt2 aapt2
+  device_pinned_android_tool apksigner apksigner
+  badging="$(LC_ALL=C "$aapt2" dump badging "$apk" 2>&1)" ||
+    fail "pinned aapt2 rejected the $description APK"
+  actual_package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
+  actual_version_code="$(sed -n "s/^package: .* versionCode='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
+  actual_version_name="$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" <<<"$badging" | head -1)"
+  [[ "$actual_package" == "$package" &&
+    "$actual_version_name" == "$version_name" &&
+    "$actual_version_code" == "$version_code" ]] ||
+    fail "$description APK package/version does not match the reviewed handoff"
+  signature="$(LC_ALL=C "$apksigner" verify --verbose --print-certs "$apk" 2>&1)" ||
+    fail "pinned apksigner rejected the $description APK"
+  grep -Fxq 'Number of signers: 1' <<<"$signature" ||
+    fail "$description APK must have exactly one signer"
+  certificate_count="$(grep -Fc 'Signer #1 certificate SHA-256 digest:' <<<"$signature")"
+  [[ "$certificate_count" == 1 ]] ||
+    fail "$description APK signer certificate evidence is ambiguous"
+  actual_certificate="$(sed -n \
+    's/^Signer #1 certificate SHA-256 digest:[[:space:]]*//p' \
+    <<<"$signature" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+  [[ "$actual_certificate" == "$certificate" ]] ||
+    fail "$description APK signer does not match the reviewed handoff"
+}
+
+device_load_handoff_context() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3"
+  local output_name="$4" manifest_actual artifact_relative artifact_sha source_sha
+  local serial artifact_actual expected_manifest_relative
+  [[ "$manifest_sha" =~ ^[0-9a-f]{64}$ &&
+    "$manifest_relative" =~ ^\.gf/evidence/$game/device-review/[0-9a-f]{64}/manifests/$manifest_sha\.json$ &&
+    "$manifest_relative" != *..* ]] ||
+    fail "device-review handoff manifest binding is invalid"
+  device_evidence_actual_path "$manifest_relative" manifest_actual
+  validate_immutable_device_evidence_file "$manifest_actual" "$manifest_sha"
+  artifact_relative="$(jq -r '.artifact.path // empty' "$manifest_actual")"
+  artifact_sha="$(jq -r '.artifact.sha256 // empty' "$manifest_actual")"
+  source_sha="$(jq -r '.artifact.sourceSha256 // empty' "$manifest_actual")"
+  serial="$(jq -r '.device.adbSerial // empty' "$manifest_actual")"
+  expected_manifest_relative=".gf/evidence/$game/device-review/$artifact_sha/manifests/$manifest_sha.json"
+  [[ "$manifest_relative" == "$expected_manifest_relative" ]] ||
+    fail "device-review handoff manifest is outside its artifact evidence root"
+  device_artifact_source_sha="$source_sha"
+  device_inspected_package="$(jq -r '.artifact.package // empty' "$manifest_actual")"
+  device_inspected_version_name="$(jq -r '.artifact.versionName // empty' "$manifest_actual")"
+  device_inspected_version_code="$(jq -r '.artifact.versionCode // empty' "$manifest_actual")"
+  device_inspected_certificate="$(jq -r '.artifact.debugSignerCertificateSha256 // empty' "$manifest_actual")"
+  device_smoke_foreground="$(jq -r '.foregroundPackage // empty' "$manifest_actual")"
+  device_smoke_marker="$(jq -r '.semanticMarker // empty' "$manifest_actual")"
+  validate_device_review_handoff "$manifest_actual" "$game" "$artifact_relative" \
+    "$artifact_sha" "$serial"
+  [[ "$device_inspected_certificate" == \
+    "$(device_config_value debug_signer_certificate_sha256)" ]] ||
+    fail "device-review handoff signer no longer matches the pinned debug signer"
+  device_handoff_artifact_actual_path "$game" "$artifact_relative" "$source_sha" \
+    artifact_actual
+  device_inspect_apk_against_handoff "$artifact_actual" "$manifest_actual" reviewed
+  printf -v "$output_name" '%s' "$manifest_actual"
+}
+
+device_validate_active_handoff_guard() {
+  local expected_game="$1" expected_manifest="${2:-}" expected_sha="${3:-}"
+  local output_name="$4" active guard_manifest guard_sha validated_handoff guard_content_sha
+  active="$device_state_root/active-handoff.json"
+  device_validate_guard_file_security "$active"
+  guard_manifest="$(jq -r '.handoffManifest.path // empty' "$active")"
+  guard_sha="$(jq -r '.handoffManifest.sha256 // empty' "$active")"
+  [[ -z "$expected_manifest" || "$guard_manifest" == "$expected_manifest" ]] ||
+    fail "active device-review handoff does not match the requested manifest"
+  [[ -z "$expected_sha" || "$guard_sha" == "$expected_sha" ]] ||
+    fail "active device-review handoff does not match the requested manifest SHA-256"
+  device_load_handoff_context "$expected_game" "$guard_manifest" "$guard_sha" validated_handoff
+  jq -e --arg game "$expected_game" --arg manifest "$guard_manifest" \
+    --arg manifestSha "$guard_sha" \
+    --argjson device "$(jq -c .device "$validated_handoff")" \
+    --argjson artifact "$(jq -c .artifact "$validated_handoff")" '
+      (keys | sort) == (["$schema","artifact","device","game",
+        "handoffManifest","kind","schemaVersion"] | sort) and
+      .["$schema"] == "../../schemas/device-review-active-guard.schema.json" and
+      .schemaVersion == 1 and
+      .kind == "games-factory-active-device-review-handoff" and
+      .game == $game and
+      .handoffManifest == {path:$manifest,sha256:$manifestSha} and
+      .device == $device and .artifact == $artifact
+    ' "$active" >/dev/null ||
+    fail "active device-review handoff guard does not match its immutable handoff"
+  guard_content_sha="$(sha256sum "$active" | awk '{print $1}')"
+  device_active_guard_file="$active"
+  device_active_guard_sha="$guard_content_sha"
+  printf -v "$output_name" '%s' "$validated_handoff"
+}
+
+device_reject_active_handoff() {
+  local active="$device_state_root/active-handoff.json"
+  if [[ -e "$active" || -L "$active" ]]; then
+    device_validate_guard_file_security "$active"
+    fail "active device-review handoff blocks physical-device mutation until its owner disposition is committed and consumed"
+  fi
+}
+
+device_activate_handoff_guard() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3"
+  local handoff state_directory active temporary
+  device_load_handoff_context "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_ensure_state_directory "" state_directory
+  active="$state_directory/active-handoff.json"
+  [[ ! -e "$active" && ! -L "$active" ]] ||
+    fail "an active device-review handoff already protects the physical device"
+  device_clear_active_verification_pointer
+  temporary="$(mktemp "$state_directory/.active-handoff.tmp.XXXXXXXX")"
+  jq -S -n --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      {"$schema":"../../schemas/device-review-active-guard.schema.json",
+       schemaVersion:1,kind:"games-factory-active-device-review-handoff",
+       game:$game,handoffManifest:{path:$manifest,sha256:$manifestSha},
+       device:$device,artifact:$artifact}
+    ' > "$temporary"
+  chmod 0444 "$temporary"
+  if ! ln -- "$temporary" "$active" 2>/dev/null; then
+    rm -f -- "$temporary"
+    fail "could not activate the exclusive device-review handoff guard"
+  fi
+  rm -f -- "$temporary"
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+}
+
+device_verify_live_handoff_locked() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3"
+  local output_name="$4" verified_handoff adb serial package paths_output base_apk
+  local installed_apk path line base_count=0
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" verified_handoff
+  adb="$(adb_command)"
+  serial="$(default_device_serial)"
+  verify_device_identity "$adb" "$serial"
+  package="$(jq -r .artifact.package "$verified_handoff")"
+  paths_output="$($adb -s "$serial" shell pm path "$package" 2>/dev/null | tr -d '\r')" ||
+    fail "could not locate the reviewed package on the configured Android device"
+  [[ -n "$paths_output" ]] ||
+    fail "reviewed package is not installed on the configured Android device"
+  base_apk=""
+  while IFS= read -r line; do
+    [[ "$line" == package:* ]] ||
+      fail "Android returned malformed installed-package path evidence"
+    path="${line#package:}"
+    [[ "$path" =~ ^/data/app/[A-Za-z0-9._~+=/-]+\.apk$ &&
+      "$path" != *..* ]] ||
+      fail "Android returned an unsafe installed-package path"
+    if [[ "$path" == */base.apk ]]; then
+      base_apk="$path"
+      ((base_count += 1))
+    fi
+  done <<< "$paths_output"
+  ((base_count == 1)) ||
+    fail "expected exactly one installed base.apk for the reviewed package"
+  cleanup_device_stage
+  device_stage_dir="$(mktemp -d /tmp/games-factory-device.XXXXXXXX)"
+  chmod 0700 "$device_stage_dir"
+  installed_apk="$device_stage_dir/installed-base.apk"
+  if ! "$adb" -s "$serial" exec-out cat "$base_apk" > "$installed_apk"; then
+    fail "could not read the installed reviewed base.apk"
+  fi
+  chmod 0400 "$installed_apk"
+  [[ -s "$installed_apk" && ! -L "$installed_apk" ]] ||
+    fail "installed reviewed base.apk capture is empty or unsafe"
+  device_inspect_apk_against_handoff "$installed_apk" "$verified_handoff" installed
+  device_live_installed_sha="$(sha256sum "$installed_apk" | awk '{print $1}')"
+  verify_device_identity "$adb" "$serial"
+  printf -v "$output_name" '%s' "$verified_handoff"
+}
+
+device_validate_verification_receipt() {
+  local receipt="$1" expected_sha="$2" game="$3" manifest_relative="$4"
+  local manifest_sha="$5" handoff="$6" verified_at verified_epoch now_epoch
+  [[ ! -L "$receipt" && -f "$receipt" &&
+    "$(realpath -e -- "$receipt" 2>/dev/null)" == "$receipt" &&
+    "$(stat -c %u -- "$receipt")" == "$(id -u)" &&
+    "$(stat -c %a -- "$receipt")" == 444 &&
+    "$(stat -c %h -- "$receipt")" == 1 &&
+    "$(sha256sum "$receipt" | awk '{print $1}')" == "$expected_sha" ]] ||
+    return 1
+  jq -e --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      (keys | sort) == (["$schema","activeGuardSha256","artifact","device","game",
+        "handoffManifest","installedBaseApkSha256","kind","schemaVersion",
+        "verifiedAt"] | sort) and
+      .["$schema"] == "../../../../schemas/device-review-verification-receipt.schema.json" and
+      .schemaVersion == 1 and
+      .kind == "games-factory-live-device-review-verification" and
+      .game == $game and
+      .handoffManifest == {path:$manifest,sha256:$manifestSha} and
+      (.activeGuardSha256 | test("^[0-9a-f]{64}$")) and
+      .device == $device and .artifact == $artifact and
+      .installedBaseApkSha256 == .artifact.sha256 and
+      (.verifiedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$receipt" >/dev/null || return 1
+  verified_at="$(jq -r .verifiedAt "$receipt")"
+  verified_epoch="$(date -u -d "$verified_at" +%s 2>/dev/null)" || return 1
+  now_epoch="$(date -u +%s)"
+  ((verified_epoch <= now_epoch))
+}
+
+device_write_verification_receipt() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" handoff="$4"
+  local output_path="$5" output_sha="$6" directory temporary receipt_sha receipt
+  local pointer pointer_temporary receipt_relative
+  device_ensure_state_directory "verifications/$manifest_sha" directory
+  temporary="$(mktemp "$directory/.verification.tmp.XXXXXXXX")"
+  jq -S -n --arg verifiedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg game "$game" --arg guardSha "$device_active_guard_sha" \
+    --arg manifest "$manifest_relative" --arg manifestSha "$manifest_sha" \
+    --arg installedSha "$device_live_installed_sha" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      {"$schema":"../../../../schemas/device-review-verification-receipt.schema.json",
+       schemaVersion:1,kind:"games-factory-live-device-review-verification",
+       verifiedAt:$verifiedAt,game:$game,activeGuardSha256:$guardSha,
+       handoffManifest:{path:$manifest,sha256:$manifestSha},device:$device,
+       artifact:$artifact,installedBaseApkSha256:$installedSha}
+    ' > "$temporary"
+  receipt_sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  receipt="$directory/$receipt_sha.json"
+  chmod 0444 "$temporary"
+  if ! ln -- "$temporary" "$receipt" 2>/dev/null; then
+    rm -f -- "$temporary"
+    device_validate_verification_receipt "$receipt" "$receipt_sha" "$game" \
+      "$manifest_relative" "$manifest_sha" "$handoff" ||
+      fail "existing live handoff verification receipt conflicts"
+  else
+    rm -f -- "$temporary"
+  fi
+  device_validate_verification_receipt "$receipt" "$receipt_sha" "$game" \
+    "$manifest_relative" "$manifest_sha" "$handoff" ||
+    fail "new live handoff verification receipt is invalid"
+  receipt_relative="${receipt#"$device_state_root/"}"
+  pointer="$device_state_root/active-verification.json"
+  pointer_temporary="$(mktemp "$device_state_root/.active-verification.tmp.XXXXXXXX")"
+  jq -S -n --arg guardSha "$device_active_guard_sha" \
+    --arg receipt "$receipt_relative" --arg receiptSha "$receipt_sha" '
+      {schemaVersion:1,activeGuardSha256:$guardSha,
+       receipt:$receipt,receiptSha256:$receiptSha}
+    ' > "$pointer_temporary"
+  chmod 0600 "$pointer_temporary"
+  mv -- "$pointer_temporary" "$pointer"
+  printf -v "$output_path" '%s' "$receipt"
+  printf -v "$output_sha" '%s' "$receipt_sha"
+}
+
+device_load_active_verification() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" handoff="$4"
+  local pointer receipt_relative receipt_sha receipt
+  pointer="$device_state_root/active-verification.json"
+  [[ ! -L "$pointer" && -f "$pointer" &&
+    "$(realpath -e -- "$pointer" 2>/dev/null)" == "$pointer" &&
+    "$(stat -c %u -- "$pointer")" == "$(id -u)" &&
+    "$(stat -c %a -- "$pointer")" == 600 &&
+    "$(stat -c %h -- "$pointer")" == 1 ]] ||
+    fail "active device-review handoff has no safe live-verification pointer"
+  receipt_relative="$(jq -r '.receipt // empty' "$pointer")"
+  receipt_sha="$(jq -r '.receiptSha256 // empty' "$pointer")"
+  jq -e --arg guardSha "$device_active_guard_sha" --arg receipt "$receipt_relative" \
+    --arg receiptSha "$receipt_sha" '
+      (keys | sort) == (["activeGuardSha256","receipt","receiptSha256",
+        "schemaVersion"] | sort) and .schemaVersion == 1 and
+      .activeGuardSha256 == $guardSha and .receipt == $receipt and
+      .receiptSha256 == $receiptSha
+    ' "$pointer" >/dev/null ||
+    fail "live-verification pointer does not bind the active device-review guard"
+  [[ "$receipt_relative" == "verifications/$manifest_sha/$receipt_sha.json" &&
+    "$receipt_sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "live-verification pointer has a noncanonical receipt path"
+  receipt="$device_state_root/$receipt_relative"
+  device_validate_verification_receipt "$receipt" "$receipt_sha" "$game" \
+    "$manifest_relative" "$manifest_sha" "$handoff" ||
+    fail "live-verification receipt is missing, unsafe, or mismatched"
+  [[ "$(jq -r .activeGuardSha256 "$receipt")" == "$device_active_guard_sha" ]] ||
+    fail "live-verification receipt does not bind the active device-review guard"
+  device_active_verification_sha="$receipt_sha"
+  device_active_verification_epoch="$(date -u -d "$(jq -r .verifiedAt "$receipt")" +%s)"
+}
+
+device_clear_active_verification_pointer() {
+  local pointer="$device_state_root/active-verification.json"
+  [[ ! -e "$pointer" && ! -L "$pointer" ]] && return
+  [[ ! -L "$pointer" && -f "$pointer" &&
+    "$(realpath -e -- "$pointer" 2>/dev/null)" == "$pointer" &&
+    "$(stat -c %u -- "$pointer")" == "$(id -u)" &&
+    "$(stat -c %a -- "$pointer")" == 600 &&
+    "$(stat -c %h -- "$pointer")" == 1 ]] ||
+    fail "active live-verification pointer is unsafe"
+  unlink -- "$pointer"
+}
+
+device_handoff_verify() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" handoff
+  local verification_receipt verification_sha
+  acquire_device_lock
+  device_verify_live_handoff_locked "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_write_verification_receipt "$game" "$manifest_relative" "$manifest_sha" \
+    "$handoff" verification_receipt verification_sha
+  jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" \
+    --arg artifactSha "$(jq -r .artifact.sha256 "$handoff")" \
+    --arg hardwareSerial "$(jq -r .device.hardwareSerial "$handoff")" \
+    --arg verificationReceipt "$verification_receipt" \
+    --arg verificationSha "$verification_sha" '
+      {verified:true,game:$game,handoffManifest:$manifest,
+       handoffManifestSha256:$manifestSha,artifactSha256:$artifactSha,
+       deviceHardwareSerial:$hardwareSerial,guardActive:true,
+       verificationReceipt:$verificationReceipt,
+       verificationReceiptSha256:$verificationSha}
+    '
+  cleanup_device_resources
+}
+
+device_authority_file() {
+  local actual="$1" relative="$2" output_name="$3" base expected directory root
+  local component mode
+  local -a components=()
+  [[ "$relative" =~ ^(games|\.gf)/[A-Za-z0-9._/-]+$ &&
+    "$relative" != *//* && "$relative" != *..* ]] ||
+    fail "device handoff authority path is invalid: $relative"
+  if [[ -n "$device_test_root" ]]; then
+    base="$device_test_root"
+  else
+    base="$repo_root"
+  fi
+  expected="$base/$relative"
+  [[ "$actual" == "$expected" && "$actual" == /* && ! -L "$actual" &&
+    -f "$actual" && "$(realpath -e -- "$actual" 2>/dev/null)" == "$actual" &&
+    "$(stat -c %u -- "$actual")" == "$(id -u)" &&
+    "$(stat -c %h -- "$actual")" == 1 ]] ||
+    fail "device handoff authority file is not canonical or safe: $actual"
+  root="$base"
+  directory="$(dirname "$relative")"
+  IFS='/' read -r -a components <<< "$directory"
+  for component in "${components[@]}"; do
+    root="$root/$component"
+    [[ ! -L "$root" && -d "$root" &&
+      "$(realpath -e -- "$root" 2>/dev/null)" == "$root" &&
+      "$(stat -c %u -- "$root")" == "$(id -u)" ]] ||
+      fail "device handoff authority parent is unsafe: $root"
+    mode="$(stat -c %a -- "$root")"
+    (( (8#$mode & 0022) == 0 )) ||
+      fail "device handoff authority parent is group/world writable: $root"
+  done
+  printf -v "$output_name" '%s' "$actual"
+}
+
+device_require_committed_authority_file() {
+  local base="$1" actual="$2" relative="$3" label="$4"
+  local repository_root head_commit head_blob index_blob working_blob
+  command -v git >/dev/null 2>&1 ||
+    fail "git is required to validate committed device-handoff authority"
+  [[ ! -L "$base/.git" && ( -d "$base/.git" || -f "$base/.git" ) ]] ||
+    fail "device handoff authority root is not a Git worktree"
+  repository_root="$(git -C "$base" rev-parse --show-toplevel 2>/dev/null)" ||
+    fail "device handoff authority root is not a readable Git worktree"
+  [[ "$repository_root" == "$base" ]] ||
+    fail "device handoff authority Git root does not match its trusted filesystem root"
+  head_commit="$(git -C "$base" rev-parse --verify HEAD 2>/dev/null)" ||
+    fail "device handoff authority has no committed HEAD"
+  [[ "$head_commit" =~ ^[0-9a-f]{40}$|^[0-9a-f]{64}$ ]] ||
+    fail "device handoff authority HEAD identity is invalid"
+  head_blob="$(git -C "$base" rev-parse --verify "HEAD:$relative" 2>/dev/null)" ||
+    fail "$label is not committed in HEAD: $relative"
+  index_blob="$(git -C "$base" ls-files --stage -- "$relative" |
+    awk 'NR == 1 {print $2} END {if (NR != 1) exit 1}')" ||
+    fail "$label is not tracked exactly once: $relative"
+  working_blob="$(git -C "$base" hash-object -- "$actual" 2>/dev/null)" ||
+    fail "could not hash the working-tree $label"
+  [[ "$head_blob" == "$index_blob" && "$head_blob" == "$working_blob" ]] ||
+    fail "$label must be tracked and unchanged from HEAD before device-handoff consumption"
+  device_authority_head_commit="$head_commit"
+  if [[ "$label" == "disposition decision" ]]; then
+    device_authority_decision_blob="$head_blob"
+  else
+    device_authority_state_blob="$head_blob"
+  fi
+}
+
+device_validate_disposition_commit() {
+  local game="$1" handoff="$2" manifest_relative="$3" manifest_sha="$4"
+  local decision="$5" decision_sha="$6" state_file="$7"
+  local decision_relative state_relative expected_decision_relative expected_state_relative
+  local decision_actual state_actual outcome state_sha state_value active artifact_sha
+  local base version_name decision_head_commit committed_contract_sha decision_contract_sha
+  if [[ -n "$device_test_root" ]]; then
+    base="$device_test_root"
+  else
+    base="$repo_root"
+  fi
+  [[ "$decision" == "$base/"* && "$state_file" == "$base/"* ]] ||
+    fail "device handoff disposition files are outside the trusted repository root"
+  decision_relative="${decision#"$base/"}"
+  state_relative="${state_file#"$base/"}"
+  [[ "$decision_sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "device handoff disposition decision SHA-256 is invalid"
+  [[ "$decision_relative" =~ ^games/$game/docs/releases/([0-9]+\.[0-9]+\.[0-9]+)/evidence/decisions/$decision_sha\.json$ ]] ||
+    fail "device handoff disposition decision path is not canonical"
+  version_name="${BASH_REMATCH[1]}"
+  expected_decision_relative="games/$game/docs/releases/$version_name/evidence/decisions/$decision_sha.json"
+  expected_state_relative="games/$game/docs/releases/$version_name/release-state.json"
+  [[ "$decision_relative" == "$expected_decision_relative" &&
+    "$state_relative" == "$expected_state_relative" ]] ||
+    fail "device handoff disposition state and decision do not share one release"
+  device_authority_file "$decision" "$decision_relative" decision_actual
+  device_authority_file "$state_file" "$state_relative" state_actual
+  device_require_committed_authority_file "$base" "$decision_actual" \
+    "$decision_relative" "disposition decision"
+  decision_head_commit="$device_authority_head_commit"
+  device_require_committed_authority_file "$base" "$state_actual" \
+    "$state_relative" "release state"
+  [[ "$device_authority_head_commit" == "$decision_head_commit" ]] ||
+    fail "disposition decision and release state are not committed in one HEAD"
+  [[ "$(stat -c %a -- "$decision_actual")" == 444 &&
+    "$(sha256sum "$decision_actual" | awk '{print $1}')" == "$decision_sha" ]] ||
+    fail "device handoff disposition decision is mutable or hash-mismatched"
+  outcome="$(jq -r '.outcome // empty' "$decision_actual")"
+  artifact_sha="$(jq -r .artifact.sha256 "$handoff")"
+  jq -e --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" --arg artifactSha "$artifact_sha" \
+    --arg artifactPath "$(jq -r .artifact.path "$handoff")" \
+    --arg sourceSha "$(jq -r .artifact.sourceSha256 "$handoff")" \
+    --arg package "$(jq -r .artifact.package "$handoff")" \
+    --arg versionName "$(jq -r .artifact.versionName "$handoff")" \
+    --argjson versionCode "$(jq -r .artifact.versionCode "$handoff")" '
+      .schemaVersion == 1 and .kind == "prototype-disposition" and
+      .game == $game and .recordedVersion == $versionName and
+      .provenance == "native" and
+      (.outcome == "GO" or .outcome == "PIVOT" or .outcome == "KILL") and
+      .binding.deviceReview.evidence == [{path:$manifest,sha256:$manifestSha}] and
+      .binding.reviewedArtifact == {kind:"debug-apk",path:$artifactPath,
+        sha256:$artifactSha,sourceSha256:$sourceSha,package:$package,
+        versionName:$versionName,versionCode:$versionCode}
+    ' "$decision_actual" >/dev/null ||
+    fail "committed disposition decision does not bind the active device handoff"
+  state_sha="$(sha256sum "$state_actual" | awk '{print $1}')"
+  state_value="$(jq -r '.state // empty' "$state_actual")"
+  active="$(jq -r '.automationContract.active // empty' "$state_actual")"
+  jq -e --arg game "$game" --arg versionName "$version_name" \
+    --arg decisionPath "$decision_relative" --arg decisionSha "$decision_sha" \
+    --arg package "$(jq -r .artifact.package "$handoff")" \
+    --argjson versionCode "$(jq -r .artifact.versionCode "$handoff")" '
+      .schemaVersion == 2 and .game == $game and .versionName == $versionName and
+      .versionCode == $versionCode and .currentHumanDecision == null and
+      .automationContract.package == $package and
+      .evidence.prototypeDisposition == {path:$decisionPath,sha256:$decisionSha}
+    ' "$state_actual" >/dev/null ||
+    fail "release state does not contain the committed active-handoff disposition"
+  case "$outcome" in
+    GO)
+      [[ "$active" == true && "$state_value" == PROTOTYPE_ACCEPTED ]] ||
+        fail "GO disposition has not committed the exact prototype-accepted release state"
+      [[ "$(jq -r '.candidate == null' "$state_actual")" == true &&
+        "$(jq -r '.evidence.candidateReview == null' "$state_actual")" == true ]] ||
+        fail "GO disposition release state already contains premature candidate evidence"
+      committed_contract_sha="$(jq -S -c .automationContract "$state_actual" |
+        sha256sum | awk '{print $1}')"
+      decision_contract_sha="$(jq -r '.binding.contractSha256 // empty' "$decision_actual")"
+      [[ "$decision_contract_sha" == "$committed_contract_sha" ]] ||
+        fail "GO disposition does not bind the exact committed automation contract"
+      ;;
+    PIVOT)
+      [[ "$active" == false && "$state_value" == PROTOTYPE_READY ]] ||
+        fail "PIVOT disposition has not committed its prototype-ready release state"
+      [[ "$(jq -r '.binding.contractSha256 == null' "$decision_actual")" == true &&
+        "$(jq -r '.candidate == null' "$state_actual")" == true ]] ||
+        fail "PIVOT disposition contains unauthorized contract or candidate state"
+      ;;
+    KILL)
+      [[ "$active" == false && "$state_value" == STOPPED ]] ||
+        fail "KILL disposition has not committed its stopped release state"
+      [[ "$(jq -r '.binding.contractSha256 == null' "$decision_actual")" == true &&
+        "$(jq -r '.candidate == null' "$state_actual")" == true ]] ||
+        fail "KILL disposition contains unauthorized contract or candidate state"
+      ;;
+    *) fail "device handoff disposition outcome is invalid" ;;
+  esac
+  device_disposition_decision_relative="$decision_relative"
+  device_disposition_state_relative="$state_relative"
+  device_disposition_outcome="$outcome"
+  device_disposition_state_sha="$state_sha"
+  device_disposition_state_mtime="$(stat -c %Y -- "$state_actual")"
+  device_disposition_authority_commit="$device_authority_head_commit"
+  device_disposition_decision_blob="$device_authority_decision_blob"
+  device_disposition_state_blob="$device_authority_state_blob"
+}
+
+device_validate_consumption_receipt() {
+  local receipt="$1" expected_sha="$2" game="$3" manifest_relative="$4"
+  local manifest_sha="$5" decision_relative="$6" decision_sha="$7"
+  local handoff="$8" consumed_at consumed_epoch now_epoch verification_path
+  local verification_sha verification_actual base authority_commit decision_blob state_blob
+  local state_path state_sha actual_decision_blob actual_state_blob repository_root
+  [[ ! -L "$receipt" && -f "$receipt" &&
+    "$(realpath -e -- "$receipt" 2>/dev/null)" == "$receipt" &&
+    "$(stat -c %u -- "$receipt")" == "$(id -u)" &&
+    "$(stat -c %a -- "$receipt")" == 444 &&
+    "$(stat -c %h -- "$receipt")" == 1 &&
+    "$(sha256sum "$receipt" | awk '{print $1}')" == "$expected_sha" ]] ||
+    return 1
+  jq -e --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" --arg decision "$decision_relative" \
+    --arg decisionSha "$decision_sha" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      (keys | sort) == (["$schema","activeGuardSha256","artifact","authorityGitCommit",
+        "committedReleaseState","consumedAt","decisionGitBlob","device",
+        "dispositionDecision","game","handoffManifest","kind","liveVerification",
+        "outcome","releaseStateGitBlob","schemaVersion"] | sort) and
+      .["$schema"] == "../../../../schemas/device-review-consumption-receipt.schema.json" and
+      .schemaVersion == 1 and
+      .kind == "games-factory-consumed-device-review-handoff" and
+      .game == $game and
+      (.authorityGitCommit | test("^([0-9a-f]{40}|[0-9a-f]{64})$")) and
+      (.decisionGitBlob | test("^([0-9a-f]{40}|[0-9a-f]{64})$")) and
+      (.releaseStateGitBlob | test("^([0-9a-f]{40}|[0-9a-f]{64})$")) and
+      .handoffManifest == {path:$manifest,sha256:$manifestSha} and
+      .dispositionDecision == {path:$decision,sha256:$decisionSha} and
+      (.activeGuardSha256 | test("^[0-9a-f]{64}$")) and
+      (.liveVerification.path | test("^\\.gf/device/verifications/" +
+        $manifestSha + "/[0-9a-f]{64}\\.json$")) and
+      (.liveVerification.sha256 | test("^[0-9a-f]{64}$")) and
+      .device == $device and .artifact == $artifact and
+      (.committedReleaseState.path | test("^games/" + $game +
+        "/docs/releases/[0-9]+\\.[0-9]+\\.[0-9]+/release-state\\.json$")) and
+      (.committedReleaseState.sha256 | test("^[0-9a-f]{64}$")) and
+      (.consumedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+      (.outcome == "GO" or .outcome == "PIVOT" or .outcome == "KILL")
+    ' "$receipt" >/dev/null || return 1
+  consumed_at="$(jq -r .consumedAt "$receipt")"
+  consumed_epoch="$(date -u -d "$consumed_at" +%s 2>/dev/null)" || return 1
+  now_epoch="$(date -u +%s)"
+  ((consumed_epoch <= now_epoch)) || return 1
+  verification_path="$(jq -r .liveVerification.path "$receipt")"
+  verification_sha="$(jq -r .liveVerification.sha256 "$receipt")"
+  [[ "$verification_path" == ".gf/device/verifications/$manifest_sha/$verification_sha.json" ]] ||
+    return 1
+  verification_actual="$device_state_root/${verification_path#.gf/device/}"
+  device_validate_verification_receipt "$verification_actual" "$verification_sha" \
+    "$game" "$manifest_relative" "$manifest_sha" "$handoff" || return 1
+  [[ "$(jq -r .activeGuardSha256 "$verification_actual")" == \
+    "$(jq -r .activeGuardSha256 "$receipt")" ]] || return 1
+  if [[ -n "$device_test_root" ]]; then base="$device_test_root"; else base="$repo_root"; fi
+  repository_root="$(git -C "$base" rev-parse --show-toplevel 2>/dev/null)" || return 1
+  [[ "$repository_root" == "$base" ]] || return 1
+  authority_commit="$(jq -r .authorityGitCommit "$receipt")"
+  decision_blob="$(jq -r .decisionGitBlob "$receipt")"
+  state_blob="$(jq -r .releaseStateGitBlob "$receipt")"
+  state_path="$(jq -r .committedReleaseState.path "$receipt")"
+  state_sha="$(jq -r .committedReleaseState.sha256 "$receipt")"
+  [[ "$(git -C "$base" cat-file -t "$authority_commit" 2>/dev/null)" == commit ]] ||
+    return 1
+  actual_decision_blob="$(git -C "$base" rev-parse --verify \
+    "$authority_commit:$decision_relative" 2>/dev/null)" || return 1
+  actual_state_blob="$(git -C "$base" rev-parse --verify \
+    "$authority_commit:$state_path" 2>/dev/null)" || return 1
+  [[ "$actual_decision_blob" == "$decision_blob" &&
+    "$actual_state_blob" == "$state_blob" ]] || return 1
+  [[ "$(git -C "$base" show "$authority_commit:$decision_relative" |
+    sha256sum | awk '{print $1}')" == "$decision_sha" &&
+    "$(git -C "$base" show "$authority_commit:$state_path" |
+    sha256sum | awk '{print $1}')" == "$state_sha" ]]
+}
+
+device_find_consumption_receipt() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3"
+  local decision_relative="$4" decision_sha="$5" handoff="$6" output_name="$7"
+  local directory candidate candidate_sha found=""
+  directory="$device_state_root/consumed/$manifest_sha"
+  [[ ! -e "$directory" && ! -L "$directory" ]] && {
+    printf -v "$output_name" '%s' ""
+    return
+  }
+  [[ ! -L "$directory" && -d "$directory" &&
+    "$(realpath -e -- "$directory" 2>/dev/null)" == "$directory" ]] ||
+    fail "consumed device-handoff receipt directory is unsafe"
+  while IFS= read -r -d '' candidate; do
+    candidate_sha="$(basename "$candidate" .json)"
+    [[ "$candidate_sha" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "consumed device-handoff receipt name is invalid"
+    if device_validate_consumption_receipt "$candidate" "$candidate_sha" "$game" \
+      "$manifest_relative" "$manifest_sha" "$decision_relative" "$decision_sha" \
+      "$handoff"; then
+      [[ -z "$found" ]] ||
+        fail "multiple consumed device-handoff receipts match one disposition"
+      found="$candidate"
+    fi
+  done < <(find "$directory" -mindepth 1 -maxdepth 1 -type f -name '*.json' -print0)
+  printf -v "$output_name" '%s' "$found"
+}
+
+device_handoff_consume() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3"
+  local decision="$4" decision_sha="$5" state_file="$6"
+  local handoff decision_relative base consumed receipt_directory temporary
+  local receipt_sha receipt active
+  if [[ -n "$device_test_root" ]]; then base="$device_test_root"; else base="$repo_root"; fi
+  [[ "$decision" == "$base/"* ]] ||
+    fail "device handoff disposition decision is outside the trusted repository root"
+  decision_relative="${decision#"$base/"}"
+  acquire_device_lock
+  device_load_handoff_context "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_find_consumption_receipt "$game" "$manifest_relative" "$manifest_sha" \
+    "$decision_relative" "$decision_sha" "$handoff" consumed
+  active="$device_state_root/active-handoff.json"
+  if [[ -n "$consumed" && ! -e "$active" && ! -L "$active" ]]; then
+    jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+      --arg manifestSha "$manifest_sha" --arg receipt "$consumed" \
+      --arg receiptSha "$(basename "$consumed" .json)" '
+        {consumed:true,idempotent:true,game:$game,handoffManifest:$manifest,
+         handoffManifestSha256:$manifestSha,consumptionReceipt:$receipt,
+         consumptionReceiptSha256:$receiptSha}
+      '
+    cleanup_device_resources
+    return
+  fi
+  if [[ -n "$consumed" ]]; then
+    device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+    [[ "$(jq -r .activeGuardSha256 "$consumed")" == "$device_active_guard_sha" ]] ||
+      fail "consumption receipt does not bind the active device-review guard"
+    device_clear_active_verification_pointer
+    unlink -- "$device_active_guard_file"
+    jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+      --arg manifestSha "$manifest_sha" --arg receipt "$consumed" \
+      --arg receiptSha "$(basename "$consumed" .json)" '
+        {consumed:true,idempotent:true,recovered:true,game:$game,
+         handoffManifest:$manifest,handoffManifestSha256:$manifestSha,
+         consumptionReceipt:$receipt,consumptionReceiptSha256:$receiptSha}
+      '
+    cleanup_device_resources
+    return
+  fi
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_load_active_verification "$game" "$manifest_relative" "$manifest_sha" "$handoff"
+  device_validate_disposition_commit "$game" "$handoff" "$manifest_relative" \
+    "$manifest_sha" "$decision" "$decision_sha" "$state_file"
+  ((device_active_verification_epoch <= device_disposition_state_mtime)) ||
+    fail "live handoff verification was not recorded before the committed disposition state"
+  device_ensure_state_directory "consumed/$manifest_sha" receipt_directory
+  temporary="$(mktemp "$receipt_directory/.consumption.tmp.XXXXXXXX")"
+  jq -S -n --arg consumedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg game "$game" --arg guardSha "$device_active_guard_sha" \
+    --arg authorityGitCommit "$device_disposition_authority_commit" \
+    --arg decisionGitBlob "$device_disposition_decision_blob" \
+    --arg releaseStateGitBlob "$device_disposition_state_blob" \
+    --arg manifest "$manifest_relative" --arg manifestSha "$manifest_sha" \
+    --arg verification ".gf/device/verifications/$manifest_sha/$device_active_verification_sha.json" \
+    --arg verificationSha "$device_active_verification_sha" \
+    --arg decision "$device_disposition_decision_relative" --arg decisionSha "$decision_sha" \
+    --arg state "$device_disposition_state_relative" --arg stateSha "$device_disposition_state_sha" \
+    --arg outcome "$device_disposition_outcome" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      {"$schema":"../../../../schemas/device-review-consumption-receipt.schema.json",
+       schemaVersion:1,kind:"games-factory-consumed-device-review-handoff",
+       consumedAt:$consumedAt,game:$game,authorityGitCommit:$authorityGitCommit,
+       decisionGitBlob:$decisionGitBlob,releaseStateGitBlob:$releaseStateGitBlob,
+       activeGuardSha256:$guardSha,
+       handoffManifest:{path:$manifest,sha256:$manifestSha},
+       liveVerification:{path:$verification,sha256:$verificationSha},
+       dispositionDecision:{path:$decision,sha256:$decisionSha},
+       committedReleaseState:{path:$state,sha256:$stateSha},outcome:$outcome,
+       device:$device,artifact:$artifact}
+    ' > "$temporary"
+  receipt_sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  receipt="$receipt_directory/$receipt_sha.json"
+  chmod 0444 "$temporary"
+  if ! ln -- "$temporary" "$receipt" 2>/dev/null; then
+    rm -f -- "$temporary"
+    device_validate_consumption_receipt "$receipt" "$receipt_sha" "$game" \
+      "$manifest_relative" "$manifest_sha" "$device_disposition_decision_relative" \
+      "$decision_sha" "$handoff" ||
+      fail "existing device-handoff consumption receipt conflicts"
+  else
+    rm -f -- "$temporary"
+  fi
+  device_validate_consumption_receipt "$receipt" "$receipt_sha" "$game" \
+    "$manifest_relative" "$manifest_sha" "$device_disposition_decision_relative" \
+    "$decision_sha" "$handoff" ||
+    fail "new device-handoff consumption receipt is invalid"
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+  [[ "$device_active_guard_sha" == "$(jq -r .activeGuardSha256 "$receipt")" ]] ||
+    fail "consumption receipt does not bind the active device-review guard"
+  device_clear_active_verification_pointer
+  unlink -- "$device_active_guard_file"
+  [[ ! -e "$device_active_guard_file" && ! -L "$device_active_guard_file" ]] ||
+    fail "could not clear the consumed device-review handoff guard"
+  jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" --arg receipt "$receipt" \
+    --arg receiptSha "$receipt_sha" '
+      {consumed:true,idempotent:false,game:$game,handoffManifest:$manifest,
+       handoffManifestSha256:$manifestSha,consumptionReceipt:$receipt,
+       consumptionReceiptSha256:$receiptSha}
+    '
+  cleanup_device_resources
+}
+
+device_validate_discard_receipt() {
+  local receipt="$1" expected_sha="$2" game="$3" manifest_relative="$4"
+  local manifest_sha="$5" handoff="$6" discarded_at discarded_epoch now_epoch
+  [[ ! -L "$receipt" && -f "$receipt" &&
+    "$(realpath -e -- "$receipt" 2>/dev/null)" == "$receipt" &&
+    "$(stat -c %u -- "$receipt")" == "$(id -u)" &&
+    "$(stat -c %a -- "$receipt")" == 444 &&
+    "$(stat -c %h -- "$receipt")" == 1 &&
+    "$(sha256sum "$receipt" | awk '{print $1}')" == "$expected_sha" ]] ||
+    return 1
+  jq -e --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      (keys | sort) == (["$schema","activeGuardSha256","artifact","device",
+        "discardedAt","game","handoffManifest","kind","observedInstalledArtifact",
+        "reason","schemaVersion"] | sort) and
+      .["$schema"] == "../../../../schemas/device-review-discard-receipt.schema.json" and
+      .schemaVersion == 1 and
+      .kind == "games-factory-discarded-device-review-handoff" and
+      .game == $game and .reason == "installed-apk-drift" and
+      .handoffManifest == {path:$manifest,sha256:$manifestSha} and
+      (.activeGuardSha256 | test("^[0-9a-f]{64}$")) and
+      .device == $device and .artifact == $artifact and
+      ((.observedInstalledArtifact.status == "missing" and
+          .observedInstalledArtifact.sha256 == null) or
+       (.observedInstalledArtifact.status == "sha256-mismatch" and
+          (.observedInstalledArtifact.sha256 | test("^[0-9a-f]{64}$")) and
+          .observedInstalledArtifact.sha256 != .artifact.sha256)) and
+      (.discardedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$receipt" >/dev/null || return 1
+  discarded_at="$(jq -r .discardedAt "$receipt")"
+  discarded_epoch="$(date -u -d "$discarded_at" +%s 2>/dev/null)" || return 1
+  now_epoch="$(date -u +%s)"
+  ((discarded_epoch <= now_epoch))
+}
+
+device_find_discard_receipt() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" handoff="$4"
+  local output_name="$5" directory candidate candidate_sha found=""
+  directory="$device_state_root/discarded/$manifest_sha"
+  [[ ! -e "$directory" && ! -L "$directory" ]] && {
+    printf -v "$output_name" '%s' ""
+    return
+  }
+  [[ ! -L "$directory" && -d "$directory" &&
+    "$(realpath -e -- "$directory" 2>/dev/null)" == "$directory" ]] ||
+    fail "discarded device-handoff receipt directory is unsafe"
+  while IFS= read -r -d '' candidate; do
+    candidate_sha="$(basename "$candidate" .json)"
+    [[ "$candidate_sha" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "discarded device-handoff receipt name is invalid"
+    if device_validate_discard_receipt "$candidate" "$candidate_sha" "$game" \
+      "$manifest_relative" "$manifest_sha" "$handoff"; then
+      [[ -z "$found" ]] ||
+        fail "multiple discarded device-handoff receipts match one handoff"
+      found="$candidate"
+    fi
+  done < <(find "$directory" -mindepth 1 -maxdepth 1 -type f -name '*.json' -print0)
+  printf -v "$output_name" '%s' "$found"
+}
+
+device_handoff_discard() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" reason="$4"
+  local handoff discarded active receipt_directory temporary receipt_sha receipt
+  local adb serial package paths_output path line base_apk="" base_count=0
+  local installed_apk observed_status observed_sha=null pm_status
+  [[ "$reason" == installed-apk-drift ]] ||
+    fail "device handoff discard supports only --reason installed-apk-drift"
+  acquire_device_lock
+  device_load_handoff_context "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_find_discard_receipt "$game" "$manifest_relative" "$manifest_sha" "$handoff" discarded
+  active="$device_state_root/active-handoff.json"
+  if [[ -n "$discarded" && ! -e "$active" && ! -L "$active" ]]; then
+    jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+      --arg manifestSha "$manifest_sha" --arg receipt "$discarded" \
+      --arg receiptSha "$(basename "$discarded" .json)" '
+        {discarded:true,idempotent:true,game:$game,handoffManifest:$manifest,
+         handoffManifestSha256:$manifestSha,discardReceipt:$receipt,
+         discardReceiptSha256:$receiptSha,reason:"installed-apk-drift"}
+      '
+    cleanup_device_resources
+    return
+  fi
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+  if [[ -n "$discarded" ]]; then
+    [[ "$(jq -r .activeGuardSha256 "$discarded")" == "$device_active_guard_sha" ]] ||
+      fail "discard receipt does not bind the active device-review guard"
+    device_clear_active_verification_pointer
+    unlink -- "$device_active_guard_file"
+    jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+      --arg manifestSha "$manifest_sha" --arg receipt "$discarded" \
+      --arg receiptSha "$(basename "$discarded" .json)" '
+        {discarded:true,idempotent:true,recovered:true,game:$game,
+         handoffManifest:$manifest,handoffManifestSha256:$manifestSha,
+         discardReceipt:$receipt,discardReceiptSha256:$receiptSha,
+         reason:"installed-apk-drift"}
+      '
+    cleanup_device_resources
+    return
+  fi
+  adb="$(adb_command)"
+  serial="$(default_device_serial)"
+  verify_device_identity "$adb" "$serial"
+  package="$(jq -r .artifact.package "$handoff")"
+  set +e
+  paths_output="$($adb -s "$serial" shell pm path "$package" 2>/dev/null | tr -d '\r')"
+  pm_status=$?
+  set -e
+  ((pm_status == 0)) ||
+    fail "could not establish installed-APK drift on the configured Android device"
+  if [[ -n "$paths_output" ]]; then
+    while IFS= read -r line; do
+      [[ "$line" == package:* ]] ||
+        fail "Android returned malformed installed-package path evidence"
+      path="${line#package:}"
+      [[ "$path" =~ ^/data/app/[A-Za-z0-9._~+=/-]+\.apk$ &&
+        "$path" != *..* ]] ||
+        fail "Android returned an unsafe installed-package path"
+      if [[ "$path" == */base.apk ]]; then
+        base_apk="$path"
+        ((base_count += 1))
+      fi
+    done <<< "$paths_output"
+  fi
+  if ((base_count == 0)); then
+    [[ -z "$paths_output" ]] ||
+      fail "installed package evidence has no unambiguous base.apk"
+    observed_status=missing
+  elif ((base_count == 1)); then
+    cleanup_device_stage
+    device_stage_dir="$(mktemp -d /tmp/games-factory-device.XXXXXXXX)"
+    chmod 0700 "$device_stage_dir"
+    installed_apk="$device_stage_dir/installed-base.apk"
+    "$adb" -s "$serial" exec-out cat "$base_apk" > "$installed_apk" ||
+      fail "could not establish installed-APK drift from base.apk"
+    chmod 0400 "$installed_apk"
+    [[ -s "$installed_apk" ]] ||
+      fail "could not establish installed-APK drift from an empty base.apk"
+    observed_sha="$(sha256sum "$installed_apk" | awk '{print $1}')"
+    [[ "$observed_sha" != "$(jq -r .artifact.sha256 "$handoff")" ]] ||
+      fail "installed reviewed APK still matches the active handoff; discard is not allowed"
+    observed_status="sha256-mismatch"
+  else
+    fail "installed package evidence contains multiple base.apk paths"
+  fi
+  verify_device_identity "$adb" "$serial"
+  device_ensure_state_directory "discarded/$manifest_sha" receipt_directory
+  temporary="$(mktemp "$receipt_directory/.discard.tmp.XXXXXXXX")"
+  jq -S -n --arg discardedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg game "$game" --arg guardSha "$device_active_guard_sha" \
+    --arg manifest "$manifest_relative" --arg manifestSha "$manifest_sha" \
+    --arg status "$observed_status" --arg observedSha "$observed_sha" \
+    --argjson device "$(jq -c .device "$handoff")" \
+    --argjson artifact "$(jq -c .artifact "$handoff")" '
+      {"$schema":"../../../../schemas/device-review-discard-receipt.schema.json",
+       schemaVersion:1,kind:"games-factory-discarded-device-review-handoff",
+       discardedAt:$discardedAt,reason:"installed-apk-drift",
+       observedInstalledArtifact:{status:$status,
+         sha256:(if $observedSha == "null" then null else $observedSha end)},
+       game:$game,activeGuardSha256:$guardSha,
+       handoffManifest:{path:$manifest,sha256:$manifestSha},
+       device:$device,artifact:$artifact}
+    ' > "$temporary"
+  receipt_sha="$(sha256sum "$temporary" | awk '{print $1}')"
+  receipt="$receipt_directory/$receipt_sha.json"
+  chmod 0444 "$temporary"
+  ln -- "$temporary" "$receipt" ||
+    fail "could not archive the discarded device-review guard"
+  rm -f -- "$temporary"
+  device_validate_discard_receipt "$receipt" "$receipt_sha" "$game" \
+    "$manifest_relative" "$manifest_sha" "$handoff" ||
+    fail "new device-handoff discard receipt is invalid"
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+  [[ "$device_active_guard_sha" == "$(jq -r .activeGuardSha256 "$receipt")" ]] ||
+    fail "discard receipt does not bind the active device-review guard"
+  device_clear_active_verification_pointer
+  unlink -- "$device_active_guard_file"
+  [[ ! -e "$device_active_guard_file" && ! -L "$device_active_guard_file" ]] ||
+    fail "could not clear the archived device-review handoff guard"
+  jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" --arg receipt "$receipt" \
+    --arg receiptSha "$receipt_sha" '
+      {discarded:true,idempotent:false,game:$game,handoffManifest:$manifest,
+       handoffManifestSha256:$manifestSha,discardReceipt:$receipt,
+       discardReceiptSha256:$receiptSha,reason:"installed-apk-drift"}
+    '
+  cleanup_device_resources
+}
+
+device_review() {
+  local game="$1" requested_artifact="${2:-}" artifact staged adb serial
+  local capture_directory handoff_path handoff_sha artifact_sha
+  select_device_artifact "$game" "$requested_artifact" artifact
+  acquire_device_lock
+  device_reject_active_handoff
+  validate_device_artifact "$game" "$artifact" >/dev/null
+  stage_device_artifact "$artifact" staged
+  artifact_sha="$device_artifact_actual_hash"
+  adb="$(adb_command)"
+  serial="$(default_device_serial)"
+  device_install_artifact "$game" "$staged" "$adb" "$serial"
+  capture_directory="$device_stage_dir/review"
+  mkdir -- "$capture_directory"
+  chmod 0700 "$capture_directory"
+  device_runtime_smoke "$game" "$adb" "$serial" "$capture_directory"
+  verify_device_identity "$adb" "$serial"
+  validate_device_artifact "$game" "$artifact" >/dev/null
+  [[ "$device_artifact_actual_hash" == "$artifact_sha" &&
+    "$(sha256sum "$staged" | awk '{print $1}')" == "$artifact_sha" ]] ||
+    fail "device-review artifact changed after the private install snapshot was created"
+  write_device_review_handoff "$game" "$artifact" "$serial" "$capture_directory" \
+    handoff_path handoff_sha
+  device_activate_handoff_guard "$game" "$handoff_path" "$handoff_sha"
+  printf 'review build ready on %s\n' "$(device_config_value label)"
+  printf 'artifact: %s\n' "$artifact"
+  printf 'sha256: %s\n' "$artifact_sha"
+  printf 'technical-smoke-passed: true\n'
+  printf 'handoff-manifest: %s\n' "$handoff_path"
+  printf 'handoff-manifest-sha256: %s\n' "$handoff_sha"
+  cleanup_device_resources
+}
+
+device_run() {
+  device_review "$@"
+}
+
+device_smoke() {
+  local game="$1" requested_artifact="${2:-}" artifact staged adb serial
+  select_device_artifact "$game" "$requested_artifact" artifact
+  acquire_device_lock
+  device_reject_active_handoff
+  validate_device_artifact "$game" "$artifact" >/dev/null
+  stage_device_artifact "$artifact" staged
+  adb="$(adb_command)"
+  serial="$(default_device_serial)"
+  device_install_artifact "$game" "$staged" "$adb" "$serial"
+  device_runtime_smoke "$game" "$adb" "$serial"
+  echo "physical-device smoke passed on $(device_config_value label) (PID $device_smoke_pid)"
+  cleanup_device_resources
+}
+
+parse_device_action_args() {
+  local output_game="$1" output_artifact="$2"
+  shift 2
+  local game="$default_game" artifact="" game_set=false
+  while (($# > 0)); do
+    case "$1" in
+      --artifact)
+        [[ $# -ge 2 && -n "$2" ]] || fail "--artifact requires an APK path"
+        [[ -z "$artifact" ]] || fail "--artifact may be specified only once"
+        artifact="$2"
+        shift 2
+        ;;
+      --*) fail "unknown device option: $1" ;;
+      *)
+        [[ "$game_set" == "false" ]] || fail "only one game slug may be specified"
+        game="$1"
+        game_set=true
+        shift
+        ;;
+    esac
+  done
+  game_dir "$game" >/dev/null
+  printf -v "$output_game" '%s' "$game"
+  printf -v "$output_artifact" '%s' "$artifact"
+}
+
+parse_device_handoff_args() {
+  local action="$1" output_game="$2" output_manifest="$3" output_sha="$4"
+  local output_decision="$5" output_decision_sha="$6" output_state="$7"
+  local output_reason="$8"
+  shift 8
+  local game="" manifest="" sha="" decision="" decision_sha="" state="" reason=""
+  [[ "$action" == verify || "$action" == consume || "$action" == discard ]] ||
+    fail "device handoff requires verify, consume, or discard"
+  (($# > 0)) || fail "device handoff $action requires a game"
+  game="$1"
+  shift
+  game_dir "$game" >/dev/null
+  while (($# > 0)); do
+    case "$1" in
+      --manifest)
+        [[ $# -ge 2 && -z "$manifest" ]] ||
+          fail "--manifest requires one relative handoff path"
+        manifest="$2"
+        shift 2
+        ;;
+      --sha256)
+        [[ $# -ge 2 && -z "$sha" ]] || fail "--sha256 requires one value"
+        sha="$2"
+        shift 2
+        ;;
+      --decision)
+        [[ "$action" == consume && $# -ge 2 && -z "$decision" ]] ||
+          fail "--decision is valid once for device handoff consume"
+        decision="$2"
+        shift 2
+        ;;
+      --decision-sha256)
+        [[ "$action" == consume && $# -ge 2 && -z "$decision_sha" ]] ||
+          fail "--decision-sha256 is valid once for device handoff consume"
+        decision_sha="$2"
+        shift 2
+        ;;
+      --state)
+        [[ "$action" == consume && $# -ge 2 && -z "$state" ]] ||
+          fail "--state is valid once for device handoff consume"
+        state="$2"
+        shift 2
+        ;;
+      --reason)
+        [[ "$action" == discard && $# -ge 2 && -z "$reason" ]] ||
+          fail "--reason is valid once for device handoff discard"
+        reason="$2"
+        shift 2
+        ;;
+      *) fail "unknown device handoff $action option: $1" ;;
+    esac
+  done
+  [[ -n "$manifest" && "$sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "device handoff $action requires --manifest and --sha256"
+  if [[ "$action" == consume ]]; then
+    [[ "$decision" == /* && "$decision_sha" =~ ^[0-9a-f]{64}$ &&
+      "$state" == /* ]] ||
+      fail "device handoff consume requires absolute --decision, --decision-sha256, and --state"
+  fi
+  if [[ "$action" == discard && "$reason" != installed-apk-drift ]]; then
+    fail "device handoff discard requires --reason installed-apk-drift"
+  fi
+  printf -v "$output_game" '%s' "$game"
+  printf -v "$output_manifest" '%s' "$manifest"
+  printf -v "$output_sha" '%s' "$sha"
+  printf -v "$output_decision" '%s' "$decision"
+  printf -v "$output_decision_sha" '%s' "$decision_sha"
+  printf -v "$output_state" '%s' "$state"
+  printf -v "$output_reason" '%s' "$reason"
 }
 
 command_name="${1:-}"
 case "$command_name" in
+  game)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "game scaffolding is controlled from the NAS host"
+    [[ -x "$game_tool" ]] || fail "missing executable game scaffold helper: $game_tool"
+    shift
+    exec "$game_tool" "$@"
+    ;;
+  verify)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "verification composition is controlled from the NAS host"
+    [[ -x "$verify_tool" ]] || fail "missing executable verify helper: $verify_tool"
+    shift
+    exec "$verify_tool" "$@"
+    ;;
+  content-rating)
+    [[ -x "$content_rating_tool" ]] ||
+      fail "missing executable content-rating helper: $content_rating_tool"
+    shift
+    exec "$content_rating_tool" "$@"
+    ;;
   doctor)
     should_dispatch_remote && dispatch_remote "$@"
     require_flutter
@@ -563,8 +3122,17 @@ case "$command_name" in
     directory="$(game_dir "${2:-$default_game}")"
     (cd "$directory" && flutter test)
     ;;
+  tooling-test)
+    [[ $# -eq 1 ]] || fail "tooling-test takes no arguments"
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "tooling tests are orchestrated from the NAS host"
+    run_tooling_tests
+    ;;
   check)
-    should_dispatch_remote && dispatch_remote "$@"
+    if should_dispatch_remote; then
+      run_tooling_tests
+      dispatch_remote "$@"
+    fi
     require_flutter
     directory="$(game_dir "${2:-$default_game}")"
     validate_manifest "$directory"
@@ -573,23 +3141,35 @@ case "$command_name" in
     (cd "$directory" && flutter analyze --fatal-infos --fatal-warnings)
     (cd "$directory" && flutter test)
     ;;
+  capability-inventory)
+    [[ $# -eq 2 ]] || fail "capability-inventory requires a game"
+    capability_source_inventory "$(game_dir "$2")"
+    ;;
   release-check)
     release_check "$(game_dir "${2:-$default_game}")"
     ;;
   inspect-bundle)
-    [[ $# -eq 3 || ( $# -eq 4 && "$4" == "--release" ) ]] ||
-      fail "inspect-bundle requires a game, AAB path, and optional --release"
+    [[ $# -ge 3 && $# -le 5 ]] ||
+      fail "inspect-bundle requires a game, AAB path, and optional --release/--unsigned"
     directory="$(game_dir "$2")"
     strict_release=false
-    [[ "${4:-}" == "--release" ]] && strict_release=true
-    inspect_bundle "$directory" "$3" "$strict_release"
+    signature_mode=signed
+    for inspect_option in "${@:4}"; do
+      case "$inspect_option" in
+        --release) strict_release=true ;;
+        --unsigned) signature_mode=unsigned ;;
+        *) fail "unsupported inspect-bundle option: $inspect_option" ;;
+      esac
+    done
+    inspect_bundle "$directory" "$3" "$strict_release" "$signature_mode"
     ;;
   run)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
       fail "run controls the physical device from the NAS host"
-    [[ $# -le 2 ]] || fail "run accepts only an optional game slug"
-    selected_game="${2:-$default_game}"
-    device_run "$selected_game"
+    selected_game=""
+    selected_artifact=""
+    parse_device_action_args selected_game selected_artifact "${@:2}"
+    device_run "$selected_game" "$selected_artifact"
     ;;
   runner)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
@@ -600,21 +3180,77 @@ case "$command_name" in
       *) fail "runner requires apply or status" ;;
     esac
     ;;
+  signer)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "release signing is controlled from the NAS host"
+    [[ -x "$signer_tool" ]] || fail "missing executable signer helper: $signer_tool"
+    shift
+    exec "$signer_tool" "$@"
+    ;;
+  release)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "release orchestration is controlled from the NAS host"
+    [[ -x "$release_tool" ]] || fail "missing executable release helper: $release_tool"
+    shift
+    exec "$release_tool" "$@"
+    ;;
   device)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
       fail "physical devices are controlled from the NAS host"
-    [[ $# -ge 2 && $# -le 3 ]] ||
-      fail "device requires status, install, or smoke and an optional game"
-    selected_game="${3:-$default_game}"
+    [[ $# -ge 2 ]] ||
+      fail "device requires status, install, review, smoke, or handoff"
     case "$2" in
       status)
         [[ $# -eq 2 ]] || fail "device status takes no game argument"
         device_status
         ;;
-      install) device_install "$selected_game" ;;
-      smoke) device_smoke "$selected_game" ;;
-      *) fail "device requires status, install, or smoke" ;;
+      install|review|smoke)
+        selected_game=""
+        selected_artifact=""
+        parse_device_action_args selected_game selected_artifact "${@:3}"
+        case "$2" in
+          install) device_install "$selected_game" "$selected_artifact" ;;
+          review) device_run "$selected_game" "$selected_artifact" ;;
+          smoke) device_smoke "$selected_game" "$selected_artifact" ;;
+        esac
+        ;;
+      handoff)
+        [[ $# -ge 5 ]] ||
+          fail "device handoff requires verify, consume, or discard, a game, and exact binding options"
+        selected_game=""
+        selected_manifest=""
+        selected_manifest_sha=""
+        selected_decision=""
+        selected_decision_sha=""
+        selected_state=""
+        selected_reason=""
+        parse_device_handoff_args "$3" selected_game selected_manifest \
+          selected_manifest_sha selected_decision selected_decision_sha \
+          selected_state selected_reason "${@:4}"
+        case "$3" in
+          verify)
+            device_handoff_verify "$selected_game" "$selected_manifest" \
+              "$selected_manifest_sha"
+            ;;
+          consume)
+            device_handoff_consume "$selected_game" "$selected_manifest" \
+              "$selected_manifest_sha" "$selected_decision" \
+              "$selected_decision_sha" "$selected_state"
+            ;;
+          discard)
+            device_handoff_discard "$selected_game" "$selected_manifest" \
+              "$selected_manifest_sha" "$selected_reason"
+            ;;
+        esac
+        ;;
+      *) fail "device requires status, install, review, smoke, or handoff" ;;
     esac
+    ;;
+  runtime-smoke-16k)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "16 KB runtime orchestration is controlled from the NAS host"
+    [[ $# -ge 2 ]] || fail "runtime-smoke-16k requires a subcommand"
+    exec "$runner_tool" runtime-smoke-16k "${@:2}"
     ;;
   google)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
@@ -625,8 +3261,17 @@ case "$command_name" in
     ;;
   build)
     [[ $# -eq 3 ]] || fail "build requires a game and platform"
-    if [[ "$3" == "android-bundle" ]]; then
-      release_check "$(game_dir "$2")"
+    if [[ "$3" == android &&
+      "${GF_EXECUTION_CONTEXT:-}" != kubernetes ]]; then
+      built_artifact=""
+      build_remote_debug_artifact "$2" built_artifact
+      printf 'artifact: %s\n' "$built_artifact"
+      exit 0
+    fi
+    if [[ "$3" == "android-bundle" &&
+      "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]]; then
+      build_remote_signed_bundle "$2"
+      exit 0
     fi
     should_dispatch_remote && dispatch_remote "$@"
     require_flutter
@@ -634,7 +3279,10 @@ case "$command_name" in
     validate_manifest "$directory"
     case "$3" in
       android) flutter_build "$directory" apk --debug ;;
-      android-bundle) release_check "$directory" ;;
+      android-bundle)
+        release_check "$directory" >/dev/null
+        build_unsigned_android_bundle "$directory"
+        ;;
       web) flutter_build "$directory" web --release ;;
       linux) flutter_build "$directory" linux --release ;;
       *) fail "unsupported platform: $3" ;;

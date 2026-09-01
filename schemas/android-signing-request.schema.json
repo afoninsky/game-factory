@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/android-signing-request.schema.json",
+  "title": "Games Factory immutable Android signing request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "package",
+    "versionName",
+    "versionCode",
+    "capabilityProfile",
+    "contractSha256",
+    "releaseState",
+    "snapshotManifest",
+    "snapshotManifestSha256",
+    "gitCommit",
+    "gitTree",
+    "buildSourceSha256",
+    "unsignedArtifact",
+    "unsignedArtifactSha256",
+    "unsignedChecksumSidecar",
+    "unsignedChecksumSidecarSha256",
+    "outputArtifact"
+  ],
+  "properties": {
+    "$schema": { "const": "../../../../../schemas/android-signing-request.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-android-signing-request" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionName": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "capabilityProfile": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "contractSha256": { "$ref": "#/$defs/sha256" },
+    "releaseState": { "type": "string", "pattern": "^/" },
+    "snapshotManifest": { "type": "string", "pattern": "^/" },
+    "snapshotManifestSha256": { "$ref": "#/$defs/sha256" },
+    "gitCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "gitTree": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "buildSourceSha256": { "$ref": "#/$defs/sha256" },
+    "unsignedArtifact": { "type": "string", "pattern": "^/" },
+    "unsignedArtifactSha256": { "$ref": "#/$defs/sha256" },
+    "unsignedChecksumSidecar": { "type": "string", "pattern": "^/" },
+    "unsignedChecksumSidecarSha256": { "$ref": "#/$defs/sha256" },
+    "outputArtifact": { "type": "string", "pattern": "^/" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

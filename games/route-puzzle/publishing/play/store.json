@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../../schemas/play-store.schema.json",
+  "schemaVersion": 2,
+  "details": {
+    "defaultLanguage": "en-US"
+  },
+  "listings": [
+    {
+      "language": "en-US",
+      "title": "Route Forge",
+      "shortDescription": "Build a complete route through every knot with a limited rack of pieces",
+      "fullDescription": "Forge a route through every knot using a limited rack of pieces.\n\nChoose, rotate, and place route pieces while preserving the corridors you still need. Every generated puzzle has a known solution, but wrong turns can leave you one piece short. Undo a move, restart the same challenge, or generate a fresh labyrinth.\n\nChoose from three difficulty levels, learn with a visual tutorial, and improve your fastest solve times. Clear route shapes, knot symbols, sound, and optional haptics make every connection readable.\n\nRoute Forge works offline. It has no ads, accounts, purchases, analytics, or required network connection. Progress and settings stay on your device.",
+      "video": null
+    }
+  ],
+  "assets": {
+    "icon": "web/icons/Icon-maskable-512.png",
+    "featureGraphic": null,
+    "phoneScreenshots": []
+  },
+  "dataSafetyCsv": null,
+  "dataSafetyDeclaration": null,
+  "contentRatingQuestionnaire": null,
+  "contentRatingResult": null,
+  "privacyPolicyUrl": null
+}

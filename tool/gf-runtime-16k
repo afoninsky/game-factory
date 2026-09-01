@@ -1,0 +1,1239 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$script_root"
+contract="$repo_root/config/runtime-16k.json"
+scenarios_contract="$repo_root/config/runtime-16k-scenarios.json"
+k8s_root="$repo_root/tools/k8s/runtime-16k"
+gf_tool="$repo_root/tool/gf"
+release_tool="$repo_root/tool/gf-release"
+kubectl_command=kubectl
+namespace="games-factory-runtime"
+active_job=""
+local_temp=""
+evidence_partial=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+activate_runtime_test_overrides() {
+  local known_names=(
+    GF_RUNTIME_16K_REPO_ROOT
+    GF_RUNTIME_16K_GF_TOOL
+    GF_RUNTIME_16K_RELEASE_TOOL
+    GF_RUNTIME_16K_KUBECTL
+    GF_RUNTIME_16K_TEST_INSPECTION_JSON
+    GF_RUNTIME_16K_TEST_APK_INSPECTION_JSON
+    GF_RUNTIME_16K_AAPT2
+    GF_RUNTIME_16K_APKSIGNER
+    GF_RUNTIME_16K_ZIPALIGN
+    GF_RUNTIME_16K_BUILD_TOOLS_ROOT
+    GF_RUNTIME_16K_BUNDLETOOL
+    GF_RUNTIME_16K_KEYTOOL
+  )
+  local configured=() name known sentinel sentinel_root expected
+  local override_value
+  while IFS= read -r name; do
+    [[ "$name" == GF_RUNTIME_16K_* ]] || continue
+    known=false
+    for expected in "${known_names[@]}"; do
+      if [[ "$name" == "$expected" ]]; then
+        known=true
+        break
+      fi
+    done
+    [[ "$known" == true ]] || fail "unknown runtime test override: $name"
+    configured+=("$name")
+  done < <(compgen -e)
+  if ((${#configured[@]} == 0)); then
+    return 0
+  fi
+
+  sentinel="${GF_RELEASE_TOOLS_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only runtime overrides require GF_RELEASE_TOOLS_TEST_SENTINEL: ${configured[*]}"
+  for expected in realpath stat id; do
+    command -v "$expected" >/dev/null 2>&1 ||
+      fail "$expected is required to validate the runtime test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid runtime test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-release-tools-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-runtime-16k-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" ]] ||
+    fail "invalid runtime test sentinel location"
+  [[ "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" ]] ||
+    fail "runtime test sentinel path must be canonical"
+  [[ "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "runtime test sentinel ownership or permissions are unsafe"
+  [[ "$(wc -l <"$sentinel" | tr -d ' ')" == 1 ]] ||
+    fail "invalid runtime test sentinel content"
+  grep -Fxq 'games-factory-release-tools-test:v1' "$sentinel" ||
+    fail "invalid runtime test sentinel content"
+
+  validate_runtime_test_path() {
+    local override_name="$1" override_kind="$2" override_resolved
+    override_value="${!override_name}"
+    [[ "$override_value" == "$sentinel_root/"* && ! -L "$override_value" ]] ||
+      fail "$override_name must stay inside the isolated runtime test root"
+    override_resolved="$(realpath -e -- "$override_value" 2>/dev/null)" ||
+      fail "$override_name must resolve to an existing runtime test fixture"
+    [[ "$override_resolved" == "$override_value" &&
+      "$override_resolved" == "$sentinel_root/"* ]] ||
+      fail "$override_name must be canonical inside the isolated runtime test root"
+    case "$override_kind" in
+      executable) [[ -f "$override_value" && -x "$override_value" ]] ;;
+      file) [[ -f "$override_value" && -r "$override_value" ]] ;;
+      directory) [[ -d "$override_value" ]] ;;
+      *) return 1 ;;
+    esac || fail "$override_name has the wrong runtime test-fixture type"
+  }
+
+  [[ -z "${GF_RUNTIME_16K_REPO_ROOT:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_REPO_ROOT directory
+  [[ -z "${GF_RUNTIME_16K_GF_TOOL:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_GF_TOOL executable
+  [[ -z "${GF_RUNTIME_16K_RELEASE_TOOL:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_RELEASE_TOOL executable
+  [[ -z "${GF_RUNTIME_16K_KUBECTL:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_KUBECTL executable
+  [[ -z "${GF_RUNTIME_16K_TEST_INSPECTION_JSON:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_TEST_INSPECTION_JSON file
+  [[ -z "${GF_RUNTIME_16K_TEST_APK_INSPECTION_JSON:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_TEST_APK_INSPECTION_JSON file
+  for name in GF_RUNTIME_16K_AAPT2 GF_RUNTIME_16K_APKSIGNER \
+    GF_RUNTIME_16K_ZIPALIGN GF_RUNTIME_16K_BUNDLETOOL GF_RUNTIME_16K_KEYTOOL; do
+    [[ -z "${!name:-}" ]] || validate_runtime_test_path "$name" executable
+  done
+  [[ -z "${GF_RUNTIME_16K_BUILD_TOOLS_ROOT:-}" ]] ||
+    validate_runtime_test_path GF_RUNTIME_16K_BUILD_TOOLS_ROOT directory
+
+  repo_root="${GF_RUNTIME_16K_REPO_ROOT:-$repo_root}"
+  contract="$repo_root/config/runtime-16k.json"
+  scenarios_contract="$repo_root/config/runtime-16k-scenarios.json"
+  k8s_root="$repo_root/tools/k8s/runtime-16k"
+  gf_tool="${GF_RUNTIME_16K_GF_TOOL:-$repo_root/tool/gf}"
+  release_tool="${GF_RUNTIME_16K_RELEASE_TOOL:-$repo_root/tool/gf-release}"
+  kubectl_command="${GF_RUNTIME_16K_KUBECTL:-$kubectl_command}"
+}
+
+activate_runtime_test_overrides
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf-runtime-16k preflight
+  ./tool/gf-runtime-16k bootstrap
+  ./tool/gf-runtime-16k run <game> --artifact <signed-aab>
+  ./tool/gf-runtime-16k run-apk <game> --artifact <play-generated-apk>
+  ./tool/gf-runtime-16k contract-sha
+  ./tool/gf-runtime-16k validate-artifact <game> --artifact <signed-aab>
+  ./tool/gf-runtime-16k validate-apk <game> --artifact <play-generated-apk>
+  ./tool/gf-runtime-16k validate-evidence <evidence-directory>
+
+`run` uses the committed, checksum-pinned Kubernetes/KVM workload. It derives
+an install-only universal APK from the exact signed AAB and retains a
+content-addressed PASS receipt and evidence under .gf/evidence/.
+USAGE
+}
+
+cleanup_all() {
+  if [[ -n "$active_job" &&
+    "$active_job" =~ ^games-factory-runtime-16k-(probe|bootstrap|smoke)$ ]]; then
+    "$kubectl_command" -n "$namespace" delete "job/$active_job" \
+      --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true
+    active_job=""
+  fi
+  if [[ "$local_temp" == /tmp/gf-runtime-16k.* ]]; then
+    rm -rf -- "$local_temp"
+    local_temp=""
+  fi
+  if [[ "$evidence_partial" == "$repo_root/.gf/evidence/"*/*.partial.* ]]; then
+    rm -rf -- "$evidence_partial"
+    evidence_partial=""
+  fi
+}
+trap cleanup_all EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+game_directory() {
+  local game="$1" directory
+  [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  directory="$repo_root/games/$game"
+  [[ -f "$directory/game.yaml" && -f "$directory/pubspec.yaml" ]] ||
+    fail "unknown game: $game"
+  printf '%s\n' "$directory"
+}
+
+game_value() {
+  local directory="$1" key="$2" value
+  value="$(sed -n "s/^${key}:[[:space:]]*//p" "$directory/game.yaml" | head -1)"
+  value="${value#\"}"
+  value="${value%\"}"
+  [[ -n "$value" ]] || fail "missing $key in $directory/game.yaml"
+  printf '%s\n' "$value"
+}
+
+require_runtime_contract() {
+  local image manifest kvm_group kvm_resource
+  command -v jq >/dev/null 2>&1 || fail "jq is required"
+  [[ -f "$contract" ]] || fail "missing runtime contract: $contract"
+  [[ -f "$scenarios_contract" ]] ||
+    fail "missing runtime scenario contract: $scenarios_contract"
+  for manifest in infrastructure.yaml kustomization.yaml probe-job.yaml \
+    bootstrap-job.yaml smoke-job.yaml probe.sh bootstrap.sh smoke.sh; do
+    [[ -f "$k8s_root/$manifest" ]] ||
+      fail "missing committed runtime workload file: $manifest"
+  done
+  jq -e '
+    .schemaVersion == 1 and
+    .namespace == "games-factory-runtime" and
+    (.baseImage |
+      test("^[a-z0-9./_-]+@sha256:[0-9a-f]{64}$")) and
+    (.nodeSelector["games-factory.openai.com/kvm"] == "true") and
+    (.kvmResourceName | test("^[a-z0-9.-]+/[A-Za-z0-9._-]+$")) and
+    (.kvmDeviceGroupId | type == "number" and . == floor and . >= 1 and . <= 65535) and
+    (.bundletoolVersion | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+    .android.apiLevel == 35 and
+    .android.abi == "x86_64" and
+    .android.pageSizeBytes == 16384 and
+    .android.systemImageRevision == "5" and
+    .android.emulatorRevision == "37.1.11" and
+    .android.platformToolsRevision == "37.0.1" and
+    .android.buildToolsRevision == "36.0.0" and
+    (.archives | length) == 4 and
+    all(.archives[];
+      (.id | test("^[a-z0-9._-]+$")) and
+      (.target | test("^[A-Za-z0-9._/-]+$")) and
+      (.target | startswith("/") | not) and
+      (.target | contains("../") | not) and
+      (.url | startswith("https://dl.google.com/android/repository/")) and
+      (.sizeBytes | type == "number" and . > 0) and
+      (.sha1 | test("^[0-9a-f]{40}$")) and
+      (.sha256 | test("^[0-9a-f]{64}$")) and
+      (.sourcePropertiesSha256 | test("^[0-9a-f]{64}$"))) and
+    (.installedFiles | length) >= 1 and
+    all(.installedFiles[];
+      (.path | test("^[A-Za-z0-9._/-]+$")) and
+      (.path | startswith("/") | not) and
+      (.path | contains("../") | not) and
+      (.sha256 | test("^[0-9a-f]{64}$")))
+  ' "$contract" >/dev/null || fail "invalid runtime contract"
+  jq -e '
+    def phase_rank:
+      if . == "launch" then 0
+      elif . == "play" then 1
+      elif . == "result" then 2
+      elif . == "replay" then 3
+      else -1 end;
+    .schemaVersion == 1 and
+    (.scenarios | type == "object" and length >= 1) and
+    all(.scenarios | to_entries[];
+      (.key | test("^[a-z0-9-]+$")) and
+      .value.version == 1 and
+      .value.coverage == "launch-play-result-replay" and
+      (.value.steps | type == "array" and length >= 4 and length <= 20) and
+      ([.value.steps[].id] | length == (unique | length)) and
+      ([.value.steps[].phase | phase_rank] as $phases |
+        $phases[0] == 0 and $phases[-1] == 3 and
+        $phases == ($phases | sort) and
+        all(range(0; 4); . as $required | ($phases | index($required)) != null)) and
+      any(.value.steps[]; .phase == "play" and
+        (.action == "tap-semantic" or .action == "tap-normalized")) and
+      any(.value.steps[]; .phase == "result" and
+        (.action == "tap-semantic" or .action == "tap-normalized")) and
+      any(.value.steps[]; .phase == "replay" and .action == "tap-semantic") and
+      all(.value.steps[];
+        (.id | test("^[a-z0-9-]{1,64}$")) and
+        (.phase as $phase |
+          (["launch", "play", "result", "replay"] | index($phase) != null)) and
+        (.timeoutSeconds | type == "number" and . == floor and . >= 1 and . <= 60) and
+        if .action == "assert-semantic" then
+          (.value | test("^[A-Za-z0-9 .,:_/-]{1,200}$")) and
+          (has("waitFor") | not) and (has("xPermille") | not) and
+          (has("yPermille") | not)
+        elif .action == "tap-semantic" then
+          (.value | test("^[A-Za-z0-9 .,:_/-]{1,200}$")) and
+          (.waitFor | test("^[A-Za-z0-9 .,:_/-]{1,200}$")) and
+          (has("xPermille") | not) and (has("yPermille") | not)
+        elif .action == "tap-normalized" then
+          (.xPermille | type == "number" and . == floor and . >= 1 and . <= 999) and
+          (.yPermille | type == "number" and . == floor and . >= 1 and . <= 999) and
+          (.waitFor | test("^[A-Za-z0-9 .,:_/-]{1,200}$")) and
+          (has("value") | not)
+        else false end))
+  ' "$scenarios_contract" >/dev/null || fail "invalid runtime scenario contract"
+
+  image="$(jq -r .baseImage "$contract")"
+  kvm_group="$(jq -r .kvmDeviceGroupId "$contract")"
+  kvm_resource="$(jq -r .kvmResourceName "$contract")"
+  for manifest in probe-job.yaml bootstrap-job.yaml smoke-job.yaml; do
+    grep -Fq "image: $image" "$k8s_root/$manifest" ||
+      fail "$manifest does not use the contract's pinned image digest"
+    grep -Fq 'automountServiceAccountToken: false' "$k8s_root/$manifest" ||
+      fail "$manifest permits a Kubernetes service-account token"
+  done
+  for manifest in probe-job.yaml smoke-job.yaml; do
+    grep -Fq 'games-factory.openai.com/kvm: "true"' "$k8s_root/$manifest" ||
+      fail "$manifest does not use the committed KVM node policy"
+    grep -Fq "$kvm_resource: \"1\"" "$k8s_root/$manifest" ||
+      fail "$manifest does not request the pinned KVM device-plugin resource"
+    ! grep -Eq 'hostPath:|mountPath:[[:space:]]*/dev/kvm' "$k8s_root/$manifest" ||
+      fail "$manifest bypasses the KVM device plugin with a host device mount"
+    grep -Fq 'privileged: false' "$k8s_root/$manifest" ||
+      fail "$manifest permits a privileged KVM workload"
+    ! grep -Eq 'privileged:[[:space:]]*true|runAsUser:[[:space:]]*0|runAsGroup:[[:space:]]*0' \
+      "$k8s_root/$manifest" || fail "$manifest contains a privileged or root KVM context"
+    grep -Fq 'allowPrivilegeEscalation: false' "$k8s_root/$manifest" ||
+      fail "$manifest permits privilege escalation"
+    grep -Fq 'runAsNonRoot: true' "$k8s_root/$manifest" ||
+      fail "$manifest does not require a non-root runtime user"
+    grep -Fq 'type: RuntimeDefault' "$k8s_root/$manifest" ||
+      fail "$manifest does not use the RuntimeDefault seccomp profile"
+    if ! grep -Fq 'drop:' "$k8s_root/$manifest" ||
+      ! grep -Fq -- '- ALL' "$k8s_root/$manifest"; then
+      fail "$manifest does not drop all Linux capabilities"
+    fi
+    grep -Fq -- "- $kvm_group" "$k8s_root/$manifest" ||
+      fail "$manifest does not bind the pinned KVM device group $kvm_group"
+  done
+  grep -Fq 'pod-security.kubernetes.io/audit: restricted' \
+    "$k8s_root/infrastructure.yaml" ||
+    fail "runtime namespace does not audit the Restricted Pod Security profile"
+  grep -Fq 'pod-security.kubernetes.io/enforce: restricted' \
+    "$k8s_root/infrastructure.yaml" ||
+    fail "runtime namespace does not enforce the Restricted Pod Security profile"
+  ! grep -R -Fq 'kubectl run' "$k8s_root" ||
+    fail "ad-hoc kubectl run is forbidden for the runtime workload"
+}
+
+execution_contract_paths() {
+  cat <<'PATHS'
+config/runtime-16k.json
+config/runtime-16k-scenarios.json
+tool/gf-runtime-16k
+tools/k8s/runtime-16k/bootstrap-job.yaml
+tools/k8s/runtime-16k/bootstrap.sh
+tools/k8s/runtime-16k/infrastructure.yaml
+tools/k8s/runtime-16k/kustomization.yaml
+tools/k8s/runtime-16k/probe-job.yaml
+tools/k8s/runtime-16k/probe.sh
+tools/k8s/runtime-16k/smoke-job.yaml
+tools/k8s/runtime-16k/smoke.sh
+PATHS
+}
+
+require_committed_workload() {
+  local path
+  local -a paths=()
+  command -v git >/dev/null 2>&1 || fail "git is required"
+  mapfile -t paths < <(execution_contract_paths)
+  while IFS= read -r path; do
+    git -C "$repo_root" ls-files --error-unmatch "$path" >/dev/null 2>&1 ||
+      fail "runtime workload is not committed: $path"
+  done < <(execution_contract_paths)
+  git -C "$repo_root" diff --quiet HEAD -- "${paths[@]}" ||
+    fail "runtime workload differs from the committed policy"
+}
+
+cache_contract_sha256() {
+  sha256sum "$contract" | awk '{print $1}'
+}
+
+execution_contract_manifest() {
+  local path mode size checksum
+  command -v git >/dev/null 2>&1 || fail "git is required"
+  while IFS= read -r path; do
+    [[ -f "$repo_root/$path" ]] ||
+      fail "missing runtime execution-contract file: $path"
+    mode="$(git -C "$repo_root" ls-files -s -- "$path" | awk 'NR == 1 {print $1}')"
+    [[ "$mode" == 100644 || "$mode" == 100755 ]] ||
+      fail "runtime execution-contract file is not committed: $path"
+    size="$(stat -c %s "$repo_root/$path")"
+    checksum="$(sha256sum "$repo_root/$path" | awk '{print $1}')"
+    [[ "$size" =~ ^[0-9]+$ && "$checksum" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "could not fingerprint runtime execution-contract file: $path"
+    printf '%s\0%s\0%s\0%s\0' "$path" "$mode" "$size" "$checksum"
+  done < <(execution_contract_paths)
+}
+
+execution_contract_sha256() {
+  execution_contract_manifest | sha256sum | awk '{print $1}'
+}
+
+scenario_identity() {
+  local game="$1" scenario checksum
+  scenario="$(jq -cS --arg game "$game" '.scenarios[$game] // empty' \
+    "$scenarios_contract")"
+  [[ -n "$scenario" ]] || fail "no committed 16 KB runtime scenario for $game"
+  checksum="$(printf '%s' "$scenario" | sha256sum | awk '{print $1}')"
+  jq -n --arg sha256 "$checksum" --argjson scenario "$scenario" '
+    {sha256: $sha256, version: $scenario.version,
+      coverage: $scenario.coverage, stepCount: ($scenario.steps | length)}'
+}
+
+validate_artifact() {
+  local game="$1" requested="$2" directory artifact relative sidecar receipt
+  local recorded_hash recorded_path actual_hash inspection package marker
+  local eligible expected_cert inspection_json receipt_validation
+  directory="$(game_directory "$game")"
+  command -v realpath >/dev/null 2>&1 || fail "realpath is required"
+  [[ "$requested" == /* && ! -L "$requested" ]] ||
+    fail "signed AAB path must be absolute and nonsymlink"
+  artifact="$(realpath -e -- "$requested" 2>/dev/null)" ||
+    fail "signed AAB does not exist: $requested"
+  [[ "$artifact" == "$requested" ]] ||
+    fail "signed AAB path must be canonical with no symlinked parent"
+  [[ "$artifact" == "$repo_root/.gf/"* && "$artifact" == *.aab ]] ||
+    fail "runtime evidence accepts only AABs retained under the repository .gf directory"
+  relative="${artifact#"$repo_root/"}"
+  if [[ "$relative" == ".gf/artifacts/$game/"*"/android-bundle/app-release.aab" ]]; then
+    source_part="${relative#".gf/artifacts/$game/"}"
+    source_part="${source_part%%/*}"
+    [[ "$source_part" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "artifact path has no deterministic source SHA-256"
+  elif [[ "$relative" == ".gf/releases/$game/"*"/artifacts/"*"/app-release.aab" ]]; then
+    hash_part="${relative%/app-release.aab}"
+    hash_part="${hash_part##*/}"
+    [[ "$hash_part" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "retained release artifact path has no artifact SHA-256"
+  elif [[ "$relative" == ".gf/releases/$game/"*"/retained-"*"/app-release.aab" ]]; then
+    hash_part="${relative%/app-release.aab}"
+    hash_part="${hash_part##*/retained-}"
+    [[ "$hash_part" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "self-contained retained release artifact path has no artifact SHA-256"
+  else
+    fail "unexpected signed AAB path: $relative"
+  fi
+
+  sidecar="$artifact.sha256"
+  receipt="$artifact.receipt.json"
+  [[ -f "$sidecar" && ! -L "$sidecar" &&
+    "$(realpath -e -- "$sidecar" 2>/dev/null)" == "$sidecar" ]] ||
+    fail "signed AAB checksum is missing or unsafe: $sidecar"
+  [[ -f "$receipt" && ! -L "$receipt" &&
+    "$(realpath -e -- "$receipt" 2>/dev/null)" == "$receipt" ]] ||
+    fail "signed build receipt is missing or unsafe: $receipt"
+  recorded_hash="$(awk 'NR == 1 {print $1}' "$sidecar")"
+  recorded_path="$(sed -n '1{s/^[^[:space:]]*[[:space:]]*//;p;}' "$sidecar")"
+  actual_hash="$(sha256sum "$artifact" | awk '{print $1}')"
+  [[ "$recorded_hash" =~ ^[0-9a-f]{64}$ &&
+    "$recorded_hash" == "$actual_hash" && "$recorded_path" == "$relative" ]] ||
+    fail "signed AAB checksum metadata does not bind the exact artifact"
+
+  package="$(game_value "$directory" android_application_id)"
+  marker="$(game_value "$directory" debug_smoke_semantics)"
+  eligible="$(game_value "$directory" publishing_eligible)"
+  expected_cert="$(game_value "$directory" android_upload_certificate_sha256)"
+  [[ "$eligible" == true && "$package" != *".prototype."* ]] ||
+    fail "prototype or publishing-ineligible packages cannot produce runtime release evidence"
+  [[ "$marker" =~ ^[A-Za-z0-9\ .:_-]{1,200}$ ]] ||
+    fail "debug_smoke_semantics must be a safe, single-line runtime marker"
+
+  [[ -x "$release_tool" ]] || fail "missing release receipt validator: $release_tool"
+  receipt_validation="$($release_tool validate-build-receipt "$game" \
+    --receipt "$receipt" --artifact "$artifact")" ||
+    fail "signed build receipt failed the shared full-chain validator"
+  jq -e --arg game "$game" --arg receipt "$receipt" --arg artifact "$artifact" \
+    --arg sha "$actual_hash" '
+      .valid == true and .game == $game and .receipt == $receipt and
+      .artifact == $artifact and .artifactSha256 == $sha and
+      (.receiptSha256 | test("^[0-9a-f]{64}$")) and
+      (.snapshotManifest | type == "string" and startswith("/")) and
+      (.contractSha256 | test("^[0-9a-f]{64}$"))
+    ' <<<"$receipt_validation" >/dev/null ||
+    fail "shared release validator returned an inconsistent build receipt identity"
+
+  if [[ -n "${GF_RUNTIME_16K_TEST_INSPECTION_JSON:-}" ]]; then
+    inspection="$(<"$GF_RUNTIME_16K_TEST_INSPECTION_JSON")"
+  else
+    [[ -x "$gf_tool" ]] || fail "missing repository entry point: $gf_tool"
+    inspection="$($gf_tool inspect-bundle "$game" "$artifact" --release)"
+  fi
+  jq -e \
+    --arg package "$package" --arg sha "$actual_hash" \
+    --arg cert "$expected_cert" '
+      .package == $package and .sha256 == $sha and
+      .uploadCertificateSha256 == $cert and
+      .pageAlignment == "PAGE_ALIGNMENT_16K" and
+      .elfLoadAlignment16K == true and .debuggable == false and
+      (.versionName | type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+      (.versionCode | type == "number" and . >= 1 and floor == .) and
+      (.targetSdk | type == "number" and . >= 1 and floor == .) and
+      (.abis | type == "array" and length > 0 and length == (unique | length)) and
+      (.releasePolicy | type == "object") and
+      (.capabilityProfile | type == "string" and length > 0) and
+      (.capabilityInventory.sha256 | test("^[0-9a-f]{64}$")) and
+      (.releasePermissions | type == "array" and length == (unique | length))
+    ' <<<"$inspection" >/dev/null ||
+    fail "strict AAB inspection is inconsistent with the game/runtime contract"
+
+  inspection_json="$(jq -c . <<<"$inspection")"
+  jq -e \
+    --arg game "$game" --arg package "$package" \
+    --arg sha "$actual_hash" --arg cert "$expected_cert" \
+    --arg versionName "$(jq -r .versionName <<<"$inspection")" \
+    --argjson versionCode "$(jq -r .versionCode <<<"$inspection")" \
+    --argjson inspection "$inspection_json" '
+      .schemaVersion == 1 and .game == $game and
+      .artifactSha256 == $sha and .package == $package and
+      .versionName == $versionName and .versionCode == $versionCode and
+      .uploadCertificateSha256 == $cert and
+      .targetSdk == $inspection.targetSdk and .abis == $inspection.abis and
+      .releasePolicy == $inspection.releasePolicy and
+      .capabilityProfile == $inspection.capabilityProfile and
+      .capabilityInventorySha256 == $inspection.capabilityInventory.sha256 and
+      .releasePermissions == $inspection.releasePermissions and
+      .pageAlignment == "PAGE_ALIGNMENT_16K" and
+      .elfLoadAlignment16K == true and .debuggable == false and
+      (.sourceSha256 | test("^[0-9a-f]{64}$")) and
+      (.gitCommit | test("^[0-9a-f]{40}$")) and
+      (.gitTree | test("^[0-9a-f]{40}$"))
+    ' "$receipt" >/dev/null ||
+    fail "signed build receipt does not bind the inspected AAB"
+
+  jq -n \
+    --arg artifact "$artifact" --arg artifactRelative "$relative" \
+    --arg artifactSha256 "$actual_hash" --arg game "$game" \
+    --arg package "$package" --arg semanticMarker "$marker" \
+    --arg receipt "$receipt" --argjson inspection "$inspection_json" \
+    '{artifact: $artifact, artifactRelative: $artifactRelative,
+      artifactSha256: $artifactSha256, game: $game, package: $package,
+      semanticMarker: $semanticMarker, buildReceipt: $receipt,
+      versionName: $inspection.versionName,
+      versionCode: $inspection.versionCode,
+      inspection: $inspection}'
+}
+
+locate_host_build_tool() {
+  local tool_name="$1" revision override="" candidate expected relative
+  revision="$(jq -r .android.buildToolsRevision "$contract")"
+  case "$tool_name" in
+    aapt2) override="${GF_RUNTIME_16K_AAPT2:-}" ;;
+    apksigner) override="${GF_RUNTIME_16K_APKSIGNER:-}" ;;
+    zipalign) override="${GF_RUNTIME_16K_ZIPALIGN:-}" ;;
+    *) fail "unsupported Android build tool: $tool_name" ;;
+  esac
+  relative="build-tools/$revision/$tool_name"
+  expected="$(jq -r --arg path "$relative" \
+    '.installedFiles[] | select(.path == $path) | .sha256' "$contract")"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "$tool_name has no checksum in the runtime contract"
+  for candidate in \
+    "$override" \
+    "${GF_RUNTIME_16K_BUILD_TOOLS_ROOT:-}/$tool_name" \
+    "${ANDROID_SDK_ROOT:-}/build-tools/$revision/$tool_name" \
+    "${ANDROID_HOME:-}/build-tools/$revision/$tool_name" \
+    "/opt/android-sdk/build-tools/$revision/$tool_name"; do
+    if [[ -n "$candidate" && "$candidate" != "/$tool_name" &&
+      -x "$candidate" ]]; then
+      [[ "$(sha256sum "$candidate" | awk '{print $1}')" == "$expected" ]] ||
+        fail "host $tool_name does not match the runtime contract"
+      printf '%s\n' "$candidate"
+      return
+    fi
+  done
+  fail "pinned Android build-tools $revision $tool_name is unavailable on the NAS"
+}
+
+normalize_certificate_sha256() {
+  local value raw normalized
+  value="$1"
+  raw="${value//:/}"
+  raw="${raw^^}"
+  [[ "$raw" =~ ^[0-9A-F]{64}$ ]] || fail "invalid certificate SHA-256"
+  normalized="$(sed 's/../&:/g; s/:$//' <<<"$raw")"
+  printf '%s\n' "$normalized"
+}
+
+validate_play_apk() {
+  local game="$1" requested="$2" directory artifact relative sidecar receipt
+  local recorded_hash recorded_path actual_hash package marker eligible
+  local expected_cert play_app_id inspection aapt2 apksigner zipalign
+  local badging package_line version_name version_code signature cert_digest
+  local cert abi_count inspection_json apksigner_jar expected_apksigner_jar
+  local package_value
+  directory="$(game_directory "$game")"
+  command -v realpath >/dev/null 2>&1 || fail "realpath is required"
+  artifact="$(realpath -e -- "$requested" 2>/dev/null)" ||
+    fail "Play-generated APK does not exist: $requested"
+  [[ "$artifact" == "$repo_root/.gf/"* && "$artifact" == *.apk ]] ||
+    fail "runtime evidence accepts only APKs retained under the repository .gf directory"
+  relative="${artifact#"$repo_root/"}"
+  sidecar="$artifact.sha256"
+  receipt="$artifact.receipt.json"
+  [[ -f "$sidecar" ]] || fail "Play-generated APK checksum is missing: $sidecar"
+  [[ -f "$receipt" ]] || fail "Play delivery receipt is missing: $receipt"
+  recorded_hash="$(awk 'NR == 1 {print $1}' "$sidecar")"
+  recorded_path="$(sed -n '1{s/^[^[:space:]]*[[:space:]]*//;p;}' "$sidecar")"
+  actual_hash="$(sha256sum "$artifact" | awk '{print $1}')"
+  [[ "$recorded_hash" =~ ^[0-9a-f]{64}$ &&
+    "$recorded_hash" == "$actual_hash" && "$recorded_path" == "$relative" ]] ||
+    fail "Play-generated APK checksum metadata does not bind the exact artifact"
+
+  package="$(game_value "$directory" android_application_id)"
+  marker="$(game_value "$directory" debug_smoke_semantics)"
+  eligible="$(game_value "$directory" publishing_eligible)"
+  expected_cert="$(normalize_certificate_sha256 \
+    "$(game_value "$directory" android_app_signing_classical_certificate_sha256)")"
+  play_app_id="$(game_value "$directory" play_console_app_id)"
+  [[ "$eligible" == true && "$package" != *".prototype."* ]] ||
+    fail "prototype or publishing-ineligible packages cannot produce runtime release evidence"
+  [[ "$marker" =~ ^[A-Za-z0-9\ .:_-]{1,200}$ ]] ||
+    fail "debug_smoke_semantics must be a safe, single-line runtime marker"
+
+  if [[ -n "${GF_RUNTIME_16K_TEST_APK_INSPECTION_JSON:-}" ]]; then
+    inspection="$(<"$GF_RUNTIME_16K_TEST_APK_INSPECTION_JSON")"
+  else
+    aapt2="$(locate_host_build_tool aapt2)"
+    apksigner="$(locate_host_build_tool apksigner)"
+    zipalign="$(locate_host_build_tool zipalign)"
+    apksigner_jar="$(dirname "$apksigner")/lib/apksigner.jar"
+    expected_apksigner_jar="$(jq -r '
+      .installedFiles[] |
+      select(.path == "build-tools/36.0.0/lib/apksigner.jar") | .sha256
+    ' "$contract")"
+    [[ -f "$apksigner_jar" &&
+      "$(sha256sum "$apksigner_jar" | awk '{print $1}')" == \
+        "$expected_apksigner_jar" ]] ||
+      fail "host apksigner library does not match the runtime contract"
+    badging="$("$aapt2" dump badging "$artifact")"
+    package_line="$(grep -m1 '^package:' <<<"$badging")"
+    package_value="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" <<<"$package_line")"
+    version_name="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<<"$package_line")"
+    version_code="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"$package_line")"
+    signature="$("$apksigner" verify --verbose --print-certs "$artifact")"
+    grep -Eq '^Verified using v(2|3) scheme .*: true$' <<<"$signature" ||
+      fail "Play-generated APK has no verified modern APK signature"
+    cert_digest="$(sed -n \
+      's/^Signer #1 certificate SHA-256 digest: //p' <<<"$signature" | head -1)"
+    cert="$(normalize_certificate_sha256 "$cert_digest")"
+    "$zipalign" -c -P 16 4 "$artifact" >/dev/null ||
+      fail "Play-generated APK is not 16 KB ZIP aligned"
+    abi_count="$(unzip -Z1 "$artifact" | grep -Ec '^lib/x86_64/[^/]+\.so$' || true)"
+    ((abi_count > 0)) || fail "Play-generated universal APK has no x86_64 native payload"
+    inspection="$(jq -n --arg sha256 "$actual_hash" --arg package "$package_value" \
+      --arg versionName "$version_name" --arg versionCode "$version_code" \
+      --arg certificate "$cert" '
+      {sha256: $sha256, package: $package, versionName: $versionName,
+       versionCode: ($versionCode | tonumber),
+       appSigningCertificateSha256: $certificate,
+       modernSignatureVerified: true, zipalignPage16: true,
+       x86_64NativePayload: true}
+    ')" || fail "could not inspect Play-generated APK identity"
+  fi
+  jq -e --arg sha "$actual_hash" --arg package "$package" \
+    --arg cert "$expected_cert" '
+    .sha256 == $sha and .package == $package and
+    (.versionName | type == "string" and length > 0) and
+    (.versionCode | type == "number" and . >= 1) and
+    .appSigningCertificateSha256 == $cert and
+    .modernSignatureVerified == true and .zipalignPage16 == true and
+    .x86_64NativePayload == true
+  ' <<<"$inspection" >/dev/null ||
+    fail "Play-generated APK inspection is inconsistent with the game/runtime contract"
+
+  jq -e --arg artifact "$artifact" --arg game "$game" --arg sha "$actual_hash" \
+    --arg package "$package" --arg cert "$expected_cert" \
+    --arg playAppId "$play_app_id" \
+    --arg versionName "$(jq -r .versionName <<<"$inspection")" \
+    --argjson versionCode "$(jq -r .versionCode <<<"$inspection")" '
+    .schemaVersion == 1 and .game == $game and .artifact == $artifact and
+    .artifactSha256 == $sha and .package == $package and
+    .versionName == $versionName and .versionCode == $versionCode and
+    .appSigningCertificateSha256 == $cert and
+    (.sourceAabSha256 | test("^[0-9a-f]{64}$")) and
+    .playAppId == $playAppId and .track == "internal" and
+    (.downloadedAt | type == "string" and length > 0)
+  ' "$receipt" >/dev/null ||
+    fail "Play delivery receipt does not bind the inspected APK"
+
+  inspection_json="$(jq -c . <<<"$inspection")"
+  jq -n --arg artifact "$artifact" --arg artifactRelative "$relative" \
+    --arg artifactSha256 "$actual_hash" --arg game "$game" \
+    --arg package "$package" --arg semanticMarker "$marker" \
+    --arg sourceAabSha256 "$(jq -r .sourceAabSha256 "$receipt")" \
+    --arg receipt "$receipt" --argjson inspection "$inspection_json" \
+    '{artifact: $artifact, artifactRelative: $artifactRelative,
+      artifactSha256: $artifactSha256, game: $game, package: $package,
+      semanticMarker: $semanticMarker, deliveryReceipt: $receipt,
+      sourceAabSha256: $sourceAabSha256,
+      versionName: $inspection.versionName, versionCode: $inspection.versionCode,
+      inspection: $inspection}'
+}
+
+validate_evidence() {
+  local requested="$1" expected_game="${2:-}" expected_aab="${3:-}"
+  local expected_contract="${4:-}" directory receipt actual_files expected_files
+  local expected_kind="${5:-}" expected_source_artifact="${6:-}"
+  local allow_partial="${7:-false}" file expected actual marker png_magic
+  local receipt_game receipt_kind receipt_source receipt_contract expected_path
+  local scenario_file scenario_tar scenario_definition scenario_checksum
+  local current_scenario expected_members actual_members member content
+  directory="$(realpath -e -- "$requested" 2>/dev/null)" ||
+    fail "runtime evidence directory does not exist: $requested"
+  [[ -d "$directory" && "$directory" == "$repo_root/.gf/evidence/"* ]] ||
+    fail "runtime evidence must be under the repository .gf/evidence directory"
+  receipt="$directory/receipt.json"
+  [[ -f "$receipt" ]] || fail "runtime receipt is missing: $receipt"
+  jq -e '
+    .schemaVersion == 1 and .result == "PASS" and
+    (.game | test("^[a-z0-9-]+$")) and
+    (.package | test("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")) and
+    (.versionName | type == "string" and length > 0) and
+    (.versionCode | type == "number" and . >= 1) and
+    (.sourceKind == "signed-aab-derived-apk" or
+      .sourceKind == "play-generated-apk") and
+    (.sourceArtifactSha256 | test("^[0-9a-f]{64}$")) and
+    (.sourceAabSha256 | test("^[0-9a-f]{64}$")) and
+    (.aabSha256 | test("^[0-9a-f]{64}$")) and
+    .aabSha256 == .sourceAabSha256 and
+    (.runtimeApkSha256 | test("^[0-9a-f]{64}$")) and
+    (.contractSha256 | test("^[0-9a-f]{64}$")) and
+    (.cacheContractSha256 | test("^[0-9a-f]{64}$")) and
+    (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
+    .scenarioVersion == 1 and
+    .scenarioCoverage == "launch-play-result-replay" and
+    (.scenarioStepCount | type == "number" and . >= 1 and . <= 20) and
+    .scenarioCompleted == true and
+    (if .sourceKind == "signed-aab-derived-apk" then
+      .sourceArtifactSha256 == .sourceAabSha256
+    else .runtimeApkSha256 == .sourceArtifactSha256 end) and
+    .pageSizeBytes == 16384 and .zipalignPage16 == true and
+    .packageForeground == true and .semanticMarkerFound == true and
+    .fatalMarkerCount == 0 and .adbCredentialsPersisted == false and
+    .cacheVerified == true and (.evidence | length) == 12 and
+    ([.evidence[].file] | length == (unique | length)) and
+    all(.evidence[];
+      (.file | test("^[A-Za-z0-9][A-Za-z0-9._-]*$")) and
+      (.sha256 | test("^[0-9a-f]{64}$")))
+  ' "$receipt" >/dev/null || fail "invalid runtime PASS receipt"
+  [[ -z "$expected_game" || "$(jq -r .game "$receipt")" == "$expected_game" ]] ||
+    fail "runtime receipt belongs to a different game"
+  [[ -z "$expected_aab" || "$(jq -r .aabSha256 "$receipt")" == "$expected_aab" ]] ||
+    fail "runtime receipt belongs to a different signed AAB"
+  [[ -z "$expected_contract" ||
+    "$(jq -r .contractSha256 "$receipt")" == "$expected_contract" ]] ||
+    fail "runtime receipt belongs to a different runtime contract"
+  [[ "$(jq -r .cacheContractSha256 "$receipt")" == \
+    "$(cache_contract_sha256)" ]] ||
+    fail "runtime receipt belongs to a different SDK cache contract"
+  [[ -z "$expected_kind" || "$(jq -r .sourceKind "$receipt")" == "$expected_kind" ]] ||
+    fail "runtime receipt has a different source kind"
+  [[ -z "$expected_source_artifact" ||
+    "$(jq -r .sourceArtifactSha256 "$receipt")" == "$expected_source_artifact" ]] ||
+    fail "runtime receipt belongs to a different source artifact"
+
+  receipt_game="$(jq -r .game "$receipt")"
+  receipt_kind="$(jq -r .sourceKind "$receipt")"
+  receipt_source="$(jq -r .sourceArtifactSha256 "$receipt")"
+  receipt_contract="$(jq -r .contractSha256 "$receipt")"
+  if [[ "$receipt_kind" == signed-aab-derived-apk ]]; then
+    expected_path="$repo_root/.gf/evidence/$receipt_game/runtime-16k/$receipt_source/$receipt_contract"
+  else
+    expected_path="$repo_root/.gf/evidence/$receipt_game/runtime-16k/play-apk/$receipt_source/$receipt_contract"
+  fi
+  if [[ "$allow_partial" == true ]]; then
+    [[ "$(dirname "$directory")" == "$(dirname "$expected_path")" &&
+      "$(basename "$directory")" == ".${receipt_contract}.partial."* ]] ||
+      fail "runtime partial evidence is outside its content-addressed path"
+  else
+    [[ "$directory" == "$expected_path" ]] ||
+      fail "runtime evidence is outside its exact content-addressed path"
+  fi
+
+  expected_files="$(printf '%s\n' avd-create.txt emulator-tail.txt install.txt \
+    launch.txt logcat.txt runtime.apk runtime.json scenario.json \
+    scenario-steps.tar screenshot.png window.xml zipalign.txt | sort)"
+  actual_files="$(jq -r '.evidence[].file' "$receipt" | sort)"
+  [[ "$actual_files" == "$expected_files" ]] ||
+    fail "runtime receipt has an unexpected evidence file set"
+  while IFS=$'\t' read -r file expected; do
+    [[ -f "$directory/$file" ]] || fail "runtime evidence is missing: $file"
+    actual="$(sha256sum "$directory/$file" | awk '{print $1}')"
+    [[ "$actual" == "$expected" ]] ||
+      fail "runtime evidence checksum failed: $file"
+  done < <(jq -r '.evidence[] | [.file, .sha256] | @tsv' "$receipt")
+
+  [[ "$(sha256sum "$directory/runtime.apk" | awk '{print $1}')" == \
+    "$(jq -r .runtimeApkSha256 "$receipt")" ]] ||
+    fail "runtime APK does not match the PASS receipt"
+  jq -e '
+    .pageSizeBytes == 16384 and .apiLevel == 35 and .abi == "x86_64" and
+    (.component | type == "string" and length > 0) and
+    (.pid | type == "number" and . >= 1) and
+    (.foregroundEvidence | type == "string" and length > 0)
+  ' "$directory/runtime.json" >/dev/null || fail "invalid runtime device evidence"
+
+  scenario_file="$directory/scenario.json"
+  scenario_tar="$directory/scenario-steps.tar"
+  jq -e --arg game "$receipt_game" \
+    --arg sha "$(jq -r .scenarioSha256 "$receipt")" \
+    --argjson count "$(jq -r .scenarioStepCount "$receipt")" '
+    .schemaVersion == 1 and .game == $game and .result == "PASS" and
+    .scenarioSha256 == $sha and
+    (.scenarioDefinition.version == 1) and
+    .scenarioDefinition.coverage == "launch-play-result-replay" and
+    (.scenarioDefinition.steps | length) == $count and
+    (.steps | length) == $count
+  ' "$scenario_file" >/dev/null || fail "invalid retained runtime scenario evidence"
+  # Compare indexed results separately so every retained step is bound to the
+  # committed action and expected semantic transition.
+  jq -e '
+    . as $root |
+    all(range(0; (.steps | length));
+      . as $index |
+      ($root.steps[$index].index == ($index + 1)) and
+      ($root.steps[$index].id == $root.scenarioDefinition.steps[$index].id) and
+      ($root.steps[$index].action ==
+        $root.scenarioDefinition.steps[$index].action) and
+      ($root.steps[$index].result == "PASS") and
+      ($root.steps[$index].observedSemantic ==
+        (if $root.scenarioDefinition.steps[$index].action ==
+          "assert-semantic" then
+          $root.scenarioDefinition.steps[$index].value
+        else $root.scenarioDefinition.steps[$index].waitFor end)) and
+      ($root.steps[$index].uiFile |
+        test("^[0-9]{2}-[a-z0-9-]{1,64}\\.xml$")) and
+      ($root.steps[$index].screenshotFile |
+        test("^[0-9]{2}-[a-z0-9-]{1,64}\\.png$")) and
+      ($root.steps[$index].uiSha256 | test("^[0-9a-f]{64}$")) and
+      ($root.steps[$index].screenshotSha256 | test("^[0-9a-f]{64}$")))
+  ' "$scenario_file" >/dev/null || fail "runtime scenario step evidence is inconsistent"
+  scenario_definition="$(jq -cS .scenarioDefinition "$scenario_file")"
+  scenario_checksum="$(printf '%s' "$scenario_definition" | sha256sum |
+    awk '{print $1}')"
+  [[ "$scenario_checksum" == "$(jq -r .scenarioSha256 "$receipt")" ]] ||
+    fail "retained runtime scenario checksum is inconsistent"
+  current_scenario="$(jq -cS --arg game "$receipt_game" \
+    '.scenarios[$game] // empty' "$scenarios_contract")"
+  [[ -n "$current_scenario" && "$scenario_definition" == "$current_scenario" ]] ||
+    fail "retained runtime scenario is stale or belongs to another game"
+
+  expected_members="$(jq -r '.steps[] | .uiFile, .screenshotFile' \
+    "$scenario_file" | sort)"
+  actual_members="$(tar -tf "$scenario_tar" | sort)"
+  [[ "$actual_members" == "$expected_members" ]] ||
+    fail "runtime scenario archive has an unexpected member set"
+  while IFS=$'\t' read -r member expected; do
+    [[ "$member" =~ ^[0-9]{2}-[a-z0-9-]{1,64}\.(xml|png)$ ]] ||
+      fail "unsafe runtime scenario archive member: $member"
+    actual="$(tar -xOf "$scenario_tar" "$member" | sha256sum | awk '{print $1}')"
+    [[ "$actual" == "$expected" ]] ||
+      fail "runtime scenario archive checksum failed: $member"
+  done < <(jq -r '.steps[] |
+    [.uiFile, .uiSha256], [.screenshotFile, .screenshotSha256] | @tsv' \
+    "$scenario_file")
+  while IFS=$'\t' read -r member marker; do
+    content="$(tar -xOf "$scenario_tar" "$member")"
+    grep -Fq "$marker" <<<"$content" ||
+      fail "runtime scenario semantic evidence is absent: $member"
+  done < <(jq -r '.steps[] | [.uiFile, .observedSemantic] | @tsv' \
+    "$scenario_file")
+  marker="$(jq -r .semanticMarker "$receipt")"
+  grep -Fq "$marker" "$directory/window.xml" ||
+    fail "semantic marker is absent from retained window evidence"
+  ! grep -Eiq \
+    'FATAL EXCEPTION|Fatal signal|E/flutter|Dart Error|Unhandled Exception|Lost connection to device' \
+    "$directory/logcat.txt" || fail "retained log contains a fatal marker"
+  png_magic="$(od -An -N8 -tx1 "$directory/screenshot.png" | tr -d ' \n')"
+  [[ "$png_magic" == 89504e470d0a1a0a ]] || fail "runtime screenshot is not a PNG"
+  jq -c . "$receipt"
+}
+
+require_kubernetes() {
+  command -v "$kubectl_command" >/dev/null 2>&1 ||
+    fail "kubectl is not on PATH"
+  "$kubectl_command" cluster-info >/dev/null 2>&1 ||
+    fail "the Kubernetes cluster is unavailable"
+}
+
+apply_infrastructure() {
+  # The canonical contract is repository config above the Kustomize directory;
+  # render with the explicit load policy, then apply that deterministic stream.
+  "$kubectl_command" kustomize "$k8s_root" \
+    --load-restrictor=LoadRestrictionsNone |
+    "$kubectl_command" apply -f - >/dev/null
+}
+
+delete_job() {
+  local job="$1"
+  [[ "$job" =~ ^games-factory-runtime-16k-(probe|bootstrap|smoke)$ ]] ||
+    fail "unsafe runtime Job name: $job"
+  "$kubectl_command" -n "$namespace" delete "job/$job" \
+    --ignore-not-found --wait=true --timeout=60s >/dev/null
+}
+
+job_logs() {
+  local job="$1"
+  "$kubectl_command" -n "$namespace" logs "job/$job" --all-containers=true \
+    2>/dev/null || true
+}
+
+wait_for_job() {
+  local job="$1" timeout_seconds="$2" deadline status
+  [[ "$timeout_seconds" =~ ^[1-9][0-9]*$ ]] ||
+    fail "invalid runtime Job timeout"
+  deadline=$((SECONDS + timeout_seconds))
+  while ((SECONDS < deadline)); do
+    status="$($kubectl_command -n "$namespace" get "job/$job" -o json \
+      2>/dev/null || true)"
+    if [[ -n "$status" ]] && jq -e '(.status.succeeded // 0) == 1' \
+      <<<"$status" >/dev/null; then
+      return
+    fi
+    if [[ -n "$status" ]] && jq -e '
+      (.status.failed // 0) > 0 or
+      any(.status.conditions[]?; .type == "Failed" and .status == "True")
+    ' <<<"$status" >/dev/null; then
+      job_logs "$job" >&2
+      "$kubectl_command" -n "$namespace" describe "job/$job" >&2 || true
+      fail "runtime Job $job failed"
+    fi
+    sleep 2
+  done
+  job_logs "$job" >&2
+  "$kubectl_command" -n "$namespace" describe "job/$job" >&2 || true
+  fail "runtime Job $job did not complete within ${timeout_seconds}s"
+}
+
+runtime_preflight() {
+  local job=games-factory-runtime-16k-probe logs kvm_resource eligible_nodes
+  require_runtime_contract
+  require_committed_workload
+  require_kubernetes
+  kvm_resource="$(jq -r .kvmResourceName "$contract")"
+  eligible_nodes="$($kubectl_command get nodes \
+    -l 'games-factory.openai.com/kvm=true' -o json)"
+  jq -e --arg resource "$kvm_resource" '
+      any(.items[]?; ((.status.allocatable[$resource] // "0") | tonumber) >= 1)
+    ' <<<"$eligible_nodes" >/dev/null ||
+    fail "no labeled Kubernetes node exposes the pinned KVM device-plugin resource $kvm_resource"
+  apply_infrastructure
+  delete_job "$job"
+  active_job="$job"
+  "$kubectl_command" create -f "$k8s_root/probe-job.yaml" >/dev/null
+  wait_for_job "$job" 120
+  logs="$(job_logs "$job")"
+  grep -Fxq 'kvm-device=read-write' <<<"$logs" ||
+    fail "KVM probe returned incomplete device evidence"
+  grep -Fxq 'virtualization-flag=present' <<<"$logs" ||
+    fail "KVM probe returned incomplete CPU evidence"
+  delete_job "$job"
+  active_job=""
+  printf '16 KB runtime preflight: ready\n%s\n' "$logs"
+}
+
+runtime_bootstrap() {
+  local job=games-factory-runtime-16k-bootstrap logs checksum
+  require_runtime_contract
+  require_committed_workload
+  require_kubernetes
+  apply_infrastructure
+  delete_job "$job"
+  active_job="$job"
+  "$kubectl_command" create -f "$k8s_root/bootstrap-job.yaml" >/dev/null
+  wait_for_job "$job" 2700
+  logs="$(job_logs "$job")"
+  checksum="$(cache_contract_sha256)"
+  grep -Fxq "cache-contract-sha256=$checksum" <<<"$logs" ||
+    fail "runtime bootstrap returned no matching cache receipt"
+  delete_job "$job"
+  active_job=""
+  printf '16 KB runtime cache: ready\n%s\n' "$logs"
+}
+
+locate_host_zipalign() {
+  locate_host_build_tool zipalign
+}
+
+create_runtime_apk() {
+  local artifact="$1" output_variable="$2" bundletool_command keytool_command
+  local zipalign password_file keystore apks apk required_version actual_version
+  bundletool_command="${GF_RUNTIME_16K_BUNDLETOOL:-bundletool}"
+  keytool_command="${GF_RUNTIME_16K_KEYTOOL:-keytool}"
+  command -v "$bundletool_command" >/dev/null 2>&1 || fail "bundletool is unavailable"
+  command -v "$keytool_command" >/dev/null 2>&1 || fail "keytool is unavailable"
+  required_version="$(jq -r .bundletoolVersion "$contract")"
+  actual_version="$($bundletool_command version)"
+  [[ "$actual_version" == "$required_version" ]] ||
+    fail "bundletool $required_version is required; found $actual_version"
+  zipalign="$(locate_host_zipalign)"
+
+  local_temp="$(mktemp -d /tmp/gf-runtime-16k.XXXXXXXX)"
+  chmod 0700 "$local_temp"
+  password_file="$local_temp/install-key-password"
+  keystore="$local_temp/install-key.p12"
+  apks="$local_temp/runtime.apks"
+  apk="$local_temp/runtime.apk"
+  umask 077
+  LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40 > "$password_file" || true
+  [[ "$(stat -c %s "$password_file")" == 40 ]] ||
+    fail "could not generate the ephemeral install-key password"
+  "$keytool_command" -genkeypair -noprompt -storetype PKCS12 \
+    -keystore "$keystore" -alias gf-runtime-install -keyalg RSA -keysize 2048 \
+    -validity 2 -dname 'CN=Games Factory Ephemeral Runtime, O=Local Test' \
+    -storepass:file "$password_file" -keypass:file "$password_file" >/dev/null
+  "$bundletool_command" build-apks --bundle="$artifact" --output="$apks" \
+    --mode=universal --overwrite --ks="$keystore" \
+    --ks-key-alias=gf-runtime-install --ks-pass="file:$password_file" \
+    --key-pass="file:$password_file" >/dev/null
+  unzip -p "$apks" universal.apk > "$apk"
+  [[ -s "$apk" ]] || fail "bundletool returned no universal APK"
+  "$zipalign" -c -P 16 4 "$apk" >/dev/null ||
+    fail "release-derived universal APK is not 16 KB ZIP aligned"
+  rm -f -- "$password_file" "$keystore" "$apks"
+  printf -v "$output_variable" '%s' "$apk"
+}
+
+runtime_pod() {
+  local job="$1" output_variable="$2" pod
+  for ((attempt = 0; attempt < 60; attempt++)); do
+    pod="$($kubectl_command -n "$namespace" get pods \
+      -l "job-name=$job" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' \
+      2>/dev/null || true)"
+    if [[ -n "$pod" && "$pod" != *$'\n'* ]]; then
+      printf -v "$output_variable" '%s' "$pod"
+      return
+    fi
+    sleep 1
+  done
+  fail "runtime smoke Pod was not created"
+}
+
+write_pod_file() {
+  local pod="$1" source="$2" destination="$3"
+  [[ -f "$source" && "$destination" == /work/input/* ]] ||
+    fail "unsafe runtime input transfer"
+  # Expansion in this single-quoted snippet deliberately occurs in the Pod.
+  # shellcheck disable=SC2016
+  "$kubectl_command" -n "$namespace" exec -i "$pod" -- /bin/bash -c '
+    set -euo pipefail
+    umask 077
+    destination="$1"
+    mkdir -p /work/input
+    cat > "${destination}.partial"
+    mv -- "${destination}.partial" "$destination"
+  ' _ "$destination" < "$source"
+}
+
+read_pod_file() {
+  local pod="$1" remote="$2" destination="$3" expected actual partial
+  [[ "$remote" =~ ^/work/output/[A-Za-z0-9][A-Za-z0-9._-]*$ ]] ||
+    fail "unsafe runtime evidence path: $remote"
+  expected="$($kubectl_command -n "$namespace" exec "$pod" -- \
+    sha256sum "$remote" | awk '{print $1}')"
+  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "runtime Pod returned an invalid evidence checksum"
+  partial="${destination}.partial"
+  "$kubectl_command" -n "$namespace" exec "$pod" -- cat "$remote" > "$partial"
+  actual="$(sha256sum "$partial" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] ||
+    fail "runtime evidence transfer checksum failed: $(basename "$remote")"
+  mv -- "$partial" "$destination"
+}
+
+runtime_execute() {
+  local game="$1" candidate="$2" evidence_category="$3" apk="$4"
+  local contract_checksum source_kind source_artifact_sha aab_sha
+  local parent final apk_sha request pod job lock_file runtime_lock_fd file
+  local validated_receipt scenario scenario_sha scenario_version
+  local scenario_coverage scenario_step_count
+  contract_checksum="$(execution_contract_sha256)"
+  scenario="$(scenario_identity "$game")"
+  scenario_sha="$(jq -r .sha256 <<<"$scenario")"
+  scenario_version="$(jq -r .version <<<"$scenario")"
+  scenario_coverage="$(jq -r .coverage <<<"$scenario")"
+  scenario_step_count="$(jq -r .stepCount <<<"$scenario")"
+  source_kind="$(jq -r .sourceKind <<<"$candidate")"
+  source_artifact_sha="$(jq -r .sourceArtifactSha256 <<<"$candidate")"
+  aab_sha="$(jq -r .sourceAabSha256 <<<"$candidate")"
+  [[ "$source_kind" == signed-aab-derived-apk ||
+    "$source_kind" == play-generated-apk ]] ||
+    fail "invalid runtime source kind"
+  [[ "$source_artifact_sha" =~ ^[0-9a-f]{64}$ &&
+    "$aab_sha" =~ ^[0-9a-f]{64}$ ]] || fail "invalid runtime source identity"
+  case "$evidence_category" in
+    aab)
+      [[ "$source_kind" == signed-aab-derived-apk ]] ||
+        fail "AAB evidence has the wrong source kind"
+      parent="$repo_root/.gf/evidence/$game/runtime-16k/$source_artifact_sha"
+      ;;
+    play-apk)
+      [[ "$source_kind" == play-generated-apk ]] ||
+        fail "Play APK evidence has the wrong source kind"
+      parent="$repo_root/.gf/evidence/$game/runtime-16k/play-apk/$source_artifact_sha"
+      ;;
+    *) fail "invalid runtime evidence category" ;;
+  esac
+  final="$parent/$contract_checksum"
+  mkdir -p "$repo_root/.gf/locks" "$parent"
+  command -v flock >/dev/null 2>&1 || fail "flock is required"
+  lock_file="$repo_root/.gf/locks/runtime-16k.lock"
+  exec {runtime_lock_fd}>"$lock_file"
+  flock --wait 300 "$runtime_lock_fd" ||
+    fail "timed out waiting for the exclusive 16 KB runtime workload"
+
+  if [[ -d "$final" ]]; then
+    validated_receipt="$(
+      validate_evidence "$final" "$game" "$aab_sha" "$contract_checksum" \
+        "$source_kind" "$source_artifact_sha"
+    )"
+    printf '16 KB runtime evidence: reused verified PASS\n'
+    printf 'evidence: %s\n' "$final"
+    printf '%s\n' "$validated_receipt"
+    return
+  fi
+  [[ ! -e "$final" ]] || fail "runtime evidence target is not a directory: $final"
+
+  if [[ -z "$apk" ]]; then
+    create_runtime_apk "$(jq -r .artifact <<<"$candidate")" apk
+  elif [[ -z "$local_temp" ]]; then
+    local_temp="$(mktemp -d /tmp/gf-runtime-16k.XXXXXXXX)"
+    chmod 0700 "$local_temp"
+  fi
+  [[ -f "$apk" ]] || fail "runtime APK is missing"
+  apk_sha="$(sha256sum "$apk" | awk '{print $1}')"
+  request="$local_temp/request.json"
+  jq -n \
+    --arg game "$game" --arg package "$(jq -r .package <<<"$candidate")" \
+    --arg semanticMarker "$(jq -r .semanticMarker <<<"$candidate")" \
+    --arg sourceKind "$source_kind" \
+    --arg sourceArtifactSha256 "$source_artifact_sha" \
+    --arg sourceAabSha256 "$aab_sha" --arg aabSha256 "$aab_sha" \
+    --arg apkSha256 "$apk_sha" --arg contractSha256 "$contract_checksum" \
+    --arg cacheContractSha256 "$(cache_contract_sha256)" \
+    --arg scenarioSha256 "$scenario_sha" \
+    --argjson scenarioVersion "$scenario_version" \
+    --arg scenarioCoverage "$scenario_coverage" \
+    --argjson scenarioStepCount "$scenario_step_count" \
+    --arg versionName "$(jq -r .versionName <<<"$candidate")" \
+    --argjson versionCode "$(jq -r .versionCode <<<"$candidate")" \
+    '{schemaVersion: 1, game: $game, package: $package,
+      semanticMarker: $semanticMarker, sourceKind: $sourceKind,
+      sourceArtifactSha256: $sourceArtifactSha256,
+      sourceAabSha256: $sourceAabSha256, aabSha256: $aabSha256,
+      apkSha256: $apkSha256, contractSha256: $contractSha256,
+      cacheContractSha256: $cacheContractSha256,
+      scenarioSha256: $scenarioSha256, scenarioVersion: $scenarioVersion,
+      scenarioCoverage: $scenarioCoverage,
+      scenarioStepCount: $scenarioStepCount,
+      versionName: $versionName, versionCode: $versionCode}' > "$request"
+  printf '%s  runtime.apk\n' "$apk_sha" > "$local_temp/runtime.apk.sha256"
+
+  runtime_preflight >/dev/null
+  runtime_bootstrap >/dev/null
+  require_kubernetes
+  apply_infrastructure
+  job=games-factory-runtime-16k-smoke
+  delete_job "$job"
+  active_job="$job"
+  "$kubectl_command" create -f "$k8s_root/smoke-job.yaml" >/dev/null
+  runtime_pod "$job" pod
+  "$kubectl_command" -n "$namespace" wait --for=condition=Ready "pod/$pod" \
+    --timeout=120s >/dev/null || fail "runtime smoke Pod did not become ready"
+  write_pod_file "$pod" "$contract" /work/input/contract.json
+  write_pod_file "$pod" "$request" /work/input/request.json
+  write_pod_file "$pod" "$apk" /work/input/runtime.apk
+  write_pod_file "$pod" "$local_temp/runtime.apk.sha256" \
+    /work/input/runtime.apk.sha256
+  "$kubectl_command" -n "$namespace" exec "$pod" -- touch /work/input/ready
+  wait_for_job "$job" 900
+
+  evidence_partial="$(mktemp -d "$parent/.${contract_checksum}.partial.XXXXXXXX")"
+  for file in avd-create.txt emulator-tail.txt install.txt launch.txt logcat.txt \
+    receipt.json runtime.apk runtime.json scenario.json scenario-steps.tar \
+    screenshot.png window.xml zipalign.txt; do
+    read_pod_file "$pod" "/work/output/$file" "$evidence_partial/$file"
+  done
+  validated_receipt="$(
+    validate_evidence "$evidence_partial" "$game" "$aab_sha" \
+      "$contract_checksum" "$source_kind" "$source_artifact_sha" true
+  )"
+  delete_job "$job"
+  active_job=""
+  mv -- "$evidence_partial" "$final"
+  evidence_partial=""
+  printf '16 KB runtime smoke: PASS\n'
+  printf 'evidence: %s\n' "$final"
+  printf '%s\n' "$validated_receipt"
+}
+
+runtime_run() {
+  local game="$1" artifact="$2" candidate
+  require_runtime_contract
+  require_committed_workload
+  candidate="$(validate_artifact "$game" "$artifact")"
+  candidate="$(jq \
+    '. + {sourceKind: "signed-aab-derived-apk",
+      sourceArtifactSha256: .artifactSha256,
+      sourceAabSha256: .artifactSha256}' <<<"$candidate")"
+  runtime_execute "$game" "$candidate" aab ""
+}
+
+runtime_run_apk() {
+  local game="$1" artifact="$2" candidate
+  require_runtime_contract
+  require_committed_workload
+  candidate="$(validate_play_apk "$game" "$artifact")"
+  candidate="$(jq \
+    '. + {sourceKind: "play-generated-apk",
+      sourceArtifactSha256: .artifactSha256}' <<<"$candidate")"
+  runtime_execute "$game" "$candidate" play-apk "$(jq -r .artifact <<<"$candidate")"
+}
+
+command_name="${1:-}"
+case "$command_name" in
+  preflight)
+    [[ $# -eq 1 ]] || fail "preflight takes no arguments"
+    runtime_preflight
+    ;;
+  bootstrap)
+    [[ $# -eq 1 ]] || fail "bootstrap takes no arguments"
+    runtime_bootstrap
+    ;;
+  contract-sha)
+    [[ $# -eq 1 ]] || fail "contract-sha takes no arguments"
+    require_runtime_contract
+    require_committed_workload
+    execution_contract_sha256
+    ;;
+  run)
+    [[ $# -eq 4 && "$3" == --artifact ]] ||
+      fail "run requires <game> --artifact <signed-aab>"
+    runtime_run "$2" "$4"
+    ;;
+  run-apk)
+    [[ $# -eq 4 && "$3" == --artifact ]] ||
+      fail "run-apk requires <game> --artifact <play-generated-apk>"
+    runtime_run_apk "$2" "$4"
+    ;;
+  validate-artifact)
+    [[ $# -eq 4 && "$3" == --artifact ]] ||
+      fail "validate-artifact requires <game> --artifact <signed-aab>"
+    require_runtime_contract
+    validate_artifact "$2" "$4"
+    ;;
+  validate-apk)
+    [[ $# -eq 4 && "$3" == --artifact ]] ||
+      fail "validate-apk requires <game> --artifact <play-generated-apk>"
+    require_runtime_contract
+    validate_play_apk "$2" "$4"
+    ;;
+  validate-evidence)
+    [[ $# -eq 2 ]] || fail "validate-evidence requires an evidence directory"
+    require_runtime_contract
+    validate_evidence "$2" "" "" "$(execution_contract_sha256)"
+    ;;
+  -h|--help|help|"") usage ;;
+  *) usage >&2; exit 2 ;;
+esac

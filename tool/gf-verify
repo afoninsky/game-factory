@@ -1,0 +1,283 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+gf_tool="$repo_root/tool/gf"
+verify_log=""
+verify_failed=false
+review_receipt=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+activate_verify_test_overrides() {
+  local configured=() name sentinel sentinel_root resolved command_name
+  for name in GF_VERIFY_REPO_ROOT GF_VERIFY_GF_COMMAND; do
+    [[ -z "${!name:-}" ]] || configured+=("$name")
+  done
+  ((${#configured[@]} > 0)) || return 0
+  sentinel="${GF_GAME_VERIFY_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only verify overrides require GF_GAME_VERIFY_TEST_SENTINEL: ${configured[*]}"
+  for command_name in realpath stat id; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required to validate the verify test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid game/verify test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-game-verify-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-game-verify-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" &&
+    "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "invalid game/verify test sentinel"
+  grep -Fxq 'games-factory-game-verify-test:v1' "$sentinel" ||
+    fail "invalid game/verify test sentinel content"
+  if [[ -n "${GF_VERIFY_REPO_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_VERIFY_REPO_ROOT" 2>/dev/null)" ||
+      fail "GF_VERIFY_REPO_ROOT must resolve inside the isolated test root"
+    [[ "$GF_VERIFY_REPO_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_VERIFY_REPO_ROOT" && ! -L "$GF_VERIFY_REPO_ROOT" &&
+      -d "$GF_VERIFY_REPO_ROOT" ]] ||
+      fail "GF_VERIFY_REPO_ROOT must be a canonical directory inside the isolated test root"
+    repo_root="$GF_VERIFY_REPO_ROOT"
+    gf_tool="$repo_root/tool/gf"
+  fi
+  if [[ -n "${GF_VERIFY_GF_COMMAND:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_VERIFY_GF_COMMAND" 2>/dev/null)" ||
+      fail "GF_VERIFY_GF_COMMAND must resolve inside the isolated test root"
+    [[ "$GF_VERIFY_GF_COMMAND" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_VERIFY_GF_COMMAND" && ! -L "$GF_VERIFY_GF_COMMAND" &&
+      -f "$GF_VERIFY_GF_COMMAND" && -x "$GF_VERIFY_GF_COMMAND" ]] ||
+      fail "GF_VERIFY_GF_COMMAND must be a canonical executable inside the isolated test root"
+    gf_tool="$GF_VERIFY_GF_COMMAND"
+  fi
+}
+
+activate_verify_test_overrides
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf verify <game> --profile <prototype|candidate|closed-test>
+  ./tool/gf verify <game> --profile <prototype|candidate> --review <absolute-assessment-json>
+
+Runs a fail-closed readiness composition without building, installing, signing,
+or changing Google Play. With --review, it combines the successful checks with
+an independent agent's structured assessment and records an immutable,
+content-addressed review receipt. This command does not replace artifact
+inspection, device qualification, owner product feedback, or tester evidence.
+
+Profiles:
+  prototype  repository formatting, analysis, tests, and manifest consistency
+  candidate  prototype checks plus snapshot-bound authority/signing/KVM readiness;
+             with --review, record the independent source review while the
+             release doctor owns parallel infrastructure readiness
+  closed-test prototype checks plus the resumable closed-test doctor
+USAGE
+}
+
+cleanup() {
+  [[ -z "$verify_log" ]] || rm -f -- "$verify_log"
+  [[ -z "$review_receipt" ]] || rm -f -- "$review_receipt"
+}
+trap cleanup EXIT INT TERM
+
+run_step() {
+  local label="$1"
+  shift
+  verify_log="$(mktemp "${TMPDIR:-/tmp}/gf-verify.XXXXXXXX")"
+  printf '%-34s' "$label"
+  if "$@" >"$verify_log" 2>&1; then
+    echo 'PASS'
+    if command -v jq >/dev/null 2>&1 &&
+      jq -e '(.checks // null) | type == "array"' "$verify_log" \
+        >/dev/null 2>&1; then
+      jq -r '.checks[] | select(.status != "PASS") |
+        "  \(.status) \(.name): \(.detail)"' "$verify_log"
+    fi
+    rm -f -- "$verify_log"
+    verify_log=""
+    return 0
+  fi
+  echo 'FAIL'
+  sed 's/^/  /' "$verify_log" >&2
+  rm -f -- "$verify_log"
+  verify_log=""
+  return 1
+}
+
+verify_prototype() {
+  run_step 'source, manifest, analysis, tests' "$gf_tool" check "$game" ||
+    verify_failed=true
+}
+
+verify_candidate() {
+  verify_prototype
+  if [[ -n "$review_assessment" ]]; then
+    # Candidate review is the prerequisite for release-check authorization.
+    # State/contract validation is performed by status and review-record. Signer
+    # and KVM readiness are independent post-GO lanes owned by release doctor;
+    # they must not serialize or invalidate a completed source review.
+    run_step 'release state and contract' \
+      "$gf_tool" release status "$game" --json || verify_failed=true
+    return
+  fi
+  run_step 'release contract and identity' "$gf_tool" release-check "$game" ||
+    verify_failed=true
+  run_step 'isolated signer readiness' "$gf_tool" signer doctor ||
+    verify_failed=true
+  run_step 'signing credential identity' \
+    "$gf_tool" signer credential-doctor "$game" || verify_failed=true
+  run_step '16 KB runtime host readiness' \
+    "$gf_tool" runtime-smoke-16k preflight || verify_failed=true
+}
+
+review_source_sha() {
+  (
+    cd "$repo_root"
+    git ls-files --cached --others --exclude-standard -z -- \
+      "games/$game" framework pubspec.yaml pubspec.lock |
+      LC_ALL=C sort -z |
+      while IFS= read -r -d '' path; do
+        case "$path" in
+          "games/$game/docs/releases/"*) continue ;;
+        esac
+        if [[ -L "$path" ]]; then
+          echo "error: independent review source contains a symlink: $path" >&2
+          exit 1
+        fi
+        [[ -f "$path" ]] || {
+          echo "error: independent review source is not a regular file: $path" >&2
+          exit 1
+        }
+        printf '%s  %s\n' "$(sha256sum "$path" | awk '{print $1}')" "$path"
+      done |
+      sha256sum | awk '{print $1}'
+  )
+}
+
+record_agent_review() {
+  local directory state_file version kind brief_path brief_sha contract_sha
+  local commit tree source_sha
+  [[ "$review_assessment" == /* && -f "$review_assessment" &&
+    ! -L "$review_assessment" ]] ||
+    fail "--review requires an absolute, readable, nonsymlink assessment JSON file"
+  jq -e '
+      (keys | sort) == (["checks","evidence","result","reviewedOn","reviewer","schemaVersion"] | sort) and
+      .schemaVersion == 1 and
+      (.reviewedOn | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and
+      (.reviewer | keys | sort) == (["identity","independence","role"] | sort) and
+      (.reviewer.identity | type == "string" and length > 0 and length <= 160) and
+      .reviewer.role == "independent_agent_reviewer" and
+      (.reviewer.independence | type == "string" and length > 0 and length <= 500) and
+      .result == "PASS" and (.checks | length == 6) and
+      ((.checks | map(.id) | sort) ==
+        (["accessibility","capabilities","fallbacks","lifecycle","placeholders","spec"] | sort)) and
+      all(.checks[];
+        ((keys | sort) == (["detail","id","result"] | sort)) and
+        .result == "PASS" and (.detail | type == "string" and length > 0 and length <= 1000)) and
+      (.evidence | type == "array" and length > 0) and
+      all(.evidence[];
+        ((keys | sort) == (["path","sha256"] | sort)) and
+        (.path | test("^(games|\\.gf)/[A-Za-z0-9._/-]+$")) and
+        (.sha256 | test("^[0-9a-f]{64}$")))
+    ' "$review_assessment" >/dev/null ||
+    fail "independent review assessment is malformed or omits a required PASS check"
+  [[ -z "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]] ||
+    fail "an independent review receipt requires a clean committed worktree"
+  directory="$repo_root/games/$game"
+  [[ -f "$directory/pubspec.yaml" && -f "$directory/docs/design/brief.md" ]] ||
+    fail "review receipt requires a game pubspec and approved design brief"
+  version="$(sed -n 's/^version:[[:space:]]*//p' "$directory/pubspec.yaml" | head -1)"
+  [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+    fail "game version must be semantic version plus a positive version code"
+  state_file="$directory/docs/releases/${BASH_REMATCH[1]}/release-state.json"
+  [[ -f "$state_file" ]] || fail "missing release state for review receipt: $state_file"
+  commit="$(git -C "$repo_root" rev-parse HEAD)"
+  tree="$(git -C "$repo_root" rev-parse 'HEAD^{tree}')"
+  source_sha="$(review_source_sha)"
+  brief_path="games/$game/docs/design/brief.md"
+  brief_sha="$(sha256sum "$repo_root/$brief_path" | awk '{print $1}')"
+  contract_sha="$(jq -S -c .automationContract "$state_file" | sha256sum | awk '{print $1}')"
+  case "$profile" in
+    prototype) kind=prototype-independent-review ;;
+    candidate) kind=candidate-independent-review ;;
+    *) fail "--review is supported only for prototype or candidate" ;;
+  esac
+  review_receipt="$(mktemp "${TMPDIR:-/tmp}/gf-review-receipt.XXXXXXXX.json")"
+  jq -n --arg kind "$kind" --arg game "$game" \
+    --arg versionName "${BASH_REMATCH[1]}" --argjson versionCode "${BASH_REMATCH[2]}" \
+    --arg commit "$commit" --arg tree "$tree" --arg sourceSha "$source_sha" \
+    --arg briefPath "$brief_path" --arg briefSha "$brief_sha" \
+    --arg contractSha "$contract_sha" --slurpfile assessment "$review_assessment" '
+      $assessment[0] as $review |
+      {
+        "$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
+        schemaVersion:1,kind:$kind,game:$game,versionName:$versionName,
+        versionCode:$versionCode,reviewedOn:$review.reviewedOn,
+        reviewer:$review.reviewer,provenance:"native",result:"PASS",
+        binding:{
+          brief:(if $kind == "prototype-independent-review"
+            then {path:$briefPath,sha256:$briefSha} else null end),
+          contractSha256:(if $kind == "candidate-independent-review"
+            then $contractSha else null end),
+          source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$sourceSha},
+          artifact:null
+        },
+        checks:$review.checks,evidence:$review.evidence
+      }
+    ' > "$review_receipt"
+  run_step 'immutable agent review receipt' \
+    "$gf_tool" release review-record "$game" --evidence "$review_receipt" ||
+    verify_failed=true
+}
+
+verify_closed_test() {
+  verify_prototype
+  # The closed-test doctor already composes runner, signer, Google/Play,
+  # tester-group, first-publication, release-state, contract/identity, source,
+  # and 16 KB readiness. Do not repeat release-check: it intentionally asserts
+  # readiness to build a new candidate, while an immutable candidate already on
+  # Play can be promoted with unrelated source changes present.
+  run_step 'closed-test factory readiness' \
+    "$gf_tool" release doctor "$game" --profile closed-test ||
+    verify_failed=true
+}
+
+[[ ( $# -eq 3 || $# -eq 5 ) && "$2" == '--profile' ]] || {
+  usage >&2
+  exit 2
+}
+game="$1"
+profile="$3"
+review_assessment=""
+if [[ $# -eq 5 ]]; then
+  [[ "$4" == --review ]] || fail "the only supported profile option is --review"
+  review_assessment="$5"
+fi
+[[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+[[ -x "$gf_tool" ]] || fail "missing executable Games Factory command: $gf_tool"
+
+case "$profile" in
+  prototype) verify_prototype ;;
+  candidate) verify_candidate ;;
+  closed-test) verify_closed_test ;;
+  *) fail "profile must be prototype, candidate, or closed-test" ;;
+esac
+
+[[ "$verify_failed" == false ]] ||
+  fail "verify $game ($profile): NOT READY; every independent read-only check was attempted"
+if [[ -n "$review_assessment" ]]; then
+  record_agent_review
+fi
+[[ "$verify_failed" == false ]] ||
+  fail "verify $game ($profile): checks passed but the review receipt was not recorded"
+printf 'verify %s (%s): READY\n' "$game" "$profile"

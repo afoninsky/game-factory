@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/android-release-build-receipt.schema.json",
+  "title": "Games Factory inspected Android release build receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "sourceSha256",
+    "gitCommit",
+    "gitTree",
+    "artifact",
+    "artifactSha256",
+    "snapshotManifest",
+    "snapshotManifestSha256",
+    "contractSha256",
+    "unsignedArtifact",
+    "unsignedArtifactSha256",
+    "unsignedChecksumSidecarSha256",
+    "signingRequest",
+    "signingRequestSha256",
+    "signingReceipt",
+    "signingReceiptSha256",
+    "signerTransfer",
+    "signerTransferSha256",
+    "package",
+    "versionName",
+    "versionCode",
+    "uploadCertificateSha256",
+    "targetSdk",
+    "abis",
+    "releasePolicy",
+    "capabilityProfile",
+    "capabilityInventorySha256",
+    "releasePermissions",
+    "pageAlignment",
+    "elfLoadAlignment16K",
+    "debuggable",
+    "builtAt"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../schemas/android-release-build-receipt.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-inspected-android-release-build" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "sourceSha256": { "$ref": "#/$defs/sha256" },
+    "gitCommit": { "$ref": "#/$defs/gitObject" },
+    "gitTree": { "$ref": "#/$defs/gitObject" },
+    "artifact": { "$ref": "#/$defs/absolutePath" },
+    "artifactSha256": { "$ref": "#/$defs/sha256" },
+    "snapshotManifest": { "$ref": "#/$defs/absolutePath" },
+    "snapshotManifestSha256": { "$ref": "#/$defs/sha256" },
+    "contractSha256": { "$ref": "#/$defs/sha256" },
+    "unsignedArtifact": { "$ref": "#/$defs/absolutePath" },
+    "unsignedArtifactSha256": { "$ref": "#/$defs/sha256" },
+    "unsignedChecksumSidecarSha256": { "$ref": "#/$defs/sha256" },
+    "signingRequest": { "$ref": "#/$defs/absolutePath" },
+    "signingRequestSha256": { "$ref": "#/$defs/sha256" },
+    "signingReceipt": { "$ref": "#/$defs/absolutePath" },
+    "signingReceiptSha256": { "$ref": "#/$defs/sha256" },
+    "signerTransfer": { "$ref": "#/$defs/absolutePath" },
+    "signerTransferSha256": { "$ref": "#/$defs/sha256" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionName": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "uploadCertificateSha256": {
+      "type": "string",
+      "pattern": "^([0-9A-F]{2}:){31}[0-9A-F]{2}$"
+    },
+    "targetSdk": { "type": "integer", "minimum": 1 },
+    "abis": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+    },
+    "releasePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "reviewedOn", "sha256", "minimumTargetSdk"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "reviewedOn": { "type": "string", "format": "date" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "minimumTargetSdk": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "capabilityProfile": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "capabilityInventorySha256": { "$ref": "#/$defs/sha256" },
+    "releasePermissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9._]+$" }
+    },
+    "pageAlignment": { "const": "PAGE_ALIGNMENT_16K" },
+    "elfLoadAlignment16K": { "const": true },
+    "debuggable": { "const": false },
+    "builtAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "absolutePath": { "type": "string", "pattern": "^/" },
+    "gitObject": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

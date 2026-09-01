@@ -1,8 +1,9 @@
 # Games Factory
 
 Games Factory is a product-oriented monorepo for small, independently
-publishable games built by AI agents. Flutter + Flame is the selected framework;
-the first implementation capsule is the endless block-placement prototype.
+publishable games built by AI agents. Flutter + Flame is the selected framework.
+The killed Signal Loom experiment remains in `games/endless-blocks`; its
+separate successor game, Route Forge, lives in `games/route-puzzle`.
 
 Generic strategy lives in the read-only Obsidian project `Work/GamesFactory`.
 This repository contains the code, game-specific design, architecture decisions,
@@ -13,10 +14,22 @@ publishing material, and reproducible command-line workflow.
 ```bash
 ./tool/gf runner status
 ./tool/gf doctor
+./tool/gf game create <slug> --title "Game Name"
+./tool/gf release init <slug>
 ./tool/gf deps
+./tool/gf tooling-test
 ./tool/gf check
+./tool/gf verify route-puzzle --profile prototype \
+  --review /absolute/path/to/independent-prototype-assessment.json
 ./tool/gf build endless-blocks android
-./tool/gf device smoke endless-blocks
+./tool/gf check route-puzzle
+./tool/gf build route-puzzle android
+./tool/gf device review route-puzzle
+./tool/gf release doctor route-puzzle --profile closed-test
+./tool/gf release status route-puzzle
+./tool/gf verify route-puzzle --profile candidate \
+  --review /absolute/path/to/independent-candidate-assessment.json
+./tool/gf release advance route-puzzle --until closed-testing
 ./tool/gf google config
 ./tool/gf google doctor
 ```
@@ -24,13 +37,29 @@ publishing material, and reproducible command-line workflow.
 The NAS holds source and runs agents; dependency work, analysis, tests, and all
 compilation run on the Kubernetes Ryzen runner. Verified artifacts return under
 the ignored `.gf/` directory. The default physical Android target is the paired
-Honor V5. The command interface does not require an IDE or manual installation.
+Pixel 7a. The command interface does not require an IDE or manual installation.
+The Pixel is an always-on, agent-managed Wi-Fi target. Debug installs require
+the current-source runner artifact plus its host-issued qualification; the host
+independently checks the APK checksum, package, version, and debug signing
+certificate with pinned tools before ADB is allowed.
+`check` first runs the offline release, scaffold, device, runtime, and other
+shell-tooling tests on the NAS, then dispatches the selected game's Flutter
+checks to Kubernetes.
 
-The fail-closed release interface is documented but intentionally cannot pass
-before production commitment: `./tool/gf release-check endless-blocks`. It must
-not be unblocked with `android/key.properties`; the isolated signing path is
-defined, but not yet implemented, by
+The release interface creates an immutable source snapshot and binds the exact
+signed artifact, full 16-KB runtime evidence for both the locally derived and
+Play-generated install APKs, version, track, tester group, and standing
+authorization in a machine-readable plan. Internal and closed testing can then
+proceed without a new owner confirmation for every mutation. It must not be
+unblocked with
+`android/key.properties`; the implemented isolated signing path is defined by
 [ADR 0002](docs/architecture/decisions/0002-isolate-android-release-signing.md).
+
+New scaffolds use a publisher-prefix package/name/capability proposal while
+remaining publishing-ineligible. `release init` creates the inactive schema-v2
+state; immutable design/review/device receipts then carry the two owner
+decisions into the autonomous workflow without hand-authored state or a
+post-review package migration.
 
 See [the toolchain guide](docs/development/toolchain.md),
 [remote execution](docs/development/remote-execution.md),
@@ -40,7 +69,10 @@ See [the toolchain guide](docs/development/toolchain.md),
 [the release workflow](docs/development/release-workflow.md), and
 [ADR 0001](docs/architecture/decisions/0001-use-flutter-and-flame.md).
 
-This repository is implementation-ready, not release-ready. The owner-approved
-core mechanic is the next game-design gate. A permanent application ID/name,
-release signing, and publishing material wait until the debug prototype earns a
-production commitment.
+Route Forge is the first permanent game. Signal Loom stopped at its behavioral
+KILL gate and remains useful only as a framework experiment. Candidate
+provenance, last-verified Play tracks, assistance, external waits, and the next
+release action are volatile; read them from
+`games/<slug>/docs/releases/<version>/release-state.json` through
+`./tool/gf release status <slug>`, not from this overview. Mutations revalidate
+the relevant live external state rather than trusting an old observation.

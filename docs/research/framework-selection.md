@@ -57,7 +57,14 @@ The reusable production shell is Android-specific:
 - provider-neutral interfaces and fakes so platform SDKs never own gameplay transitions;
 - injectable clocks and random sources for deterministic tests.
 
-The runbooks propose that code, tests, builds, emulator/device control, evidence capture, and documentation belong to AI agents. Their durable, artifact-linked evidence and explicit human boundaries are useful checklist inputs. The repository may reorder their steps to reduce wasted work while preserving those outcomes. The human owner remains responsible for external account, physical-device, legal, financial, publishing, and product-intent decisions—not for operating an IDE.
+The runbooks propose that code, tests, builds, emulator/device control, evidence capture, and documentation belong to AI agents. Their durable, artifact-linked evidence and explicit human boundaries are useful checklist inputs. The repository may reorder their steps to reduce wasted work while preserving those outcomes. The human owner remains responsible for product intent and material external account, legal, financial, and production-publication decisions—not for operating an IDE or the test device.
+
+That paragraph records the original research boundary. The current repository
+workflow supersedes its physical-device and per-mutation approval language:
+agents own the always-on Pixel and contract-authorized signing/internal/closed
+work. Normal product interaction is limited to design approval and prototype
+GO/PIVOT/KILL; unavailable account authentication or Console controls are
+access assistance, not new product decisions.
 
 ## Current host baseline
 
@@ -293,14 +300,19 @@ Before its behavioral gate, agents must prove:
 7. API 36 targeting, ARM64 inclusion, and static 16 KB bundle/ELF evidence from a debug AAB;
 8. reproducibility without paid MCPs, paid IDEs, cloud builds, hosted AI credits, or optional Firebase billing.
 
-Only after the gameplay prototype passes its behavioral gate should production
-commitment choose the permanent package/name and prove release signing, a
-release AAB, Play-generated APK delivery, and 16 KB runtime behavior. After the
+The scaffold may use a proposed publisher-prefix package/name locally so the
+device-reviewed APK needs no later identity migration, but it remains
+publishing-ineligible and externally inactive. Only after the gameplay
+prototype passes its behavioral gate should production commitment activate
+that exact identity and prove release signing, a release AAB, Play-generated APK
+delivery, and 16 KB runtime behavior. After the
 MVP gate, the production capability slice may add approved test-mode AdMob/UMP,
 Play Billing sandbox and fake contract tests, Firebase event/crash validation,
 and failure-safe offline behavior.
 
-Signing credentials remain outside the repository and behind human approval.
+Signing credentials remain outside the repository. After prototype GO binds the
+release contract, agents may provision and use them through the isolated signer
+for the exact internal/closed candidate without another product approval.
 
 Re-score the evidence rather than forcing Flutter through a failed spike. Prefer
 libGDX if Flutter's plugin/runtime boundary creates a material production

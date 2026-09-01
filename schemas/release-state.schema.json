@@ -1,0 +1,641 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/release-state.schema.json",
+  "title": "Games Factory per-version release state",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "game",
+    "versionName",
+    "versionCode",
+    "state",
+    "currentHumanDecision",
+    "humanAssist",
+    "externalWait",
+    "automationContract",
+    "candidate",
+    "evidence",
+    "external"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 2 },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "versionName": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "state": {
+      "enum": [
+        "DESIGN_PENDING",
+        "DESIGN_APPROVED",
+        "PROTOTYPE_READY",
+        "PROTOTYPE_ACCEPTED",
+        "MVP_FROZEN",
+        "CANDIDATE_QUALIFIED",
+        "INTERNAL_DRAFT_PREPARED",
+        "INTERNAL_QUALIFIED",
+        "CLOSED_TEST_PREPARED",
+        "CLOSED_TEST_STARTED",
+        "CLOSED_TEST_OBSERVING",
+        "CLOSED_TEST_COMPLETE",
+        "STOPPED"
+      ]
+    },
+    "currentHumanDecision": { "type": "null" },
+    "humanAssist": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "externalWait": { "type": ["string", "null"] },
+    "automationContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "active",
+        "authorizedThrough",
+        "package",
+        "productProfile",
+        "capabilityProfile",
+        "capabilityPolicy",
+        "allowedTracks",
+        "testerGroup",
+        "allowedActions",
+        "prohibitedActions"
+      ],
+      "properties": {
+        "active": { "type": "boolean" },
+        "authorizedThrough": { "const": "CLOSED_TEST_STARTED" },
+        "package": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+        },
+        "productProfile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "appName",
+            "supportEmail",
+            "commercialModel",
+            "audiencePolicy",
+            "targetAgeGroups",
+            "playCategoryId",
+            "playTagIds",
+            "childDirectedContent",
+            "containsAds",
+            "appAccess",
+            "marketPolicy",
+            "defaultLanguage",
+            "locales"
+          ],
+          "properties": {
+            "appName": { "type": "string", "minLength": 1, "maxLength": 30 },
+            "supportEmail": { "type": "string", "format": "email" },
+            "commercialModel": { "enum": ["free", "paid"] },
+            "audiencePolicy": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            },
+            "targetAgeGroups": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "5_and_under",
+                  "6_8",
+                  "9_12",
+                  "13_15",
+                  "16_17",
+                  "18_plus"
+                ]
+              }
+            },
+            "playCategoryId": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]+$"
+            },
+            "playTagIds": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+            },
+            "childDirectedContent": { "type": "boolean" },
+            "containsAds": { "type": "boolean" },
+            "appAccess": {
+              "enum": [
+                "all_features_without_special_access",
+                "restricted_features_with_instructions"
+              ]
+            },
+            "marketPolicy": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            },
+            "defaultLanguage": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+            },
+            "locales": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+              }
+            }
+          }
+        },
+        "capabilityProfile": { "type": "string", "minLength": 1 },
+        "capabilityPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "releaseProfileSha256",
+            "androidProfileSha256",
+            "allowedDirectDependencies"
+          ],
+          "properties": {
+            "releaseProfileSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "androidProfileSha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "allowedDirectDependencies": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+            }
+          }
+        },
+        "allowedTracks": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["internal", "alpha"] },
+          "allOf": [
+            { "contains": { "const": "internal" } },
+            { "contains": { "const": "alpha" } }
+          ]
+        },
+        "testerGroup": {
+          "type": ["string", "null"],
+          "pattern": "^[^@\\s]+@[^@\\s]+$"
+        },
+        "allowedActions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "create_play_app_with_approved_identity",
+              "provision_and_back_up_upload_key",
+              "build_sign_and_qualify_candidate",
+              "update_play_listing",
+              "submit_evidence_derived_test_declarations",
+              "record_observed_console_readiness",
+              "upload_internal",
+              "verify_play_generated_apks",
+              "assign_configured_tester_group",
+              "start_closed_test",
+              "monitor_internal_and_closed_tracks"
+            ]
+          }
+        },
+        "prohibitedActions": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "publish_production",
+              "enable_paid_service",
+              "change_free_or_paid_posture",
+              "change_package_identity",
+              "expand_audience_or_markets",
+              "add_sdk_data_or_permission_scope",
+              "invent_declaration_facts",
+              "recruit_or_impersonate_testers"
+            ]
+          },
+          "allOf": [
+            { "contains": { "const": "publish_production" } },
+            { "contains": { "const": "enable_paid_service" } },
+            { "contains": { "const": "change_free_or_paid_posture" } },
+            { "contains": { "const": "change_package_identity" } },
+            { "contains": { "const": "expand_audience_or_markets" } },
+            { "contains": { "const": "add_sdk_data_or_permission_scope" } },
+            { "contains": { "const": "invent_declaration_facts" } },
+            { "contains": { "const": "recruit_or_impersonate_testers" } }
+          ]
+        }
+      }
+    },
+    "candidate": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "gitCommit",
+        "sourceSha256",
+        "artifactSha256",
+        "reproducible",
+        "provenanceNote"
+      ],
+      "properties": {
+        "gitCommit": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "sourceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "artifactSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "runtimeEvidence": {
+          "type": "string",
+          "pattern": "^\\.gf/evidence/[A-Za-z0-9._/-]+$"
+        },
+        "runtimeReceiptSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "runtimeContractSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "runtimeScenarioSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "reproducible": { "type": "boolean" },
+        "provenanceNote": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "reproducible": { "const": true } },
+            "required": ["reproducible"]
+          },
+          "then": {
+            "required": [
+              "runtimeEvidence",
+              "runtimeReceiptSha256",
+              "runtimeContractSha256",
+              "runtimeScenarioSha256"
+            ]
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "designDecision",
+        "prototypeReview",
+        "prototypeDisposition",
+        "candidateReview"
+      ],
+      "properties": {
+        "designDecision": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/evidencePointer" }
+          ]
+        },
+        "prototypeReview": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/evidencePointer" }
+          ]
+        },
+        "prototypeDisposition": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/evidencePointer" }
+          ]
+        },
+        "candidateReview": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/evidencePointer" }
+          ]
+        }
+      }
+    },
+    "external": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "completedControl": {
+      "type": "object",
+      "required": ["status", "evidenceSha256"],
+      "properties": {
+        "status": { "const": "complete" },
+        "evidenceSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "evidencePointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^games/[a-z0-9-]+/docs/releases/[0-9]+\\.[0-9]+\\.[0-9]+/evidence/(decisions|reviews)/[0-9a-f]{64}\\.json$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "DESIGN_PENDING",
+              "DESIGN_APPROVED",
+              "PROTOTYPE_READY",
+              "STOPPED"
+            ]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "automationContract": {
+            "properties": { "active": { "const": false } }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "automationContract": {
+            "properties": { "active": { "const": true } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "DESIGN_APPROVED",
+              "PROTOTYPE_READY",
+              "PROTOTYPE_ACCEPTED",
+              "MVP_FROZEN",
+              "CANDIDATE_QUALIFIED",
+              "INTERNAL_DRAFT_PREPARED",
+              "INTERNAL_QUALIFIED",
+              "CLOSED_TEST_PREPARED",
+              "CLOSED_TEST_STARTED",
+              "CLOSED_TEST_OBSERVING",
+              "CLOSED_TEST_COMPLETE"
+            ]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "properties": {
+              "designDecision": { "$ref": "#/$defs/evidencePointer" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "PROTOTYPE_ACCEPTED",
+              "MVP_FROZEN",
+              "CANDIDATE_QUALIFIED",
+              "INTERNAL_DRAFT_PREPARED",
+              "INTERNAL_QUALIFIED",
+              "CLOSED_TEST_PREPARED",
+              "CLOSED_TEST_STARTED",
+              "CLOSED_TEST_OBSERVING",
+              "CLOSED_TEST_COMPLETE"
+            ]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "properties": {
+              "prototypeReview": { "$ref": "#/$defs/evidencePointer" },
+              "prototypeDisposition": { "$ref": "#/$defs/evidencePointer" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "CANDIDATE_QUALIFIED",
+              "INTERNAL_DRAFT_PREPARED",
+              "INTERNAL_QUALIFIED",
+              "CLOSED_TEST_PREPARED",
+              "CLOSED_TEST_STARTED",
+              "CLOSED_TEST_OBSERVING",
+              "CLOSED_TEST_COMPLETE"
+            ]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "properties": {
+              "candidateReview": { "$ref": "#/$defs/evidencePointer" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "CANDIDATE_QUALIFIED",
+              "INTERNAL_DRAFT_PREPARED",
+              "INTERNAL_QUALIFIED",
+              "CLOSED_TEST_PREPARED",
+              "CLOSED_TEST_STARTED",
+              "CLOSED_TEST_OBSERVING",
+              "CLOSED_TEST_COMPLETE"
+            ]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "candidate": { "type": "object" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "CLOSED_TEST_STARTED",
+              "CLOSED_TEST_OBSERVING",
+              "CLOSED_TEST_COMPLETE"
+            ]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "candidate": {
+            "type": "object",
+            "properties": {
+              "gitCommit": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "reproducible": { "const": true }
+            }
+          },
+          "externalWait": { "type": "string", "minLength": 1 },
+          "automationContract": {
+            "properties": {
+              "testerGroup": { "type": "string" }
+            }
+          },
+          "external": {
+            "required": [
+              "appStatus",
+              "internalTrack",
+              "closedTrack",
+              "generatedApks",
+              "consoleReadiness"
+            ],
+            "properties": {
+              "appStatus": { "const": "published" },
+              "internalTrack": {
+                "type": "object",
+                "required": ["name", "status", "versionCode"],
+                "properties": {
+                  "name": { "const": "internal" },
+                  "status": { "const": "completed" },
+                  "versionCode": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "closedTrack": {
+                "type": "object",
+                "required": ["name", "status", "versionCode", "testerGroup"],
+                "properties": {
+                  "name": { "const": "alpha" },
+                  "status": { "const": "completed" },
+                  "versionCode": { "type": "integer", "minimum": 1 },
+                  "testerGroup": {
+                    "type": "string",
+                    "pattern": "^[^@\\s]+@[^@\\s]+$"
+                  }
+                }
+              },
+              "generatedApks": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "versionCode",
+                  "sourceAabSha256",
+                  "deliveredApkSha256",
+                  "deliveryReceipt",
+                  "evidence",
+                  "runtimeStatus",
+                  "runtimeEvidence",
+                  "runtimeReceiptSha256",
+                  "runtimeContractSha256",
+                  "runtimeScenarioSha256"
+                ],
+                "properties": {
+                  "status": { "const": "verified" },
+                  "versionCode": { "type": "integer", "minimum": 1 },
+                  "sourceAabSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "deliveredApkSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "deliveryReceipt": { "type": "string", "minLength": 1 },
+                  "evidence": { "type": "string", "minLength": 1 },
+                  "runtimeStatus": { "const": "passed" },
+                  "runtimeEvidence": { "type": "string", "minLength": 1 },
+                  "runtimeReceiptSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "runtimeContractSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "runtimeScenarioSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              },
+              "consoleReadiness": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "evidence",
+                  "evidenceSha256",
+                  "approvedInputSha256",
+                  "privacyPolicy",
+                  "categoryAndTags",
+                  "contentRating",
+                  "targetAudienceAndChildDirectedContent",
+                  "ads",
+                  "appAccess",
+                  "firstDraftToPublishedTransition"
+                ],
+                "properties": {
+                  "status": { "const": "complete" },
+                  "evidence": { "type": "string", "minLength": 1 },
+                  "evidenceSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "approvedInputSha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "privacyPolicy": { "$ref": "#/$defs/completedControl" },
+                  "categoryAndTags": { "$ref": "#/$defs/completedControl" },
+                  "contentRating": { "$ref": "#/$defs/completedControl" },
+                  "targetAudienceAndChildDirectedContent": {
+                    "$ref": "#/$defs/completedControl"
+                  },
+                  "ads": { "$ref": "#/$defs/completedControl" },
+                  "appAccess": { "$ref": "#/$defs/completedControl" },
+                  "firstDraftToPublishedTransition": {
+                    "$ref": "#/$defs/completedControl"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

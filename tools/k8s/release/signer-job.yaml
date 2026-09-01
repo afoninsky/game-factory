@@ -1,0 +1,115 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: games-factory-signer
+  namespace: games-factory-release
+  labels:
+    app.kubernetes.io/name: games-factory-signer
+    app.kubernetes.io/part-of: games-factory
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 0
+  completions: 1
+  parallelism: 1
+  # Host cleanup remains immediate. This is only a bounded crash fallback for
+  # a Job the host cannot delete after losing power or process state.
+  ttlSecondsAfterFinished: 60
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: games-factory-signer
+        app.kubernetes.io/part-of: games-factory
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      serviceAccountName: games-factory-signer
+      terminationGracePeriodSeconds: 1
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: signer
+          image: ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - -ceu
+            - |
+              umask 077
+              cleanup_sensitive_inputs() {
+                rm -f /work/upload.jks /work/store-password /work/key-password /work/key-alias
+                rm -rf /work/tmp
+              }
+              trap cleanup_sensitive_inputs EXIT
+              for ((attempt = 0; attempt < 300; attempt++)); do
+                [[ -f /work/ready ]] && break
+                sleep 1
+              done
+              [[ -f /work/ready ]] || {
+                echo "signer input was not provided before timeout" >&2
+                exit 1
+              }
+              for input in input.aab upload.jks store-password key-password key-alias; do
+                [[ -s "/work/$input" ]] || {
+                  echo "missing signer input: $input" >&2
+                  exit 1
+                }
+              done
+              key_alias="$(tr -d '\r\n' < /work/key-alias)"
+              [[ "$key_alias" =~ ^[A-Za-z0-9._-]+$ ]] || {
+                echo "invalid key alias" >&2
+                exit 1
+              }
+              mkdir -p /work/tmp
+              cp /work/input.aab /work/signed.aab
+              jarsigner \
+                -J-Djava.io.tmpdir=/work/tmp \
+                -keystore /work/upload.jks \
+                -storepass:file /work/store-password \
+                -keypass:file /work/key-password \
+                -sigalg SHA256withRSA \
+                -digestalg SHA-256 \
+                /work/signed.aab "$key_alias" >/dev/null
+              jarsigner \
+                -J-Djava.io.tmpdir=/work/tmp \
+                -verify -certs /work/signed.aab >/dev/null
+              sha256sum /work/signed.aab | awk '{print $1}' > /work/signed.sha256
+              # The result becomes observable only after all credentials have
+              # been removed from the memory-backed work volume.
+              cleanup_sensitive_inputs
+              for sensitive in upload.jks store-password key-password key-alias tmp; do
+                [[ ! -e "/work/$sensitive" ]]
+              done
+              touch /work/done
+              for ((attempt = 0; attempt < 300; attempt++)); do
+                sleep 1
+              done
+              echo "signed bundle was not retrieved before timeout" >&2
+              exit 1
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: work
+              mountPath: /work
+      volumes:
+        - name: work
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi

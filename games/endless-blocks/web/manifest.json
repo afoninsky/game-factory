@@ -1,11 +1,11 @@
 {
-    "name": "endless_blocks",
-    "short_name": "endless_blocks",
+    "name": "Signal Loom",
+    "short_name": "Signal Loom",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Endless block-placement Games Factory prototype.",
+    "background_color": "#071A1D",
+    "theme_color": "#071A1D",
+    "description": "Route paired signal knots in an endless block-placement puzzle.",
     "prefer_related_applications": false,
     "icons": [
         {

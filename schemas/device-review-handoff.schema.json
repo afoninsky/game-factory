@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/device-review-handoff.schema.json",
+  "title": "Games Factory physical-device review handoff",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "capturedAt",
+    "device",
+    "artifact",
+    "evidence",
+    "foregroundPackage",
+    "semanticMarker",
+    "technicalSmokePassed"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../../schemas/device-review-handoff.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "games-factory-device-review-handoff" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "capturedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "adbSerial",
+        "hardwareSerial",
+        "productDevice",
+        "manufacturer",
+        "model",
+        "apiLevel",
+        "identityVerified"
+      ],
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "adbSerial": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "hardwareSerial": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "productDevice": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "manufacturer": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "apiLevel": { "type": "integer", "minimum": 21 },
+        "identityVerified": { "type": "boolean" }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "sourceSha256",
+        "package",
+        "versionName",
+        "versionCode",
+        "debugSignerCertificateSha256"
+      ],
+      "properties": {
+        "path": { "type": "string", "pattern": "^\\.gf/[A-Za-z0-9._/-]+$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "sourceSha256": { "$ref": "#/$defs/sha256" },
+        "package": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+        },
+        "versionName": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "versionCode": { "type": "integer", "minimum": 1 },
+        "debugSignerCertificateSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path", "sha256", "mediaType"],
+        "properties": {
+          "kind": { "enum": ["sanitizedUiXml", "screenshotPng", "boundedAppLog"] },
+          "path": { "type": "string", "pattern": "^\\.gf/evidence/[A-Za-z0-9._/-]+$" },
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "mediaType": {
+            "enum": ["application/xml", "image/png", "text/plain; charset=utf-8"]
+          }
+        }
+      },
+      "allOf": [
+        { "contains": { "properties": { "kind": { "const": "sanitizedUiXml" } }, "required": ["kind"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "kind": { "const": "screenshotPng" } }, "required": ["kind"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "kind": { "const": "boundedAppLog" } }, "required": ["kind"] }, "minContains": 1, "maxContains": 1 }
+      ]
+    },
+    "foregroundPackage": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "semanticMarker": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "technicalSmokePassed": { "const": true }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

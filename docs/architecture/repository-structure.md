@@ -1,12 +1,18 @@
 # Repository structure
 
-Status: accepted for the initial repository scaffold. Flutter + Flame is selected in [ADR 0001](decisions/0001-use-flutter-and-flame.md) and remains subject to its vertical-slice validation gate.
+Status: accepted and implemented. Flutter + Flame is selected in
+[ADR 0001](decisions/0001-use-flutter-and-flame.md); the vertical slice has
+passed its framework gate.
 
 ## Context
 
-Games Factory will contain multiple small Android games, a reusable runtime framework, developer and publishing automation, Google Play material, tests, documentation, and guidance for coding agents. Each game must remain a genuinely distinct product even when it reuses infrastructure.
+Games Factory is organized for multiple small Android games, reusable runtime
+framework code, developer and publishing automation, Google Play material,
+tests, documentation, and guidance for coding agents. Each game must remain a
+genuinely distinct product even when it reuses infrastructure.
 
-The repository is greenfield. There are no existing language, engine, build-system, or compatibility constraints.
+The repository began greenfield, without inherited language, engine,
+build-system, or compatibility constraints.
 
 ## Decision
 
@@ -18,21 +24,37 @@ games-factory/
 ├── AGENTS.md
 ├── config/
 │   ├── google-publishing.conf
+│   ├── release-automation.json
+│   ├── runtime-16k.json
 │   └── test-devices.yaml
 ├── tool/
 │   ├── gf
 │   ├── gf-google
-│   └── gf-k8s
+│   ├── gf-k8s
+│   ├── gf-release
+│   ├── gf-runtime-16k
+│   └── gf-signer
 ├── games/
 │   └── <game-slug>/
 │       ├── game.yaml
 │       ├── README.md
 │       ├── AGENTS.md                 # only when local guidance is needed
+│       ├── docs/
+│       │   └── releases/<version>/
+│       │       ├── release-execution.md
+│       │       └── release-state.json
 │       ├── <engine-native project>   # source, runtime assets, and code tests
 │       └── publishing/
-│           └── google-play/
-│               ├── listings/<locale>/
+│           └── play/
+│               ├── store.json
 │               ├── graphics/
+│               ├── data-safety.csv
+│               ├── data-safety-declaration.json
+│               ├── content-rating/
+│               │   ├── questionnaires/
+│               │   │   └── <raw-sha256>.json
+│               │   └── results/
+│               │       └── <raw-sha256>.json
 │               ├── release-notes/
 │               ├── products.yaml
 │               └── privacy/
@@ -56,7 +78,17 @@ games-factory/
 │   └── game/
 ├── schemas/
 │   ├── game.schema.json
-│   └── publishing.schema.json
+│   ├── play-data-safety-declaration.schema.json
+│   ├── play-content-rating-questionnaire.schema.json
+│   ├── play-content-rating-result.schema.json
+│   ├── play-store.schema.json
+│   ├── publishing.schema.json
+│   ├── device-review-handoff.schema.json
+│   ├── play-app-bootstrap-evidence.schema.json
+│   ├── release-decision-receipt.schema.json
+│   ├── release-review-receipt.schema.json
+│   ├── release-automation.schema.json
+│   └── release-state.schema.json
 ├── docs/
 │   ├── architecture/
 │   │   └── decisions/
@@ -82,6 +114,9 @@ The tree is a target topology, not a requirement to create every directory immed
 | `tools` | Code generation, repository validation, builds, publishing orchestration, and local developer commands | Code linked into a released game |
 | `templates` | The smallest copied skeleton needed to start a game | Copied implementations of the shared runtime |
 | `schemas` | Machine-readable contracts for repository-owned manifests | A duplicate catalog of games |
+| `config/release-automation.json` | Non-secret portfolio defaults, capability profiles, and the maximum standing authority available through closed-test start | A game's active authorization, candidate identity, tester participation, or production approval |
+| `config/runtime-16k.json` | Pinned emulator/tool archives, checksums, workload contract, and bounded semantic-smoke defaults | A candidate result, mutable cache state, ADB identity, or game-specific proof |
+| `games/<slug>/docs/releases/<version>/release-state.json` | Canonical coordination state, standing contract, candidate identity, content-addressed decision/review pointers, human assistance, external waits, and timestamped last-verified Play state | Secrets, large logs, mutable artifacts, production authorization, or prose history |
 | `docs` | Cross-game architecture, development, publishing, and research records | Game-specific source-of-truth information that belongs with a game |
 
 ## Dependency rules
@@ -118,6 +153,29 @@ Runtime assets and code tests use the selected framework's canonical locations i
 
 Publishing files remain beside the game that owns them. Central publishing tooling understands their layout, but a root `publishing/<game>` mirror is not introduced.
 
+Each release version has one schema-validated `release-state.json`. The active
+contract explicitly names `HUMAN_DECISION`, `HUMAN_ASSIST`,
+`AUTO_WITHIN_CONTRACT`, and `WAIT_EXTERNAL` boundaries through
+`CLOSED_TEST_STARTED`; no checklist text or CLI confirmation may silently widen
+it. The adjacent Markdown execution log is append-oriented explanatory history,
+not current machine state.
+
+Development artifacts remain content-addressed under `.gf/artifacts/`. A release
+candidate is stricter: `release snapshot` accepts only a clean commit and retains
+its source archive, manifest, signed build receipt, content-addressed AAB, exact
+artifact plan, and evidence under ignored
+`.gf/releases/<slug>/<versionCode>/`. Full 16-KB evidence is content-addressed by
+signed AAB or Play-generated APK and committed execution-contract hashes under
+`.gf/evidence/<game>/runtime-16k/`. Plan-bound Play-generated downloads and
+receipts remain under `.gf/releases/<slug>/<versionCode>/evidence/play-generated/`.
+An owner-assisted Create App capture is immutable and content-addressed under
+`.gf/releases/<slug>/<versionCode>/evidence/play-bootstrap/`; its redacted,
+non-secret observation receipt is tracked beside the versioned release state
+and binds the configured Play developer account as well as the exact app and
+contract. The tracked state records non-secret hashes and provenance. A
+dirty-worktree tar hash is useful build identity but never a reproducible
+release candidate.
+
 ## Documentation and agent guidance
 
 - Root `AGENTS.md` defines global commands, dependency rules, verification expectations, publishing safeguards, and secret-handling rules.
@@ -136,23 +194,50 @@ may be an optional agent-launched diagnostic only. The interface is `./tool/gf`:
 
 ```text
 ./tool/gf run <slug>
+./tool/gf game create <slug> [--title <display-name>]
+./tool/gf release init <slug>
+./tool/gf tooling-test
 ./tool/gf check <slug>
+./tool/gf verify <slug> --profile <prototype|candidate|closed-test>
 ./tool/gf build <slug> <platform>
 ./tool/gf release-check <slug>
+./tool/gf release doctor <slug> --profile closed-test
+./tool/gf release decision-record <slug> ...
+./tool/gf release review-record <slug> ...
+./tool/gf release play-bootstrap-record <slug> --evidence <absolute-json>
+./tool/gf release validate-build-receipt <slug> ...
+./tool/gf release snapshot <slug>
+./tool/gf release status <slug>
+./tool/gf release advance <slug> --until closed-testing
 ```
 
-The generator creates only the engine composition root, game-owned directories, minimal tests, and publishing skeleton. It references framework packages rather than copying them.
+The generator creates only the engine composition root, game-owned Android
+prototype directories, minimal deterministic tests, and proposed identity and
+capability metadata under a publishing-ineligible marker. It may reference a
+reusable framework package only after that package actually exists; the current
+capsule is self-contained and does not copy a killed game's source. The
+separate, idempotent `release init` command materializes the complete inactive
+schema-v2 state before the design decision. Neither command creates release
+authority, credentials, or external configuration.
 
 ## Testing and continuous integration
 
 - Framework core and gameplay rules should be testable without Android SDKs or graphical editor automation where practical.
 - Game rules should use injectable clocks and random sources so agents can reproduce failures deterministically.
 - Ad, billing, consent, analytics, and persistence adapters should satisfy shared contract tests.
-- Every game receives a small Android build/install/launch smoke test before release.
+- Every game receives a small Android build/install/launch smoke test on the
+  always-on agent-managed Pixel before release. The exact current-source debug
+  APK is receipt-bound and independently inspected before ADB installation.
 - Publishing validation checks manifest schemas, identifier uniqueness, required locales, text limits, graphics, product identifiers, and release-note presence.
 - Pull-request CI is path-aware: a game change tests that game, while a framework change fans out to every compatible game. Main or scheduled CI may run the complete portfolio matrix.
 
-Games have independent versions and release tags, for example `<slug>/v1.2.3`. Merging to the default branch never publishes the entire portfolio. A production release is explicit, scoped to one game and track, and protected by a dry run and approval gate.
+Games have independent versions and release tags, for example `<slug>/v1.2.3`.
+Merging to the default branch never publishes the entire portfolio. Internal and
+closed-test changes may proceed automatically only under a versioned release
+contract and immutable plan. The current CLI rejects production. Any future
+production workflow begins with a separate explicit human decision scoped to one
+game, candidate, countries, status/rollout, and price posture, and remains
+protected by validation plus exact confirmation.
 
 ## Version-control and secret policy
 
@@ -166,25 +251,33 @@ The framework selection determines the physical contents represented by `<engine
 
 - Use a root Dart workspace, one Flutter application under each game capsule, and local shared Dart/Flutter packages under `framework/` only when reuse is proven. A game must remain buildable through its own application entry point rather than through a portfolio-wide shell.
 - Keep deterministic game rules in plain Dart and the playable surface in Flame. Use Flutter widgets or Flame overlays for semantic product UI.
-- Native Android/Kotlin was rejected as the portfolio framework because it cannot satisfy the cross-platform source-reuse requirement. libGDX remains the fallback if the Flutter vertical slice reveals a material constraint.
+- Native Android/Kotlin was rejected as the portfolio framework because it
+  cannot satisfy the cross-platform source-reuse requirement. Reconsidering
+  Flutter or adopting a second engine now requires a new ADR backed by a
+  demonstrated constraint; it is no longer an open vertical-slice gate.
 - libGDX should use the same root Gradle conventions as native Android, with its platform-independent game logic kept separate from Android SDK adapters.
-- Defold, if its conditional fallback gate passes, should keep one `game.project` per game, consume shared Defold libraries from `framework/`, and use Bob for non-interactive builds and bundles. Any required native extensions must use a pinned, proven self-hosted Extender path so production builds do not depend on Defold's hosted build service.
+- A future Defold adoption would keep one `game.project` per game, consume shared
+  Defold libraries from `framework/`, and use Bob for non-interactive builds and
+  bundles. Any required native extensions would need a pinned, proven self-hosted
+  Extender path so production builds do not depend on Defold's hosted service.
 - Godot should keep one native project per game and consume shared addons or extensions from `framework/`.
 
 The top-level ownership model remains the same. Engine-specific build infrastructure should be added only after the framework decision is recorded.
 
-## Future vertical-slice stopping point
+## Vertical-slice result and next seam
 
-The current repository setup deliberately stops before gameplay implementation
-and game-specific publishing material. The secret-safe Google control plane is
-available, but remains dormant until a game earns production commitment and an
-owner-approved permanent identity. The scaffold is complete when the selected
-framework, host tools, command interface, independently buildable game capsule,
-test/build smoke paths, and guarded platform access are ready for the first
-implementation slice.
+The first vertical slice now includes real gameplay, a killed prototype, the
+accepted Route Forge successor, permanent Play identity, isolated signing,
+internal upload, and a prepared closed track. It proved the Flutter/Flame,
+Kubernetes, physical-device, signing, and Android Publisher seams, while also
+showing that copied release state and per-mutation human gates do not scale.
 
-The later vertical slice is complete only when one real prototype can be built
-on Linux, tested, and have its publishing material validated through the root
-command interface. Do not create a broad component library, example catalog,
-remote services, or a second demonstration game before that slice proves the
-seams.
+The repository now implements the contract-bounded, reproducible delivery seam
+from an accepted prototype to `CLOSED_TEST_STARTED`: one standing contract, a
+clean immutable candidate, early portfolio readiness, one bounded owner device
+review, parallel post-GO lanes, and Google Group tester automation. Initial
+Console-only setup remains declared `HUMAN_ASSIST`, rather than hidden automation.
+The next portfolio proof is to run the seam on another accepted game and remove
+any assistance that gains a safe authenticated agent route. Do not extract a
+broad framework or add production services merely to exercise it; reuse becomes
+production code only after two games demonstrate a stable requirement.

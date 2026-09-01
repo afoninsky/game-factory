@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/release-decision-receipt.schema.json",
+  "title": "Games Factory immutable human product-decision receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "recordedVersion",
+    "decidedOn",
+    "decisionMaker",
+    "provenance",
+    "outcome",
+    "binding",
+    "checks",
+    "evidence"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../../../schemas/release-decision-receipt.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": {
+      "enum": ["core-design-decision", "prototype-disposition"]
+    },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "recordedVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "decidedOn": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "decisionMaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "role"],
+      "properties": {
+        "identity": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "const": "product_owner" }
+      }
+    },
+    "provenance": { "enum": ["native", "legacy-migration"] },
+    "outcome": { "enum": ["APPROVE", "REJECT", "GO", "PIVOT", "KILL"] },
+    "binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "brief",
+        "contractSha256",
+        "source",
+        "prototypeReview",
+        "reviewedArtifact",
+        "deviceReview"
+      ],
+      "properties": {
+        "brief": { "$ref": "#/$defs/fileBinding" },
+        "contractSha256": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source": { "$ref": "#/$defs/sourceBinding" },
+        "prototypeReview": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/fileBinding" }
+          ]
+        },
+        "reviewedArtifact": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/artifactBinding" }
+          ]
+        },
+        "deviceReview": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["deviceId", "deviceLabel", "evidence"],
+              "properties": {
+                "deviceId": { "type": "string", "minLength": 1, "maxLength": 160 },
+                "deviceLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+                "evidence": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "$ref": "#/$defs/fileBinding" }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "result", "detail"],
+        "properties": {
+          "id": {
+            "enum": [
+              "core_mechanic",
+              "prototype_scope",
+              "success_pivot_kill",
+              "originality_assets",
+              "device_review",
+              "core_loop",
+              "retry_motivation",
+              "product_identity",
+              "audience",
+              "commercial_model",
+              "capability_scope",
+              "closed_test_authority"
+            ]
+          },
+          "result": { "enum": ["PASS", "FAIL", "ACCEPTED_LIMITATION"] },
+          "detail": { "type": "string", "minLength": 1, "maxLength": 1000 }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/fileBinding" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(games|\\.gf)/[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "sourceBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gitCommit", "gitTree", "sourceSha256"],
+      "properties": {
+        "gitCommit": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "gitTree": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "sourceSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "artifactBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "sha256", "sourceSha256", "package", "versionName", "versionCode"],
+      "properties": {
+        "kind": { "enum": ["debug-apk", "signed-aab"] },
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "sourceSha256": { "$ref": "#/$defs/sha256" },
+        "package": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+        },
+        "versionName": { "type": "string", "minLength": 1 },
+        "versionCode": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - infrastructure.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: games-factory-runtime-16k-program
+    namespace: games-factory-runtime
+    files:
+      - bootstrap.sh
+      - probe.sh
+      - smoke.sh
+      - runtime-16k.json=../../../config/runtime-16k.json
+      - runtime-16k-scenarios.json=../../../config/runtime-16k-scenarios.json

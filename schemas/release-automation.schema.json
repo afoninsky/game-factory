@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/release-automation.schema.json",
+  "title": "Games Factory portfolio release automation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "publisherProfile",
+    "authorityDefaults",
+    "capabilityProfiles"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "publisherProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "packagePrefix",
+        "supportEmail",
+        "defaultLanguage",
+        "defaultCommercialModel",
+        "defaultAudiencePolicy",
+        "defaultTargetAgeGroups",
+        "defaultPlayCategoryId",
+        "defaultPlayTagIds",
+        "defaultChildDirectedContent",
+        "defaultAppAccess",
+        "defaultMarketPolicy",
+        "defaultCapabilityProfile",
+        "internalTrack",
+        "closedTrack",
+        "testerGroup",
+        "consoleAutomation"
+      ],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "packagePrefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+        },
+        "supportEmail": { "type": "string", "format": "email" },
+        "defaultLanguage": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        },
+        "defaultCommercialModel": { "enum": ["free", "paid"] },
+        "defaultAudiencePolicy": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "defaultTargetAgeGroups": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["5_and_under", "6_8", "9_12", "13_15", "16_17", "18_plus"]
+          }
+        },
+        "defaultPlayCategoryId": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]+$"
+        },
+        "defaultPlayTagIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+        },
+        "defaultChildDirectedContent": { "type": "boolean" },
+        "defaultAppAccess": {
+          "enum": [
+            "all_features_without_special_access",
+            "restricted_features_with_instructions"
+          ]
+        },
+        "defaultMarketPolicy": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "defaultCapabilityProfile": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "internalTrack": { "const": "internal" },
+        "closedTrack": { "const": "alpha" },
+        "testerGroup": {
+          "type": ["string", "null"],
+          "pattern": "^[^@\\s]+@[^@\\s]+$"
+        },
+        "consoleAutomation": { "const": "human_assist" }
+      }
+    },
+    "authorityDefaults": { "$ref": "#/$defs/authority" },
+    "capabilityProfiles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ads",
+          "billing",
+          "analytics",
+          "crashReporting",
+          "remoteConfig",
+          "accounts",
+          "runtimeNetwork",
+          "dataSafety"
+        ],
+        "properties": {
+          "ads": { "type": "boolean" },
+          "billing": { "type": "boolean" },
+          "analytics": { "type": "boolean" },
+          "crashReporting": { "type": "boolean" },
+          "remoteConfig": { "type": "boolean" },
+          "accounts": { "type": "boolean" },
+          "runtimeNetwork": { "type": "boolean" },
+          "dataSafety": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "collectsOrSharesRequiredUserData",
+              "dataTypeResponseIds"
+            ],
+            "properties": {
+              "collectsOrSharesRequiredUserData": { "type": "boolean" },
+              "dataTypeResponseIds": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^PSL_[A-Z0-9_:]+$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authorizedThrough", "allowedActions", "prohibitedActions"],
+      "properties": {
+        "authorizedThrough": { "const": "CLOSED_TEST_STARTED" },
+        "allowedActions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "create_play_app_with_approved_identity",
+              "provision_and_back_up_upload_key",
+              "build_sign_and_qualify_candidate",
+              "update_play_listing",
+            "submit_evidence_derived_test_declarations",
+            "record_observed_console_readiness",
+            "upload_internal",
+              "verify_play_generated_apks",
+              "assign_configured_tester_group",
+              "start_closed_test",
+              "monitor_internal_and_closed_tracks"
+            ]
+          }
+        },
+        "prohibitedActions": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "publish_production",
+              "enable_paid_service",
+              "change_free_or_paid_posture",
+              "change_package_identity",
+              "expand_audience_or_markets",
+              "add_sdk_data_or_permission_scope",
+              "invent_declaration_facts",
+              "recruit_or_impersonate_testers"
+            ]
+          },
+          "allOf": [
+            { "contains": { "const": "publish_production" } },
+            { "contains": { "const": "enable_paid_service" } },
+            { "contains": { "const": "change_free_or_paid_posture" } },
+            { "contains": { "const": "change_package_identity" } },
+            { "contains": { "const": "expand_audience_or_markets" } },
+            { "contains": { "const": "add_sdk_data_or_permission_scope" } },
+            { "contains": { "const": "invent_declaration_facts" } },
+            { "contains": { "const": "recruit_or_impersonate_testers" } }
+          ]
+        }
+      }
+    }
+  }
+}

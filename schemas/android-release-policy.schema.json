@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/android-release-policy.schema.json",
+  "title": "Versioned Android release policy snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "reviewedOn",
+    "targetApiSource",
+    "minimumTargetSdk",
+    "requireArm64",
+    "required64BitPairs",
+    "require16KPageAlignment",
+    "capabilityProfiles"
+  ],
+  "properties": {
+    "$schema": { "const": "../schemas/android-release-policy.schema.json" },
+    "schemaVersion": { "const": 1 },
+    "reviewedOn": { "type": "string", "format": "date" },
+    "targetApiSource": { "type": "string", "format": "uri" },
+    "minimumTargetSdk": { "type": "integer", "minimum": 1 },
+    "requireArm64": { "const": true },
+    "required64BitPairs": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "require16KPageAlignment": { "const": true },
+    "capabilityProfiles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "allowedDirectDependencies",
+          "allowedReleasePermissions",
+          "forbiddenDirectDependencies",
+          "forbiddenSourcePatterns"
+        ],
+        "properties": {
+          "allowedDirectDependencies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+          },
+          "allowedReleasePermissions": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "forbiddenDirectDependencies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+          },
+          "forbiddenSourcePatterns": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

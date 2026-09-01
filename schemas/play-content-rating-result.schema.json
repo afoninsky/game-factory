@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/play-content-rating-result.schema.json",
+  "title": "Google Play IARC content-rating observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "package",
+    "versionName",
+    "versionCode",
+    "contractSha256",
+    "playAppId",
+    "questionnaire",
+    "submittedAt",
+    "observedAt",
+    "source",
+    "reference",
+    "submissionAttestation",
+    "captures",
+    "certificateReference",
+    "regionalRatings"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../../schemas/play-content-rating-result.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "google-play-iarc-content-rating-observation" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionName": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "contractSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "playAppId": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "questionnaire": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "canonicalAnswersSha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^publishing/play/content-rating/questionnaires/[0-9a-f]{64}\\.json$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "canonicalAnswersSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "submittedAt": { "$ref": "#/$defs/timestamp" },
+    "observedAt": { "$ref": "#/$defs/timestamp" },
+    "source": { "const": "owner_assisted_console" },
+    "reference": { "$ref": "#/$defs/line" },
+    "submissionAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exactQuestionnaireSubmitted", "answersChangedInConsole"],
+      "properties": {
+        "exactQuestionnaireSubmitted": { "const": true },
+        "answersChangedInConsole": { "const": false }
+      }
+    },
+    "captures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["questionnaireSubmission", "ratingResult"],
+      "properties": {
+        "questionnaireSubmission": { "$ref": "#/$defs/capture" },
+        "ratingResult": { "$ref": "#/$defs/capture" }
+      }
+    },
+    "certificateReference": { "$ref": "#/$defs/line" },
+    "regionalRatings": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/regionalRating" }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "sha256", "redacted"],
+      "properties": {
+        "kind": { "enum": ["sanitized_dom", "redacted_screenshot"] },
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/releases/(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "redacted": { "const": true }
+      }
+    },
+    "regionalRating": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ratingAuthorityId",
+        "ratingAuthorityName",
+        "territories",
+        "rating",
+        "descriptors",
+        "interactiveElements"
+      ],
+      "properties": {
+        "ratingAuthorityId": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]*$"
+        },
+        "ratingAuthorityName": { "$ref": "#/$defs/line" },
+        "territories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_-]*$"
+          }
+        },
+        "rating": { "$ref": "#/$defs/line" },
+        "descriptors": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/line" }
+        },
+        "interactiveElements": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/line" }
+        }
+      }
+    }
+  }
+}

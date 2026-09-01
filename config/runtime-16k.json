@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "namespace": "games-factory-runtime",
+  "baseImage": "ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8",
+  "nodeSelector": {
+    "games-factory.openai.com/kvm": "true"
+  },
+  "kvmResourceName": "devices.kubevirt.io/kvm",
+  "kvmDeviceGroupId": 108,
+  "bundletoolVersion": "1.18.3",
+  "android": {
+    "apiLevel": 35,
+    "abi": "x86_64",
+    "pageSizeBytes": 16384,
+    "systemImagePackage": "system-images;android-35;google_apis_ps16k;x86_64",
+    "systemImageRevision": "5",
+    "emulatorRevision": "37.1.11",
+    "platformToolsRevision": "37.0.1",
+    "buildToolsRevision": "36.0.0"
+  },
+  "archives": [
+    {
+      "id": "system-image-api35-ps16k-x86_64-r5",
+      "target": "system-images/android-35/google_apis_ps16k/x86_64",
+      "url": "https://dl.google.com/android/repository/sys-img/google_apis/x86_64-ps16k-35_r05.zip",
+      "sizeBytes": 1696342085,
+      "sha1": "d709cf26b375abecfbbf5803afd20749ddfa2865",
+      "sha256": "61ae26a86ec209e200337fcd04329c2f568b1d920d4e555712dec95fd89c22ec",
+      "sourcePropertiesSha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663"
+    },
+    {
+      "id": "emulator-linux-x64-37.1.11",
+      "target": "emulator",
+      "url": "https://dl.google.com/android/repository/emulator-linux_x64-15917651.zip",
+      "sizeBytes": 334378080,
+      "sha1": "1b1f78891abf8ec268264356e1365c25519e8379",
+      "sha256": "95771e0ae431897b2a4bd2d97fa095f29a8b0624a7b216baf529f9306161c266",
+      "sourcePropertiesSha256": "ee589ca350515c29dc3bad30dd5ebe8efb11d1a50c17c8815125d3c4bd12a3a8"
+    },
+    {
+      "id": "platform-tools-linux-37.0.1",
+      "target": "platform-tools",
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip",
+      "sizeBytes": 9054187,
+      "sha1": "477254aa5f903c15cf51001717bdf347fb6b53e0",
+      "sha256": "d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1",
+      "sourcePropertiesSha256": "2dccd788c0234d8cf7f7457377e57f57527a86a629c6ed54feb8af0f549dac38"
+    },
+    {
+      "id": "build-tools-linux-36.0.0",
+      "target": "build-tools/36.0.0",
+      "url": "https://dl.google.com/android/repository/build-tools_r36_linux.zip",
+      "sizeBytes": 63737259,
+      "sha1": "b0b6376977657e8ad9b969bacf4093601da2c6fb",
+      "sha256": "5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b",
+      "sourcePropertiesSha256": "7dee6632e9ad6cb111da2bb99d747211e27927061b1276d040bb1d71fded5ebb"
+    }
+  ],
+  "installedFiles": [
+    {
+      "path": "system-images/android-35/google_apis_ps16k/x86_64/system.img",
+      "sha256": "5c5dabeee5c63652e485947e62f2849f4ae3fba5d425eeba9df24c3f1e5f042c"
+    },
+    {
+      "path": "system-images/android-35/google_apis_ps16k/x86_64/vendor.img",
+      "sha256": "dce0d80f197a17214e99c16be0992e2bc0b8a83a18c61400a36051fbbd2d618a"
+    },
+    {
+      "path": "system-images/android-35/google_apis_ps16k/x86_64/ramdisk.img",
+      "sha256": "815828912f1ad2652e683a8b81487bebb64d2620d05a8b84e2c6dc2f9a743a90"
+    },
+    {
+      "path": "system-images/android-35/google_apis_ps16k/x86_64/kernel-ranchu",
+      "sha256": "987818a35792fb62f6ea6aa604d5fa476e1e85c84fc1cbac3979e1ae26965f46"
+    },
+    {
+      "path": "system-images/android-35/google_apis_ps16k/x86_64/source.properties",
+      "sha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663"
+    },
+    {
+      "path": "emulator/emulator",
+      "sha256": "d430b26ab9806894b06d6a1d3750d8c8a5125300967b2bd87d76245541bc4ce1"
+    },
+    {
+      "path": "emulator/source.properties",
+      "sha256": "ee589ca350515c29dc3bad30dd5ebe8efb11d1a50c17c8815125d3c4bd12a3a8"
+    },
+    {
+      "path": "platform-tools/adb",
+      "sha256": "a902be8f45c6c62e76c9efaf6947a0fa747c9cabd89a2ac8e0d16ecb30b3ed01"
+    },
+    {
+      "path": "platform-tools/source.properties",
+      "sha256": "2dccd788c0234d8cf7f7457377e57f57527a86a629c6ed54feb8af0f549dac38"
+    },
+    {
+      "path": "build-tools/36.0.0/zipalign",
+      "sha256": "c5f559e946de5a9e7d58792181db20383b228877812136bc469d97ae00a43b0a"
+    },
+    {
+      "path": "build-tools/36.0.0/aapt2",
+      "sha256": "1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7"
+    },
+    {
+      "path": "build-tools/36.0.0/apksigner",
+      "sha256": "b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0"
+    },
+    {
+      "path": "build-tools/36.0.0/lib/apksigner.jar",
+      "sha256": "3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec"
+    },
+    {
+      "path": "build-tools/36.0.0/source.properties",
+      "sha256": "7dee6632e9ad6cb111da2bb99d747211e27927061b1276d040bb1d71fded5ebb"
+    }
+  ]
+}

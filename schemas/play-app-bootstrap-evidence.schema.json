@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/play-app-bootstrap-evidence.schema.json",
+  "title": "Google Play app bootstrap observation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "versionName",
+    "versionCode",
+    "contractSha256",
+    "package",
+    "appName",
+    "commercialModel",
+    "playDeveloperId",
+    "playAppId",
+    "appStatus",
+    "appSigning",
+    "observedAt",
+    "source",
+    "reference",
+    "capture"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../../../schemas/play-app-bootstrap-evidence.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "google-play-app-bootstrap-observation" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "versionName": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "contractSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "appName": { "type": "string", "minLength": 1, "maxLength": 30 },
+    "commercialModel": { "enum": ["free", "paid"] },
+    "playDeveloperId": { "type": "string", "pattern": "^[0-9]{19}$" },
+    "playAppId": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "appStatus": { "const": "draft" },
+    "appSigning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "classicalCertificateSha256"],
+      "properties": {
+        "status": { "const": "active" },
+        "classicalCertificateSha256": {
+          "type": "string",
+          "pattern": "^([0-9A-F]{2}:){31}[0-9A-F]{2}$"
+        }
+      }
+    },
+    "observedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "source": { "const": "owner_assisted_console" },
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path", "sha256", "redacted"],
+      "properties": {
+        "kind": { "enum": ["sanitized_dom", "redacted_screenshot"] },
+        "path": {
+          "type": "string",
+          "pattern": "^\\.gf/releases/[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "redacted": { "const": true }
+      }
+    }
+  }
+}

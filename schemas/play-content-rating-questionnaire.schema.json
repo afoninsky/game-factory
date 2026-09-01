@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/play-content-rating-questionnaire.schema.json",
+  "title": "Games Factory Google Play IARC questionnaire declaration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "kind",
+    "game",
+    "package",
+    "versionName",
+    "versionCode",
+    "contractSha256",
+    "preparedAt",
+    "questionnaire",
+    "supportEmail",
+    "answers"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../../../../../schemas/play-content-rating-questionnaire.schema.json"
+    },
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "google-play-iarc-questionnaire-declaration" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "package": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$"
+    },
+    "versionName": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "versionCode": { "type": "integer", "minimum": 1 },
+    "contractSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "preparedAt": { "$ref": "#/$defs/timestamp" },
+    "questionnaire": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authority", "surface", "locale", "revisionReference"],
+      "properties": {
+        "authority": { "const": "IARC" },
+        "surface": { "const": "Google Play Console" },
+        "locale": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "revisionReference": { "$ref": "#/$defs/line" }
+      }
+    },
+    "supportEmail": { "type": "string", "format": "email" },
+    "answers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/questionAnswer" }
+    }
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "questionId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["optionId", "label"],
+      "properties": {
+        "optionId": {
+          "anyOf": [
+            { "$ref": "#/$defs/questionId" },
+            { "type": "null" }
+          ]
+        },
+        "label": { "$ref": "#/$defs/line" }
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value", "displayedValue"],
+          "properties": {
+            "kind": { "const": "boolean" },
+            "value": { "type": "boolean" },
+            "displayedValue": { "$ref": "#/$defs/line" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "selected"],
+          "properties": {
+            "kind": { "const": "single_choice" },
+            "selected": { "$ref": "#/$defs/option" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "selected"],
+          "properties": {
+            "kind": { "const": "multiple_choice" },
+            "selected": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/option" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": { "const": "text" },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      ]
+    },
+    "repositoryEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(games|config|docs|schemas)/(?!.*\\.\\.)[A-Za-z0-9._/-]+$"
+        },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repositoryEvidence", "factualBasis"],
+      "properties": {
+        "repositoryEvidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/repositoryEvidence" }
+        },
+        "factualBasis": {
+          "anyOf": [
+            { "$ref": "#/$defs/line" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "repositoryEvidence": { "type": "array", "minItems": 1 }
+          }
+        },
+        {
+          "properties": { "factualBasis": { "$ref": "#/$defs/line" } }
+        }
+      ]
+    },
+    "questionAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "questionId",
+        "consoleQuestionId",
+        "prompt",
+        "answer",
+        "basis"
+      ],
+      "properties": {
+        "questionId": { "$ref": "#/$defs/questionId" },
+        "consoleQuestionId": {
+          "anyOf": [
+            { "$ref": "#/$defs/questionId" },
+            { "type": "null" }
+          ]
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "answer": { "$ref": "#/$defs/answer" },
+        "basis": { "$ref": "#/$defs/basis" }
+      }
+    }
+  }
+}
