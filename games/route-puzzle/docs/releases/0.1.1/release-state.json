@@ -65,7 +65,17 @@
     ],
     "testerGroup": "polar-thread-qa@googlegroups.com"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSha256": "da19d41d9de160401e19bfee9845a069fc7fb2978c5911605d60467b23c7328e",
+    "gitCommit": "aa89f2bcbf56681847d3ca58a07cf3624d059c0b",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
+    "runtimeEvidence": ".gf/evidence/route-puzzle/runtime-16k/da19d41d9de160401e19bfee9845a069fc7fb2978c5911605d60467b23c7328e/3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
+    "runtimeReceiptSha256": "f16de36893dfdec12487e252e6044d475c6be8bdaa8858b16a209918434afee3",
+    "runtimeScenarioSha256": "7ed56f8a0b5ba25c1240c2835e1dbdc75333c75dee7f7c27ad8227d93d58493e",
+    "sourceSha256": "2fb55d6f543cf96ae22bd6349f8b0fa482493df20c6f1c2ad093f1f23eac6202"
+  },
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
@@ -123,7 +133,7 @@
     "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
   ],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "CANDIDATE_QUALIFIED",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
