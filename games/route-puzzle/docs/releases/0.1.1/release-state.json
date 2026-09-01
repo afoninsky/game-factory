@@ -68,7 +68,10 @@
   "candidate": null,
   "currentHumanDecision": null,
   "evidence": {
-    "candidateReview": null,
+    "candidateReview": {
+      "path": "games/route-puzzle/docs/releases/0.1.1/evidence/reviews/50b829ce0241e6cf3c2d9da606063c31cc53b0115aad124ea9d5229e04960f39.json",
+      "sha256": "50b829ce0241e6cf3c2d9da606063c31cc53b0115aad124ea9d5229e04960f39"
+    },
     "designDecision": {
       "path": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/916a8c9ec6bc92bbad110bdd872d14f6788ba58917716e9fc5dec39bbf2ba937.json",
       "sha256": "916a8c9ec6bc92bbad110bdd872d14f6788ba58917716e9fc5dec39bbf2ba937"
@@ -120,7 +123,7 @@
     "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
   ],
   "schemaVersion": 2,
-  "state": "PROTOTYPE_ACCEPTED",
+  "state": "MVP_FROZEN",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
