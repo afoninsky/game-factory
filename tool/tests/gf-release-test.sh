@@ -743,6 +743,9 @@ if [[ "$*" == "google play status legacy-game" ]]; then
   exit
 fi
 if [[ "$*" == "google play testers status test-game alpha" ]]; then
+  if [[ "${GF_RELEASE_TEST_LISTING_STDERR:-0}" == 1 ]]; then
+    printf '\033[0mdirenv: loading /redacted/test/.envrc\n' >&2
+  fi
   if [[ "${GF_RELEASE_TEST_TESTERS_PARTIAL:-0}" == 1 ]]; then
     jq -n '{googleGroups: []}'
   else
@@ -2302,7 +2305,8 @@ doctor="$(GF_RELEASE_TEST_LISTING_STDERR=1 \
   run_release_with_external_doctor doctor test-game --profile closed-test)"
 jq -e '.ready == true and .technicalReady == true and
   .assistanceRequired == false and .automationPending == false and
-  any(.checks[]; .name == "play-listing-sync" and .status == "PASS")' \
+  any(.checks[]; .name == "play-listing-sync" and .status == "PASS") and
+  any(.checks[]; .name == "tester-group-live" and .status == "PASS")' \
   <<<"$doctor" >/dev/null
 
 printf 'dirty\n' >> "$fixture/games/test-game/pubspec.yaml"

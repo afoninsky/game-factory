@@ -3028,16 +3028,28 @@ release_doctor() {
           fi
         fi
         if [[ "$tester_group" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]]; then
-          local closed_track live_testers
+          local closed_track live_testers tester_stderr tester_stderr_file
           closed_track="$(jq -r .publisherProfile.closedTrack "$automation_config")"
-          if live_testers="$("$gf_tool" google play testers status "$game" "$closed_track" 2>&1)"; then
-            if jq -e --arg group "${tester_group,,}" '.googleGroups | index($group) != null' \
+          tester_stderr_file="$(mktemp)"
+          if live_testers="$("$gf_tool" google play testers status "$game" "$closed_track" \
+              2>"$tester_stderr_file")"; then
+            tester_stderr="$(<"$tester_stderr_file")"
+            rm -f -- "$tester_stderr_file"
+            if ! jq -e '.googleGroups | type == "array"' \
+                <<<"$live_testers" >/dev/null 2>&1; then
+              doctor_check tester-group-live FAIL \
+                "tester inspection returned invalid JSON: ${live_testers:0:400} ${tester_stderr:0:100}"
+            elif jq -e --arg group "${tester_group,,}" \
+                '.googleGroups | map(ascii_downcase) | index($group) != null' \
                 <<<"$live_testers" >/dev/null; then
               doctor_check tester-group-live PASS "configured group is assigned to $closed_track"
             else
               doctor_check tester-group-live WARN "configured group is not yet assigned; release apply will reconcile it"
             fi
           else
+            tester_stderr="$(<"$tester_stderr_file")"
+            rm -f -- "$tester_stderr_file"
+            live_testers="${live_testers}${tester_stderr:+ $tester_stderr}"
             doctor_check tester-group-live FAIL "${live_testers:0:600}"
           fi
         fi
