@@ -1355,6 +1355,19 @@ require_release_source_unchanged() {
   require_contract_committed "$state_file"
 }
 
+require_candidate_snapshot_compatible_with_head() {
+  local game="$1" state_file="$2" snapshot="$3" candidate_commit current_head
+  candidate_commit="$(jq -r '.gitCommit // empty' "$snapshot")"
+  current_head="$(git -C "$repo_root" rev-parse HEAD)"
+  [[ "$candidate_commit" =~ ^[0-9a-f]{40}$ ]] ||
+    fail "authorized release snapshot has no valid Git commit"
+  git -C "$repo_root" merge-base --is-ancestor "$candidate_commit" "$current_head" ||
+    fail "authorized release snapshot is not an ancestor of HEAD"
+  review_receipt_matches_current_source "$game" "$state_file" candidateReview \
+    candidate-independent-review ||
+    fail "current product source differs from the independently reviewed candidate"
+}
+
 require_release_state_one_of() {
   local state_file="$1" purpose="$2"
   shift 2
@@ -2522,8 +2535,7 @@ release_authorize() {
       [[ -f "$snapshot" && ! -L "$snapshot" &&
         "$(realpath -e -- "$snapshot" 2>/dev/null)" == "$snapshot" ]] ||
         fail "authorized release snapshot is missing or unsafe"
-      [[ "$(jq -r .gitCommit "$snapshot")" == "$current_head" ]] ||
-        fail "authorized release snapshot does not match HEAD"
+      require_candidate_snapshot_compatible_with_head "$game" "$state_file" "$snapshot"
       [[ "$(contract_sha "$state_file")" == \
         "$(jq -r .contractSha256 "$snapshot")" ]] ||
         fail "release contract changed after the authorized snapshot"
@@ -3217,8 +3229,7 @@ verify_snapshot() {
     (.contractSha256 | test("^[0-9a-f]{64}$")) and
     (.buildSourceSha256 | test("^[0-9a-f]{64}$"))
   ' "$snapshot" >/dev/null || fail "invalid release snapshot"
-  [[ "$(jq -r .gitCommit "$snapshot")" == "$(git -C "$repo_root" rev-parse HEAD)" ]] ||
-    fail "snapshot does not match current HEAD"
+  require_candidate_snapshot_compatible_with_head "$game" "$state_file" "$snapshot"
   [[ "$(jq -r .contractSha256 "$snapshot")" == "$(contract_sha "$state_file")" ]] ||
     fail "snapshot contract does not match the active authority"
   archive="$(jq -r .sourceArchive "$snapshot")"
@@ -4103,8 +4114,8 @@ validate_plan() {
         ;;
     esac
     require_release_source_unchanged "$state_file"
-    [[ "$(git -C "$repo_root" rev-parse HEAD)" == "$(jq -r .gitCommit "$plan")" ]] ||
-      fail "plan Git commit drifted"
+    require_candidate_snapshot_compatible_with_head "$game" "$state_file" \
+      "$(jq -r .snapshotManifest "$plan")"
     artifact="$(jq -r .artifact "$plan")"
     receipt="$(jq -r .artifactReceipt "$plan")"
     retention_manifest="$(jq -r .retentionManifest "$plan")"

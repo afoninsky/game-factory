@@ -2059,6 +2059,21 @@ if run_release apply "$plan_file" >/dev/null 2>&1; then
   exit 1
 fi
 mv "$state_backup" "$state_file"
+git -C "$fixture" add "${state_file#"$fixture"/}"
+git -C "$fixture" commit -qm 'test: commit candidate qualification progress'
+qualification_head="$(git -C "$fixture" rev-parse HEAD)"
+qualification_authorization="$(run_release authorize test-game upload_internal \
+  --plan "$plan_file")"
+jq -e --arg head "$qualification_head" '
+  .authorized == true and .action == "upload_internal" and .gitCommit == $head
+' <<<"$qualification_authorization" >/dev/null ||
+  fail 'committed candidate qualification progress invalidated upload authority'
+printf '\ncommitted candidate source drift\n' >> "$fixture/games/test-game/pubspec.yaml"
+git -C "$fixture" add games/test-game/pubspec.yaml
+git -C "$fixture" commit -qm 'test: introduce committed candidate source drift'
+assert_fails 'current product source differs from the independently reviewed candidate' \
+  run_release apply "$plan_file"
+git -C "$fixture" revert --no-edit HEAD >/dev/null
 : > "$fixture/.gf/gf-calls.log"
 : > "$fixture/.gf/capability.log"
 run_release apply "$plan_file" > "$fixture/.gf/internal-apply-1.json" &
