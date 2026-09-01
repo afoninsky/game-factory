@@ -264,7 +264,8 @@ rm -rf -- "$scenario_step_root"
 mkdir -p "$scenario_step_root"
 : > "$scenario_results"
 step_index=0
-while IFS= read -r step; do
+mapfile -t scenario_steps < <(jq -c '.steps[]' <<<"$scenario")
+for step in "${scenario_steps[@]}"; do
   step_index=$((step_index + 1))
   step_id="$(jq -r .id <<<"$step")"
   step_action="$(jq -r .action <<<"$step")"
@@ -324,7 +325,7 @@ while IFS= read -r step; do
       observedSemantic: $observed, uiFile: $uiFile, uiSha256: $uiSha256,
       screenshotFile: $screenshotFile,
       screenshotSha256: $screenshotSha256}' >> "$scenario_results"
-done < <(jq -c '.steps[]' <<<"$scenario")
+done
 
 jq -n --arg game "$game" --arg sha256 "$scenario_sha" \
   --argjson definition "$scenario" \

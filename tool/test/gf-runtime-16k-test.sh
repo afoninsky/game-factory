@@ -675,6 +675,9 @@ grep -Fq 'touch /work/input/evidence-collected' \
 grep -Fq '"$adb" logcat -d --pid="$pid" -v threadtime' \
   "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
   fail "runtime fatal-log policy is not scoped to the verified game process"
+grep -Fq "mapfile -t scenario_steps < <(jq -c '.steps[]'" \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime scenario steps are exposed to ADB subprocess stdin"
 
 dispatch_output="$("$repo_root/tool/gf" runtime-smoke-16k help)"
 grep -Fq 'run-apk <game> --artifact <play-generated-apk>' <<<"$dispatch_output" ||
