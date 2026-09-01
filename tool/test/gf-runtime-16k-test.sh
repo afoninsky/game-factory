@@ -353,6 +353,36 @@ SH
 
 test_runtime_pod_output_assignment
 
+test_runtime_evidence_wait() (
+  local helper_root="$test_root/runtime-evidence-wait-helper"
+  local extracted="$helper_root/wait-for-runtime-evidence.sh"
+  local calls="$helper_root/calls"
+  mkdir -p "$helper_root"
+  sed -n '/^wait_for_runtime_evidence()/,/^}/p' \
+    "$fixture/tool/gf-runtime-16k" > "$extracted"
+  cat > "$helper_root/kubectl" <<SH
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >> "$calls"
+[[ "\$*" == *'exec games-factory-runtime-16k-smoke-fixture -- test -f /work/output/ready' ]]
+SH
+  chmod 0700 "$helper_root/kubectl"
+  fail() {
+    printf 'runtime evidence wait helper error: %s\n' "$*" >&2
+    exit 1
+  }
+  kubectl_command="$helper_root/kubectl"
+  namespace=games-factory-runtime
+  source "$extracted"
+  wait_for_runtime_evidence games-factory-runtime-16k-smoke \
+    games-factory-runtime-16k-smoke-fixture 10
+  grep -Fq \
+    'exec games-factory-runtime-16k-smoke-fixture -- test -f /work/output/ready' \
+    "$calls" ||
+    fail 'runtime evidence readiness was not checked inside the live Pod'
+)
+
+test_runtime_evidence_wait
+
 test_runtime_avd_descriptor() (
   local helper_root="$test_root/runtime-avd-helper"
   local extracted="$helper_root/write-runtime-avd.sh"
@@ -636,6 +666,12 @@ grep -Fq -- '-skip-adb-auth -accel on' \
 grep -Fq -- '-sysdir "$system_image"' \
   "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
   fail "runtime emulator does not bind the verified system-image directory"
+grep -Fq 'touch "$output_root/ready"' \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime Pod does not signal evidence readiness"
+grep -Fq 'touch /work/input/evidence-collected' \
+  "$repo_root/tool/gf-runtime-16k" ||
+  fail "runtime orchestrator does not acknowledge collected evidence"
 
 dispatch_output="$("$repo_root/tool/gf" runtime-smoke-16k help)"
 grep -Fq 'run-apk <game> --artifact <play-generated-apk>' <<<"$dispatch_output" ||

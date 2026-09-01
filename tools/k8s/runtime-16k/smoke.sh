@@ -430,4 +430,12 @@ jq -n \
       evidence: $evidence
     }
   ' > "$output_root/receipt.json"
+
+touch "$output_root/ready"
+for ((attempt = 0; attempt < 300; attempt++)); do
+  [[ -f "$input_root/evidence-collected" ]] && break
+  sleep 1
+done
+[[ -f "$input_root/evidence-collected" ]] ||
+  fail "runtime evidence was not collected before timeout"
 printf 'runtime-smoke-16k=PASS\nreceipt=/work/output/receipt.json\n'

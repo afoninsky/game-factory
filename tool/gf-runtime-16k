@@ -917,6 +917,40 @@ wait_for_job() {
   fail "runtime Job $job did not complete within ${timeout_seconds}s"
 }
 
+wait_for_runtime_evidence() {
+  local job="$1" pod="$2" timeout_seconds="$3" deadline status
+  [[ "$job" == games-factory-runtime-16k-smoke &&
+    "$pod" =~ ^games-factory-runtime-16k-smoke-[a-z0-9]+$ &&
+    "$timeout_seconds" =~ ^[1-9][0-9]*$ ]] ||
+    fail "invalid runtime evidence wait"
+  deadline=$((SECONDS + timeout_seconds))
+  while ((SECONDS < deadline)); do
+    if "$kubectl_command" -n "$namespace" exec "$pod" -- \
+      test -f /work/output/ready >/dev/null 2>&1; then
+      return
+    fi
+    status="$($kubectl_command -n "$namespace" get "job/$job" -o json \
+      2>/dev/null || true)"
+    if [[ -n "$status" ]] && jq -e '(.status.succeeded // 0) == 1' \
+      <<<"$status" >/dev/null; then
+      job_logs "$job" >&2
+      fail "runtime Job $job completed before evidence collection"
+    fi
+    if [[ -n "$status" ]] && jq -e '
+      (.status.failed // 0) > 0 or
+      any(.status.conditions[]?; .type == "Failed" and .status == "True")
+    ' <<<"$status" >/dev/null; then
+      job_logs "$job" >&2
+      "$kubectl_command" -n "$namespace" describe "job/$job" >&2 || true
+      fail "runtime Job $job failed before evidence collection"
+    fi
+    sleep 2
+  done
+  job_logs "$job" >&2
+  "$kubectl_command" -n "$namespace" describe "job/$job" >&2 || true
+  fail "runtime evidence was not ready within ${timeout_seconds}s"
+}
+
 runtime_preflight() {
   local job=games-factory-runtime-16k-probe logs kvm_resource eligible_nodes
   require_runtime_contract
@@ -1158,7 +1192,7 @@ runtime_execute() {
   write_pod_file "$pod" "$local_temp/runtime.apk.sha256" \
     /work/input/runtime.apk.sha256
   "$kubectl_command" -n "$namespace" exec "$pod" -- touch /work/input/ready
-  wait_for_job "$job" 900
+  wait_for_runtime_evidence "$job" "$pod" 900
 
   evidence_partial="$(mktemp -d "$parent/.${contract_checksum}.partial.XXXXXXXX")"
   for file in avd-create.txt emulator-tail.txt install.txt launch.txt logcat.txt \
@@ -1170,6 +1204,9 @@ runtime_execute() {
     validate_evidence "$evidence_partial" "$game" "$aab_sha" \
       "$contract_checksum" "$source_kind" "$source_artifact_sha" true
   )"
+  "$kubectl_command" -n "$namespace" exec "$pod" -- \
+    touch /work/input/evidence-collected
+  wait_for_job "$job" 60
   delete_job "$job"
   active_job=""
   mv -- "$evidence_partial" "$final"
