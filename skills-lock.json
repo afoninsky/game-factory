@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "skills": {
+    "audio-design": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/audio-design/SKILL.md",
+      "computedHash": "1679bac2774f5734ef565475be975fd322aaaba87887145118a0b1abc4b84c0c"
+    },
+    "auditing-gameplay-implementation-coverage": {
+      "source": "abagames/agentic-gamedev-skills",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/auditing-gameplay-implementation-coverage/SKILL.md",
+      "computedHash": "7677b92a83817a78a11441514bf148747e428d186fc50be1e65cf8cd3cf4d1c5"
+    },
+    "codebase-design": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "5a17552cc1482f1a40124bf4e6c9dbd90ac0dbb47e71c07d47369f9e5f2ae3b5"
+    },
+    "designing-mini-games": {
+      "source": "abagames/agentic-gamedev-skills",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/designing-mini-games/SKILL.md",
+      "computedHash": "c02685d7df70acf9dc76960762cd2bc132543004c260475e042d6e5941b5c51a"
+    },
+    "designing-minimal-game-rules": {
+      "source": "abagames/agentic-gamedev-skills",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/designing-minimal-game-rules/SKILL.md",
+      "computedHash": "0fcb1fcde64543964b225f200bd7ab0018f6ddb4bd918d37d7dfce5723af1d08"
+    },
+    "evaluating-gameplay-balance": {
+      "source": "abagames/agentic-gamedev-skills",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/evaluating-gameplay-balance/SKILL.md",
+      "computedHash": "56c38ce47f31d9eb3e0969859cec23bce04ddb73ee2369b8409a5c6c6d908f90"
+    },
+    "game-ai": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/game-ai/SKILL.md",
+      "computedHash": "7730b795e9a3633b70b0bde36848c23aff1d6a6b5a57f4aa756a88303dff48a1"
+    },
+    "game-playtest-planning": {
+      "source": "lvtd-llc/skills",
+      "sourceType": "github",
+      "skillPath": "skills/game-playtest-planning/SKILL.md",
+      "computedHash": "e62aca1d4f2b35b3010583b218a0fdc13af6bd9b3348cb0ca5c151b1ccc99d20"
+    },
+    "implementing-gameplay-invariants": {
+      "source": "abagames/agentic-gamedev-skills",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/implementing-gameplay-invariants/SKILL.md",
+      "computedHash": "a1000afd02f4a26d90dcbee3a8bee8b6c212b004aaf952df8555b5ec00b59277"
+    },
+    "input-systems": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/input-systems/SKILL.md",
+      "computedHash": "2075c8fe590cf19058a1f4834e2f7a41004b43e77d51386f03eec09bd72f70cd"
+    },
+    "level-design": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/level-design/SKILL.md",
+      "computedHash": "135790ffbf3dfd87da15f5d72a1d6e58f06d40b3c747a8111b169162b7af3f72"
+    },
+    "maximizing-game-feel": {
+      "source": "abagames/agentic-gamedev-skills",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/maximizing-game-feel/SKILL.md",
+      "computedHash": "d85683fce4d70b4cf71f5acba46466c9beb28e277f2fc12021d043ab236d1c84"
+    },
+    "player-experience-modeling": {
+      "source": "lvtd-llc/skills",
+      "sourceType": "github",
+      "skillPath": "skills/player-experience-modeling/SKILL.md",
+      "computedHash": "a1a52be2da2bf51713a7dab693d4a377662e14e3123db7ca0fa5f2dccdc6b708"
+    },
+    "procedural-gen": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/procedural-gen/SKILL.md",
+      "computedHash": "b55735586c0b4cf7c4db06ca3818cce679bb2fe99d4abe838a03083e8b135d37"
+    },
+    "product-design": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "abcf4a7f9f62c5efdf36d1c02bde5bf20f7ade4f22ce090b29d3f43482630aaa"
+    },
+    "product-design-change": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "50fc7727eb829652ef6bff3c9f83100728b434d6f8e2f66d319522a5327a4c64"
+    },
+    "product-design-contract": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "67c43a035345ef0df9842e7807bdc04ce4ca56aa47c62a21ba6482fd760a53e8"
+    },
+    "product-design-direction": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "3d23c164bfdcb933d0a23e5d60e30c1bd6b761487e4b00f71a52995dae0be739"
+    },
+    "product-design-discovery": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "75ba647c1b9d413253a28c69adeaa64a57d14a1f715b35178fd54702285aa34f"
+    },
+    "product-design-implementation": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "49851c979d3c31b9bead9e0eae76a8ea5089daf708735d210cd21ca1bc6b6abb"
+    },
+    "product-design-prototype": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "5f24d983eee1801150f19b9e8e525f764a7a189040958205cd943a73c0937f21"
+    },
+    "product-design-review": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "4ffbdcefa9627966d6d21dbbd08b78f25b2f4038f725810fc249eaedb1b06b5a"
+    },
+    "tdd": {
+      "source": "../teachrelay/.agents/skills",
+      "sourceType": "local",
+      "computedHash": "e753a5da75292bbe59d302d89566bc2c53d0e73944da2f0e944a7578883c07d0"
+    }
+  }
+}

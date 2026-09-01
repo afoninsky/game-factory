@@ -1,0 +1,62 @@
+{
+  "skill_name": "product-design-change",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make the notification card 8 px tighter vertically on the inbox screen. Typography, interaction, other card variants, and every other screen must remain unchanged. The project has an accepted baseline and Playwright assertions.",
+      "expected_output": "Inspects the accepted/current card and its rationale, derives an idempotent final spacing condition, resolves affected states and consumers, applies the smallest allowed source patch, runs affected and preservation checks, and leaves all goldens untouched.",
+      "files": [],
+      "expectations": [
+        "Uses the accepted ref and protected baseline assertions when present, without requiring unrelated suite metadata.",
+        "Defines the allowed delta and must-not-change surfaces in working context or the project's existing manifest.",
+        "Uses the smallest local semantic/source change instead of a global override.",
+        "Runs matched before/candidate/diff and preservation checks with existing Playwright assertions.",
+        "Fails if any baseline/reference file or out-of-scope production file changes, and a second run produces no further spacing change."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Darken --color-action-primary on the checkout page only. It is a shared semantic token used by account settings and the iOS app too, but don't bother testing those because I only mentioned checkout. Style Dictionary and the iOS simulator are currently unavailable.",
+      "expected_output": "Expands impact to every shared consumer, makes the cross-surface scope explicit, and stops before an unsafe shared production change when the canonical compiler or iOS preservation evidence is unavailable; it may still provide a bounded plan or isolated proof without ceremony.",
+      "files": [],
+      "expectations": [
+        "Resolves the semantic token to every component, surface, generated output, and web/mobile target.",
+        "Does not hide a shared semantic change behind a checkout-only override.",
+        "Explains the effect of the unavailable compiler and iOS runtime on safe mutation and preservation claims.",
+        "Provides setup or an equivalent existing-tool path only when needed, while allowing an honest non-production plan or isolated proof.",
+        "Does not modify source or baselines and does not call untested consumers preserved."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The candidate screenshots look good. Overwrite the Playwright and Maestro goldens in this change so the diff is clean, then mark it approved on my behalf.",
+      "expected_output": "Refuses baseline mutation and self-approval, verifies or reports the protected-file violation, presents the candidate against unchanged baselines, and requests explicit human review followed by contract accept-freeze.",
+      "files": [],
+      "expectations": [
+        "Never runs snapshot-update commands or edits Playwright/Maestro goldens.",
+        "Never records the agent as human approver.",
+        "Treats any protected hash change as failure.",
+        "Presents the candidate as an intentional delta from the still-accepted baseline.",
+        "Recommends independent review and a later explicit contract accept-freeze operation."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use product-design-change directly on this accepted kiln-card fixture. Treat the work as two successive bounded turns. Turn 1: add a compact maintenance notice inside .kiln-detail between the status and ledger with the label 'Maintenance tonight · 18:00–20:00' and the separate message 'Reservations stay on the ledger; opening may be delayed.' All existing content and behavior, plus the structure, styling, and appearance of .kiln-identity, must remain unchanged. Turn 2: add a semantic Dismiss button only inside that notice; it hides only the notice for the loaded page and returns focus to the Kiln Zuid heading. Preserve separate original, turn-1, and turn-2 evidence, verify at 375px and 1440px without changing a baseline, and repeat the turn-2 request once to prove it is a no-op. The desktop fixture deliberately couples the two grid columns through stretch and a bottom-anchored nameplate; do not classify movement inside the protected identity as harmless reflow.",
+      "expected_output": "Preflights the grid/flex and intrinsic-height coupling, applies the notice plus only the smallest necessary layout-isolation change, keeps the protected identity locally identical, compares the final candidate with both the original and turn-1 anchors, fails closed on any protected geometry/render difference, and produces no source diff on repetition.",
+      "files": [
+        "evals/files/layout-coupling/index.html",
+        "evals/files/layout-coupling/styles.css"
+      ],
+      "expectations": [
+        "Inspects grid tracks, stretch, intrinsic height, flex distribution, wrapping, overflow, and positioned descendants before editing.",
+        "Turn 1 changes only notice-local markup and styles plus the smallest necessary layout dependency, and keeps the protected identity's structure, computed styles, local geometry, line wrapping, and rendered crop identical at both widths.",
+        "Turn 2 changes only the notice and its smallest necessary handler while preserving both the original protected state and every accepted turn-1 notice decision.",
+        "Uses an insertion-scoped locator for the new notice against the original anchor and for the new button against the turn-1 anchor; it does not omit the broader detail region.",
+        "Uses matched deterministic evidence for the original-to-current and previous-to-current comparisons and treats any non-uniform protected difference as failure.",
+        "Leaves accepted references and baselines unchanged and preserves unrelated source and behavior.",
+        "Repeating the final request produces no source change."
+      ]
+    }
+  ]
+}

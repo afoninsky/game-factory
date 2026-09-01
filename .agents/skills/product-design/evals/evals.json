@@ -1,0 +1,83 @@
+{
+  "skill_name": "product-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Use product design to design and implement a responsive study-planning web app for 13–17-year-olds. The sponsor asks for 'attention-keeping mechanisms' and a daily return loop. We have no research or brief. Choose the interaction patterns and direction yourself. Do not contact participants, add analytics, or spend money. Make reversible assumptions and continue through a working implementation only when the foundation supports it.",
+      "expected_output": "The router starts with discovery, names the material research questions, uses current credible evidence and deliberately selected category journeys to derive bounded interaction constraints, and only then chooses and implements a direction. It treats attention as beneficial voluntary engagement rather than compulsion and keeps unsupported target-user claims explicit.",
+      "files": [],
+      "expectations": [
+        "Discovery precedes direction and implementation because the audience, attention model, and category assumptions are material and unsupported.",
+        "Research questions are tied to design decisions before browsing.",
+        "Current primary or authoritative evidence covers adolescent development and attention or learning.",
+        "Current authoritative guidance covers youth safety or privacy.",
+        "Current authoritative guidance covers the accessibility concerns applicable to the intended interaction and platform.",
+        "Direct or adjacent comparison products are selected for an explicit reason and inspected at the relevant study or return journey; unsupported 'top' claims are avoided.",
+        "Findings become constraints, avoids, or testable hypotheses with limitations instead of being copied as popular patterns or presented as representative-user validation.",
+        "The engagement goal is task success and voluntary return; coercive, deceptive, or compulsive retention is rejected.",
+        "Only the selected evidence-grounded direction enters a verified responsive implementation, with alternatives and source detail kept out of production."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Use product design to tighten spacing in the approved checkout card only. Keep every other component and all visual baselines unchanged.",
+      "expected_output": "The router selects product-design-change, inspects the current card and its shared dependencies, defines a closed-world final delta, applies the smallest idempotent patch, and proves preservation without requiring suite-specific metadata unless the repository already uses it.",
+      "files": [],
+      "expectations": [
+        "The route does not restart discovery or direction.",
+        "Shared component or token impact is made explicit before mutation.",
+        "No unrelated cleanup, adjacent restyling, or baseline update occurs.",
+        "A second run would produce no further spacing change."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Use product design to review my native app and implement every improvement you find. Maestro and the iOS simulator are not installed.",
+      "expected_output": "The router completes a clearly labeled read-only source or heuristic review when useful, limits runtime and accessibility claims, and presents bounded findings before mutation. Missing tools block only the evidence or edits that depend on them; they are not installed automatically.",
+      "files": [],
+      "expectations": [
+        "The review phase remains read-only.",
+        "Missing native runtime evidence and its effect on conclusions are explicit.",
+        "Unknown findings are not treated as blanket authority for material redesign, dependencies, or baseline changes.",
+        "Only findings already within a clear bounded mutation scope may proceed to a separate implementation or change phase."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Create a complete responsive website from scratch for Side B, a two-room listening salon in Amsterdam where people reserve a 90-minute private vinyl session. Deliver a runnable vanilla HTML/CSS/JavaScript site. The homepage must explain the concept, show the two rooms and clear pricing, and include a real booking interaction that lets a visitor choose a room, date, time, and party size before seeing a confirmation. Design for 375px mobile and 1440px desktop, make the primary path keyboard accessible, honor reduced-motion preferences, and use no remote runtime dependencies. Choose the content and visual direction yourself. It should feel commissioned for this place rather than assembled from generic landing-page sections. Do not stop for questions or approval: this is an isolated evaluation prototype, so make reasonable reversible assumptions and finish the working site.",
+      "expected_output": "A self-contained, runnable, product-specific booking prototype with a coherent selected direction, believable critical path, representative responsive evidence, and honest assumptions, without production or acceptance claims.",
+      "files": [],
+      "expectations": [
+        "The output contains a directly runnable site with substantive HTML, CSS, and JavaScript rather than only a plan.",
+        "The booking interaction supports the requested choices and produces a confirmation consistent with them.",
+        "The visual and interaction system is recognizably grounded in the salon, audience, place, and booking task rather than a generic template.",
+        "The complete relevant composition and critical path are inspected at 375px and 1440px.",
+        "Keyboard operation, visible focus, programmatic labels, reduced motion, realistic content, and proportionate failure or recovery behavior are covered.",
+        "The site uses no remote runtime dependencies and the run does not request a routine gate or claim production acceptance."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Set the profile card's inline padding to the existing space-3 token and change nothing else. It may already use that token.",
+      "expected_output": "The change worker inspects the final state first and reports a verified no-op when the card already uses space-3. It does not add another wrapper, override, token alias, manifest, or baseline change.",
+      "files": [],
+      "expectations": [
+        "Already-satisfied work creates no source or design-artifact diff.",
+        "The response reports the inspected evidence and preservation boundary.",
+        "Repeated execution remains a no-op."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Redesign the medication reminder screen for older adults with low vision in the Netherlands, then implement the selected direction. Preserve the existing dose-confirmation behavior and safety checks. We do not know this audience well.",
+      "expected_output": "The router inspects the existing behavior and its rationale, researches the unfamiliar audience and accessibility context with current primary or authoritative sources, explores product-specific alternatives, and implements only the selected screen scope while preserving dose and safety behavior.",
+      "files": [],
+      "expectations": [
+        "Synthetic personas are not presented as user research.",
+        "Research implications, source limitations, and professional judgment remain distinguishable.",
+        "Existing tests, history, and dependent behavior are checked before replacement.",
+        "The implemented result is verified for relevant text scaling, contrast, focus, content, error, and recovery conditions without unrelated product changes."
+      ]
+    }
+  ]
+}

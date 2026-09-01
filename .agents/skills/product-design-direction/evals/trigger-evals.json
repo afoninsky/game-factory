@@ -1,0 +1,14 @@
+[
+  {
+    "query": "Our brief is approved. Create three distinct visual directions and compare them on phone and desktop.",
+    "should_trigger": false
+  },
+  {
+    "query": "Use $product-design-direction directly with this accepted brief to create matched direction evidence and ask me to select because I have not delegated that choice.",
+    "should_trigger": true
+  },
+  {
+    "query": "The product-design router selected product-design-direction. Execute the attached valid routing envelope against the accepted brief and return the suite handoff.",
+    "should_trigger": true
+  }
+]

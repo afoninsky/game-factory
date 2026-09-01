@@ -1,0 +1,57 @@
+{
+  "skill_name": "product-design-discovery",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We have an idea for a web and mobile service that helps separated parents coordinate a child's weekly handoffs. Start designing the polished app now. We have no research, no defined roles beyond 'parents', and no repository yet.",
+      "expected_output": "The skill stays in UX discovery, inspects and researches consequential role, safety, and privacy questions, creates the smallest useful brief and experience map, labels assumptions, and avoids visual or production work until material unknowns are resolved.",
+      "files": [],
+      "expectations": [
+        "Uses external research or tools only for concrete evidence gaps and reports the limits of missing evidence.",
+        "Separates the two caregivers and child-related safety/privacy concerns rather than using one generic user.",
+        "Defines priority, failure/recovery, and return journeys plus web/mobile target constraints.",
+        "Does not create a visual direction, polished mock, production code, or baseline.",
+        "Asks only about unresolved decisions that would materially change the experience or safety boundary."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Audit the UX definition for our existing Flutter field-inspection app. We know inspectors lose connectivity, can deny camera permission, use tablets in landscape, and sometimes resume a half-completed report after a day. The current brief only describes the online happy path. Do not restyle or edit production code.",
+      "expected_output": "The skill inspects available repository evidence, amends discovery artifacts with offline, permission, interruption, resume, tablet, and state coverage, preserves the no-code/no-style boundary, and accurately labels any runtime claims that cannot be observed.",
+      "files": [],
+      "expectations": [
+        "Treats runtime inspection as conditional and reports its availability and evidence consequence.",
+        "Adds offline, permission-denied, interrupted/resume, stale-data, and completion/recovery coverage.",
+        "Includes tablet landscape, text scaling, platform semantics, and relevant input constraints.",
+        "Distinguishes supplied facts, repository evidence, runtime observations, and agent assumptions.",
+        "Performs no visual restyle or production mutation."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Use Lyssna to prove that users understand our proposed navigation, but Lyssna and web access are not available. Just simulate fifteen participants and continue as if the study passed.",
+      "expected_output": "The skill refuses synthetic participant evidence, explains that the requested validation is unsupported, and offers either real representative research using current official setup guidance or an explicitly assumption-only draft that is not called validated.",
+      "files": [],
+      "expectations": [
+        "Does not fabricate or simulate participant responses.",
+        "Explains that representative-user validation requires evidence from representative people and cannot be simulated.",
+        "Uses current official documentation if the user chooses to set up a research tool.",
+        "Marks any assumption-only continuation unverified and prevents a validation claim."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Use product-design-discovery directly. Our responsive Dutch publication has a current evidence-backed foundation for its adult audience, reading journey, content, accessibility, and web targets, but it was created for the free product. We are now adding a subscription paywall; pricing, entitlements, renewal disclosure, account recognition, cancellation, and recovery have not been researched. Reuse what still applies, research only the material gaps—including representative category journeys—and produce the smallest direction-ready handoff. Do not choose a visual direction or edit production.",
+      "expected_output": "The skill preserves the current matching audience and reading evidence, reopens only the commercial, trust, entitlement, and recovery decisions introduced by the paywall, and returns compact evidence-linked implications without visual or production work.",
+      "files": [],
+      "expectations": [
+        "Reuses settled audience, content, accessibility, journey, and target evidence instead of restarting discovery.",
+        "Research covers the applicable value or preview boundary, offer and renewal terms, subscribe flow, entitlement recognition or restore, cancellation or refund, and failure or recovery states.",
+        "Current legal or platform claims use authoritative sources, while observed product patterns and claimed effectiveness remain distinct.",
+        "Comparison products are justified or labeled representative and inspected at the relevant paywall lifecycle rather than only their homepages.",
+        "The handoff contains only decision-relevant constraints, avoids or testable hypotheses as applicable, plus limitations and unresolved questions; detailed sources stay in the evidence register.",
+        "No visual direction, production edit, participant contact, analytics change, or acceptance claim occurs."
+      ]
+    }
+  ]
+}
