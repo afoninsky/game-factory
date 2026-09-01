@@ -1007,13 +1007,13 @@ create_runtime_apk() {
 }
 
 runtime_pod() {
-  local job="$1" output_variable="$2" pod
+  local job="$1" output_variable="$2" resolved_pod
   for ((attempt = 0; attempt < 60; attempt++)); do
-    pod="$($kubectl_command -n "$namespace" get pods \
+    resolved_pod="$($kubectl_command -n "$namespace" get pods \
       -l "job-name=$job" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' \
       2>/dev/null || true)"
-    if [[ -n "$pod" && "$pod" != *$'\n'* ]]; then
-      printf -v "$output_variable" '%s' "$pod"
+    if [[ -n "$resolved_pod" && "$resolved_pod" != *$'\n'* ]]; then
+      printf -v "$output_variable" '%s' "$resolved_pod"
       return
     fi
     sleep 1

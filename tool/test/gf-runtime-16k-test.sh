@@ -327,6 +327,32 @@ SH
 
 test_runtime_apk_output_assignment
 
+test_runtime_pod_output_assignment() (
+  local helper_root="$test_root/runtime-pod-helper"
+  local extracted="$helper_root/runtime-pod.sh"
+  local pod=''
+  mkdir -p "$helper_root"
+  sed -n '/^runtime_pod()/,/^}/p' \
+    "$fixture/tool/gf-runtime-16k" > "$extracted"
+  cat > "$helper_root/kubectl" <<'SH'
+#!/usr/bin/env bash
+printf 'games-factory-runtime-16k-smoke-fixture\n'
+SH
+  chmod 0700 "$helper_root/kubectl"
+  fail() {
+    printf 'runtime Pod helper error: %s\n' "$*" >&2
+    exit 1
+  }
+  kubectl_command="$helper_root/kubectl"
+  namespace=games-factory-runtime
+  source "$extracted"
+  runtime_pod games-factory-runtime-16k-smoke pod
+  [[ "$pod" == games-factory-runtime-16k-smoke-fixture ]] ||
+    fail 'runtime Pod name was not assigned to the caller'
+)
+
+test_runtime_pod_output_assignment
+
 artifact_output="$(runtime validate-artifact test-game --artifact "$artifact")"
 jq -e --arg sha "$artifact_sha" '
   .artifactSha256 == $sha and .package == "com.example.testgame" and
