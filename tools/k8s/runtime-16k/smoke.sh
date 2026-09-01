@@ -340,7 +340,7 @@ tar -cf "$output_root/scenario-steps.tar" -C "$scenario_step_root" \
 dump_ui "$output_root/window.xml" || fail "final UI evidence is empty"
 "$adb" exec-out screencap -p > "$output_root/screenshot.png"
 [[ -s "$output_root/screenshot.png" ]] || fail "runtime screenshot is empty"
-"$adb" logcat -d -v threadtime > "$output_root/logcat.txt"
+"$adb" logcat -d --pid="$pid" -v threadtime > "$output_root/logcat.txt"
 fatal_markers="$(grep -Eic \
   'FATAL EXCEPTION|Fatal signal|E/flutter|Dart Error|Unhandled Exception|Lost connection to device' \
   "$output_root/logcat.txt" || true)"

@@ -672,6 +672,9 @@ grep -Fq 'touch "$output_root/ready"' \
 grep -Fq 'touch /work/input/evidence-collected' \
   "$repo_root/tool/gf-runtime-16k" ||
   fail "runtime orchestrator does not acknowledge collected evidence"
+grep -Fq '"$adb" logcat -d --pid="$pid" -v threadtime' \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime fatal-log policy is not scoped to the verified game process"
 
 dispatch_output="$("$repo_root/tool/gf" runtime-smoke-16k help)"
 grep -Fq 'run-apk <game> --artifact <play-generated-apk>' <<<"$dispatch_output" ||
