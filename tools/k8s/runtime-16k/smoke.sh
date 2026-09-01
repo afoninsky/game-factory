@@ -32,7 +32,7 @@ trap cleanup EXIT INT TERM
 
 [[ -c /dev/kvm && -r /dev/kvm && -w /dev/kvm ]] ||
   fail "/dev/kvm is unavailable"
-for command_name in find jq sha256sum tar unzip; do
+for command_name in cp find jq sha256sum tar unzip; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "$command_name is unavailable in the pinned runtime image"
 done
@@ -109,6 +109,30 @@ while IFS=$'\t' read -r path expected; do
     fail "cached runtime checksum failed: $path"
 done < <(jq -r '.installedFiles[] | [.path, .sha256] | @tsv' "$contract")
 
+materialize_sdk_package() {
+  local source="$1" destination="$2" entry name
+  [[ -d "$source" && "$destination" == "$sdk_view/system-images/"* &&
+    ! -e "$destination" ]] || fail "unsafe SDK package view"
+  mkdir -p "$destination"
+  while IFS= read -r -d '' entry; do
+    name="${entry##*/}"
+    [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] ||
+      fail "unsafe SDK package entry: $name"
+    case "$name" in
+      source.properties | package.xml)
+        [[ -f "$entry" ]] || fail "invalid SDK package metadata: $name"
+        cp -- "$entry" "$destination/$name"
+        ;;
+      *)
+        ln -s -- "$entry" "$destination/$name"
+        ;;
+    esac
+  done < <(find "$source" -mindepth 1 -maxdepth 1 -print0)
+  [[ -f "$destination/source.properties" &&
+    ! -L "$destination/source.properties" ]] ||
+    fail "SDK package metadata was not materialized"
+}
+
 rm -rf -- "$output_root" "$home_root" "$avd_root" "$sdk_view"
 mkdir -p "$output_root" "$home_root/.android" "$avd_root" \
   "$sdk_view/system-images/android-35/google_apis_ps16k" \
@@ -117,7 +141,7 @@ touch "$home_root/.android/repositories.cfg"
 ln -s "$cache_sdk/emulator" "$sdk_view/emulator"
 ln -s "$cache_sdk/platform-tools" "$sdk_view/platform-tools"
 ln -s "$cache_sdk/build-tools/36.0.0" "$sdk_view/build-tools/36.0.0"
-ln -s \
+materialize_sdk_package \
   "$cache_sdk/system-images/android-35/google_apis_ps16k/x86_64" \
   "$sdk_view/system-images/android-35/google_apis_ps16k/x86_64"
 

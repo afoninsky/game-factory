@@ -353,6 +353,38 @@ SH
 
 test_runtime_pod_output_assignment
 
+test_sdk_package_view_materialization() (
+  local helper_root="$test_root/sdk-package-view-helper"
+  local extracted="$helper_root/materialize-sdk-package.sh"
+  local source_package="$helper_root/cache/system-images/android-35/google_apis_ps16k/x86_64"
+  local sdk_view="$helper_root/view"
+  local destination="$sdk_view/system-images/android-35/google_apis_ps16k/x86_64"
+  mkdir -p "$source_package/data" "$(dirname "$destination")"
+  printf 'Pkg.Path=system-images;android-35;google_apis_ps16k;x86_64\n' \
+    > "$source_package/source.properties"
+  printf 'large verified image payload\n' > "$source_package/system.img"
+  printf 'skin payload\n' > "$source_package/data/skin"
+  sed -n '/^materialize_sdk_package()/,/^}/p' \
+    "$fixture/tools/k8s/runtime-16k/smoke.sh" > "$extracted"
+  fail() {
+    printf 'SDK package view helper error: %s\n' "$*" >&2
+    exit 1
+  }
+  source "$extracted"
+  materialize_sdk_package "$source_package" "$destination"
+  [[ -d "$destination" && ! -L "$destination" ]] ||
+    fail 'package root must be a real directory for Android package discovery'
+  [[ -f "$destination/source.properties" &&
+    ! -L "$destination/source.properties" ]] ||
+    fail 'package metadata must be materialized for Android package discovery'
+  [[ -L "$destination/system.img" && -L "$destination/data" ]] ||
+    fail 'large package payload should remain linked to the verified cache'
+  [[ "$(readlink -f "$destination/system.img")" == "$source_package/system.img" ]] ||
+    fail 'package payload link does not resolve to the verified cache'
+)
+
+test_sdk_package_view_materialization
+
 artifact_output="$(runtime validate-artifact test-game --artifact "$artifact")"
 jq -e --arg sha "$artifact_sha" '
   .artifactSha256 == $sha and .package == "com.example.testgame" and
