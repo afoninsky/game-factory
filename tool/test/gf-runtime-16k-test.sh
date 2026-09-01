@@ -497,13 +497,8 @@ grep -Fq 'devices.kubevirt.io/kvm: "1"' \
   fail "smoke Job has no pinned KVM device-plugin request"
 for runtime_job in probe-job.yaml smoke-job.yaml; do
   job="$repo_root/tools/k8s/runtime-16k/$runtime_job"
-  grep -Fq 'key: games-factory.openai.com/kvm-runtime' "$job" &&
-    grep -Fq 'operator: Equal' "$job" &&
-    grep -Fq 'value: dedicated' "$job" &&
-    grep -Fq 'effect: NoSchedule' "$job" ||
-    fail "$runtime_job has no narrow dedicated-worker toleration"
-  if grep -Fq 'operator: Exists' "$job"; then
-    fail "$runtime_job contains a broad taint toleration"
+  if grep -Eq 'tolerations:|games-factory\.openai\.com/kvm-runtime' "$job"; then
+    fail "$runtime_job contains a KVM worker taint toleration"
   fi
   grep -Fq 'supplementalGroupsPolicy: Strict' "$job" ||
     fail "$runtime_job permits supplemental groups from the runtime image"
@@ -511,7 +506,7 @@ for runtime_job in probe-job.yaml smoke-job.yaml; do
     fail "$runtime_job does not use the committed serenity KVM group"
   grep -Fq 'preferredDuringSchedulingIgnoredDuringExecution:' "$job" &&
     grep -Fq -- '- serenity' "$job" ||
-    fail "$runtime_job does not prefer the dedicated KVM worker"
+    fail "$runtime_job does not prefer the configured KVM worker"
 done
 if rg -n 'hostPath:|mountPath:[[:space:]]*/dev/kvm' \
   "$repo_root/tools/k8s/runtime-16k/probe-job.yaml" \

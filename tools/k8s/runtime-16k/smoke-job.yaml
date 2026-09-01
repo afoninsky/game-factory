@@ -32,11 +32,6 @@ spec:
                     operator: In
                     values:
                       - serenity
-      tolerations:
-        - key: games-factory.openai.com/kvm-runtime
-          operator: Equal
-          value: dedicated
-          effect: NoSchedule
       restartPolicy: Never
       serviceAccountName: games-factory-runtime-16k
       terminationGracePeriodSeconds: 20

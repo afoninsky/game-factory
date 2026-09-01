@@ -184,8 +184,7 @@ game_value() {
 }
 
 require_runtime_contract() {
-  local image manifest kvm_dedicated_node kvm_group kvm_resource kvm_taint_key
-  local kvm_taint_value kvm_taint_effect
+  local image manifest kvm_preferred_node kvm_group kvm_resource
   command -v jq >/dev/null 2>&1 || fail "jq is required"
   [[ -f "$contract" ]] || fail "missing runtime contract: $contract"
   [[ -f "$scenarios_contract" ]] ||
@@ -201,14 +200,9 @@ require_runtime_contract() {
     (.baseImage |
       test("^[a-z0-9./_-]+@sha256:[0-9a-f]{64}$")) and
     (.nodeSelector["games-factory.openai.com/kvm"] == "true") and
-    .kvmDedicatedNode == "serenity" and
+    .kvmPreferredNode == "serenity" and
     (.kvmResourceName | test("^[a-z0-9.-]+/[A-Za-z0-9._-]+$")) and
     (.kvmDeviceGroupId | type == "number" and . == floor and . >= 1 and . <= 65535) and
-    .kvmTaint == {
-      key: "games-factory.openai.com/kvm-runtime",
-      value: "dedicated",
-      effect: "NoSchedule"
-    } and
     (.bundletoolVersion | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
     .android.apiLevel == 35 and
     .android.abi == "x86_64" and
@@ -281,12 +275,9 @@ require_runtime_contract() {
   ' "$scenarios_contract" >/dev/null || fail "invalid runtime scenario contract"
 
   image="$(jq -r .baseImage "$contract")"
-  kvm_dedicated_node="$(jq -r .kvmDedicatedNode "$contract")"
+  kvm_preferred_node="$(jq -r .kvmPreferredNode "$contract")"
   kvm_group="$(jq -r .kvmDeviceGroupId "$contract")"
   kvm_resource="$(jq -r .kvmResourceName "$contract")"
-  kvm_taint_key="$(jq -r .kvmTaint.key "$contract")"
-  kvm_taint_value="$(jq -r .kvmTaint.value "$contract")"
-  kvm_taint_effect="$(jq -r .kvmTaint.effect "$contract")"
   for manifest in probe-job.yaml bootstrap-job.yaml smoke-job.yaml; do
     grep -Fq "image: $image" "$k8s_root/$manifest" ||
       fail "$manifest does not use the contract's pinned image digest"
@@ -298,15 +289,11 @@ require_runtime_contract() {
       fail "$manifest does not use the committed KVM node policy"
     grep -Fq 'preferredDuringSchedulingIgnoredDuringExecution:' \
       "$k8s_root/$manifest" &&
-      grep -Fq -- "- $kvm_dedicated_node" "$k8s_root/$manifest" ||
-      fail "$manifest does not prefer the dedicated KVM worker"
-    grep -Fq "key: $kvm_taint_key" "$k8s_root/$manifest" &&
-      grep -Fq 'operator: Equal' "$k8s_root/$manifest" &&
-      grep -Fq "value: $kvm_taint_value" "$k8s_root/$manifest" &&
-      grep -Fq "effect: $kvm_taint_effect" "$k8s_root/$manifest" ||
-      fail "$manifest does not use the narrow committed KVM taint toleration"
-    ! grep -Fq 'operator: Exists' "$k8s_root/$manifest" ||
-      fail "$manifest contains a broad KVM taint toleration"
+      grep -Fq -- "- $kvm_preferred_node" "$k8s_root/$manifest" ||
+      fail "$manifest does not prefer the configured KVM worker"
+    ! grep -Eq 'tolerations:|games-factory\.openai\.com/kvm-runtime' \
+      "$k8s_root/$manifest" ||
+      fail "$manifest contains a KVM worker taint toleration"
     grep -Fq "$kvm_resource: \"1\"" "$k8s_root/$manifest" ||
       fail "$manifest does not request the pinned KVM device-plugin resource"
     ! grep -Eq 'hostPath:|mountPath:[[:space:]]*/dev/kvm' "$k8s_root/$manifest" ||

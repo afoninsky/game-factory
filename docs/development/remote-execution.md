@@ -55,12 +55,10 @@ enforces the Restricted Pod Security profile.
 
 The cluster contract labels all three capable workers
 `games-factory.openai.com/kvm=true` and exposes the same resource on each.
-`serenity` is the preferred dedicated worker and carries taint
-`games-factory.openai.com/kvm-runtime=dedicated:NoSchedule`; `clarity` and
-`harmony` retain general scheduling while providing KVM failover. Only the KVM
-probe and smoke Jobs carry the matching narrow `Equal` toleration and prefer
-`serenity`; the download-only bootstrap Job does not. Cluster configuration in
-the Kubernetes infrastructure repository deploys the maintained
+The KVM probe and smoke Jobs prefer `serenity`, while `clarity` and `harmony`
+provide equivalent failover. The workers have no Games Factory taint and the
+Jobs declare no tolerations. Cluster configuration in the Kubernetes
+infrastructure repository deploys the maintained
 `squat/generic-device-plugin` provider with an immutable amd64 digest and grants
 the Jobs read/write device allocation via the device-plugin API. The archived
 standalone KubeVirt KVM plugin is not used.

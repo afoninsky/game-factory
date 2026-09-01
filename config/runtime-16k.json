@@ -5,14 +5,9 @@
   "nodeSelector": {
     "games-factory.openai.com/kvm": "true"
   },
-  "kvmDedicatedNode": "serenity",
+  "kvmPreferredNode": "serenity",
   "kvmResourceName": "devices.kubevirt.io/kvm",
   "kvmDeviceGroupId": 993,
-  "kvmTaint": {
-    "key": "games-factory.openai.com/kvm-runtime",
-    "value": "dedicated",
-    "effect": "NoSchedule"
-  },
   "bundletoolVersion": "1.18.3",
   "android": {
     "apiLevel": 35,
