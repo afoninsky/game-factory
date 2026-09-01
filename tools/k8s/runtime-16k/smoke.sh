@@ -123,6 +123,9 @@ write_runtime_avd() {
     'hw.cpu.arch=x86_64' \
     'hw.cpu.ncore=2' \
     'hw.ramSize=3072' \
+    'hw.lcd.width=1080' \
+    'hw.lcd.height=2400' \
+    'hw.lcd.density=420' \
     "image.sysdir.1=$system_image/" \
     'tag.id=google_apis' \
     'tag.display=Google APIs' \

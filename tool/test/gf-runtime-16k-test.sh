@@ -406,6 +406,10 @@ test_runtime_avd_descriptor() (
   grep -Fxq "image.sysdir.1=$system_image/" \
     "$avd_root/gf16k.avd/config.ini" ||
     fail 'runtime AVD does not bind the verified system image'
+  grep -Fxq 'hw.lcd.width=1080' "$avd_root/gf16k.avd/config.ini" &&
+    grep -Fxq 'hw.lcd.height=2400' "$avd_root/gf16k.avd/config.ini" &&
+    grep -Fxq 'hw.lcd.density=420' "$avd_root/gf16k.avd/config.ini" ||
+    fail 'runtime AVD does not expose the pinned Pixel-class viewport'
   grep -Fxq 'acceleration=kvm-required' "$output_root/avd-create.txt" ||
     fail 'runtime AVD evidence does not record mandatory KVM acceleration'
 )
