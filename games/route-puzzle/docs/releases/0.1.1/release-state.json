@@ -68,7 +68,7 @@
   "candidate": {
     "artifactSha256": "da19d41d9de160401e19bfee9845a069fc7fb2978c5911605d60467b23c7328e",
     "gitCommit": "aa89f2bcbf56681847d3ca58a07cf3624d059c0b",
-    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact full-scenario 16-KB runtime PASS are bound by the immutable Draft release plan.",
     "reproducible": true,
     "runtimeContractSha256": "3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
     "runtimeEvidence": ".gf/evidence/route-puzzle/runtime-16k/da19d41d9de160401e19bfee9845a069fc7fb2978c5911605d60467b23c7328e/3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
@@ -112,7 +112,7 @@
     },
     "internalTrack": {
       "name": "internal",
-      "status": "pending",
+      "status": "draft",
       "versionCode": 2
     },
     "lastVerified": "2026-09-01",
@@ -130,10 +130,11 @@
   "externalWait": null,
   "game": "route-puzzle",
   "humanAssist": [
+    "Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance.",
     "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
   ],
   "schemaVersion": 2,
-  "state": "CANDIDATE_QUALIFIED",
+  "state": "INTERNAL_DRAFT_PREPARED",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
