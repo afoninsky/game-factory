@@ -69,7 +69,11 @@ elif [[ "${1:-}" == dump && "${2:-}" == manifest ]]; then
   if [[ -n "${GF_POLICY_EXTRA_PERMISSION:-}" ]]; then
     extra="<uses-permission android:name=\"$GF_POLICY_EXTRA_PERMISSION\" />"
   fi
-  printf '%s\n' "<manifest package=\"com.polarthread.policyfixture\" android:versionName=\"1.0.0\" android:versionCode=\"1\" android:compileSdkVersion=\"36\"><uses-sdk android:minSdkVersion=\"24\" android:targetSdkVersion=\"${GF_POLICY_TARGET_SDK:-36}\" /><uses-permission android:name=\"android.permission.VIBRATE\" />$extra</manifest>"
+  signature_permission=''
+  if [[ -n "${GF_POLICY_SIGNATURE_PERMISSION:-}" ]]; then
+    signature_permission="<permission android:name=\"$GF_POLICY_SIGNATURE_PERMISSION\" android:protectionLevel=\"${GF_POLICY_SIGNATURE_PROTECTION:-0x00000002}\" /><uses-permission android:name=\"$GF_POLICY_SIGNATURE_PERMISSION\" />"
+  fi
+  printf '%s\n' "<manifest package=\"com.polarthread.policyfixture\" android:versionName=\"1.0.0\" android:versionCode=\"1\" android:compileSdkVersion=\"36\"><uses-sdk android:minSdkVersion=\"24\" android:targetSdkVersion=\"${GF_POLICY_TARGET_SDK:-36}\" /><uses-permission android:name=\"android.permission.VIBRATE\" />$extra$signature_permission</manifest>"
 else
   echo "unexpected bundletool invocation: $*" >&2
   exit 2
@@ -100,6 +104,8 @@ inspect() {
   PATH="$test_root/fake-bin:$PATH" \
     GF_POLICY_TARGET_SDK="${GF_POLICY_TARGET_SDK:-36}" \
     GF_POLICY_EXTRA_PERMISSION="${GF_POLICY_EXTRA_PERMISSION:-}" \
+    GF_POLICY_SIGNATURE_PERMISSION="${GF_POLICY_SIGNATURE_PERMISSION:-}" \
+    GF_POLICY_SIGNATURE_PROTECTION="${GF_POLICY_SIGNATURE_PROTECTION:-}" \
     "$repo_root/tool/gf" inspect-bundle "$slug" "$bundle" --release
 }
 
@@ -121,6 +127,21 @@ jq -e --arg sha "$policy_sha" '
   .uploadCertificateSha256 == null and .uploadCertificateOwner == null
 ' <<<"$unsigned_valid" >/dev/null ||
   fail "unsigned pre-signing inspection did not enforce the strict Android policy"
+
+generated_permission=com.polarthread.policyfixture.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+generated_valid="$(GF_POLICY_SIGNATURE_PERMISSION="$generated_permission" inspect)"
+jq -e --arg generated "$generated_permission" '
+  .releasePermissions == ["android.permission.VIBRATE", $generated]
+' <<<"$generated_valid" >/dev/null ||
+  fail "package-scoped generated signature permission was rejected"
+
+GF_POLICY_SIGNATURE_PERMISSION=com.polarthread.other.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION \
+  assert_fails 'merged release bundle permission exceeds capability profile' inspect
+GF_POLICY_SIGNATURE_PERMISSION="$generated_permission" \
+  GF_POLICY_SIGNATURE_PROTECTION=0x00000001 \
+  assert_fails 'merged release bundle permission exceeds capability profile' inspect
+GF_POLICY_EXTRA_PERMISSION="$generated_permission" \
+  assert_fails 'merged release bundle permission exceeds capability profile' inspect
 
 assert_fails 'unexpectedly returned a signed release AAB' \
   env PATH="$test_root/fake-bin:$PATH" \

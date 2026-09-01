@@ -349,7 +349,7 @@ inspect_bundle() {
   local compile_sdk min_sdk target_sdk alignment sha256 cert cert_sha cert_owner
   local debuggable abis_csv temp_dir alignment_error file load_alignment
   local minimum_target policy_schema policy_reviewed policy_sha capability_profile capability_inventory
-  local permissions_json allowed_permissions abi32 abi64 permission
+  local permissions_json allowed_permissions abi32 abi64 permission permission_declaration
   local -a abis
 
   require_release_tools
@@ -458,8 +458,22 @@ inspect_bundle() {
       '.capabilityProfiles[$profile].allowedReleasePermissions | sort' \
       "$android_release_policy")"
     while IFS= read -r permission; do
-      jq -e --arg permission "$permission" 'index($permission) != null' \
-        <<<"$allowed_permissions" >/dev/null ||
+      if jq -e --arg permission "$permission" 'index($permission) != null' \
+        <<<"$allowed_permissions" >/dev/null; then
+        continue
+      fi
+      permission_declaration=''
+      if [[ "$permission" == \
+        "$package.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" ]]; then
+        permission_declaration="$({
+          grep -oE '<permission[^>]*>' <<<"$manifest" || true
+        } | grep -F "android:name=\"$permission\"" | head -1 || true)"
+      fi
+      # AndroidX Core adds this app-owned signature permission to protect its
+      # not-exported dynamic receivers. It grants no platform capability and
+      # is safe only with the exact package-scoped name and protection level.
+      [[ "$permission_declaration" == \
+        *'android:protectionLevel="0x00000002"'* ]] ||
         fail "merged release bundle permission exceeds capability profile $capability_profile: $permission"
     done < <(jq -r '.[]' <<<"$permissions_json")
     expected_cert_sha="$(manifest_value "$directory" android_upload_certificate_sha256)"
