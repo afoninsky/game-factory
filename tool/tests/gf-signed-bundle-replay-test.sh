@@ -48,8 +48,15 @@ cat > "$fixture/tool/gf-release" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\n' "$*" >> "$GF_FAST_AUTHORITY_LOG"
-[[ "$#" == 3 && "$1" == authorize && "$2" == test-game &&
-  "$3" == build_sign_and_qualify_candidate ]]
+if [[ "$#" == 3 && "$1" == authorize && "$2" == test-game &&
+  "$3" == build_sign_and_qualify_candidate ]]; then
+  :
+elif [[ "$#" == 5 && "$1" == authorize && "$2" == test-game &&
+  "$3" == upload_internal && "$4" == --plan && -r "$5" ]]; then
+  :
+else
+  exit 2
+fi
 jq -n '{authorized:true}'
 EOF
 
@@ -322,6 +329,19 @@ export GF_FAST_SIGNING_RECEIPT="$signing_receipt"
 export GF_FAST_SIGNING_RECEIPT_SHA="$signing_receipt_sha"
 export GF_FAST_CERTIFICATE="$certificate"
 export PATH="$fake_bin:$PATH"
+
+upload_plan="$fixture/.gf/upload-plan.json"
+printf '{"fixture":true}\n' > "$upload_plan"
+: > "$authority_log"
+GF_RELEASE_PLAN="$upload_plan" "$fixture/tool/gf" release-check test-game
+[[ "$(<"$authority_log")" == \
+  "authorize test-game upload_internal --plan $upload_plan" ]] ||
+  fail "plan-bound release check requested build/signing authority"
+: > "$authority_log"
+"$fixture/tool/gf" release-check test-game
+[[ "$(<"$authority_log")" == \
+  'authorize test-game build_sign_and_qualify_candidate' ]] ||
+  fail "ordinary release check did not retain build/signing authority"
 
 inventory="$("$fixture/tool/gf" capability-inventory test-game)"
 inventory_sha="$(jq -r .sha256 <<< "$inventory")"

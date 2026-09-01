@@ -299,10 +299,17 @@ capability_source_inventory() {
 
 release_check() {
   local directory="$1" package app_id configured fingerprint key game capability_inventory
+  local release_plan="${GF_RELEASE_PLAN:-}"
   game="$(basename "$directory")"
   if [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]]; then
     [[ -x "$release_tool" ]] || fail "missing executable release helper: $release_tool"
-    "$release_tool" authorize "$game" build_sign_and_qualify_candidate >/dev/null
+    if [[ -n "$release_plan" ]]; then
+      [[ "$release_plan" == /* && -r "$release_plan" ]] ||
+        fail "GF_RELEASE_PLAN must name an absolute readable release plan"
+      "$release_tool" authorize "$game" upload_internal --plan "$release_plan" >/dev/null
+    else
+      "$release_tool" authorize "$game" build_sign_and_qualify_candidate >/dev/null
+    fi
   fi
   validate_manifest "$directory"
   capability_inventory="$(capability_source_inventory "$directory")"
