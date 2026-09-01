@@ -15,11 +15,14 @@
   ],
   "assets": {
     "icon": "web/icons/Icon-maskable-512.png",
-    "featureGraphic": null,
-    "phoneScreenshots": []
+    "featureGraphic": "store-assets/feature-graphic.png",
+    "phoneScreenshots": [
+      "store-assets/generated-puzzle.png",
+      "store-assets/tutorial-route.png"
+    ]
   },
-  "dataSafetyCsv": null,
-  "dataSafetyDeclaration": null,
+  "dataSafetyCsv": "publishing/play/data-safety.csv",
+  "dataSafetyDeclaration": "publishing/play/data-safety-declaration.json",
   "contentRatingQuestionnaire": null,
   "contentRatingResult": null,
   "privacyPolicyUrl": null
