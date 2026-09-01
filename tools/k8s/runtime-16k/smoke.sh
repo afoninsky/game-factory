@@ -6,7 +6,6 @@ input_root=/work/input
 output_root=/work/output
 home_root=/work/home
 avd_root=/work/avd
-sdk_view=/work/sdk
 emulator_pid=""
 adb=""
 
@@ -26,7 +25,7 @@ cleanup() {
   fi
   find "$home_root" "$avd_root" -type f \
     \( -name adbkey -o -name 'adbkey.*' \) -delete 2>/dev/null || true
-  rm -rf -- "$home_root" "$avd_root" "$sdk_view"
+  rm -rf -- "$home_root" "$avd_root"
 }
 trap cleanup EXIT INT TERM
 
@@ -109,63 +108,56 @@ while IFS=$'\t' read -r path expected; do
     fail "cached runtime checksum failed: $path"
 done < <(jq -r '.installedFiles[] | [.path, .sha256] | @tsv' "$contract")
 
-materialize_sdk_package() {
-  local source="$1" destination="$2" entry name
-  [[ -d "$source" && "$destination" == "$sdk_view/system-images/"* &&
-    ! -e "$destination" ]] || fail "unsafe SDK package view"
-  mkdir -p "$destination"
-  while IFS= read -r -d '' entry; do
-    name="${entry##*/}"
-    [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] ||
-      fail "unsafe SDK package entry: $name"
-    case "$name" in
-      source.properties | package.xml)
-        [[ -f "$entry" ]] || fail "invalid SDK package metadata: $name"
-        cp -- "$entry" "$destination/$name"
-        ;;
-      *)
-        ln -s -- "$entry" "$destination/$name"
-        ;;
-    esac
-  done < <(find "$source" -mindepth 1 -maxdepth 1 -print0)
-  [[ -f "$destination/source.properties" &&
-    ! -L "$destination/source.properties" ]] ||
-    fail "SDK package metadata was not materialized"
+write_runtime_avd() {
+  local system_image="$1" avd_dir="$avd_root/gf16k.avd"
+  [[ -d "$system_image" && "$system_image" == "$cache_sdk/system-images/"* ]] ||
+    fail "unsafe runtime system-image path"
+  mkdir -p "$avd_dir"
+  printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd_dir" \
+    > "$avd_root/gf16k.ini"
+  printf '%s\n' \
+    'AvdId=gf16k' \
+    'avd.ini.displayname=gf16k' \
+    'avd.ini.encoding=UTF-8' \
+    'abi.type=x86_64' \
+    'hw.cpu.arch=x86_64' \
+    'hw.cpu.ncore=2' \
+    'hw.ramSize=3072' \
+    "image.sysdir.1=$system_image/" \
+    'tag.id=google_apis' \
+    'tag.display=Google APIs' \
+    'disk.dataPartition.size=6G' \
+    'hw.gpu.enabled=yes' \
+    'hw.gpu.mode=auto' > "$avd_dir/config.ini"
+  printf 'avd=gf16k\nmode=pinned-direct-images\nacceleration=kvm-required\n' \
+    > "$output_root/avd-create.txt"
 }
 
-rm -rf -- "$output_root" "$home_root" "$avd_root" "$sdk_view"
-mkdir -p "$output_root" "$home_root/.android" "$avd_root" \
-  "$sdk_view/system-images/android-35/google_apis_ps16k" \
-  "$sdk_view/build-tools"
-touch "$home_root/.android/repositories.cfg"
-ln -s "$cache_sdk/emulator" "$sdk_view/emulator"
-ln -s "$cache_sdk/platform-tools" "$sdk_view/platform-tools"
-ln -s "$cache_sdk/build-tools/36.0.0" "$sdk_view/build-tools/36.0.0"
-materialize_sdk_package \
-  "$cache_sdk/system-images/android-35/google_apis_ps16k/x86_64" \
-  "$sdk_view/system-images/android-35/google_apis_ps16k/x86_64"
-
-zipalign="$sdk_view/build-tools/36.0.0/zipalign"
-adb="$sdk_view/platform-tools/adb"
-emulator="$sdk_view/emulator/emulator"
-avdmanager=/opt/android-sdk-linux/cmdline-tools/latest/bin/avdmanager
-[[ -x "$zipalign" && -x "$adb" && -x "$emulator" && -x "$avdmanager" ]] ||
+rm -rf -- "$output_root" "$home_root" "$avd_root"
+mkdir -p "$output_root" "$home_root/.android" "$avd_root"
+system_image="$cache_sdk/system-images/android-35/google_apis_ps16k/x86_64"
+zipalign="$cache_sdk/build-tools/36.0.0/zipalign"
+adb="$cache_sdk/platform-tools/adb"
+emulator="$cache_sdk/emulator/emulator"
+[[ -x "$zipalign" && -x "$adb" && -x "$emulator" ]] ||
   fail "the pinned runtime executable set is incomplete"
 "$zipalign" -c -P 16 -v 4 "$input_root/runtime.apk" \
   > "$output_root/zipalign.txt"
 
-export ANDROID_HOME="$sdk_view"
-export ANDROID_SDK_ROOT="$sdk_view"
+write_runtime_avd "$system_image"
+export ANDROID_HOME="$cache_sdk"
+export ANDROID_SDK_ROOT="$cache_sdk"
 export ANDROID_AVD_HOME="$avd_root"
 export HOME="$home_root"
 export ADB_VENDOR_KEYS=/dev/null
-printf 'no\n' | "$avdmanager" create avd --force --name gf16k \
-  --package "$(jq -r .android.systemImagePackage "$contract")" \
-  --device pixel_6 > "$output_root/avd-create.txt"
+"$adb" start-server >/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
   -no-snapshot -wipe-data -gpu swiftshader_indirect -no-metrics \
-  -cores 2 -memory 3072 -skip-adb-auth \
+  -cores 2 -memory 3072 -skip-adb-auth -accel on \
+  -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
+  -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
+  -vendor "$system_image/vendor.img" -no-cache \
   > /work/emulator.log 2>&1 &
 emulator_pid=$!
 

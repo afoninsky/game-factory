@@ -79,6 +79,10 @@
       "sha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663"
     },
     {
+      "path": "system-images/android-35/google_apis_ps16k/x86_64/data/empty_data_disk",
+      "sha256": "e4dc7c33a83013f3d9eb9b5a5693c912e83a9c7f978933b5c7600039dbfde903"
+    },
+    {
       "path": "emulator/emulator",
       "sha256": "d430b26ab9806894b06d6a1d3750d8c8a5125300967b2bd87d76245541bc4ce1"
     },

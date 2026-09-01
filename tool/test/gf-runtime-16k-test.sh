@@ -353,37 +353,34 @@ SH
 
 test_runtime_pod_output_assignment
 
-test_sdk_package_view_materialization() (
-  local helper_root="$test_root/sdk-package-view-helper"
-  local extracted="$helper_root/materialize-sdk-package.sh"
-  local source_package="$helper_root/cache/system-images/android-35/google_apis_ps16k/x86_64"
-  local sdk_view="$helper_root/view"
-  local destination="$sdk_view/system-images/android-35/google_apis_ps16k/x86_64"
-  mkdir -p "$source_package/data" "$(dirname "$destination")"
-  printf 'Pkg.Path=system-images;android-35;google_apis_ps16k;x86_64\n' \
-    > "$source_package/source.properties"
-  printf 'large verified image payload\n' > "$source_package/system.img"
-  printf 'skin payload\n' > "$source_package/data/skin"
-  sed -n '/^materialize_sdk_package()/,/^}/p' \
+test_runtime_avd_descriptor() (
+  local helper_root="$test_root/runtime-avd-helper"
+  local extracted="$helper_root/write-runtime-avd.sh"
+  local cache_sdk="$helper_root/cache"
+  local system_image="$cache_sdk/system-images/android-35/google_apis_ps16k/x86_64"
+  local avd_root="$helper_root/avd"
+  local output_root="$helper_root/output"
+  mkdir -p "$system_image" "$output_root"
+  sed -n '/^write_runtime_avd()/,/^}/p' \
     "$fixture/tools/k8s/runtime-16k/smoke.sh" > "$extracted"
   fail() {
-    printf 'SDK package view helper error: %s\n' "$*" >&2
+    printf 'runtime AVD helper error: %s\n' "$*" >&2
     exit 1
   }
   source "$extracted"
-  materialize_sdk_package "$source_package" "$destination"
-  [[ -d "$destination" && ! -L "$destination" ]] ||
-    fail 'package root must be a real directory for Android package discovery'
-  [[ -f "$destination/source.properties" &&
-    ! -L "$destination/source.properties" ]] ||
-    fail 'package metadata must be materialized for Android package discovery'
-  [[ -L "$destination/system.img" && -L "$destination/data" ]] ||
-    fail 'large package payload should remain linked to the verified cache'
-  [[ "$(readlink -f "$destination/system.img")" == "$source_package/system.img" ]] ||
-    fail 'package payload link does not resolve to the verified cache'
+  write_runtime_avd "$system_image"
+  [[ -f "$avd_root/gf16k.ini" && -f "$avd_root/gf16k.avd/config.ini" ]] ||
+    fail 'runtime AVD descriptor was not created'
+  grep -Fxq "path=$avd_root/gf16k.avd" "$avd_root/gf16k.ini" ||
+    fail 'runtime AVD path is not deterministic'
+  grep -Fxq "image.sysdir.1=$system_image/" \
+    "$avd_root/gf16k.avd/config.ini" ||
+    fail 'runtime AVD does not bind the verified system image'
+  grep -Fxq 'acceleration=kvm-required' "$output_root/avd-create.txt" ||
+    fail 'runtime AVD evidence does not record mandatory KVM acceleration'
 )
 
-test_sdk_package_view_materialization
+test_runtime_avd_descriptor
 
 artifact_output="$(runtime validate-artifact test-game --artifact "$artifact")"
 jq -e --arg sha "$artifact_sha" '
@@ -630,6 +627,15 @@ grep -Fq 'games-factory-runtime-16k-cache-v1' \
   fail "runtime workload has no persistent cache"
 grep -Fq 'readOnly: true' "$repo_root/tools/k8s/runtime-16k/smoke-job.yaml" ||
   fail "smoke Job does not mount the cache read-only"
+if rg -F 'avdmanager' "$repo_root/tools/k8s/runtime-16k/smoke.sh" >/dev/null; then
+  fail "runtime smoke depends on mutable SDK package discovery"
+fi
+grep -Fq -- '-skip-adb-auth -accel on' \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime emulator does not fail closed on unavailable KVM acceleration"
+grep -Fq -- '-sysdir "$system_image"' \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime emulator does not bind the verified system-image directory"
 
 dispatch_output="$("$repo_root/tool/gf" runtime-smoke-16k help)"
 grep -Fq 'run-apk <game> --artifact <play-generated-apk>' <<<"$dispatch_output" ||
