@@ -22,6 +22,21 @@ spec:
       enableServiceLinks: false
       nodeSelector:
         games-factory.openai.com/kvm: "true"
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - serenity
+      tolerations:
+        - key: games-factory.openai.com/kvm-runtime
+          operator: Equal
+          value: dedicated
+          effect: NoSchedule
       restartPolicy: Never
       serviceAccountName: games-factory-runtime-16k
       terminationGracePeriodSeconds: 20
@@ -33,7 +48,8 @@ spec:
         seccompProfile:
           type: RuntimeDefault
         supplementalGroups:
-          - 108
+          - 993
+        supplementalGroupsPolicy: Strict
       containers:
         - name: smoke
           image: ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8
@@ -45,6 +61,7 @@ spec:
             requests:
               cpu: "2"
               memory: 4Gi
+              devices.kubevirt.io/kvm: "1"
             limits:
               cpu: "8"
               memory: 10Gi

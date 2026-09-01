@@ -45,23 +45,28 @@ After internal upload, `runtime-smoke-16k run-apk <game> --artifact
 by Play and proves its distinct app-signing identity.
 
 KVM probe/smoke containers run as UID/GID 10001, receive only the pinned
-supplemental KVM device group from `config/runtime-16k.json`, drop every Linux
-capability, prohibit privilege escalation, use RuntimeDefault seccomp and a
-read-only root, and explicitly set `privileged: false`. Runtime Jobs request the
-pinned `devices.kubevirt.io/kvm` extended resource; the policy validator rejects
-direct `/dev/kvm` hostPath mounts, and the namespace enforces the Restricted Pod
-Security profile. Cluster bootstrap must install and own the KVM device plugin
-on a dedicated, tainted worker and expose the resource only on nodes bearing
-`games-factory.openai.com/kvm=true`. Preflight fails immediately when no labeled
-node reports the resource rather than scheduling a broader or privileged
-fallback.
+supplemental KVM device group `993` from `config/runtime-16k.json`, use strict
+supplemental-group merging, drop every Linux capability, prohibit privilege
+escalation, use RuntimeDefault seccomp and a read-only root, and explicitly set
+`privileged: false`. Runtime Jobs request the pinned
+`devices.kubevirt.io/kvm` extended resource in both requests and limits; the
+policy validator rejects direct `/dev/kvm` hostPath mounts, and the namespace
+enforces the Restricted Pod Security profile.
 
-As verified on 2026-09-01, the current cluster advertises neither that label nor
-the extended resource. This is an explicit infrastructure prerequisite, not a
-reason to reintroduce a privileged runtime Job or NAS compilation fallback. The
-cluster administrator must deploy a maintained, digest-pinned device-plugin
-provider and deliberately label a KVM-capable worker; rerun preflight afterward.
-Do not use the archived standalone KubeVirt KVM plugin as an unreviewed default.
+The cluster contract labels all three capable workers
+`games-factory.openai.com/kvm=true` and exposes the same resource on each.
+`serenity` is the preferred dedicated worker and carries taint
+`games-factory.openai.com/kvm-runtime=dedicated:NoSchedule`; `clarity` and
+`harmony` retain general scheduling while providing KVM failover. Only the KVM
+probe and smoke Jobs carry the matching narrow `Equal` toleration and prefer
+`serenity`; the download-only bootstrap Job does not. Cluster configuration in
+the Kubernetes infrastructure repository deploys the maintained
+`squat/generic-device-plugin` provider with an immutable amd64 digest and grants
+the Jobs read/write device allocation via the device-plugin API. The archived
+standalone KubeVirt KVM plugin is not used.
+Preflight fails immediately when no labeled node reports the resource, or when
+the non-privileged probe cannot open the allocated device, rather than
+scheduling a broader, privileged, hostPath, or software-emulated fallback.
 
 The runner downloads the official Flutter 3.47.2 archive and verifies its
 SHA-256 before use. The public host image is pinned by amd64 digest; Android SDK,

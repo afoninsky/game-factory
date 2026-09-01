@@ -129,9 +129,16 @@ installation, and ordinary phone-layout evidence. It cannot provide required
 
 That command proves only that a ready node with the pinned KVM label advertises
 the configured device-plugin resource and that a restricted probe can consume
-it; it intentionally fails before any emulator image download when KVM is
-unavailable. Populate/verify the rebuildable pinned runtime cache once, then
-qualify the exact signed candidate:
+it read/write; it intentionally fails before any emulator image download when
+KVM is unavailable. All three workers carry label
+`games-factory.openai.com/kvm=true` and expose the resource. `serenity` is the
+preferred dedicated worker with taint
+`games-factory.openai.com/kvm-runtime=dedicated:NoSchedule`; `clarity` and
+`harmony` provide KVM failover without being dedicated. Only the probe and
+smoke Jobs have the matching narrow `Equal` toleration. Those Jobs use host KVM
+group `993` with strict supplemental-group merging and never mount the host
+device directly. Populate/verify the rebuildable pinned runtime cache once,
+then qualify the exact signed candidate:
 
 ```bash
 ./tool/gf runtime-smoke-16k bootstrap
