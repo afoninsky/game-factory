@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-disposition",
+  "game": "route-puzzle",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-01",
+  "decisionMaker": {
+    "identity": "Андрей",
+    "role": "product_owner"
+  },
+  "provenance": "legacy-migration",
+  "outcome": "GO",
+  "binding": {
+    "brief": {
+      "path": "games/route-puzzle/docs/design/brief.md",
+      "sha256": "43afe79684698b3b26f613ed06ba301f9aa8ea3efe9156d9f080f709225b06ee"
+    },
+    "contractSha256": "d393efb48fc079aaf5ca723bc7cc7b169192e0edc7896b8515b0bd625834541e",
+    "source": {
+      "gitCommit": null,
+      "gitTree": null,
+      "sourceSha256": "e32886c85138f6c09708073d208d10a9bdc5b48bb3de82a6d20fa9969ea7b5f8"
+    },
+    "prototypeReview": {
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/a587f727a5278e9519ced699ec7c90f580ffab2b356ea3d9f5a675b1f224f429.json",
+      "sha256": "a587f727a5278e9519ced699ec7c90f580ffab2b356ea3d9f5a675b1f224f429"
+    },
+    "reviewedArtifact": {
+      "kind": "debug-apk",
+      "path": ".gf/artifacts/route-puzzle/e32886c85138f6c09708073d208d10a9bdc5b48bb3de82a6d20fa9969ea7b5f8/android/app-debug.apk",
+      "sha256": "b981463a3b61e074c7f7afe868fbf02fe176141d3bb113d0b99811891f6e7286",
+      "sourceSha256": "e32886c85138f6c09708073d208d10a9bdc5b48bb3de82a6d20fa9969ea7b5f8",
+      "package": "dev.gamesfactory.prototype.route_puzzle",
+      "versionName": "0.1.0",
+      "versionCode": 1
+    },
+    "deviceReview": {
+      "deviceId": "historical-honor-v5",
+      "deviceLabel": "Honor V5 outer display, Android 16 / API 36",
+      "evidence": [
+        {
+          "path": ".gf/evidence/route-puzzle/2026-08-31/route-forge-pivot2-current.png",
+          "sha256": "2b47c20b8586cde70b0d00cb7cf037e3ed33a4f25e11be77e7857b6290f5aa19"
+        },
+        {
+          "path": ".gf/evidence/route-puzzle/2026-08-31/route-forge-pivot2-current.xml",
+          "sha256": "31ac2da7a45211187a4e1fb7c6ce63e6ffc26a72bfcb3622f33ccf7776ff629b"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "device_review",
+      "result": "PASS",
+      "detail": "The owner reviewed the identified installed second-pivot APK on the Honor V5 and recorded G1 GO; the retained capture and semantic tree identify that device review."
+    },
+    {
+      "id": "core_loop",
+      "result": "PASS",
+      "detail": "The explicit G1 GO accepts the route-planning challenge, pictorial onboarding, placement controls, and completion presentation."
+    },
+    {
+      "id": "retry_motivation",
+      "result": "PASS",
+      "detail": "The owner explicitly accepted retry motivation and the refined completion feedback; the absent representative sample remains recorded as a market-evidence limitation, not invented proof."
+    },
+    {
+      "id": "product_identity",
+      "result": "PASS",
+      "detail": "A separately explicit historical S3 owner decision approved Route Forge and com.polarthread.routeforge; this migration consolidates that existing evidence into the future two-receipt model."
+    },
+    {
+      "id": "audience",
+      "result": "PASS",
+      "detail": "The explicit S3 owner decision approved ages 6+, the recorded Play age groups, Android portrait phones/foldables, English default, and compliant Play-supported markets."
+    },
+    {
+      "id": "commercial_model",
+      "result": "PASS",
+      "detail": "The explicit S3 owner decision approved a free ad-free v1 with no purchases, account, analytics, or network service."
+    },
+    {
+      "id": "capability_scope",
+      "result": "PASS",
+      "detail": "The explicit production contract approved the local-only no-SDK capability scope and requires a new product decision for any data, SDK, permission, ad, billing, or price expansion."
+    },
+    {
+      "id": "closed_test_authority",
+      "result": "PASS",
+      "detail": "The owner authorized delivery to closed testing and supplied polar-thread-qa@googlegroups.com as the exact tester group. Google Play's alpha track remains the technical closed track; no open-test or production authority is inferred or added."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/route-puzzle/docs/design/brief.md",
+      "sha256": "43afe79684698b3b26f613ed06ba301f9aa8ea3efe9156d9f080f709225b06ee"
+    },
+    {
+      "path": "games/route-puzzle/docs/releases/0.1.0/release-execution.md",
+      "sha256": "3b87cf396f78f16922bb8c6fa673c54fcf7de40c228ef294807c81df9b0ceb9c"
+    }
+  ]
+}

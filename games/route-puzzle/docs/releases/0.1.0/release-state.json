@@ -7,7 +7,6 @@
   "state": "CLOSED_TEST_PREPARED",
   "currentHumanDecision": null,
   "humanAssist": [
-    "Configure one reusable owner-approved Google Group for internal and closed testers.",
     "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
   ],
   "externalWait": null,
@@ -50,7 +49,7 @@
       ]
     },
     "allowedTracks": ["internal", "alpha"],
-    "testerGroup": null,
+    "testerGroup": "polar-thread-qa@googlegroups.com",
     "allowedActions": [
       "build_sign_and_qualify_candidate",
       "update_play_listing",
@@ -90,22 +89,22 @@
       "sha256": "a587f727a5278e9519ced699ec7c90f580ffab2b356ea3d9f5a675b1f224f429"
     },
     "prototypeDisposition": {
-      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/565832f25da2af97daaaaa622ed88a26a499c1aa6bfd0ed097fc9d6bf9e57e27.json",
-      "sha256": "565832f25da2af97daaaaa622ed88a26a499c1aa6bfd0ed097fc9d6bf9e57e27"
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/d40646b993a9543c6fbe83271cef45ebb7e9446ee1fb1f49ff7997ee1c3bda0c.json",
+      "sha256": "d40646b993a9543c6fbe83271cef45ebb7e9446ee1fb1f49ff7997ee1c3bda0c"
     },
     "candidateReview": {
-      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/a4f3ad8f74c9a284a4d2d873d592ef7589c0d497aaa34b69b6bf501d3a76863b.json",
-      "sha256": "a4f3ad8f74c9a284a4d2d873d592ef7589c0d497aaa34b69b6bf501d3a76863b"
+      "path": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/67127eda9d9aedf639fb68e16d7db94e4506561d2009b4b5c9df0a24fdb2a843.json",
+      "sha256": "67127eda9d9aedf639fb68e16d7db94e4506561d2009b4b5c9df0a24fdb2a843"
     }
   },
   "external": {
     "contractMigration": {
       "kind": "legacy-no-broadening-capability-binding",
-      "previousContractSha256": "cfa25b9f39948a49178cbf68a556dcb7e6b99fac6d2e2f0a08f5b93c515cd6fd",
-      "currentContractSha256": "2b2ee66e8c046e5f56458f441f733a03e5e15887048d8b15986f43d249be9ee9",
+      "previousContractSha256": "2b2ee66e8c046e5f56458f441f733a03e5e15887048d8b15986f43d249be9ee9",
+      "currentContractSha256": "d393efb48fc079aaf5ca723bc7cc7b169192e0edc7896b8515b0bd625834541e",
       "migratedOn": "2026-09-01",
-      "previousDispositionReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/eb11e8e5aceb6b0078c984378ffe68d3aa01c1bf55ddb97b85f227c792f8eb97.json",
-      "previousCandidateReviewReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/971c4fe24d850804f9dfd7b0601c3a98b87df3c55fb4d1b6d77f0c4e2223f47e.json"
+      "previousDispositionReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/565832f25da2af97daaaaa622ed88a26a499c1aa6bfd0ed097fc9d6bf9e57e27.json",
+      "previousCandidateReviewReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/reviews/a4f3ad8f74c9a284a4d2d873d592ef7589c0d497aaa34b69b6bf501d3a76863b.json"
     },
     "playAppId": "4973525603919218746",
     "appStatus": "draft",

@@ -17,7 +17,7 @@
     "defaultCapabilityProfile": "local_only_no_sdk",
     "internalTrack": "internal",
     "closedTrack": "alpha",
-    "testerGroup": null,
+    "testerGroup": "polar-thread-qa@googlegroups.com",
     "consoleAutomation": "human_assist"
   },
   "authorityDefaults": {
