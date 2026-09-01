@@ -21,7 +21,6 @@ credential_file="$test_root/credential.json"
 config_file="$test_root/google-publishing.conf"
 artifact="$test_root/app-release.aab"
 test_sentinel="$test_root/.gf-release-tools-test-sentinel"
-
 cleanup() {
   local status=$?
   if [[ "$test_root" == /tmp/games-factory-release-tools-test.* && -d "$test_root" ]]; then
@@ -35,6 +34,15 @@ fail() {
   echo "FAIL: $*" >&2
   exit 1
 }
+
+route_version="$(sed -n 's/^version:[[:space:]]*//p' \
+  "$repo_root/games/route-puzzle/pubspec.yaml" | head -1)"
+[[ "$route_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+  fail "Route Forge fixture has no semantic version and positive version code"
+route_version_name="${BASH_REMATCH[1]}"
+route_version_code="${BASH_REMATCH[2]}"
+route_state="$repo_root/games/route-puzzle/docs/releases/$route_version_name/release-state.json"
+[[ -f "$route_state" ]] || fail "Route Forge fixture has no active release state"
 
 assert_jq() {
   local input="$1" expression="$2" message="$3"
@@ -59,7 +67,7 @@ prepare_apply_capability() {
     fail "prepare_apply_capability requires a result name, plan-or-empty, and action/binding pairs"
   local result_name="$1" plan="$2"
   shift 2
-  local result_dir result_file nonce capability_sha plan_sha='' version_code=1
+  local result_dir result_file nonce capability_sha plan_sha='' version_code="$route_version_code"
   local action binding actions='[]' bindings='{}' plan_json='null' plan_sha_json='null'
   [[ "$result_name" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || fail "invalid test capability result name"
   while (($# > 0)); do
@@ -316,7 +324,7 @@ if [[ "$url" == *:download ]]; then
   cp -- "$GF_TEST_UNIVERSAL_APK_FIXTURE" "$output_file"
   exit
 fi
-if [[ "$url" == */generatedApks/1 ]]; then
+if [[ "$url" == */generatedApks/"${GF_TEST_VERSION_CODE:-1}" ]]; then
   cat "$GF_TEST_GENERATED_APKS_FIXTURE"
   exit
 fi
@@ -447,9 +455,9 @@ export GF_GF_COMMAND="$fake_bin/gf"
 export GF_GF_K8S_COMMAND="$fake_bin/gf-k8s-unused"
 export GF_GF_RELEASE_COMMAND="$fake_bin/gf-release"
 source_aab_sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-jq -n --arg source "$source_aab_sha" '
+jq -n --arg source "$source_aab_sha" --argjson versionCode "$route_version_code" '
   {schemaVersion:1,game:"route-puzzle",package:"com.polarthread.routeforge",
-   versionCode:1,artifactSha256:$source,requestedTrack:"internal",
+   versionCode:$versionCode,artifactSha256:$source,requestedTrack:"internal",
    mode:"upload",track:"internal"}
 ' >"$test_root/release-plan.json"
 export GF_RELEASE_PLAN="$test_root/release-plan.json"
@@ -471,6 +479,7 @@ export GF_TEST_SCREENSHOT_IMAGES_FIXTURE="$screenshot_images_fixture"
 export GF_TEST_GENERATED_APKS_FIXTURE="$generated_apks_fixture"
 export GF_TEST_UNIVERSAL_APK_FIXTURE="$universal_apk_fixture"
 export GF_TEST_SOURCE_TRACK_FIXTURE="$source_track_fixture"
+export GF_TEST_VERSION_CODE="$route_version_code"
 export OP_SERVICE_ACCOUNT_TOKEN=offline-test
 export PATH="$fake_bin:$PATH"
 
@@ -480,9 +489,11 @@ printf '%s\n' '{"images":[{"sha256":"1111111111111111111111111111111111111111111
   >"$feature_images_fixture"
 printf '%s\n' '{"images":[{"sha256":"2222222222222222222222222222222222222222222222222222222222222222"}]}' \
   >"$screenshot_images_fixture"
-printf '%s\n' \
-  '{"generatedApks":[{"certificateSha256Hash":"72:37:72:4A:19:0D:D1:30:2A:35:B5:07:60:CB:A2:04:F5:A8:A2:1E:75:DD:7F:6D:49:D2:C6:5A:DC:16:83:C4","generatedUniversalApk":{"downloadId":"universal:route-forge:1"}}]}' \
-  >"$generated_apks_fixture"
+jq -n --arg versionCode "$route_version_code" '
+  {generatedApks:[{
+    certificateSha256Hash:"72:37:72:4A:19:0D:D1:30:2A:35:B5:07:60:CB:A2:04:F5:A8:A2:1E:75:DD:7F:6D:49:D2:C6:5A:DC:16:83:C4",
+    generatedUniversalApk:{downloadId:("universal:route-forge:" + $versionCode)}}]}
+' >"$generated_apks_fixture"
 mkdir -p "$test_root/universal-apk"
 printf '%s\n' 'offline generated APK' >"$test_root/universal-apk/AndroidManifest.xml"
 (cd "$test_root/universal-apk" && zip -q "$universal_apk_fixture" AndroidManifest.xml)
@@ -706,7 +717,7 @@ complete_store="$test_root/complete-store.json"
 data_safety_csv="$test_root/data-safety.csv"
 data_safety_declaration="$test_root/data-safety-declaration.json"
 content_rating_root="$test_root/publishing/play/content-rating"
-content_rating_capture="$test_root/.gf/releases/route-puzzle/1/evidence/play-console/captures/content-rating.txt"
+content_rating_capture="$test_root/.gf/releases/route-puzzle/$route_version_code/evidence/play-console/captures/content-rating.txt"
 mkdir -p "$content_rating_root/questionnaires" "$content_rating_root/results" \
   "$(dirname "$content_rating_capture")"
 git -C "$test_root/publishing" init -q
@@ -716,13 +727,13 @@ printf '%s\n' \
   'Question ID (machine readable),Response ID (machine readable),Response value,Answer requirement,Human-friendly question label' \
   'PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA,,FALSE,REQUIRED,Does your app collect or share any of the required user data types?' \
   >"$data_safety_csv"
-jq -n '
+jq -n --arg versionName "$route_version_name" --argjson versionCode "$route_version_code" '
   {
     "$schema": "../../../../schemas/play-data-safety-declaration.schema.json",
     schemaVersion: 1,
     package: "com.polarthread.routeforge",
-    versionName: "0.1.0",
-    versionCode: 1,
+    versionName: $versionName,
+    versionCode: $versionCode,
     capabilityProfile: "local_only_no_sdk",
     dataPractices: {
       collectsOrSharesRequiredUserData: false,
@@ -730,15 +741,15 @@ jq -n '
     }
   }
 ' >"$data_safety_declaration"
-route_state="$repo_root/games/route-puzzle/docs/releases/0.1.0/release-state.json"
 route_contract_sha="$(jq -cS .automationContract "$route_state" | sha256sum | awk '{print $1}')"
 content_rating_questionnaire_draft="$test_root/content-rating-questionnaire.json"
-jq -n --arg contractSha "$route_contract_sha" '
+jq -n --arg contractSha "$route_contract_sha" --arg versionName "$route_version_name" \
+  --argjson versionCode "$route_version_code" '
   {
     "$schema":"../../../../../../schemas/play-content-rating-questionnaire.schema.json",
     schemaVersion:1,kind:"google-play-iarc-questionnaire-declaration",
     game:"route-puzzle",package:"com.polarthread.routeforge",
-    versionName:"0.1.0",versionCode:1,contractSha256:$contractSha,
+    versionName:$versionName,versionCode:$versionCode,contractSha256:$contractSha,
     preparedAt:"2026-08-31T10:00:00Z",
     questionnaire:{authority:"IARC",surface:"Google Play Console",locale:"en-US",
       revisionReference:"Fixture questionnaire displayed by Play Console"},
@@ -767,6 +778,7 @@ chmod 0444 "$content_rating_capture"
 content_rating_capture_sha="$(sha256sum "$content_rating_capture" | awk '{print $1}')"
 content_rating_result_draft="$test_root/content-rating-result.json"
 jq -n --arg contractSha "$route_contract_sha" \
+  --arg versionName "$route_version_name" --argjson versionCode "$route_version_code" \
   --arg questionnairePath "$content_rating_questionnaire_relative" \
   --arg questionnaireSha "$content_rating_questionnaire_sha" \
   --arg answersSha "$content_rating_answers_sha" --arg captureSha "$content_rating_capture_sha" '
@@ -774,7 +786,7 @@ jq -n --arg contractSha "$route_contract_sha" \
     "$schema":"../../../../../../schemas/play-content-rating-result.schema.json",
     schemaVersion:1,kind:"google-play-iarc-content-rating-observation",
     game:"route-puzzle",package:"com.polarthread.routeforge",
-    versionName:"0.1.0",versionCode:1,contractSha256:$contractSha,
+    versionName:$versionName,versionCode:$versionCode,contractSha256:$contractSha,
     playAppId:"4973525603919218746",
     questionnaire:{path:$questionnairePath,sha256:$questionnaireSha,
       canonicalAnswersSha256:$answersSha},
@@ -783,10 +795,10 @@ jq -n --arg contractSha "$route_contract_sha" \
     submissionAttestation:{exactQuestionnaireSubmitted:true,answersChangedInConsole:false},
     captures:{
       questionnaireSubmission:{kind:"redacted_screenshot",
-        path:".gf/releases/route-puzzle/1/evidence/play-console/captures/content-rating.txt",
+        path:(".gf/releases/route-puzzle/" + ($versionCode | tostring) + "/evidence/play-console/captures/content-rating.txt"),
         sha256:$captureSha,redacted:true},
       ratingResult:{kind:"redacted_screenshot",
-        path:".gf/releases/route-puzzle/1/evidence/play-console/captures/content-rating.txt",
+        path:(".gf/releases/route-puzzle/" + ($versionCode | tostring) + "/evidence/play-console/captures/content-rating.txt"),
         sha256:$captureSha,redacted:true}},
     certificateReference:"fixture-iarc-certificate",
     regionalRatings:[{
@@ -1016,13 +1028,16 @@ first_csv_sha="$(jq -r .desired.dataSafetyCsv.sha256 <<<"$committed_complete")"
 first_declaration_sha="$(jq -r .desired.dataSafetyCsv.canonicalDeclarationSha256 <<<"$committed_complete")"
 first_request_body_sha="$(jq -r .desired.dataSafetyCsv.requestBodySha256 <<<"$committed_complete")"
 first_receipt="$(jq -r .dataSafetySubmission.receipt.receiptPath <<<"$committed_complete")"
-[[ "$first_receipt" == "$test_root/releases/route-puzzle/1/evidence/play-listing/data-safety/$first_csv_sha/$first_declaration_sha/$first_request_body_sha/receipt.json" ]] ||
+[[ "$first_receipt" == "$test_root/releases/route-puzzle/$route_version_code/evidence/play-listing/data-safety/$first_csv_sha/$first_declaration_sha/$first_request_body_sha/receipt.json" ]] ||
   fail "Data Safety receipt was not stored under its game/version/content address"
+[[ "$(jq -r .versionName "$first_receipt")" == "$route_version_name" &&
+  "$(jq -r .versionCode "$first_receipt")" == "$route_version_code" ]] ||
+  fail "retained Data Safety success receipt did not use the active game version"
 assert_jq "$(<"$first_receipt")" '
   .schemaVersion == 3 and .kind == "google-play-data-safety-success" and
   .success == true and .game == "route-puzzle" and
-  .package == "com.polarthread.routeforge" and .versionName == "0.1.0" and
-  .versionCode == 1 and (.csvSha256 | test("^[0-9a-f]{64}$")) and
+  .package == "com.polarthread.routeforge" and
+  (.csvSha256 | test("^[0-9a-f]{64}$")) and
   (.declarationSha256 | test("^[0-9a-f]{64}$")) and
   (.canonicalDeclarationSha256 | test("^[0-9a-f]{64}$")) and
   (.releaseContractSha256 | test("^[0-9a-f]{64}$")) and
@@ -1243,11 +1258,13 @@ prepare_apply_capability internal-apply "$GF_RELEASE_PLAN" \
 : >"$request_log"
 : >"$authority_log"
 generated_receipt="$(run_google play generated-apks download-universal \
-  route-puzzle 1 --source-aab-sha "$source_aab_sha" --track internal)"
+  route-puzzle "$route_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
+[[ "$(jq -r .versionName <<<"$generated_receipt")" == "$route_version_name" &&
+  "$(jq -r .versionCode <<<"$generated_receipt")" == "$route_version_code" ]] ||
+  fail "generated universal APK receipt did not use the active game version"
 assert_jq "$generated_receipt" '
   .schemaVersion == 1 and .game == "route-puzzle" and
-  .package == "com.polarthread.routeforge" and .versionName == "0.1.0" and
-  .versionCode == 1 and .sourceAabSha256 ==
+  .package == "com.polarthread.routeforge" and .sourceAabSha256 ==
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" and
   .track == "internal" and .playAppId == "4973525603919218746" and
   (.artifactSha256 | test("^[0-9a-f]{64}$")) and .reused == false
@@ -1260,12 +1277,12 @@ unzip -tqq "$generated_artifact" >/dev/null ||
   fail "retained generated universal APK is invalid"
 grep -Eq '^authorize route-puzzle verify_play_generated_apks --plan /' "$authority_log" ||
   fail "generated universal APK download bypassed its validated release plan"
-grep -Fq '/generatedApks/1/downloads/universal%3Aroute-forge%3A1:download' "$request_log" ||
+grep -Fq "/generatedApks/$route_version_code/downloads/universal%3Aroute-forge%3A$route_version_code:download" "$request_log" ||
   fail "generated universal APK download did not use the certificate-selected download ID"
 
 : >"$request_log"
 reused_receipt="$(run_google play generated-apks download-universal \
-  route-puzzle 1 --source-aab-sha "$source_aab_sha" --track internal)"
+  route-puzzle "$route_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
 assert_jq "$reused_receipt" '.reused == true' \
   "generated universal APK exact-evidence reuse was not idempotent"
 [[ "$(jq -r .artifact <<<"$reused_receipt")" == "$generated_artifact" ]] ||
@@ -1279,7 +1296,7 @@ saved_apply_result="$GF_RELEASE_APPLY_RESULT"
 clear_apply_capability
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play generated-apks download-universal route-puzzle 1 \
+  run_google play generated-apks download-universal route-puzzle "$route_version_code" \
   --source-aab-sha "$source_aab_sha" --track internal
 if [[ -s "$request_log" ]]; then
   fail "unjournaled generated-APK evidence reuse reached Google APIs"
@@ -1289,7 +1306,7 @@ export GF_RELEASE_APPLY_RESULT="$saved_apply_result"
 
 : >"$request_log"
 assert_fails "generated APK inputs do not match the validated upload or legacy promotion plan" \
-  run_google play generated-apks download-universal route-puzzle 1 \
+  run_google play generated-apks download-universal route-puzzle "$route_version_code" \
   --source-aab-sha bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
   --track internal
 if [[ -s "$request_log" ]]; then
@@ -1305,7 +1322,7 @@ prepare_apply_capability legacy-generated-apply "$GF_RELEASE_PLAN" \
   verify_play_generated_apks "$release_plan_sha"
 : >"$request_log"
 legacy_generated_receipt="$(run_google play generated-apks download-universal \
-  route-puzzle 1 --source-aab-sha "$source_aab_sha" --track internal)"
+  route-puzzle "$route_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
 assert_jq "$legacy_generated_receipt" '.reused == true and .track == "internal"' \
   "legacy already-internal promotion plan could not reuse generated APK evidence"
 jq '.requestedTrack = "internal" | .mode = "upload" |
@@ -1319,7 +1336,7 @@ clear_apply_capability
 assert_fails "requires an active journaled release apply capability" \
   run_google play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:1:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "unjournaled artifact publish reached Google APIs"
 fi
@@ -1333,7 +1350,7 @@ assert_fails "capability is stale, mismatched" \
   env GF_RELEASE_PLAN="$wrong_release_plan" \
   "$repo_root/tool/gf-google" play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:1:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "wrong-plan artifact capability reached Google APIs"
 fi
@@ -1346,7 +1363,7 @@ mv -T -- "$capability_tmp" "$capability_result"
 assert_fails "capability is stale, mismatched" \
   run_google play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:1:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "completed apply capability reached Google APIs"
 fi
@@ -1361,7 +1378,7 @@ mv -T -- "$capability_tmp" "$capability_result"
 assert_fails "journal is stale" \
   run_google play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:1:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "stale apply capability reached Google APIs"
 fi
@@ -1370,7 +1387,7 @@ prepare_apply_capability publish-apply-final "$GF_RELEASE_PLAN" \
 : >"$request_log"
 committed_release="$(run_google play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:1:$artifact_sha256:internal:completed")"
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed")"
 assert_jq "$committed_release" \
   ".validated == true and .committed == true and
    .artifactSha256 == \"$artifact_sha256\" and .editId == \"edit-test\"" \
@@ -1389,7 +1406,7 @@ direnv_committed_release="$(env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_TOKEN 
   -u GF_DIRENV_ACTIVE \
   "$repo_root/tool/gf-google" play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:1:$artifact_sha256:internal:completed")"
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed")"
 assert_jq "$direnv_committed_release" \
   '.validated == true and .committed == true and .editId == "edit-test"' \
   'direnv re-exec did not preserve the exact journaled publish authority'
@@ -1398,17 +1415,18 @@ assert_jq "$direnv_committed_release" \
 grep -Fq 'edit-test:commit' "$request_log" ||
   fail 'direnv-authorized publish did not reach the exact edit commit'
 
-printf '%s\n' \
-  '{"track":"internal","releases":[{"name":"0.1.0","versionCodes":["1"],"status":"completed"}]}' \
-  >"$source_track_fixture"
+jq -n --arg versionName "$route_version_name" --arg versionCode "$route_version_code" '
+  {track:"internal",releases:[{
+    name:$versionName,versionCodes:[$versionCode],status:"completed"}]}
+' >"$source_track_fixture"
 : >"$request_log"
 : >"$authority_log"
-promoted_release="$(run_google play promote route-puzzle internal alpha 1 completed \
+promoted_release="$(run_google play promote route-puzzle internal alpha "$route_version_code" completed \
   --validate-only)"
 assert_jq "$promoted_release" \
-  '.validated == true and .committed == false and
-   .sourceTrack == "internal" and .targetTrack == "alpha" and
-   .versionCode == 1' \
+  ".validated == true and .committed == false and
+   .sourceTrack == \"internal\" and .targetTrack == \"alpha\" and
+   .versionCode == $route_version_code" \
   "testing-track promotion was not preserved"
 grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/tracks/alpha' \
   "$request_log" || fail "testing-track promotion did not update alpha"
@@ -1421,16 +1439,16 @@ grep -Eq '^authorize route-puzzle start_closed_test --plan /' "$authority_log" |
 clear_apply_capability
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play promote route-puzzle internal alpha 1 completed --commit \
-  --confirm 'promote:com.polarthread.routeforge:1:internal:alpha:completed'
+  run_google play promote route-puzzle internal alpha "$route_version_code" completed --commit \
+  --confirm "promote:com.polarthread.routeforge:$route_version_code:internal:alpha:completed"
 if [[ -s "$request_log" ]]; then
   fail "unjournaled promotion commit reached Google APIs"
 fi
 prepare_apply_capability closed-apply "$GF_RELEASE_PLAN" \
   start_closed_test "$release_plan_sha"
 : >"$request_log"
-promoted_commit="$(run_google play promote route-puzzle internal alpha 1 completed \
-  --commit --confirm 'promote:com.polarthread.routeforge:1:internal:alpha:completed')"
+promoted_commit="$(run_google play promote route-puzzle internal alpha "$route_version_code" completed \
+  --commit --confirm "promote:com.polarthread.routeforge:$route_version_code:internal:alpha:completed")"
 assert_jq "$promoted_commit" \
   '.validated == true and .committed == true and .editId == "edit-test"' \
   "journaled promotion did not commit"
@@ -1447,9 +1465,9 @@ fi
 
 : >"$request_log"
 assert_fails "production promotion requires separate owner authorization" \
-  run_google play promote route-puzzle production alpha 1 completed --validate-only
+  run_google play promote route-puzzle production alpha "$route_version_code" completed --validate-only
 assert_fails "production promotion requires separate owner authorization" \
-  run_google play promote route-puzzle internal production 1 completed --validate-only
+  run_google play promote route-puzzle internal production "$route_version_code" completed --validate-only
 if [[ -s "$request_log" ]]; then
   fail "production promotion rejection reached Google APIs"
 fi
@@ -1458,7 +1476,7 @@ fi
 assert_fails "commit confirmation mismatch" \
   run_google play publish route-puzzle internal completed \
   --artifact "$artifact" --commit \
-  --confirm 'publish:com.polarthread.routeforge:1:wrong:internal:completed'
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:wrong:internal:completed"
 if grep -Fq '/edits' "$request_log"; then
   fail "mismatched artifact confirmation opened a Play edit"
 fi
