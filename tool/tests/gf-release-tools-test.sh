@@ -14,6 +14,7 @@ listings_fixture="$test_root/listings.json"
 icon_images_fixture="$test_root/icon-images.json"
 feature_images_fixture="$test_root/feature-images.json"
 screenshot_images_fixture="$test_root/screenshot-images.json"
+initial_store_fixture="$test_root/initial-store.json"
 generated_apks_fixture="$test_root/generated-apks.json"
 universal_apk_fixture="$test_root/universal.apk"
 source_track_fixture="$test_root/source-track.json"
@@ -463,6 +464,16 @@ jq -n --arg source "$source_aab_sha" --argjson versionCode "$route_version_code"
 export GF_RELEASE_PLAN="$test_root/release-plan.json"
 export GF_RELEASE_ROOT="$test_root/releases"
 export GF_RELEASE_TOOLS_TEST_SENTINEL="$test_sentinel"
+mkdir -p "$test_root/web/icons"
+cp -- "$repo_root/games/route-puzzle/web/icons/Icon-maskable-512.png" \
+  "$test_root/web/icons/Icon-maskable-512.png"
+jq '
+  .assets.featureGraphic = null |
+  .assets.phoneScreenshots = [] |
+  .dataSafetyCsv = null |
+  .dataSafetyDeclaration = null
+' "$repo_root/games/route-puzzle/publishing/play/store.json" >"$initial_store_fixture"
+export GF_PLAY_STORE_MANIFEST="$initial_store_fixture"
 export GF_TEST_CREDENTIAL_FILE="$credential_file"
 export GF_TEST_REQUEST_LOG="$request_log"
 export GF_TEST_AUTHORITY_LOG="$authority_log"
