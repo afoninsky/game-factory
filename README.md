@@ -2,8 +2,7 @@
 
 Games Factory is a product-oriented monorepo for small, independently
 publishable games built by AI agents. Flutter + Flame is the selected framework.
-The killed Signal Loom experiment remains in `games/endless-blocks`; its
-separate successor game, Route Forge, lives in `games/route-puzzle`.
+Route Forge, the current game, lives in `games/route-puzzle`.
 
 Generic strategy lives in the read-only Obsidian project `Work/GamesFactory`.
 This repository contains the code, game-specific design, architecture decisions,
@@ -18,10 +17,8 @@ publishing material, and reproducible command-line workflow.
 ./tool/gf release init <slug>
 ./tool/gf deps
 ./tool/gf tooling-test
-./tool/gf check endless-blocks
 ./tool/gf verify route-puzzle --profile prototype \
   --review /absolute/path/to/independent-prototype-assessment.json
-./tool/gf build endless-blocks android
 ./tool/gf check route-puzzle
 ./tool/gf build route-puzzle android
 ./tool/gf device review route-puzzle
@@ -47,13 +44,17 @@ shell-tooling tests on the NAS, then dispatches the selected game's Flutter
 checks to Kubernetes.
 
 The release interface creates an immutable source snapshot and binds the exact
-signed artifact, full 16-KB runtime evidence for both the locally derived and
-Play-generated install APKs, version, track, tester group, and standing
-authorization in a machine-readable plan. Internal and closed testing can then
-proceed without a new owner confirmation for every mutation. It must not be
-unblocked with
+signed artifact, pre-upload full 16-KB runtime evidence, version, closed track,
+tester group, and standing authorization in a machine-readable plan. The normal
+path delivers that candidate directly to Alpha/closed testing; internal testing
+is an optional diagnostic, and Play-generated APK exercise happens after
+activation without delaying testers. Contract-authorized delivery needs no new
+owner confirmation for every mutation. It must not be unblocked with
 `android/key.properties`; the implemented isolated signing path is defined by
 [ADR 0002](docs/architecture/decisions/0002-isolate-android-release-signing.md).
+The direct closed transaction is the workflow target; `release advance` still
+contains a legacy internal-first implementation that must be removed before the
+next delivery.
 
 New scaffolds use a publisher-prefix package/name/capability proposal while
 remaining publishing-ineligible. `release init` creates the inactive schema-v2
@@ -69,10 +70,9 @@ See [the toolchain guide](docs/development/toolchain.md),
 [the release workflow](docs/development/release-workflow.md), and
 [ADR 0001](docs/architecture/decisions/0001-use-flutter-and-flame.md).
 
-Route Forge is the first permanent game. Signal Loom stopped at its behavioral
-KILL gate and remains useful only as a framework experiment. Candidate
-provenance, last-verified Play tracks, assistance, external waits, and the next
-release action are volatile; read them from
+Route Forge is the first permanent game. Candidate provenance, last-verified
+Play tracks, assistance, external waits, and the next release action are
+volatile; read them from
 `games/<slug>/docs/releases/<version>/release-state.json` through
 `./tool/gf release status <slug>`, not from this overview. Mutations revalidate
 the relevant live external state rather than trusting an old observation.

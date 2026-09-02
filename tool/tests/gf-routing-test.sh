@@ -5,7 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 output="$(mktemp /tmp/gf-routing-test.XXXXXXXX)"
 trap 'rm -f -- "$output"' EXIT
 
-if GF_EXECUTION=local "$repo_root/tool/gf" analyze endless-blocks \
+if GF_EXECUTION=local "$repo_root/tool/gf" analyze route-puzzle \
   >"$output" 2>&1; then
   echo 'heavy command accepted the disabled local-execution override' >&2
   exit 1

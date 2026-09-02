@@ -48,10 +48,11 @@ tmpfs only for that run. Passwords are passed as files, never command arguments,
 environment variables, logs, Git files, Obsidian notes, or chat. The normal
 runner, Gradle, Flutter plugins, and shared caches never receive the key.
 
-Upload-key provisioning and signing for internal/closed testing are
-`AUTO_WITHIN_CONTRACT` when the approved release contract explicitly includes
-them. The tool derives a game-specific alias and certificate subject from
-validated game/publisher identity; it must never hardcode another game's name.
+Upload-key provisioning and signing for direct closed testing, or an explicitly
+needed internal diagnostic, are `AUTO_WITHIN_CONTRACT` when the approved release
+contract explicitly includes them. The tool derives a game-specific alias and
+certificate subject from validated game/publisher identity; it must never
+hardcode another game's name.
 The contract does not authorize an upload to production or widen product scope.
 
 No signing credential is submitted to the Kubernetes API as a Secret, so it is
@@ -100,10 +101,11 @@ Only public certificate fingerprints are repository/release evidence.
   re-reading the production credential or starting another signer workload. The
   Job removes credential inputs before advertising completion; its deadline and
   TTL are bounded crash fallbacks, not replacements for immediate host cleanup.
-- Internal qualification separately downloads the plan-bound Play-generated
-  universal APK, verifies the app-signing certificate and delivery receipt, and
-  exercises that APK on the pinned 16 KiB runtime. Generated metadata alone does
-  not prove the binary Play will deliver.
+- After closed activation, optional delivery diagnostics may download the
+  plan-bound Play-generated universal APK, verify the app-signing certificate and
+  delivery receipt, and exercise that APK on the pinned 16 KiB runtime. Generated
+  metadata alone does not prove the binary Play will deliver, but this diagnostic
+  does not delay tester availability or require an internal-track stage.
 - The first end-to-end Route Forge run produced a verified upload-key-signed AAB
   without exposing signing material to the normal runner or persisting it on
   the NAS or in Kubernetes. A later, separately authorized Play operation placed

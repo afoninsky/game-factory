@@ -51,9 +51,10 @@ full candidate check uses `./tool/gf runtime-smoke-16k run <game> --artifact
 getconf PAGE_SIZE` as `16384`. `runtime-smoke-16k bootstrap` populates and
 checksum-verifies the rebuildable SDK/system-image PVC so downloads are not
 repeated per game; emulator data and ADB identity remain ephemeral.
-After internal upload, `runtime-smoke-16k run-apk <game> --artifact
-<play-generated-apk>` repeats the semantic path against the exact APK delivered
-by Play and proves its distinct app-signing identity.
+After closed activation, optional `runtime-smoke-16k run-apk <game> --artifact
+<play-generated-apk>` diagnostics repeat the semantic path against the exact APK
+delivered by Play and prove its distinct app-signing identity. This is not a
+pre-activation gate or a reason to route the candidate through internal testing.
 
 KVM probe/smoke containers run as UID/GID 10001, receive only the pinned
 supplemental KVM device group `993` from `config/runtime-16k.json`, use strict

@@ -161,7 +161,7 @@ Append only gate passes, invalidations, external decisions, and production incid
 
 | Date | Event | Artifact / configuration | Decision or effect |
 |---|---|---|---|
-| 2026-08-31 | Predecessor HUMAN G1 KILL | [Signal Loom G1 result](../../../../endless-blocks/docs/design/brief.md#g1-observed-result) | Opened a separate successor G0; no prior mechanic approval or implementation evidence carries over |
+| 2026-08-31 | Predecessor HUMAN G1 KILL | Historical predecessor record retained in Git history | Opened a separate successor G0; no prior mechanic approval or implementation evidence carries over |
 | 2026-08-31 | Route Puzzle candidate research completed | [G0 candidate brief](../../design/brief.md) and [research note](../../../../../docs/research/replayable-mobile-puzzle-mechanics.md) | Twelve mechanics scored; Route Forge recommended; G0 awaits owner selection and contract approval |
 | 2026-08-31 | HUMAN G0 PASS | [Approved Route Forge brief](../../design/brief.md) | Owner accepted the recommendation, selecting Route Forge and approving the proposed prototype contract; S1 may begin |
 | 2026-08-31 | Route Forge S1 baseline completed | source snapshot `099f914e492fe20907bc60c973d68ed3fdb5d93b3d56658f17654f1b10cbb184` | Independent Flutter/Flame capsule, deterministic generator/solver, tests, and Android/web/Linux artifacts passed; S2 awaits authorized device access |

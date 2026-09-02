@@ -154,8 +154,8 @@ PASS is reusable. The execution-contract hash covers the runtime config,
 orchestrator, and Kubernetes jobs/scripts. Workload, AVD, and ADB home are
 deleted. Only the verified SDK cache PVC persists, never an ADB key.
 
-After internal upload, the release orchestrator downloads the exact
-Play-generated universal APK and runs the same path with:
+After closed activation, the release orchestrator may download the exact
+Play-generated universal APK and run the same path as delivery diagnostics:
 
 ```bash
 ./tool/gf runtime-smoke-16k run-apk route-puzzle \
@@ -167,4 +167,5 @@ package/version, Play app-signing certificate, modern APK signature, x86_64
 presence, and 16-KB ZIP alignment. Its distinct evidence lives under
 `.gf/evidence/<game>/runtime-16k/play-apk/<apk-sha>/<execution-contract-sha>/`.
 Local AAB-derived evidence qualifies the candidate before upload; only the
-Play-delivered evidence qualifies the internal release.
+Play-delivered evidence supports a claimed post-activation diagnostic PASS. It
+does not delay tester availability or create an internal-track prerequisite.

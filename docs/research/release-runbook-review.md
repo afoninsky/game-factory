@@ -42,7 +42,7 @@ not during the debug prototype.
 | 16 KB pages | The live Android guidance says apps targeting API 35+ must support 16 KB pages on 64-bit devices and currently names 1 February 2027 as the point after which incompatible updates cannot be released. AGP 8.5.1+ supplies correct zip packaging, NDK r28+ compiles 16 KB-aligned code by default, but prebuilts still require inspection and runtime testing. [Android 16 KB guidance](https://developer.android.com/guide/practices/page-sizes) | Replace “where applicable” with an explicit pass for this Flutter app: it targets API 36 and contains native libraries. AGP 9.1 and NDK r28 make the toolchain capable, not proven. Require `bundletool dump config` to report `PAGE_ALIGNMENT_16K`, ELF and `zipalign -c -P 16` checks, and a smoke test where `adb shell getconf PAGE_SIZE` is `16384`. The current API 30 Kubernetes smoke is not this evidence. Treat the enforcement date as volatile and revalidate it instead of copying it into durable workflow text. |
 | New-personal-account testing | Personal developer accounts created after 13 November 2023 need at least 12 testers continuously opted into a closed test for the preceding 14 days, followed by an application for production access. The access decision is external, not automatic when day 14 ends. [Play testing requirement](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) | The template's conditional treatment is right, but “recorded once” is too weak. Record Console evidence at S0 and refresh it before production access. Recruit testers in S0 and start the qualifying closed test as soon as a qualified Play build and required app setup exist; run its elapsed wait in parallel with S6 where dependencies allow. Do not postpone discovery of this minimum two-week path until S7. |
 | Account device verification | New personal accounts must use the Play Console mobile app on a non-rooted physical Android 10+ device before making an app available. This is an account-owner interaction. [Play device verification](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en) | Historical finding: make this an explicit `HUMAN` prerequisite when the Dashboard shows it, not merely a recorded status. An emulator, Kubernetes, Windows PC, or Mac does not satisfy it. The then-default HONOR MBH-N49 Android 16 phone was only a candidate; the current device and operating procedure are defined in `config/test-devices.yaml` and `docs/development/test-devices.md`. |
-| Package registration | Effective 30 September 2026, all Play packages must be registered to a verified developer. Google attempts to auto-register Play apps, but the Console must be checked and some packages require manual key proof. [Registering Play package names](https://support.google.com/googleplay/android-developer/answer/16984799?hl=en) | S0 correctly asks for package-registration status, but this source belongs in S0 rather than a generic “revalidate in S5/S6” footer. The current `dev.gamesfactory.prototype.endless_blocks` identifier must never be registered or uploaded. A permanent package and signing direction must be chosen first; release tooling must fail while `publishing_eligible: false` or a prototype identifier remains. |
+| Package registration | Effective 30 September 2026, all Play packages must be registered to a verified developer. Google attempts to auto-register Play apps, but the Console must be checked and some packages require manual key proof. [Registering Play package names](https://support.google.com/googleplay/android-developer/answer/16984799?hl=en) | S0 correctly asks for package-registration status, but this source belongs in S0 rather than a generic “revalidate in S5/S6” footer. The former prototype demonstrated why a disposable identifier must never be registered or uploaded. A permanent package and signing direction must be chosen first; release tooling must fail while `publishing_eligible: false` or a prototype identifier remains. |
 | AAB and signing | A developer signs the uploaded AAB with the **upload key**. Play generates optimized APKs and signs those delivered APKs with the **app-signing key**. Play App Signing is configured by the account owner; the two certificate identities can differ. [Flutter Android release guide](https://docs.flutter.dev/deployment/android), [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en) | “Exact signed AAB is installed from the internal track” is technically misleading. Say: “the exact uploaded AAB is delivered through the internal track; Play-generated APKs are installed and verified.” Record AAB SHA-256/upload certificate plus the Play app-signing certificate reference. The repository now rejects missing release signing and never falls back to the debug key. |
 | First production rollout | Percentage staged rollout is unavailable for the first production release; starting it publishes to all eligible users in the selected countries. [Prepare and roll out](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), [staged rollouts](https://support.google.com/googleplay/android-developer/answer/6346149?hl=en) | The runbook is correct on percentage rollout. Country scope is the main Play-side blast-radius control for version one. Record that country selection is based on the user's Play country, not physical location. |
 | Managed publishing | Managed publishing cannot be used when an app is being published for the first time; Google recommends making it available on a closed track first when it will be used for a product launch. It also does not hold every kind of change. [Managed publishing](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en) | The S9 narrative makes managed publishing sound unconditional. The runbook's earlier closed-track release should normally make it available, but S8 must record that it is actually enabled and which pending changes it covers. If the product has never been published to any track, do not promise this control. |
@@ -249,36 +249,43 @@ The end-to-end run found issues that the original audit did not catch:
 | Credential-bearing local files could be inspected by generic diagnostics, and inherited secret variables could reach unrelated children. | Even a read-only troubleshooting step or diagnostic subprocess could copy a live credential into logs or a task transcript. | Credential files are now opaque: only scoped redacted Google/signer diagnostics may read them. Helpers unset inherited secrets, retain them only as non-exported state, scrub child/release environments, and inject them only into the exact 1Password call. Any transcript/log exposure stops authenticated work and requires revocation and replacement of the exact credential before reuse. |
 | Physical-device smoke depended on one flaky system introspection backend. | On the Android 16 Pixel, UiAutomator returned a successful command with `null root node` for both the healthy game and Android Settings. The gate blamed the app, consumed repeated diagnostic cycles, and could have triggered unnecessary rebuilds. | UiAutomator remains primary. Only its exact empty null-root result activates a bounded debug-only Flutter VM-service fallback: PID-scoped loopback discovery, strict URL/port/token/isolate validation, five-second and 1-MiB limits, an ephemeral removed ADB forward, the same foreground/process/marker/log assertions, and node-only redacted retained evidence. A regression covers fallback activation, marker verification, redaction, and forward cleanup; the live Pixel smoke now passes. |
 
-### Remaining tooling priorities
+### 2026-09-02 simplification decision
 
-These are adapter/infrastructure gaps, not reasons to add recurring owner
-confirmation to steps that are already automatable:
+The first Route Forge delivery proved that the internal-track stage and its
+pre-promotion Play-generated-APK qualification added latency and failure surface
+without improving the intended closed-test outcome. Optimize for shipping more
+qualified games and learning from real testers, not for maximizing release
+machinery.
 
-| Priority | Gap to remove | Completion evidence |
+Only these delivery improvements remain in scope:
+
+| Priority | Small change | Completion evidence |
 | --- | --- | --- |
-| P0 | Health-checked authenticated Play Console control for Create App, content rating and other evidence-backed declarations, and first Draft→Published. | Least-privilege identity and app/account binding, observe-before/after state, validate-only where possible, immutable redacted receipts, retry/recovery tests, and no production path. |
-| P0 | A health-checked HTTPS privacy-policy hosting/control adapter. | Idempotent deploy, domain/TLS/ownership verification, exact content hash, availability check, and contract-bound receipt; until then this stays `HUMAN_ASSIST`. |
-| P1 | Google Group creation/lifecycle adapter. | Creates or verifies the approved group, records its exact address into the version contract, and never infers tester membership/participation; until then creation is `HUMAN_ASSIST`. |
-| P1 | Required labeled/resource-enabled KVM worker capacity. | The scheduler-owned device-plugin resource is available and the retained 16-KB runtime contract passes without privileged fallback. |
-| P1 | Durable mirroring for retained `.gf/evidence` and `.gf/releases` objects. | Content-addressed off-host copy, integrity/recovery drill, and release-state references that remain resolvable after NAS loss. |
+| P0 | Replace the internal-first orchestrator with direct `CANDIDATE_QUALIFIED` → Alpha/closed delivery. | One pre-release full check, one signed AAB and runtime smoke, one Play edit containing bundle upload, exact tester-group replacement, and the `completed` closed release; live readback; no internal-track prerequisite. |
+| P0 | Add bounded transient handling at the Google HTTP boundary. | Safe reads/validation retry only timeout/429/5xx three times with 1/2/4-second delays; uncertain commits are reconciled from the existing journal and live state, never blindly retried; the primary error survives cleanup failures. |
+| P1 | Make the successful handoff immediately usable. | `release advance` reports game/version/code, closed track/status, exact group, tester and Console links, current external next action, and three short tester-feedback prompts. |
 
-The first three priorities remove access assists before closed testing. They do
-not change the two-product-decision model or automate tester participation,
-elapsed eligibility, Play review, or production publication.
+Explicitly do not add browser automation, a general transaction framework,
+background tester monitoring, scoped proof-cache machinery, multiple release
+strategies, or new lifecycle states for this optimization. Keep the existing
+exact plan, lock, journal, and content-bound receipt reuse. Internal testing is a
+named diagnostic fallback only. Console-only first-app setup remains one bundled
+`HUMAN_ASSIST`; tester participation and elapsed time remain `WAIT_EXTERNAL`.
+Reconsider an adapter only after repeated deliveries show that the same bounded
+assist materially dominates elapsed delivery time.
 
-The resulting target path has only two normal product interactions before closed
-testing: core-design approval and one GO/PIVOT/KILL disposition after the owner
-tests the already prepared prototype on the Pixel. Device availability,
-installation, wake/launch, inspection, evidence capture, independent review,
-hardening, release qualification, signing, and contract-authorized Play work are
-agent-owned. The remaining assistance and waits listed below are access or
-external-system boundaries, not routine confirmation points.
+For an already-published game, the target is zero owner interaction from the
+qualified candidate to a ready tester link. A new game still has the two product
+decisions—core-design approval and prototype GO/PIVOT/KILL—and may need the one
+bundled first-app Console assist. Device control, review, hardening, release
+qualification, signing, and contract-authorized closed-track work remain
+agent-owned.
 
-This addendum does not retroactively claim that closed testing started. Route
-Forge's canonical `release-state.json` recorded `CLOSED_TEST_PREPARED`, a missing
+At the time of the 2026-09-01 addendum, Route Forge's canonical
+`release-state.json` recorded `CLOSED_TEST_PREPARED`, a missing
 tester group/first-publication assistance, and the non-reproducible legacy
-candidate at the time of this addendum. The fixed findings above are implemented;
-current state must still be read through `release status`. Intentional remaining
+candidate. The fixed findings above are implemented; that statement is
+historical, and current state must be read through `release status`. Intentional remaining
 boundaries are initial Play Create App, public HTTPS privacy hosting/control,
 and Console-only category/rating/audience, ads, app-access, privacy-policy, and
 first-publication controls; creation and exact contract binding of the reusable
