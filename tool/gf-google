@@ -818,7 +818,7 @@ play_generated_apks_download_universal() {
   require_command unzip
   temporary="$(mktemp "$evidence_dir/.universal.apk.tmp.XXXXXXXX")"
   if ! api_download "$token" \
-      "$play_api/applications/$package/generatedApks/$version_code/downloads/$encoded_download_id:download" \
+      "$play_api/applications/$package/generatedApks/$version_code/downloads/$encoded_download_id:download?alt=media" \
       "$temporary"; then
     rm -f -- "$temporary"
     return 1

@@ -321,7 +321,7 @@ while (($# > 0)); do
   esac
 done
 printf '%s %s %s\n' "$method" "$url" "$data" >>"$GF_TEST_REQUEST_LOG"
-if [[ "$url" == *:download ]]; then
+if [[ "$url" == *:download\?alt=media ]]; then
   [[ -n "$output_file" ]] || exit 4
   cp -- "$GF_TEST_UNIVERSAL_APK_FIXTURE" "$output_file"
   exit
@@ -472,7 +472,9 @@ jq '
   .assets.featureGraphic = null |
   .assets.phoneScreenshots = [] |
   .dataSafetyCsv = null |
-  .dataSafetyDeclaration = null
+  .dataSafetyDeclaration = null |
+  .contentRatingQuestionnaire = null |
+  .contentRatingResult = null
 ' "$repo_root/games/route-puzzle/publishing/play/store.json" >"$initial_store_fixture"
 export GF_PLAY_STORE_MANIFEST="$initial_store_fixture"
 export GF_TEST_CREDENTIAL_FILE="$credential_file"
@@ -1301,7 +1303,7 @@ unzip -tqq "$generated_artifact" >/dev/null ||
   fail "retained generated universal APK is invalid"
 grep -Eq '^authorize route-puzzle verify_play_generated_apks --plan /' "$authority_log" ||
   fail "generated universal APK download bypassed its validated release plan"
-grep -Fq "/generatedApks/$route_version_code/downloads/universal%3Aroute-forge%3A$route_version_code:download" "$request_log" ||
+grep -Fq "/generatedApks/$route_version_code/downloads/universal%3Aroute-forge%3A$route_version_code:download?alt=media" "$request_log" ||
   fail "generated universal APK download did not use the certificate-selected download ID"
 
 : >"$request_log"
