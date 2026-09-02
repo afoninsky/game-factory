@@ -583,8 +583,26 @@ game_directory() {
   printf '%s\n' "$directory"
 }
 
+tooling_test_context() {
+  local sentinel="${GF_TOOLING_TEST_SENTINEL:-}" root
+  [[ -n "$sentinel" && "$sentinel" == /* && ! -L "$sentinel" &&
+    -f "$sentinel" ]] || return 1
+  root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-tooling-test-sentinel &&
+    "$root" =~ ^/tmp/games-factory-tooling-tests\.[A-Za-z0-9]{8}$ &&
+    ! -L "$root" && -d "$root" &&
+    "$(realpath -e -- "$sentinel" 2>/dev/null)" == "$sentinel" &&
+    "$(realpath -e -- "$root" 2>/dev/null)" == "$root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$root")" == 700 ]] || return 1
+  grep -Fxq 'games-factory-tooling-test:v1' "$sentinel"
+}
+
 assert_worktree_affinity() {
   local game="$1" git_dir common marker bound
+  tooling_test_context && return 0
   git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
   common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
   [[ "$git_dir" != "$common" ]] || return
@@ -871,10 +889,10 @@ play_generated_apks_download_universal() {
   run_release_authority_checker \
     authorize "$game" verify_play_generated_apks --plan "$plan" >/dev/null
   require_release_apply_capability "$game" verify_play_generated_apks "$plan_sha" "$plan"
-  mv -- "$temporary" "$artifact"
+  mv -f -- "$temporary" "$artifact"
   checksum_temporary="$(mktemp "$evidence_dir/.universal.apk.sha256.tmp.XXXXXXXX")"
   printf '%s  %s\n' "$artifact_sha" "$artifact_relative" >"$checksum_temporary"
-  mv -- "$checksum_temporary" "$checksum_file"
+  mv -f -- "$checksum_temporary" "$checksum_file"
   downloaded_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   receipt_temporary="$(mktemp "$evidence_dir/.universal.apk.receipt.tmp.XXXXXXXX")"
   jq -n --arg game "$game" --arg artifact "$artifact" \
@@ -889,7 +907,7 @@ play_generated_apks_download_universal() {
        sourceAabSha256: $sourceAabSha256, playAppId: $playAppId,
        track: $track, downloadedAt: $downloadedAt}
     ' >"$receipt_temporary"
-  mv -- "$receipt_temporary" "$receipt_file"
+  mv -f -- "$receipt_temporary" "$receipt_file"
   jq '. + {reused: false}' "$receipt_file"
 }
 

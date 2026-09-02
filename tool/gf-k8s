@@ -43,6 +43,21 @@ require_kubectl() {
   kubectl cluster-info >/dev/null 2>&1 || fail "the Kubernetes cluster is unavailable"
 }
 
+require_runner_debug_keystore() {
+  kubectl -n "$namespace" get secret games-factory-runner-debug-keystore \
+    -o jsonpath='{.data.debug\.keystore}' 2>/dev/null | grep -q . ||
+    fail "runner debug-keystore Secret is missing or empty"
+}
+
+expected_debug_certificate() {
+  local certificate
+  certificate="$(sed -n 's/^[[:space:]]*debug_signer_certificate_sha256:[[:space:]]*//p' \
+    "$repo_root/config/test-devices.yaml" | head -1)"
+  [[ "$certificate" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "configured debug signer certificate SHA-256 is invalid"
+  printf '%s\n' "$certificate"
+}
+
 ready_runner_pods() {
   local -a pods
   mapfile -t pods < <(
@@ -111,7 +126,8 @@ lease_runner_pod() {
 
 runner_status() {
   require_kubectl
-  local pod
+  local pod expected_certificate actual_certificate
+  expected_certificate="$(expected_debug_certificate)"
   kubectl -n "$namespace" get pods -l "$runner_selector" \
     -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount,AGE:.metadata.creationTimestamp'
   while IFS= read -r pod; do
@@ -120,11 +136,20 @@ runner_status() {
       fail "runner $pod is not ready"
     kubectl -n "$namespace" exec -c runner "$pod" -- bash -c \
       'printf "runner=%s execution-context=%s\n" "$HOSTNAME" "$GF_EXECUTION_CONTEXT"; flutter --version | sed -n "1,2p"; printf "bundletool "; bundletool version; df -h /cache | tail -1'
+    actual_certificate="$(kubectl -n "$namespace" exec -c runner "$pod" -- \
+      keytool -list -v -alias androiddebugkey \
+        -keystore /cache/home/.android/debug.keystore -storepass android 2>/dev/null |
+      sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 |
+      tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+    [[ "$actual_certificate" == "$expected_certificate" ]] ||
+      fail "runner $pod debug signer does not match config/test-devices.yaml"
+    echo "debug-signer=$actual_certificate"
   done < <(ready_runner_pods)
 }
 
 apply_runner() {
   require_kubectl
+  require_runner_debug_keystore
   kubectl apply -k "$repo_root/tools/k8s"
   echo "Waiting for the checksum-pinned cluster toolchain to become ready..."
   kubectl -n "$namespace" rollout status statefulset/games-factory-runner-pool \

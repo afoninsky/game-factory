@@ -243,7 +243,7 @@ bind_worktree_game() {
     temporary="$(mktemp "$repo_root/.gf/.worktree-game.XXXXXXXX")"
     printf '%s\n' "$game" > "$temporary"
     chmod 0600 "$temporary"
-    mv -- "$temporary" "$marker"
+    mv -f -- "$temporary" "$marker"
   fi
   printf 'worktree-game: %s\n' "$game"
 }
@@ -643,7 +643,7 @@ run_tooling_tests() {
       test_file="${tests[$index]}"
       batch_tests+=("$test_file")
       logs+=("$temporary/$index.log")
-      bash "$test_file" >"$temporary/$index.log" 2>&1 &
+      bash "$test_file" </dev/null >"$temporary/$index.log" 2>&1 &
       pids+=("$!")
     done
     for ((index = 0; index < ${#pids[@]}; index++)); do
@@ -960,7 +960,7 @@ atomic_write_text() {
   mkdir -p "$directory"
   temporary="$(mktemp "$directory/.$(basename "$destination").tmp.XXXXXXXX")"
   printf '%s\n' "$value" > "$temporary"
-  mv -- "$temporary" "$destination"
+  mv -f -- "$temporary" "$destination"
 }
 
 current_source_snapshot_sha() {
@@ -1099,7 +1099,7 @@ write_device_artifact_qualification() {
       }
     ' > "$temporary"
   chmod 0444 "$temporary"
-  mv -- "$temporary" "$receipt"
+  mv -f -- "$temporary" "$receipt"
 }
 
 validate_device_artifact() {
@@ -1458,7 +1458,7 @@ build_remote_signed_bundle() {
         builtAt: $builtAt
       }
     ' > "$receipt_tmp"
-  mv -- "$receipt_tmp" "$receipt"
+  mv -f -- "$receipt_tmp" "$receipt"
   atomic_write_text "$pointer" "$relative"
   printf 'artifact: %s\n' "$signed"
 }
@@ -1791,7 +1791,7 @@ device_runtime_smoke() {
         printf '%s\n' '[older application log bytes truncated]'
         cat "$bounded_log.tail"
       } > "$bounded_log.trimmed"
-      mv -- "$bounded_log.trimmed" "$bounded_log"
+      mv -f -- "$bounded_log.trimmed" "$bounded_log"
       rm -f -- "$bounded_log.tail"
     fi
     [[ -s "$bounded_log" && "$(stat -c %s -- "$bounded_log")" -le 262144 ]] ||
@@ -2412,7 +2412,7 @@ device_write_verification_receipt() {
        receipt:$receipt,receiptSha256:$receiptSha}
     ' > "$pointer_temporary"
   chmod 0600 "$pointer_temporary"
-  mv -- "$pointer_temporary" "$pointer"
+  mv -f -- "$pointer_temporary" "$pointer"
   printf -v "$output_path" '%s' "$receipt"
   printf -v "$output_sha" '%s' "$receipt_sha"
 }

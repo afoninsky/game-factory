@@ -61,7 +61,7 @@ jq '.scenarios = {
   }
 }' "$fixture/config/runtime-16k-scenarios.json" \
   > "$test_root/scenarios.json"
-mv -- "$test_root/scenarios.json" "$fixture/config/runtime-16k-scenarios.json"
+mv -f -- "$test_root/scenarios.json" "$fixture/config/runtime-16k-scenarios.json"
 
 cat > "$fixture/games/test-game/game.yaml" <<'YAML'
 id: test-game
@@ -145,7 +145,7 @@ jq -n --arg state "$state_file" --arg snapshot "$snapshot" --arg snapshotSha "$s
   ' > "$request_tmp"
 request_sha="$(sha256sum "$request_tmp" | awk '{print $1}')"
 request="$signing_root/signing-requests/$request_sha.json"
-mv -- "$request_tmp" "$request"
+mv -f -- "$request_tmp" "$request"
 
 transfer="$artifact.signer-transfer.json"
 jq -n --arg request "$request" --arg requestSha "$request_sha" \
@@ -188,7 +188,7 @@ jq -n --arg snapshot "$snapshot" --arg snapshotSha "$snapshot_sha" \
   ' > "$signing_receipt_tmp"
 signing_receipt_sha="$(sha256sum "$signing_receipt_tmp" | awk '{print $1}')"
 signing_receipt="$signing_root/signing-receipts/$signing_receipt_sha.json"
-mv -- "$signing_receipt_tmp" "$signing_receipt"
+mv -f -- "$signing_receipt_tmp" "$signing_receipt"
 
 jq -n --arg artifact "$artifact" --arg sha "$artifact_sha" --arg cert "$certificate" \
   --arg source "$source_sha" --arg commit "$git_commit" --arg tree "$git_tree" \
@@ -447,20 +447,20 @@ assert_fails 'shared full-chain validator' \
   runtime validate-artifact test-game --artifact "$artifact"
 cp -- "$signing_receipt_backup" "$signing_receipt"
 
-mv -- "$artifact.receipt.json" "$test_root/build-receipt.real.json"
+mv -f -- "$artifact.receipt.json" "$test_root/build-receipt.real.json"
 ln -s -- "$test_root/build-receipt.real.json" "$artifact.receipt.json"
 assert_fails 'receipt is missing or unsafe' \
   runtime validate-artifact test-game --artifact "$artifact"
 unlink -- "$artifact.receipt.json"
-mv -- "$test_root/build-receipt.real.json" "$artifact.receipt.json"
+mv -f -- "$test_root/build-receipt.real.json" "$artifact.receipt.json"
 
 artifact_dir_real="${artifact_dir}-real"
-mv -- "$artifact_dir" "$artifact_dir_real"
+mv -f -- "$artifact_dir" "$artifact_dir_real"
 ln -s -- "$(basename "$artifact_dir_real")" "$artifact_dir"
 assert_fails 'canonical with no symlinked parent' \
   runtime validate-artifact test-game --artifact "$artifact"
 unlink -- "$artifact_dir"
-mv -- "$artifact_dir_real" "$artifact_dir"
+mv -f -- "$artifact_dir_real" "$artifact_dir"
 
 retained_dir="$fixture/.gf/releases/test-game/7/artifacts/$artifact_sha"
 mkdir -p "$retained_dir"

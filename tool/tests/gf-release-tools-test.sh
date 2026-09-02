@@ -25,7 +25,7 @@ test_sentinel="$test_root/.gf-release-tools-test-sentinel"
 cleanup() {
   local status=$?
   if [[ "$test_root" == /tmp/games-factory-release-tools-test.* && -d "$test_root" ]]; then
-    rm -r -- "$test_root"
+    rm -rf -- "$test_root"
   fi
   return "$status"
 }
@@ -166,7 +166,8 @@ EOF
 cat >"$fake_bin/direnv" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "${1:-}" == exec && "${2:-}" == "$GF_TEST_REPO_ROOT" ]] || exit 2
+[[ "${1:-}" == exec &&
+  "${2:-}" == "${GF_TEST_CREDENTIAL_ROOT:-$GF_TEST_REPO_ROOT}" ]] || exit 2
 [[ "${GF_DIRENV_ACTIVE:-}" == 1 &&
   "${GF_RELEASE_APPLY_CAPABILITY:-}" =~ ^[0-9a-f]{64}$ &&
   "${GF_RELEASE_APPLY_RESULT:-}" == /* ]] || {
@@ -482,6 +483,8 @@ export GF_TEST_REQUEST_LOG="$request_log"
 export GF_TEST_AUTHORITY_LOG="$authority_log"
 export GF_TEST_APPLY_ENV_PROBE="$apply_env_probe"
 export GF_TEST_REPO_ROOT="$repo_root"
+test_credential_root="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
+export GF_TEST_CREDENTIAL_ROOT="${test_credential_root%/.git}"
 export GF_TEST_DIRENV_LOG="$test_root/direnv.log"
 export GF_TEST_TRACKS_FIXTURE="$tracks_fixture"
 export GF_TEST_TESTERS_FIXTURE="$testers_fixture"
@@ -791,7 +794,7 @@ jq -n --arg contractSha "$route_contract_sha" --arg versionName "$route_version_
 content_rating_questionnaire_sha="$(sha256sum "$content_rating_questionnaire_draft" | awk '{print $1}')"
 content_rating_questionnaire_relative="publishing/play/content-rating/questionnaires/$content_rating_questionnaire_sha.json"
 content_rating_questionnaire="$test_root/$content_rating_questionnaire_relative"
-mv "$content_rating_questionnaire_draft" "$content_rating_questionnaire"
+mv -f -- "$content_rating_questionnaire_draft" "$content_rating_questionnaire"
 chmod 0444 "$content_rating_questionnaire"
 git -C "$test_root/publishing" add \
   "play/content-rating/questionnaires/$content_rating_questionnaire_sha.json"
@@ -833,7 +836,7 @@ jq -n --arg contractSha "$route_contract_sha" \
 ' >"$content_rating_result_draft"
 content_rating_result_sha="$(sha256sum "$content_rating_result_draft" | awk '{print $1}')"
 content_rating_result_relative="publishing/play/content-rating/results/$content_rating_result_sha.json"
-mv "$content_rating_result_draft" "$test_root/$content_rating_result_relative"
+mv -f -- "$content_rating_result_draft" "$test_root/$content_rating_result_relative"
 chmod 0444 "$test_root/$content_rating_result_relative"
 git -C "$test_root/publishing" add \
   "play/content-rating/results/$content_rating_result_sha.json"
@@ -1100,12 +1103,12 @@ cp -p -- "$first_receipt" "$receipt_backup"
 receipt_tmp="$first_receipt.tmp"
 jq '.submittedAt = "2999-01-01T00:00:00Z"' "$first_receipt" >"$receipt_tmp"
 chmod 0444 "$receipt_tmp"
-mv -T -- "$receipt_tmp" "$first_receipt"
+mv -f -T -- "$receipt_tmp" "$first_receipt"
 : >"$request_log"
 assert_fails "submittedAt is outside the accepted nonfuture range" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" \
   "$repo_root/tool/gf-google" play listing plan route-puzzle
-mv -T -- "$receipt_backup" "$first_receipt"
+mv -f -T -- "$receipt_backup" "$first_receipt"
 if [[ -s "$request_log" ]]; then
   fail "future-dated Data Safety receipt reached Google APIs"
 fi
@@ -1116,12 +1119,12 @@ cp -p -- "$first_receipt" "$receipt_backup"
 jq '.responseSha256 = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"' \
   "$first_receipt" >"$receipt_tmp"
 chmod 0444 "$receipt_tmp"
-mv -T -- "$receipt_tmp" "$first_receipt"
+mv -f -T -- "$receipt_tmp" "$first_receipt"
 : >"$request_log"
 assert_fails "invalid or mismatched immutable Data Safety success receipt" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" \
   "$repo_root/tool/gf-google" play listing plan route-puzzle
-mv -T -- "$receipt_backup" "$first_receipt"
+mv -f -T -- "$receipt_backup" "$first_receipt"
 if [[ -s "$request_log" ]]; then
   fail "response-fabricated Data Safety receipt reached Google APIs"
 fi
@@ -1342,7 +1345,7 @@ fi
 jq '.requestedTrack = "closed" | .mode = "promote" |
   .sourceTrack = "internal" | .track = "alpha"' \
   "$test_root/release-plan.json" >"$test_root/release-plan-promote.json"
-mv -- "$test_root/release-plan-promote.json" "$test_root/release-plan.json"
+mv -f -- "$test_root/release-plan-promote.json" "$test_root/release-plan.json"
 release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
 prepare_apply_capability legacy-generated-apply "$GF_RELEASE_PLAN" \
   verify_play_generated_apks "$release_plan_sha"
@@ -1354,7 +1357,7 @@ assert_jq "$legacy_generated_receipt" '.reused == true and .track == "internal"'
 jq '.requestedTrack = "internal" | .mode = "upload" |
   del(.sourceTrack) | .track = "internal"' \
   "$test_root/release-plan.json" >"$test_root/release-plan-upload.json"
-mv -- "$test_root/release-plan-upload.json" "$test_root/release-plan.json"
+mv -f -- "$test_root/release-plan-upload.json" "$test_root/release-plan.json"
 
 release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
 clear_apply_capability
@@ -1384,7 +1387,7 @@ capability_result="$GF_RELEASE_APPLY_RESULT"
 capability_tmp="$capability_result.tmp"
 jq '.status = "complete"' "$capability_result" >"$capability_tmp"
 chmod 0600 "$capability_tmp"
-mv -T -- "$capability_tmp" "$capability_result"
+mv -f -T -- "$capability_tmp" "$capability_result"
 : >"$request_log"
 assert_fails "capability is stale, mismatched" \
   run_google play publish route-puzzle internal completed \
@@ -1399,7 +1402,7 @@ capability_result="$GF_RELEASE_APPLY_RESULT"
 capability_tmp="$capability_result.tmp"
 jq '.startedAt = "2020-01-01T00:00:00Z"' "$capability_result" >"$capability_tmp"
 chmod 0600 "$capability_tmp"
-mv -T -- "$capability_tmp" "$capability_result"
+mv -f -T -- "$capability_tmp" "$capability_result"
 : >"$request_log"
 assert_fails "journal is stale" \
   run_google play publish route-puzzle internal completed \

@@ -55,6 +55,17 @@ if grep -Eq '^rm -- "\$(ui_evidence|screenshot_evidence)"$' \
   "$repo_root/tool/test/gf-device-runtime-test.sh"; then
   fail "immutable-evidence tests can block on an interactive rm prompt"
 fi
+! grep -Fq 'rm "$capture_link"' "$repo_root/tool/test/gf-content-rating-test.sh" ||
+  fail "content-rating evidence tests can block on an interactive rm prompt"
+
+[[ "$(grep -c 'name: debug-keystore' "$repo_root/tools/k8s/runner-pool.yaml")" == 2 ]] ||
+  fail "debug keystore must be mounted only by the bootstrap init container"
+grep -Fq 'secretName: games-factory-runner-debug-keystore' \
+  "$repo_root/tools/k8s/runner-pool.yaml" ||
+  fail "runner pool does not reference the pinned debug-keystore Secret"
+grep -Fq 'runner $pod debug signer does not match config/test-devices.yaml' \
+  "$repo_root/tool/gf-k8s" ||
+  fail "runner status does not enforce the pinned debug signer"
 
 fixture="$test_root/repository"
 linked="$test_root/alpha-worktree"
@@ -75,8 +86,9 @@ git -C "$fixture" worktree add -q -b alpha-worktree "$linked"
   fail "worktree binding was not retained"
 assert_fails 'already has a different' "$linked/tool/gf" worktree bind beta
 assert_fails 'bound to alpha, not beta' \
-  "$linked/tool/gf" capability-inventory beta
-assert_fails 'check requires a game' "$linked/tool/gf" check
+  env -u GF_TOOLING_TEST_SENTINEL "$linked/tool/gf" capability-inventory beta
+assert_fails 'check requires a game' \
+  env -u GF_TOOLING_TEST_SENTINEL "$linked/tool/gf" check
 
 grep -Fq 'shared_git_coordination_root)/devices/' "$repo_root/tool/gf" ||
   fail "physical-device coordination is not shared across worktrees"

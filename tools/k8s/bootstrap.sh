@@ -20,6 +20,7 @@ runtime_root="$toolchain_root/runtime"
 flutter_root="$toolchain_root/flutter/$flutter_version"
 android_root="$toolchain_root/android-sdk"
 bundletool_jar="$toolchain_root/bundletool/$bundletool_version/bundletool.jar"
+debug_keystore="$cache_root/home/.android/debug.keystore"
 runtime_contract="ubuntu-24.04-v2"
 
 export ANDROID_HOME="$android_root"
@@ -100,7 +101,7 @@ install_runtime() {
   printf '%s\n' "$runtime_contract" > "$stage/.contract"
 
   rm -rf "$runtime_root"
-  mv "$stage" "$runtime_root"
+  mv -f -- "$stage" "$runtime_root"
   trap - EXIT
   rm -rf "$apt_root"
 }
@@ -121,7 +122,7 @@ install_flutter() {
 
     rm -rf "$flutter_root"
     mkdir -p "$(dirname "$flutter_root")"
-    mv "$extract_dir/flutter" "$flutter_root"
+    mv -f -- "$extract_dir/flutter" "$flutter_root"
     rm -f "$download"
     rmdir "$extract_dir"
     trap - EXIT
@@ -133,12 +134,18 @@ install_flutter() {
 }
 
 install_android() {
+  local debug_keystore_source
   if [[ ! -x "$android_root/cmdline-tools/latest/bin/sdkmanager" ]]; then
     mkdir -p "$android_root/cmdline-tools"
     cp -a /opt/android-sdk-linux/cmdline-tools/latest \
       "$android_root/cmdline-tools/latest"
   fi
   mkdir -p "$HOME/.android"
+  debug_keystore_source="${GF_DEBUG_KEYSTORE_SOURCE:?GF_DEBUG_KEYSTORE_SOURCE is required}"
+  [[ -f "$debug_keystore_source" ]] || fail "pinned Android debug keystore is missing"
+  [[ "$(stat -Lc %s -- "$debug_keystore_source")" =~ ^[1-9][0-9]{0,6}$ ]] ||
+    fail "pinned Android debug keystore has an invalid size"
+  install -m 0600 -- "$debug_keystore_source" "$debug_keystore"
   touch "$HOME/.android/repositories.cfg"
 
   yes | sdkmanager --sdk_root="$android_root" --licenses >/dev/null 2>&1 || true
@@ -163,7 +170,7 @@ install_bundletool() {
       "https://github.com/google/bundletool/releases/download/${bundletool_version}/bundletool-all-${bundletool_version}.jar"
     printf '%s  %s\n' "$bundletool_sha256" "$download" |
       sha256sum --check --status
-    mv "$download" "$bundletool_jar"
+    mv -f -- "$download" "$bundletool_jar"
   fi
   launcher="$(mktemp "$toolchain_root/bin/.bundletool.XXXXXX")"
   cat > "$launcher" <<EOF
@@ -274,6 +281,8 @@ verify_contract() {
     fail "Android NDK 28.2.13676358 is missing"
   [[ "$(source_revision "$android_root/cmake/3.22.1")" == "3.22.1" ]] ||
     fail "Android CMake 3.22.1 is missing"
+  [[ -f "$debug_keystore" && "$(stat -c %a -- "$debug_keystore")" == "600" ]] ||
+    fail "pinned Android debug keystore is missing or has unsafe permissions"
 
   for command_name in clang cmake ninja pkg-config readelf rsync tini xvfb-run; do
     command -v "$command_name" >/dev/null 2>&1 ||

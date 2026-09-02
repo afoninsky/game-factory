@@ -205,7 +205,7 @@ create_game() {
       rm -f -- "$workspace_temp"
       [[ "$target_created" == false ]] || rm -rf -- "$target"
       if [[ "$workspace_replaced" == true ]]; then
-        mv -- "$workspace_backup" "$repo_root/pubspec.yaml"
+        mv -f -- "$workspace_backup" "$repo_root/pubspec.yaml"
       else
         rm -f -- "$workspace_backup"
       fi
@@ -218,10 +218,10 @@ create_game() {
   [[ "$(sha256sum "$repo_root/pubspec.yaml" | awk '{print $1}')" == \
     "$workspace_original_sha" ]] ||
     fail "root pubspec.yaml changed during scaffolding; no game was created"
-  mv -- "$staging" "$target"
+  mv -f -- "$staging" "$target"
   target_created=true
   workspace_replaced=true
-  mv -- "$workspace_temp" "$repo_root/pubspec.yaml"
+  mv -f -- "$workspace_temp" "$repo_root/pubspec.yaml"
   completed=true
   cleanup
   trap - EXIT INT TERM

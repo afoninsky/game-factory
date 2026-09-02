@@ -1114,7 +1114,7 @@ write_pod_file() {
     destination="$1"
     mkdir -p /work/input
     cat > "${destination}.partial"
-    mv -- "${destination}.partial" "$destination"
+    mv -f -- "${destination}.partial" "$destination"
   ' _ "$destination" < "$source"
 }
 
@@ -1131,7 +1131,7 @@ read_pod_file() {
   actual="$(sha256sum "$partial" | awk '{print $1}')"
   [[ "$actual" == "$expected" ]] ||
     fail "runtime evidence transfer checksum failed: $(basename "$remote")"
-  mv -- "$partial" "$destination"
+  mv -f -- "$partial" "$destination"
 }
 
 runtime_execute() {
@@ -1262,7 +1262,7 @@ runtime_execute() {
   wait_for_job "$job" 60
   delete_job "$job"
   active_job=""
-  mv -- "$evidence_partial" "$final"
+  mv -f -- "$evidence_partial" "$final"
   evidence_partial=""
   printf '16 KB runtime smoke: PASS\n'
   printf 'evidence: %s\n' "$final"

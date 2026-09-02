@@ -98,6 +98,8 @@ spec:
               value: /cache
             - name: GF_TOOLCHAIN_ROOT
               value: /opt/gf-toolchain
+            - name: GF_DEBUG_KEYSTORE_SOURCE
+              value: /run/secrets/games-factory/debug.keystore
           resources:
             requests:
               cpu: "1"
@@ -129,6 +131,9 @@ spec:
             - name: bootstrap
               mountPath: /opt/games-factory/bootstrap.sh
               subPath: bootstrap.sh
+              readOnly: true
+            - name: debug-keystore
+              mountPath: /run/secrets/games-factory
               readOnly: true
       containers:
         - name: runner
@@ -238,6 +243,12 @@ spec:
           configMap:
             name: games-factory-runner-bootstrap
             defaultMode: 0555
+        - name: debug-keystore
+          secret:
+            secretName: games-factory-runner-debug-keystore
+            # The volume is mounted only by the non-root bootstrap init
+            # container; the normal runner container cannot see it.
+            defaultMode: 0444
   volumeClaimTemplates:
     - metadata:
         name: state

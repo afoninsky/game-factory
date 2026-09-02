@@ -205,8 +205,26 @@ game_directory() {
   printf '%s\n' "$directory"
 }
 
+tooling_test_context() {
+  local sentinel="${GF_TOOLING_TEST_SENTINEL:-}" root
+  [[ -n "$sentinel" && "$sentinel" == /* && ! -L "$sentinel" &&
+    -f "$sentinel" ]] || return 1
+  root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-tooling-test-sentinel &&
+    "$root" =~ ^/tmp/games-factory-tooling-tests\.[A-Za-z0-9]{8}$ &&
+    ! -L "$root" && -d "$root" &&
+    "$(realpath -e -- "$sentinel" 2>/dev/null)" == "$sentinel" &&
+    "$(realpath -e -- "$root" 2>/dev/null)" == "$root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$root")" == 700 ]] || return 1
+  grep -Fxq 'games-factory-tooling-test:v1' "$sentinel"
+}
+
 assert_worktree_affinity() {
   local game="$1" git_dir common marker bound
+  tooling_test_context && return 0
   git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
   common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
   [[ "$git_dir" != "$common" ]] || return
@@ -396,7 +414,7 @@ cleanup_test() {
   delete_signer_job || true
   if [[ "$signer_test_dir" == /tmp/games-factory-signer-test.* &&
     -d "$signer_test_dir" ]]; then
-    rm -r -- "$signer_test_dir"
+    rm -rf -- "$signer_test_dir"
   fi
 }
 
@@ -424,11 +442,11 @@ cleanup_production() {
   fi
   if [[ "$signer_secret_dir" == /dev/shm/games-factory-signing.* &&
     -d "$signer_secret_dir" ]]; then
-    rm -r -- "$signer_secret_dir"
+    rm -rf -- "$signer_secret_dir"
   fi
   if [[ "$signer_input_dir" == "$repo_root/.gf/.signing-input."* &&
     -d "$signer_input_dir" ]]; then
-    rm -r -- "$signer_input_dir"
+    rm -rf -- "$signer_input_dir"
   fi
   signer_input_dir=""
   signer_input_artifact=""
@@ -539,7 +557,7 @@ stage_validated_signing_input() {
 remove_staged_signing_input() {
   if [[ "$signer_input_dir" == "$repo_root/.gf/.signing-input."* &&
     -d "$signer_input_dir" ]]; then
-    rm -r -- "$signer_input_dir"
+    rm -rf -- "$signer_input_dir"
   fi
   signer_input_dir=""
   signer_input_artifact=""
@@ -714,7 +732,7 @@ sign_bundle() {
   if [[ -n "$validated_request" ]]; then
     write_signer_transfer_marker "$actual" "$pod"
   fi
-  mv -- "$partial" "$output"
+  mv -f -- "$partial" "$output"
   delete_signer_job
   signer_job_active=false
 }
@@ -875,7 +893,7 @@ verify_signing_item() {
   [[ -n "$expires" && "$expires" == "$actual_expires" ]] ||
     fail "stored certificate expiration does not match the public certificate"
 
-  rm -r -- "$signer_secret_dir"
+  rm -rf -- "$signer_secret_dir"
   signer_secret_dir=""
   jq -S -n \
     --arg game "$game" --arg package "$package" --arg appId "$app_id" \
@@ -934,7 +952,7 @@ write_upload_key_receipt() {
     rm -f -- "$temporary"
   else
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$destination"
+    mv -f -- "$temporary" "$destination"
   fi
   relative="${destination#"$repo_root"/}"
   jq -n --arg receipt "$relative" --arg sha256 "$sha" \
@@ -1006,7 +1024,7 @@ configure_upload_key_manifest() {
       }
     ' "$manifest" > "$temporary"
     chmod "$mode" "$temporary"
-    mv -- "$temporary" "$manifest"
+    mv -f -- "$temporary" "$manifest"
     changed=true
   fi
 
@@ -1116,7 +1134,7 @@ provision_signing() {
       create_succeeded=true
     fi
     item_id="$(jq -r '.id // empty' "$item_metadata" 2>/dev/null || true)"
-    rm -r -- "$signer_secret_dir"
+    rm -rf -- "$signer_secret_dir"
     signer_secret_dir=""
 
     post_listing="$(signing_item_ids "$vault_id" "$title")"
@@ -1155,7 +1173,7 @@ provision_signing() {
   provision_result_update="$result_update"
   jq -S --argjson manifest "$manifest_configuration" '. + $manifest' \
     "$result_file" > "$result_update"
-  mv -- "$result_update" "$result_file"
+  mv -f -- "$result_update" "$result_file"
   provision_result_update=""
   rm -f -- "$identity_file" "$receipt_file"
   provision_identity_file=""
@@ -1202,7 +1220,7 @@ adopt_signing() {
   provision_result_update="$result_update"
   jq -S --argjson manifest "$manifest_configuration" '. + $manifest' \
     "$result_file" > "$result_update"
-  mv -- "$result_update" "$result_file"
+  mv -f -- "$result_update" "$result_file"
   provision_result_update=""
   rm -f -- "$identity_file" "$receipt_file"
   provision_identity_file=""
@@ -1299,7 +1317,7 @@ prepare_signing_request() {
     rm -f -- "$temporary"
   else
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$request"
+    mv -f -- "$temporary" "$request"
   fi
   validate_signing_request "$game" "$request"
   signing_request_summary
@@ -1515,10 +1533,10 @@ prove_signed_payload_matches_unsigned() {
   write_payload_inventory "$unsigned" "$unsigned_inventory"
   write_payload_inventory "$signed" "$signed_inventory"
   if ! cmp -s "$unsigned_inventory" "$signed_inventory"; then
-    rm -r -- "$temporary"
+    rm -rf -- "$temporary"
     fail "signed AAB payload does not match the exact unsigned runner artifact"
   fi
-  rm -r -- "$temporary"
+  rm -rf -- "$temporary"
 }
 
 write_signer_transfer_marker() {
@@ -1549,7 +1567,7 @@ write_signer_transfer_marker() {
         transferredAt: $transferredAt
       }' > "$temporary"
   chmod 0444 "$temporary"
-  mv -- "$temporary" "$marker"
+  mv -f -- "$temporary" "$marker"
 }
 
 validate_signer_transfer_marker() {
@@ -1669,13 +1687,13 @@ write_signing_receipt() {
     rm -f -- "$temporary"
   else
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$receipt"
+    mv -f -- "$temporary" "$receipt"
   fi
   pointer="$validated_output_artifact.signing-receipt"
   pointer_temp="$(mktemp "$(dirname "$pointer")/.signing-receipt-pointer.tmp.XXXXXXXX")"
   jq -S -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
     '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$pointer_temp"
-  mv -- "$pointer_temp" "$pointer"
+  mv -f -- "$pointer_temp" "$pointer"
   jq -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
     '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$output_file"
 }
@@ -1812,7 +1830,7 @@ credential_doctor() {
   [[ "$certificate_fingerprint" == "$expected_fingerprint" &&
     "$keystore_fingerprint" == "$expected_fingerprint" ]] ||
     fail "1Password certificate, keystore, and repository fingerprint do not match"
-  rm -r -- "$signer_secret_dir"
+  rm -rf -- "$signer_secret_dir"
   signer_secret_dir=''
   trap - EXIT
   jq -n --arg game "$game" --arg alias "$key_alias" \
@@ -1924,7 +1942,7 @@ sign_production() {
   sha256="$(sha256sum "$validated_output_artifact" | awk '{print $1}')"
   signer_output_verified=true
   write_signing_receipt "$sha256" "$signed_fingerprint" "$receipt_file"
-  rm -r -- "$signer_secret_dir"
+  rm -rf -- "$signer_secret_dir"
   signer_secret_dir=""
   signing_result false "$sha256" "$signed_fingerprint" "$receipt_file"
   rm -f -- "$receipt_file"

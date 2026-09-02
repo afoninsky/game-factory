@@ -32,6 +32,14 @@ when all three isolated workers are occupied. A process cannot see another
 game's source, workspace, mutable home, dependency cache, or temporary files.
 Cancellation releases only its Pod lease and cleans only its unique run.
 
+Each bootstrap init container receives the established Android debug keystore
+from the cluster-local `games-factory-runner-debug-keystore` Secret and copies
+it into that runner's private cache. The normal runner container does not mount
+the Secret. `runner apply` fails when the Secret is absent, and `runner status`
+verifies every Pod's public certificate against `config/test-devices.yaml`.
+This preserves device-install identity across runner-PVC replacement without
+mixing the debug credential with production signing material.
+
 Android emulator qualification is a separate Kubernetes/KVM workload, never a
 NAS fallback. Before a closed-test candidate depends on it, run
 `./tool/gf runtime-smoke-16k preflight`; the command requires a ready node with

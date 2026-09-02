@@ -118,7 +118,7 @@ while IFS=$'\t' read -r archive_id target url size sha1 sha256 source_sha; do
   destination="$stage/sdk/$target"
   mkdir -p "$(dirname "$destination")"
   [[ ! -e "$destination" ]] || fail "duplicate archive target: $target"
-  mv -- "${matches[0]}" "$destination"
+  mv -f -- "${matches[0]}" "$destination"
   rm -rf -- "$unpack"
 done < <(
   jq -r '.archives[] |
@@ -140,7 +140,7 @@ if [[ -e "$runtime_root" ]]; then
     fail "unsafe existing runtime path"
   rm -rf -- "$runtime_root"
 fi
-mv -- "$stage" "$runtime_root"
+mv -f -- "$stage" "$runtime_root"
 stage=""
 trap - EXIT INT TERM
 printf 'runtime-cache=populated\ncache-contract-sha256=%s\n' \

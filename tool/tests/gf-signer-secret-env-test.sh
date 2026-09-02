@@ -16,7 +16,7 @@ fingerprint='AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:A
 cleanup() {
   local status=$?
   if [[ "$test_root" == /tmp/games-factory-release-tools-test.* && -d "$test_root" ]]; then
-    rm -r -- "$test_root"
+    rm -rf -- "$test_root"
   fi
   return "$status"
 }
