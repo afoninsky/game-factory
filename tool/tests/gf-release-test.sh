@@ -661,7 +661,7 @@ if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == listing &&
     '["submit_evidence_derived_test_declarations","update_play_listing"]' listing
 fi
 if [[ "$*" == "runtime-smoke-16k contract-sha" ]]; then
-  printf '%064d\n' 0 | tr '0' b
+  printf '%s\n' "${GF_RELEASE_TEST_RUNTIME_CONTRACT_SHA:-$(printf '%064d' 0 | tr '0' b)}"
   exit
 fi
 if [[ "${1:-}" == runtime-smoke-16k && "${2:-}" == validate-evidence ]]; then
@@ -2159,7 +2159,8 @@ jq -e '.recorded == true and .commitRequired == true' <<<"$recorded_console" >/d
 touch "$fixture/.gf/listing-change"
 : > "$fixture/.gf/capability.log"
 : > "$fixture/.gf/gf-calls.log"
-if run_release advance test-game --until closed-testing \
+if GF_RELEASE_TEST_RUNTIME_CONTRACT_SHA="$(printf '%064d' 0 | tr '0' f)" \
+  run_release advance test-game --until closed-testing \
   > "$fixture/.gf/draft-resume.out" 2>&1; then
   fail 'draft resume unexpectedly ignored deferred closed-stage listing readiness'
 fi

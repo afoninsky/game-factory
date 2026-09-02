@@ -4289,10 +4289,16 @@ validate_plan() {
     [[ "$(sha256sum "$runtime_receipt" | awk '{print $1}')" == \
       "$(jq -r .runtimeReceiptSha256 "$plan")" ]] ||
       fail "candidate runtime receipt drifted"
-    validate_runtime_evidence_binding "$game" "$runtime_evidence" \
-      signed-aab-derived-apk "$(jq -r .artifactSha256 "$plan")" \
-      "$(jq -r .artifactSha256 "$plan")" "$(jq -r .package "$plan")" \
-      "$release_version_code"
+    if [[ "$purpose" == verify_play_generated_apks ]]; then
+      validate_recorded_candidate_runtime_binding \
+        "$game" "$state_file" "$(jq -r .package "$plan")" \
+        "$release_version_code"
+    else
+      validate_runtime_evidence_binding "$game" "$runtime_evidence" \
+        signed-aab-derived-apk "$(jq -r .artifactSha256 "$plan")" \
+        "$(jq -r .artifactSha256 "$plan")" "$(jq -r .package "$plan")" \
+        "$release_version_code"
+    fi
     [[ "$qualified_runtime_contract_sha" == "$(jq -r .runtimeContractSha256 "$plan")" &&
       "$qualified_runtime_scenario_sha" == "$(jq -r .runtimeScenarioSha256 "$plan")" ]] ||
       fail "candidate runtime contract or scenario drifted"
