@@ -63,14 +63,6 @@
     {
       "path": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
       "sha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586"
-    },
-    {
-      "path": "tool/gf-google",
-      "sha256": "ee429a7e6ba8018a849ef506bdd06ee9c6badbb4657c33ce2e300dbf256903eb"
-    },
-    {
-      "path": "tool/tests/gf-release-tools-test.sh",
-      "sha256": "21052ef5f5dd7f1d99b5f5d75dc192869871b178e9f937032cc056674dafc1cd"
     }
   ]
 }

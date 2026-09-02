@@ -79,8 +79,8 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
-      "path": "games/route-puzzle/docs/releases/0.1.2/evidence/reviews/94f8c7181ebf8874cb796d9692605535bc9301924c95d17d85ed20dde2c7f630.json",
-      "sha256": "94f8c7181ebf8874cb796d9692605535bc9301924c95d17d85ed20dde2c7f630"
+      "path": "games/route-puzzle/docs/releases/0.1.2/evidence/reviews/4532e2bb158f29df4dacbc6eef7b00f54d0b28267ff45dbf7bd9b0c676950305.json",
+      "sha256": "4532e2bb158f29df4dacbc6eef7b00f54d0b28267ff45dbf7bd9b0c676950305"
     },
     "designDecision": {
       "path": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/916a8c9ec6bc92bbad110bdd872d14f6788ba58917716e9fc5dec39bbf2ba937.json",
