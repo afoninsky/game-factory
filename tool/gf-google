@@ -2349,7 +2349,11 @@ play_testers_sync() {
     return
   fi
 
-  require_release_plan_authority "$game" assign_configured_tester_group
+  # Full release authority was checked immediately before this edit was
+  # opened. Do not repeat it here: closed-test readiness reads the live Play
+  # listing through another temporary edit, and Play invalidates the first edit
+  # whenever the same user opens a second one. The journal capability is the
+  # commit-time, immutable-plan safety check.
   require_release_apply_capability "$game" assign_configured_tester_group \
     "$plan_sha" "$release_plan"
   result="$(api_request "$token" POST \
@@ -2452,7 +2456,10 @@ play_promote() {
     return
   fi
 
-  require_release_plan_authority "$game" start_closed_test
+  # Full release authority was checked immediately before this edit was
+  # opened. A second check would read the live Play listing through another
+  # temporary edit, invalidating this promotion edit before commit. Revalidate
+  # only the immutable plan-bound journal capability at this point.
   require_release_apply_capability "$game" start_closed_test "$plan_sha" "$release_plan"
   result="$(api_request "$token" POST \
     "$play_api/applications/$package/edits/$edit_id:commit" \
