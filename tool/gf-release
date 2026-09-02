@@ -673,6 +673,35 @@ receipt_evidence_contains() {
   return 1
 }
 
+supersession_chain_contains_version() {
+  local game="$1" state_file="$2" expected_name="$3" expected_code="$4"
+  local cursor="$state_file" relative next actual_name actual_code seen='|'
+  local pointer_name pointer_code
+  local depth
+  for ((depth = 0; depth < 32; depth += 1)); do
+    [[ -f "$cursor" && ! -L "$cursor" &&
+      "$(realpath -e -- "$cursor" 2>/dev/null)" == "$cursor" ]] || return 1
+    actual_name="$(jq -r '.versionName // empty' "$cursor")"
+    actual_code="$(jq -r '.versionCode // empty' "$cursor")"
+    if [[ "$actual_name" == "$expected_name" && "$actual_code" == "$expected_code" ]]; then
+      return 0
+    fi
+    relative="$(jq -r '.external.supersededFrom.stateFile // empty' "$cursor")"
+    [[ "$relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
+      "$relative" != *..* && "$seen" != *"|$relative|"* ]] || return 1
+    seen+="$relative|"
+    next="$repo_root/$relative"
+    [[ -f "$next" && ! -L "$next" &&
+      "$(realpath -e -- "$next" 2>/dev/null)" == "$next" ]] || return 1
+    pointer_name="$(jq -r '.external.supersededFrom.versionName // empty' "$cursor")"
+    pointer_code="$(jq -r '.external.supersededFrom.versionCode // empty' "$cursor")"
+    [[ "$pointer_name" == "$(jq -r '.versionName // empty' "$next")" &&
+      "$pointer_code" == "$(jq -r '.versionCode // empty' "$next")" ]] || return 1
+    cursor="$next"
+  done
+  return 1
+}
+
 receipt_artifact_valid() {
   local game="$1" state_file="$2" receipt="$3" selector="$4" expected_kind="$5"
   local artifact kind path sha source package version_name version_code provenance
@@ -711,9 +740,9 @@ receipt_artifact_valid() {
   [[ "$(sha256sum "$repo_root/$path" | awk '{print $1}')" == "$sha" ]] || return 1
   if [[ "$selector" == .binding.reviewedArtifact ]]; then
     if jq -e '.external.supersededFrom != null' "$state_file" >/dev/null; then
-      [[ "$version_name" == "$(jq -r .external.supersededFrom.versionName "$state_file")" &&
-        "$version_code" == "$(jq -r .external.supersededFrom.versionCode "$state_file")" &&
-        "$version_name" == "$(jq -r .recordedVersion "$receipt")" ]] || return 1
+      [[ "$version_name" == "$(jq -r .recordedVersion "$receipt")" ]] || return 1
+      supersession_chain_contains_version \
+        "$game" "$state_file" "$version_name" "$version_code" || return 1
     else
       [[ "$version_name" == "$(jq -r .recordedVersion "$receipt")" &&
         "$version_code" == "$release_version_code" ]] || return 1

@@ -2137,6 +2137,8 @@ jq -e '
   .external.supersededFrom.reason ==
     "qualified unpublished Draft invalidated for remediation: required in-app privacy-policy link missing"
 ' "$qualified_successor" >/dev/null
+jq -e '.state == "PROTOTYPE_ACCEPTED" and .versionName == "1.2.4"' \
+  <<<"$(run_release status test-game --json)" >/dev/null
 [[ "$(sha256sum "$state_file" | awk '{print $1}')" == "$qualified_draft_state_sha" ]] ||
   fail 'qualified Draft remediation changed historical release evidence'
 rm -r -- "$(dirname "$qualified_successor")"
