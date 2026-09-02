@@ -1,49 +1,33 @@
-import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+
+import 'game/one_flip_ahead_session.dart';
+import 'ui/one_flip_ahead_screen.dart';
+import 'ui/one_flip_ahead_theme.dart';
 
 void main() {
   runApp(const OneFlipAheadApp());
 }
 
 class OneFlipAheadApp extends StatelessWidget {
-  const OneFlipAheadApp({super.key});
+  const OneFlipAheadApp({
+    super.key,
+    this.session,
+    this.playbackInterval = const Duration(milliseconds: 620),
+  });
+
+  final OneFlipAheadSession? session;
+  final Duration playbackInterval;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'One Flip Ahead',
-      home: const OneFlipAheadPrototype(),
-    );
-  }
-}
-
-class OneFlipAheadPrototype extends StatefulWidget {
-  const OneFlipAheadPrototype({super.key});
-
-  @override
-  State<OneFlipAheadPrototype> createState() => _OneFlipAheadPrototypeState();
-}
-
-class _OneFlipAheadPrototypeState extends State<OneFlipAheadPrototype> {
-  final OneFlipAheadPrototypeGame game = OneFlipAheadPrototypeGame();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Semantics(
-        label: 'One Flip Ahead game ready',
-        container: true,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            GameWidget<OneFlipAheadPrototypeGame>(game: game),
-            const Center(child: Text('Prototype ready')),
-          ],
-        ),
+      theme: buildOneFlipAheadTheme(),
+      home: OneFlipAheadScreen(
+        session: session,
+        playbackInterval: playbackInterval,
       ),
     );
   }
 }
-
-class OneFlipAheadPrototypeGame extends FlameGame {}
