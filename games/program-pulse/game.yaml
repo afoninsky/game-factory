@@ -1,11 +1,11 @@
 id: program-pulse
 status: prototype
 engine: flame
-publishing_eligible: false
+publishing_eligible: true
 
-# Market-screened identity proposed after core-mechanic implementation. It is
-# local and publishing-ineligible until the refreshed exact owner decision;
-# never create Play state before then.
+# Market-screened identity approved after core-mechanic implementation.
+# Publishing eligibility records permanent identity suitability; the inactive
+# release contract still prohibits Play creation and every external mutation.
 android_application_id: com.polarthread.one_flip_ahead
 play_app_name: One Flip Ahead
 play_support_email: play@afoninsky.xyz
