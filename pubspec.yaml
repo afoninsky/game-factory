@@ -6,4 +6,5 @@ environment:
   sdk: ^3.13.2
 
 workspace:
+  - games/program-pulse
   - games/route-puzzle
