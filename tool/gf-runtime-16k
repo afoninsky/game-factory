@@ -11,6 +11,7 @@ release_tool="$repo_root/tool/gf-release"
 kubectl_command=kubectl
 namespace="games-factory-runtime"
 active_job=""
+runtime_program_configmap=""
 local_temp=""
 evidence_partial=""
 
@@ -147,7 +148,7 @@ USAGE
 
 cleanup_all() {
   if [[ -n "$active_job" &&
-    "$active_job" =~ ^games-factory-runtime-16k-(probe|bootstrap|smoke)$ ]]; then
+    "$active_job" =~ ^games-factory-runtime-16k-(probe|bootstrap|smoke)-[a-z0-9-]+$ ]]; then
     "$kubectl_command" -n "$namespace" delete "job/$active_job" \
       --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true
     active_job=""
@@ -168,10 +169,24 @@ trap 'exit 143' TERM
 game_directory() {
   local game="$1" directory
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  assert_worktree_affinity "$game"
   directory="$repo_root/games/$game"
   [[ -f "$directory/game.yaml" && -f "$directory/pubspec.yaml" ]] ||
     fail "unknown game: $game"
   printf '%s\n' "$directory"
+}
+
+assert_worktree_affinity() {
+  local game="$1" git_dir common marker bound
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
+  [[ "$git_dir" != "$common" ]] || return
+  marker="$repo_root/.gf/worktree-game"
+  [[ ! -L "$marker" && -f "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] || fail "this worktree is bound to $bound, not $game"
 }
 
 game_value() {
@@ -869,19 +884,51 @@ require_kubernetes() {
 }
 
 apply_infrastructure() {
+  local rendered resolved_program
   # The canonical contract is repository config above the Kustomize directory;
   # render with the explicit load policy, then apply that deterministic stream.
+  rendered="$(mktemp /tmp/games-factory-runtime-kustomize.XXXXXXXX)"
   "$kubectl_command" kustomize "$k8s_root" \
-    --load-restrictor=LoadRestrictionsNone |
-    "$kubectl_command" apply -f - >/dev/null
+    --load-restrictor=LoadRestrictionsNone > "$rendered"
+  resolved_program="$(awk '
+    $0 == "kind: ConfigMap" { configmap = 1; next }
+    configmap && $0 == "metadata:" { metadata = 1; next }
+    configmap && metadata && $1 == "name:" { print $2; exit }
+  ' "$rendered")"
+  [[ "$resolved_program" =~ ^games-factory-runtime-16k-program-[a-z0-9]+$ ]] || {
+    rm -f -- "$rendered"
+    fail "could not resolve the content-addressed runtime program ConfigMap"
+  }
+  "$kubectl_command" apply -f "$rendered" >/dev/null
+  rm -f -- "$rendered"
+  runtime_program_configmap="$resolved_program"
 }
 
 delete_job() {
   local job="$1"
-  [[ "$job" =~ ^games-factory-runtime-16k-(probe|bootstrap|smoke)$ ]] ||
+  [[ "$job" =~ ^games-factory-runtime-16k-(probe|bootstrap|smoke)-[a-z0-9-]+$ ]] ||
     fail "unsafe runtime Job name: $job"
   "$kubectl_command" -n "$namespace" delete "job/$job" \
     --ignore-not-found --wait=true --timeout=60s >/dev/null
+}
+
+new_runtime_job_name() {
+  local role="$1" identity="$2" output_name="$3" suffix resolved
+  [[ "$role" == probe || "$role" == bootstrap || "$role" == smoke ]] ||
+    fail "invalid runtime Job role"
+  suffix="$(printf '%s' "$identity-$$-$RANDOM" | sha256sum | awk '{print substr($1,1,16)}')"
+  resolved="games-factory-runtime-16k-$role-$suffix"
+  printf -v "$output_name" '%s' "$resolved"
+}
+
+create_runtime_job() {
+  local manifest="$1" job="$2"
+  [[ -n "$runtime_program_configmap" ]] ||
+    fail "runtime program ConfigMap was not resolved"
+  sed \
+    -e "0,/^  name: games-factory-runtime-16k-[a-z-]*$/s//  name: $job/" \
+    -e "s/name: games-factory-runtime-16k-program$/name: $runtime_program_configmap/" \
+    "$manifest" | "$kubectl_command" create -f - >/dev/null
 }
 
 job_logs() {
@@ -919,8 +966,8 @@ wait_for_job() {
 
 wait_for_runtime_evidence() {
   local job="$1" pod="$2" timeout_seconds="$3" deadline status
-  [[ "$job" == games-factory-runtime-16k-smoke &&
-    "$pod" =~ ^games-factory-runtime-16k-smoke-[a-z0-9]+$ &&
+  [[ "$job" =~ ^games-factory-runtime-16k-smoke-[a-z0-9-]+$ &&
+    "$pod" =~ ^games-factory-runtime-16k-smoke-[a-z0-9-]+$ &&
     "$timeout_seconds" =~ ^[1-9][0-9]*$ ]] ||
     fail "invalid runtime evidence wait"
   deadline=$((SECONDS + timeout_seconds))
@@ -952,7 +999,7 @@ wait_for_runtime_evidence() {
 }
 
 runtime_preflight() {
-  local job=games-factory-runtime-16k-probe logs kvm_resource eligible_nodes
+  local job logs kvm_resource eligible_nodes
   require_runtime_contract
   require_committed_workload
   require_kubernetes
@@ -964,9 +1011,9 @@ runtime_preflight() {
     ' <<<"$eligible_nodes" >/dev/null ||
     fail "no labeled Kubernetes node exposes the pinned KVM device-plugin resource $kvm_resource"
   apply_infrastructure
-  delete_job "$job"
+  new_runtime_job_name probe preflight job
   active_job="$job"
-  "$kubectl_command" create -f "$k8s_root/probe-job.yaml" >/dev/null
+  create_runtime_job "$k8s_root/probe-job.yaml" "$job"
   wait_for_job "$job" 120
   logs="$(job_logs "$job")"
   grep -Fxq 'kvm-device=read-write' <<<"$logs" ||
@@ -979,14 +1026,14 @@ runtime_preflight() {
 }
 
 runtime_bootstrap() {
-  local job=games-factory-runtime-16k-bootstrap logs checksum
+  local job logs checksum
   require_runtime_contract
   require_committed_workload
   require_kubernetes
   apply_infrastructure
-  delete_job "$job"
+  new_runtime_job_name bootstrap "$(cache_contract_sha256)" job
   active_job="$job"
-  "$kubectl_command" create -f "$k8s_root/bootstrap-job.yaml" >/dev/null
+  create_runtime_job "$k8s_root/bootstrap-job.yaml" "$job"
   wait_for_job "$job" 2700
   logs="$(job_logs "$job")"
   checksum="$(cache_contract_sha256)"
@@ -1090,7 +1137,7 @@ read_pod_file() {
 runtime_execute() {
   local game="$1" candidate="$2" evidence_category="$3" apk="$4"
   local contract_checksum source_kind source_artifact_sha aab_sha
-  local parent final apk_sha request pod job lock_file runtime_lock_fd file
+  local parent final apk_sha request pod job lock_file runtime_lock_fd file lock_root
   local validated_receipt scenario scenario_sha scenario_version
   local scenario_coverage scenario_step_count
   contract_checksum="$(execution_contract_sha256)"
@@ -1123,10 +1170,17 @@ runtime_execute() {
   final="$parent/$contract_checksum"
   mkdir -p "$repo_root/.gf/locks" "$parent"
   command -v flock >/dev/null 2>&1 || fail "flock is required"
-  lock_file="$repo_root/.gf/locks/runtime-16k.lock"
+  if [[ -n "${GF_RUNTIME_16K_REPO_ROOT:-}" ]]; then
+    lock_root="$repo_root/.gf/locks"
+  else
+    lock_root="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)/games-factory/runtime"
+    mkdir -p "$lock_root"
+    chmod 0700 "$lock_root"
+  fi
+  lock_file="$lock_root/runtime-16k-$game.lock"
   exec {runtime_lock_fd}>"$lock_file"
   flock --wait 300 "$runtime_lock_fd" ||
-    fail "timed out waiting for the exclusive 16 KB runtime workload"
+    fail "timed out waiting for the $game 16 KB runtime workload"
 
   if [[ -d "$final" ]]; then
     validated_receipt="$(
@@ -1179,10 +1233,9 @@ runtime_execute() {
   runtime_bootstrap >/dev/null
   require_kubernetes
   apply_infrastructure
-  job=games-factory-runtime-16k-smoke
-  delete_job "$job"
+  new_runtime_job_name smoke "$(jq -r .apkSha256 "$request")" job
   active_job="$job"
-  "$kubectl_command" create -f "$k8s_root/smoke-job.yaml" >/dev/null
+  create_runtime_job "$k8s_root/smoke-job.yaml" "$job"
   runtime_pod "$job" pod
   "$kubectl_command" -n "$namespace" wait --for=condition=Ready "pod/$pod" \
     --timeout=120s >/dev/null || fail "runtime smoke Pod did not become ready"

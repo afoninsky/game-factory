@@ -472,7 +472,9 @@ jq '
   .assets.featureGraphic = null |
   .assets.phoneScreenshots = [] |
   .dataSafetyCsv = null |
-  .dataSafetyDeclaration = null
+  .dataSafetyDeclaration = null |
+  .contentRatingQuestionnaire = null |
+  .contentRatingResult = null
 ' "$repo_root/games/route-puzzle/publishing/play/store.json" >"$initial_store_fixture"
 export GF_PLAY_STORE_MANIFEST="$initial_store_fixture"
 export GF_TEST_CREDENTIAL_FILE="$credential_file"

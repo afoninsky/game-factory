@@ -363,7 +363,7 @@ test_runtime_evidence_wait() (
   cat > "$helper_root/kubectl" <<SH
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >> "$calls"
-[[ "\$*" == *'exec games-factory-runtime-16k-smoke-fixture -- test -f /work/output/ready' ]]
+[[ "\$*" == *'exec games-factory-runtime-16k-smoke-abc123-fixture -- test -f /work/output/ready' ]]
 SH
   chmod 0700 "$helper_root/kubectl"
   fail() {
@@ -373,10 +373,10 @@ SH
   kubectl_command="$helper_root/kubectl"
   namespace=games-factory-runtime
   source "$extracted"
-  wait_for_runtime_evidence games-factory-runtime-16k-smoke \
-    games-factory-runtime-16k-smoke-fixture 10
+  wait_for_runtime_evidence games-factory-runtime-16k-smoke-abc123 \
+    games-factory-runtime-16k-smoke-abc123-fixture 10
   grep -Fq \
-    'exec games-factory-runtime-16k-smoke-fixture -- test -f /work/output/ready' \
+    'exec games-factory-runtime-16k-smoke-abc123-fixture -- test -f /work/output/ready' \
     "$calls" ||
     fail 'runtime evidence readiness was not checked inside the live Pod'
 )
@@ -656,9 +656,12 @@ if rg -n 'hostPath:|mountPath:[[:space:]]*/dev/kvm' \
   "$repo_root/tools/k8s/runtime-16k/smoke-job.yaml" >/dev/null; then
   fail "runtime Jobs bypass the KVM device plugin"
 fi
-grep -Fq 'games-factory-runtime-16k-cache-v1' \
+grep -Fq 'games-factory-runtime-16k-cache-v2' \
   "$repo_root/tools/k8s/runtime-16k/infrastructure.yaml" ||
   fail "runtime workload has no persistent cache"
+grep -Fq -- '- ReadWriteMany' \
+  "$repo_root/tools/k8s/runtime-16k/infrastructure.yaml" ||
+  fail "runtime cache does not support parallel KVM workers"
 grep -Fq 'readOnly: true' "$repo_root/tools/k8s/runtime-16k/smoke-job.yaml" ||
   fail "smoke Job does not mount the cache read-only"
 if rg -F 'avdmanager' "$repo_root/tools/k8s/runtime-16k/smoke.sh" >/dev/null; then

@@ -2,7 +2,6 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-default_game="endless-blocks"
 runner_tool="$repo_root/tool/gf-k8s"
 signer_tool="$repo_root/tool/gf-signer"
 release_tool="$repo_root/tool/gf-release"
@@ -11,7 +10,7 @@ verify_tool="$repo_root/tool/gf-verify"
 device_config="$repo_root/config/test-devices.yaml"
 device_artifact_root="$repo_root/.gf/artifacts"
 device_evidence_root="$repo_root/.gf/evidence"
-device_state_root="$repo_root/.gf/device"
+device_state_root=""
 device_test_root=""
 device_runner_tool="$runner_tool"
 runner_sentinel="/tmp/games-factory-runner-ready"
@@ -119,21 +118,22 @@ usage() {
 Usage:
   ./tool/gf doctor
   ./tool/gf deps
-  ./tool/gf format [game]
-  ./tool/gf analyze [game]
-  ./tool/gf test [game]
+  ./tool/gf format <game>
+  ./tool/gf analyze <game>
+  ./tool/gf test <game>
   ./tool/gf tooling-test
-  ./tool/gf check [game]
+  ./tool/gf check <game>
   ./tool/gf capability-inventory <game>
   ./tool/gf content-rating validate <game> [--require questionnaire|result]
-  ./tool/gf release-check [game]
+  ./tool/gf release-check <game>
   ./tool/gf verify <game> --profile <prototype|candidate|closed-test>
   ./tool/gf game create <slug> [--title <display-name>]
+  ./tool/gf worktree bind <game>
   ./tool/gf release <init|doctor|status|decision-record|review-record|play-bootstrap-record|validate-build-receipt|snapshot|authorize|console-record|supersede|plan|apply|advance> ...
   ./tool/gf inspect-bundle <game> <aab-path> [--release] [--unsigned]
   ./tool/gf runner <apply|status>
   ./tool/gf signer <apply|doctor|test|credential-doctor|provision|adopt|prepare-request|sign> ...
-  ./tool/gf device <status|install|review|smoke> [game] [--artifact <apk>]
+  ./tool/gf device <status|install|review|smoke> <game> [--artifact <apk>]
   ./tool/gf device handoff verify <game> --manifest <relative-json> --sha256 <sha256>
   ./tool/gf device handoff consume <game> --manifest <relative-json> --sha256 <sha256> --decision <absolute-json> --decision-sha256 <sha256> --state <absolute-json>
   ./tool/gf device handoff discard <game> --manifest <relative-json> --sha256 <sha256> --reason installed-apk-drift
@@ -142,7 +142,7 @@ Usage:
   ./tool/gf runtime-smoke-16k run-apk <game> --artifact <play-generated-apk>
   ./tool/gf runtime-smoke-16k <contract-sha|validate-evidence> ...
   ./tool/gf google <config|auth|doctor|cloud|play> ...
-  ./tool/gf run [game] [--artifact <apk>]
+  ./tool/gf run <game> [--artifact <apk>]
   ./tool/gf build <game> <android|android-bundle|web|linux>
 
 Heavy commands use Kubernetes and reject local-execution overrides. The tooling
@@ -174,9 +174,66 @@ require_release_tools() {
     fail "bundletool $required is required; found ${actual:-unknown}"
 }
 
+shared_git_coordination_root() {
+  local common resolved root
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory"
+  resolved="$(realpath -e -- "$common" 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory"
+  [[ "$resolved" == "$common" && ! -L "$common" && -d "$common" &&
+    "$(stat -c %u -- "$common")" == "$(id -u)" ]] ||
+    fail "shared Git directory is unsafe"
+  root="$common/games-factory"
+  mkdir -p "$root"
+  chmod 0700 "$root"
+  printf '%s\n' "$root"
+}
+
+linked_worktree() {
+  local git_dir common
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ||
+    return 1
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    return 1
+  [[ "$git_dir" != "$common" ]]
+}
+
+assert_worktree_affinity() {
+  local game="$1" marker bound
+  linked_worktree || return 0
+  marker="$repo_root/.gf/worktree-game"
+  [[ ! -L "$marker" && -f "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" &&
+    "$(stat -c %u -- "$marker")" == "$(id -u)" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] ||
+    fail "this worktree is bound to $bound, not $game"
+}
+
+bind_worktree_game() {
+  local game="$1" marker temporary
+  [[ "$game" =~ ^[a-z0-9-]+$ && -f "$repo_root/games/$game/pubspec.yaml" ]] ||
+    fail "unknown game: $game"
+  linked_worktree || fail "the primary integration worktree is not game-bound"
+  mkdir -p "$repo_root/.gf"
+  marker="$repo_root/.gf/worktree-game"
+  if [[ -e "$marker" || -L "$marker" ]]; then
+    [[ ! -L "$marker" && -f "$marker" && "$(<"$marker")" == "$game" ]] ||
+      fail "this worktree already has a different or unsafe game binding"
+  else
+    temporary="$(mktemp "$repo_root/.gf/.worktree-game.XXXXXXXX")"
+    printf '%s\n' "$game" > "$temporary"
+    chmod 0600 "$temporary"
+    mv -- "$temporary" "$marker"
+  fi
+  printf 'worktree-game: %s\n' "$game"
+}
+
 game_dir() {
-  local slug="${1:-$default_game}"
+  local slug="${1:-}"
   [[ "$slug" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $slug"
+  assert_worktree_affinity "$slug"
   local path="$repo_root/games/$slug"
   [[ -f "$path/pubspec.yaml" ]] || fail "unknown game: $slug"
   printf '%s\n' "$path"
@@ -543,7 +600,7 @@ format_game() {
 }
 
 run_tooling_tests() {
-  local test_file
+  local test_file batch_start index status=0 test_status parallelism temporary
   local -a tests=()
   while IFS= read -r -d '' test_file; do
     tests+=("$test_file")
@@ -552,9 +609,32 @@ run_tooling_tests() {
       -type f -name '*.sh' -print0 2>/dev/null | LC_ALL=C sort -z
   )
   ((${#tests[@]} > 0)) || fail "no Games Factory tooling tests were found"
-  for test_file in "${tests[@]}"; do
-    bash "$test_file"
+  parallelism="${GF_TOOLING_TEST_JOBS:-4}"
+  [[ "$parallelism" =~ ^[1-9][0-9]*$ && "$parallelism" -le 8 ]] ||
+    fail "GF_TOOLING_TEST_JOBS must be an integer from 1 through 8"
+  temporary="$(mktemp -d /tmp/games-factory-tooling-tests.XXXXXXXX)"
+  for ((batch_start = 0; batch_start < ${#tests[@]}; batch_start += parallelism)); do
+    local -a pids=() batch_tests=() logs=()
+    for ((index = batch_start;
+      index < ${#tests[@]} && index < batch_start + parallelism; index++)); do
+      test_file="${tests[$index]}"
+      batch_tests+=("$test_file")
+      logs+=("$temporary/$index.log")
+      bash "$test_file" >"$temporary/$index.log" 2>&1 &
+      pids+=("$!")
+    done
+    for ((index = 0; index < ${#pids[@]}; index++)); do
+      test_status=0
+      wait "${pids[$index]}" || test_status=$?
+      cat "${logs[$index]}"
+      if ((test_status != 0)); then
+        echo "tooling test failed: ${batch_tests[$index]}" >&2
+        status="$test_status"
+      fi
+    done
   done
+  rm -rf -- "$temporary"
+  ((status == 0)) || return "$status"
 }
 
 link_sdk_entries() {
@@ -1360,7 +1440,7 @@ build_remote_signed_bundle() {
 }
 
 acquire_device_lock() {
-  local identity digest timeout lock_file
+  local identity digest timeout lock_file coordination
   command -v flock >/dev/null 2>&1 ||
     fail "flock is required for exclusive physical-device control"
   identity="$(device_config_value adb_serial)"
@@ -1368,8 +1448,17 @@ acquire_device_lock() {
   timeout="${GF_DEVICE_LOCK_TIMEOUT_SECONDS:-300}"
   [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
     fail "GF_DEVICE_LOCK_TIMEOUT_SECONDS must be a positive integer"
-  mkdir -p "$repo_root/.gf/locks"
-  lock_file="$repo_root/.gf/locks/device-${digest}.lock"
+  if [[ -n "$device_test_root" ]]; then
+    coordination="$device_test_root/device-coordination/$digest"
+  else
+    coordination="$(shared_git_coordination_root)/devices/$digest"
+  fi
+  mkdir -p "$coordination"
+  chmod 0700 "$coordination"
+  if [[ -z "$device_state_root" ]]; then
+    device_state_root="$coordination/state"
+  fi
+  lock_file="$coordination/control.lock"
   exec {device_lock_fd}>"$lock_file"
   flock --wait "$timeout" "$device_lock_fd" ||
     fail "timed out waiting for exclusive access to $(device_config_value label)"
@@ -3000,7 +3089,7 @@ device_smoke() {
 parse_device_action_args() {
   local output_game="$1" output_artifact="$2"
   shift 2
-  local game="$default_game" artifact="" game_set=false
+  local game="" artifact="" game_set=false
   while (($# > 0)); do
     case "$1" in
       --artifact)
@@ -3018,6 +3107,7 @@ parse_device_action_args() {
         ;;
     esac
   done
+  [[ "$game_set" == "true" ]] || fail "a game slug is required"
   game_dir "$game" >/dev/null
   printf -v "$output_game" '%s' "$game"
   printf -v "$output_artifact" '%s' "$artifact"
@@ -3103,6 +3193,12 @@ case "$command_name" in
     shift
     exec "$game_tool" "$@"
     ;;
+  worktree)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "worktree affinity is controlled from the NAS host"
+    [[ $# -eq 3 && "$2" == bind ]] || fail "worktree requires bind <game>"
+    bind_worktree_game "$3"
+    ;;
   verify)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
       fail "verification composition is controlled from the NAS host"
@@ -3128,19 +3224,22 @@ case "$command_name" in
     (cd "$repo_root" && flutter pub get)
     ;;
   format)
+    [[ $# -eq 2 ]] || fail "format requires a game"
     require_flutter
-    format_game "$(game_dir "${2:-$default_game}")"
+    format_game "$(game_dir "$2")"
     ;;
   analyze)
+    [[ $# -eq 2 ]] || fail "analyze requires a game"
     should_dispatch_remote && dispatch_remote "$@"
     require_flutter
-    directory="$(game_dir "${2:-$default_game}")"
+    directory="$(game_dir "$2")"
     (cd "$directory" && flutter analyze --fatal-infos --fatal-warnings)
     ;;
   test)
+    [[ $# -eq 2 ]] || fail "test requires a game"
     should_dispatch_remote && dispatch_remote "$@"
     require_flutter
-    directory="$(game_dir "${2:-$default_game}")"
+    directory="$(game_dir "$2")"
     (cd "$directory" && flutter test)
     ;;
   tooling-test)
@@ -3150,12 +3249,13 @@ case "$command_name" in
     run_tooling_tests
     ;;
   check)
+    [[ $# -eq 2 ]] || fail "check requires a game"
     if should_dispatch_remote; then
       run_tooling_tests
       dispatch_remote "$@"
     fi
     require_flutter
-    directory="$(game_dir "${2:-$default_game}")"
+    directory="$(game_dir "$2")"
     validate_manifest "$directory"
     (cd "$repo_root" && flutter pub get --enforce-lockfile)
     format_game "$directory" check
@@ -3167,7 +3267,8 @@ case "$command_name" in
     capability_source_inventory "$(game_dir "$2")"
     ;;
   release-check)
-    release_check "$(game_dir "${2:-$default_game}")"
+    [[ $# -eq 2 ]] || fail "release-check requires a game"
+    release_check "$(game_dir "$2")"
     ;;
   inspect-bundle)
     [[ $# -ge 3 && $# -le 5 ]] ||

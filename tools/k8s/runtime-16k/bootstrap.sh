@@ -9,7 +9,7 @@ fail() {
   exit 1
 }
 
-for command_name in curl find jq sha1sum sha256sum stat unzip; do
+for command_name in curl find flock jq sha1sum sha256sum stat unzip; do
   command -v "$command_name" >/dev/null 2>&1 ||
     fail "$command_name is unavailable in the pinned bootstrap image"
 done
@@ -24,7 +24,9 @@ cache_contract_sha="$(sha256sum "$contract" | awk '{print $1}')"
 runtime_root="$cache_root/runtime/$cache_contract_sha"
 sdk_root="$runtime_root/sdk"
 downloads="$cache_root/downloads"
-mkdir -p "$cache_root/runtime" "$downloads"
+lock_root="$cache_root/locks"
+lock_file="$lock_root/bootstrap-$cache_contract_sha.lock"
+mkdir -p "$cache_root/runtime" "$downloads" "$lock_root"
 
 verify_sdk() {
   local root="$1" path expected actual
@@ -38,12 +40,26 @@ verify_sdk() {
   done < <(jq -r '.installedFiles[] | [.path, .sha256] | @tsv' "$contract")
 }
 
-if [[ -f "$runtime_root/bootstrap-receipt.json" ]] && verify_sdk "$sdk_root"; then
-  jq -e --arg checksum "$cache_contract_sha" \
-    '.cacheContractSha256 == $checksum and .cacheReady == true' \
-    "$runtime_root/bootstrap-receipt.json" >/dev/null ||
-    fail "cached bootstrap receipt does not match the verified SDK"
+cache_ready() {
+  [[ -f "$runtime_root/bootstrap-receipt.json" ]] && verify_sdk "$sdk_root" &&
+    jq -e --arg checksum "$cache_contract_sha" \
+      '.cacheContractSha256 == $checksum and .cacheReady == true' \
+      "$runtime_root/bootstrap-receipt.json" >/dev/null
+}
+
+if cache_ready; then
   printf 'runtime-cache=hit\ncache-contract-sha256=%s\n' "$cache_contract_sha"
+  exit 0
+fi
+
+# Multiple game deliveries may reach first-use together. Exactly one Job owns
+# population; peers wait only for that one-time cache mutation, then verify and
+# reuse its immutable result. The kernel releases this lock on every exit path.
+exec 9>"$lock_file"
+flock --wait 2700 9 || fail "timed out waiting for runtime cache bootstrap"
+
+if cache_ready; then
+  printf 'runtime-cache=hit-after-lock\ncache-contract-sha256=%s\n' "$cache_contract_sha"
   exit 0
 fi
 

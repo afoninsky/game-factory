@@ -11,18 +11,6 @@ repo_root="$PWD"
 builtin cd -- "$google_original_directory"
 unset google_original_directory google_script_directory
 
-# direnv is the sole controlled re-exec allowed to inherit the caller's apply
-# authority.  The restarted process takes the branch below immediately, before
-# it invokes any validation, credential, hashing, or network helper.
-if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -f "$repo_root/.envrc" &&
-  -z "${GF_DIRENV_ACTIVE:-}" ]]; then
-  command -v direnv >/dev/null 2>&1 || {
-    echo 'error: direnv is required' >&2
-    exit 1
-  }
-  GF_DIRENV_ACTIVE=1 exec direnv exec "$repo_root" "$0" "$@"
-fi
-
 # Apply authority and 1Password authentication are process-local.  Capture
 # them before invoking any child and remove the inherited exports.  The token
 # is re-exported only for the exact `op read` process.
@@ -32,6 +20,36 @@ google_op_service_account_token="${OP_SERVICE_ACCOUNT_TOKEN:-}"
 google_op_connect_token="${OP_CONNECT_TOKEN:-}"
 unset GF_RELEASE_APPLY_CAPABILITY GF_RELEASE_APPLY_RESULT
 unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
+
+credential_environment_root() {
+  local common primary resolved
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    return 1
+  primary="${common%/.git}"
+  [[ "$primary" != "$common" && -d "$primary" && ! -L "$primary" ]] || return 1
+  resolved="$(realpath -e -- "$primary" 2>/dev/null)" || return 1
+  [[ "$resolved" == "$primary" && "$(stat -c %u -- "$primary")" == "$(id -u)" ]] ||
+    return 1
+  printf '%s\n' "$primary"
+}
+
+# A linked worktree intentionally does not copy the ignored credential file.
+# Resolve the primary worktree after credentials have been captured/unexported,
+# then let direnv re-exec this worktree's tool in that trusted environment.
+if [[ -z "$google_op_service_account_token" && -z "${GF_DIRENV_ACTIVE:-}" ]]; then
+  credential_root="$(credential_environment_root 2>/dev/null || true)"
+  if [[ -n "$credential_root" && -f "$credential_root/.envrc" &&
+    ! -L "$credential_root/.envrc" ]]; then
+    command -v direnv >/dev/null 2>&1 || {
+      echo 'error: direnv is required' >&2
+      exit 1
+    }
+    GF_RELEASE_APPLY_CAPABILITY="$release_apply_capability" \
+      GF_RELEASE_APPLY_RESULT="$release_apply_result" \
+      GF_DIRENV_ACTIVE=1 \
+      exec direnv exec "$credential_root" "$0" "$@"
+  fi
+fi
 
 config_file="$repo_root/config/google-publishing.conf"
 gf_command="$repo_root/tool/gf"
@@ -558,10 +576,24 @@ cloud_enable() {
 game_directory() {
   local game="$1" directory
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  assert_worktree_affinity "$game"
   directory="$repo_root/games/$game"
   [[ -f "$directory/game.yaml" && -f "$directory/pubspec.yaml" ]] ||
     fail "unknown game: $game"
   printf '%s\n' "$directory"
+}
+
+assert_worktree_affinity() {
+  local game="$1" git_dir common marker bound
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
+  [[ "$git_dir" != "$common" ]] || return
+  marker="$repo_root/.gf/worktree-game"
+  [[ ! -L "$marker" && -f "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] || fail "this worktree is bound to $bound, not $game"
 }
 
 play_package() {

@@ -4,6 +4,7 @@ namespace: games-factory
 resources:
   - namespace.yaml
   - runner.yaml
+  - runner-pool.yaml
 configMapGenerator:
   - name: games-factory-runner-bootstrap
     files:

@@ -138,12 +138,45 @@ release_lock_cleanup() {
   fi
 }
 
+shared_coordination_root() {
+  local common resolved root
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory for release coordination"
+  resolved="$(realpath -e -- "$common" 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory for release coordination"
+  [[ "$resolved" == "$common" && ! -L "$common" && -d "$common" &&
+    "$(stat -c %u -- "$common")" == "$(id -u)" ]] ||
+    fail "shared Git directory is unsafe for release coordination"
+  root="$common/games-factory"
+  mkdir -p "$root"
+  chmod 0700 "$root"
+  printf '%s\n' "$root"
+}
+
+assert_worktree_affinity() {
+  local game="$1" git_dir common marker bound
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
+  [[ "$git_dir" != "$common" ]] || return
+  marker="$repo_root/.gf/worktree-game"
+  [[ ! -L "$marker" && -f "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] || fail "this worktree is bound to $bound, not $game"
+}
+
 acquire_release_lock() {
-  local game="$1" directory
+  local game="$1" directory coordination
   [[ -z "$release_lock_fd" ]] || return
   directory="$(game_directory "$game")"
   version_fields "$directory"
-  release_lock_path="$release_root/$game/$release_version_code/release.lock"
+  coordination="$(shared_coordination_root)/releases/$game"
+  mkdir -p "$coordination"
+  chmod 0700 "$coordination"
+  # One game maps to one Play package. Different games proceed independently;
+  # every version/edit of the same package shares this lock across worktrees.
+  release_lock_path="$coordination/play-package.lock"
   mkdir -p "$(dirname "$release_lock_path")"
   exec {release_lock_fd}>"$release_lock_path"
   if ! flock -w 120 "$release_lock_fd"; then
@@ -155,6 +188,7 @@ acquire_release_lock() {
 game_directory() {
   local game="$1" directory
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  assert_worktree_affinity "$game"
   directory="$repo_root/games/$game"
   [[ -f "$directory/game.yaml" && -f "$directory/pubspec.yaml" ]] ||
     fail "unknown game: $game"

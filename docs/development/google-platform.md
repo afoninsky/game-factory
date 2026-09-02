@@ -65,6 +65,11 @@ needs it. The token is still a credential in its own right: keep a recovery copy
 in a vault the service account cannot access, never put it in Git, shell
 history, or a task message, and rotate it if the host or file is exposed.
 
+Linked game worktrees intentionally do not copy `.envrc`. Both helpers resolve
+the canonical primary worktree through the shared Git directory and run direnv
+there while continuing to execute the current game worktree's tool. This keeps
+parallel release credentials process-local without duplicating a secret file.
+
 Treat `.envrc`, service-account JSON, keystores, and every other
 credential-bearing file as opaque. Never inspect or print them with generic
 file or shell commands; use only the scoped Google/signer diagnostics that emit
@@ -183,11 +188,13 @@ the runbook must not advertise a fictional `ready` mode. A future adapter may
 remove this assistance only after its identity, permissions, observation, and
 failure behavior are implemented and tested.
 
-When that adapter is implemented, use Playwright or Selenium against an
-isolated persistent Chromium profile; do not reuse or inspect an owner's general
-browser profile. A health check must prove the expected developer account,
-package, app ID, current lifecycle state, and permitted testing-track scope
-before a form action. Each workflow must use semantic labels/roles with tested
+When that adapter is implemented, use Playwright against one isolated,
+persistent Chromium profile per game/package; do not reuse an owner's general
+browser profile and do not drive one profile from concurrent processes. This
+keeps Console work parallel without sharing tabs, navigation state, downloads,
+or form drafts across games. A health check must prove the expected developer
+account, package, app ID, current lifecycle state, and permitted testing-track
+scope before a form action. Each workflow must use semantic labels/roles with tested
 fallback locators, take a redacted before observation, fill only
 contract-derived values, take a redacted after observation, and reconcile the
 result through the Publisher API whenever an API read exists. Exact retries must
@@ -203,6 +210,14 @@ one `HUMAN_ASSIST` packet containing
 the exact Console page, all prepared field values, the expected final state,
 and the command the agent will resume afterward. Do not ask the owner to
 approve each already-bound field separately.
+
+The browser worker owns a package-scoped operation journal and a unique
+download directory. It may run beside other packages, but a second operation
+for the same package must reconcile or resume the existing journal. A successful
+form action is not accepted from the DOM alone: refresh the Console page and,
+where available, reconcile through the Publisher API before advancing release
+state. Until this health-checked adapter exists, keep the documented single
+`HUMAN_ASSIST` packet rather than attempting coordinate-based desktop control.
 
 ## Agent commands
 

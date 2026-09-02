@@ -40,7 +40,7 @@ missing-command error rather than requiring an IDE.
 ./tool/gf release init <slug>
 ./tool/gf deps
 ./tool/gf tooling-test
-./tool/gf check
+./tool/gf check <game>
 ./tool/gf capability-inventory route-puzzle
 ./tool/gf verify route-puzzle --profile prototype \
   --review /absolute/path/to/independent-prototype-assessment.json

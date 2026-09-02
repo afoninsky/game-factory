@@ -18,7 +18,7 @@ publishing material, and reproducible command-line workflow.
 ./tool/gf release init <slug>
 ./tool/gf deps
 ./tool/gf tooling-test
-./tool/gf check
+./tool/gf check endless-blocks
 ./tool/gf verify route-puzzle --profile prototype \
   --review /absolute/path/to/independent-prototype-assessment.json
 ./tool/gf build endless-blocks android
