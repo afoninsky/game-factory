@@ -627,7 +627,7 @@ signing and upload occur between them.
 
 API operations remain the primary route. A browser adapter is acceptable only
 when it is health-checked and uses an isolated, authenticated Chromium profile
-controlled by Playwright or Selenium. It must:
+controlled by Playwright. It must:
 
 - allowlist only the configured Play developer account, package,
   internal/closed tracks, and contract-authorized actions;
@@ -644,9 +644,11 @@ controlled by Playwright or Selenium. It must:
   expected result, and remaining agent-owned continuation when it cannot finish
   after one safe recovery attempt or ten minutes.
 
-Password entry, MFA, and final submission of a consequential Console form stay
-under direct user control unless the product supplies an explicit approved
-mechanism for that action. The current `consoleAutomation: human_assist`
+Password entry, MFA, CAPTCHA, and unresolved policy questions stay under direct
+user control. Once authenticated, final submission of an internal/closed action
+already authorized by the exact active contract is agent-owned after the
+adapter has validated the complete form and captured its before-state; it is not
+a new confirmation gate. The current `consoleAutomation: human_assist`
 configuration has no browser adapter, so it must use the bundled fallback and
 must not claim browser autonomy.
 
