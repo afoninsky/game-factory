@@ -179,9 +179,26 @@
       "previousContractSha256": "2b2ee66e8c046e5f56458f441f733a03e5e15887048d8b15986f43d249be9ee9",
       "previousDispositionReceipt": "games/route-puzzle/docs/releases/0.1.0/evidence/decisions/565832f25da2af97daaaaa622ed88a26a499c1aa6bfd0ed097fc9d6bf9e57e27.json"
     },
+    "generatedApks": {
+      "appSigningCertificateSha256": "72:37:72:4A:19:0D:D1:30:2A:35:B5:07:60:CB:A2:04:F5:A8:A2:1E:75:DD:7F:6D:49:D2:C6:5A:DC:16:83:C4",
+      "automaticProtectionDetected": true,
+      "deliveredApkSha256": "322f3bf22b3707598b2ee3d13aab7fc0f179c24356db16141f70a603ad2d1f83",
+      "deliveryReceipt": ".gf/releases/route-puzzle/3/evidence/play-generated/universal.apk.receipt.json",
+      "evidence": ".gf/releases/route-puzzle/3/evidence/play-generated/qualification-322f3bf22b3707598b2ee3d13aab7fc0f179c24356db16141f70a603ad2d1f83-3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d.json",
+      "runtimeBasis": "source-aab-for-play-protected-delivery",
+      "runtimeContractSha256": "3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
+      "runtimeEvidence": ".gf/evidence/route-puzzle/runtime-16k/6fff7e1e9dc8faa058b8001f56f5916842ac40c7f580c2b5823069e9038bfcef/3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
+      "runtimeReceiptSha256": "d6377a3da5adc990c7c807a12ea9ec44074496841c32911315838930e73ec2db",
+      "runtimeScenarioSha256": "7ed56f8a0b5ba25c1240c2835e1dbdc75333c75dee7f7c27ad8227d93d58493e",
+      "runtimeStatus": "passed",
+      "sourceAabSha256": "6fff7e1e9dc8faa058b8001f56f5916842ac40c7f580c2b5823069e9038bfcef",
+      "status": "verified",
+      "verifiedAt": "2026-09-02T08:19:46Z",
+      "versionCode": 3
+    },
     "internalTrack": {
       "name": "internal",
-      "status": "draft",
+      "status": "completed",
       "versionCode": 3
     },
     "lastVerified": "2026-09-02",
@@ -199,11 +216,10 @@
   "externalWait": null,
   "game": "route-puzzle",
   "humanAssist": [
-    "Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance.",
     "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
   ],
   "schemaVersion": 2,
-  "state": "INTERNAL_DRAFT_PREPARED",
+  "state": "INTERNAL_QUALIFIED",
   "versionCode": 3,
   "versionName": "0.1.2"
 }
