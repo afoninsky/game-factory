@@ -78,7 +78,7 @@ release_runner_lock() {
 }
 
 lease_runner_pod() {
-  local output_name="$1" timeout deadline root pod candidate_fd
+  local output_name="$1" timeout deadline root candidate candidate_fd
   local -a pods
   timeout="${GF_K8S_QUEUE_TIMEOUT_SECONDS:-900}"
   [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
@@ -89,15 +89,15 @@ lease_runner_pod() {
   deadline=$((SECONDS + timeout))
   while ((SECONDS < deadline)); do
     mapfile -t pods < <(ready_runner_pods)
-    for pod in "${pods[@]}"; do
-      [[ "$pod" =~ ^games-factory-runner-pool-[0-9]+$ ]] || continue
-      exec {candidate_fd}>"$root/$pod.lock"
+    for candidate in "${pods[@]}"; do
+      [[ "$candidate" =~ ^games-factory-runner-pool-[0-9]+$ ]] || continue
+      exec {candidate_fd}>"$root/$candidate.lock"
       if flock --nonblock "$candidate_fd"; then
         if kubectl -n "$namespace" wait --for=condition=Ready \
-          "pod/$pod" --timeout=1s >/dev/null 2>&1; then
+          "pod/$candidate" --timeout=1s >/dev/null 2>&1; then
           runner_lock_fd="$candidate_fd"
-          runner_lock_path="$root/$pod.lock"
-          printf -v "$output_name" '%s' "$pod"
+          runner_lock_path="$root/$candidate.lock"
+          printf -v "$output_name" '%s' "$candidate"
           return
         fi
         flock --unlock "$candidate_fd" >/dev/null 2>&1 || true

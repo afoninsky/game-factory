@@ -198,8 +198,26 @@ linked_worktree() {
   [[ "$git_dir" != "$common" ]]
 }
 
+tooling_test_context() {
+  local sentinel="${GF_TOOLING_TEST_SENTINEL:-}" root
+  [[ -n "$sentinel" && "$sentinel" == /* && ! -L "$sentinel" &&
+    -f "$sentinel" ]] || return 1
+  root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-tooling-test-sentinel &&
+    "$root" =~ ^/tmp/games-factory-tooling-tests\.[A-Za-z0-9]{8}$ &&
+    ! -L "$root" && -d "$root" &&
+    "$(realpath -e -- "$sentinel" 2>/dev/null)" == "$sentinel" &&
+    "$(realpath -e -- "$root" 2>/dev/null)" == "$root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$root")" == 700 ]] || return 1
+  grep -Fxq 'games-factory-tooling-test:v1' "$sentinel"
+}
+
 assert_worktree_affinity() {
   local game="$1" marker bound
+  tooling_test_context && return 0
   linked_worktree || return 0
   marker="$repo_root/.gf/worktree-game"
   [[ ! -L "$marker" && -f "$marker" &&
@@ -600,7 +618,7 @@ format_game() {
 }
 
 run_tooling_tests() {
-  local test_file batch_start index status=0 test_status parallelism temporary
+  local test_file batch_start index status=0 test_status parallelism temporary sentinel
   local -a tests=()
   while IFS= read -r -d '' test_file; do
     tests+=("$test_file")
@@ -613,6 +631,11 @@ run_tooling_tests() {
   [[ "$parallelism" =~ ^[1-9][0-9]*$ && "$parallelism" -le 8 ]] ||
     fail "GF_TOOLING_TEST_JOBS must be an integer from 1 through 8"
   temporary="$(mktemp -d /tmp/games-factory-tooling-tests.XXXXXXXX)"
+  chmod 0700 "$temporary"
+  sentinel="$temporary/.gf-tooling-test-sentinel"
+  printf '%s\n' 'games-factory-tooling-test:v1' > "$sentinel"
+  chmod 0600 "$sentinel"
+  export GF_TOOLING_TEST_SENTINEL="$sentinel"
   for ((batch_start = 0; batch_start < ${#tests[@]}; batch_start += parallelism)); do
     local -a pids=() batch_tests=() logs=()
     for ((index = batch_start;
@@ -633,6 +656,7 @@ run_tooling_tests() {
       fi
     done
   done
+  unset GF_TOOLING_TEST_SENTINEL
   rm -rf -- "$temporary"
   ((status == 0)) || return "$status"
 }

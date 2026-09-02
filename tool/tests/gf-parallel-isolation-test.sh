@@ -40,6 +40,9 @@ grep -Fq 'accessModes:' "$repo_root/tools/k8s/runner-pool.yaml" &&
   fail "global runner serialization returned"
 grep -Fq 'lease_runner_pod pod' "$repo_root/tool/gf-k8s" ||
   fail "remote execution does not lease an isolated runner"
+! grep -Fq 'local output_name="$1" timeout deadline root pod ' \
+  "$repo_root/tool/gf-k8s" ||
+  fail "runner leasing shadows the caller's output variable"
 
 grep -Fq -- '- ReadWriteMany' \
   "$repo_root/tools/k8s/runtime-16k/infrastructure.yaml" ||
