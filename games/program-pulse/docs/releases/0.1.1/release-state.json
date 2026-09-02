@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../../schemas/release-state.schema.json",
+  "automationContract": {
+    "active": false,
+    "allowedActions": [
+      "create_play_app_with_approved_identity",
+      "provision_and_back_up_upload_key",
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "allowedTracks": [
+      "internal",
+      "alpha"
+    ],
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "capabilityPolicy": {
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ],
+      "androidProfileSha256": "25b6a79010d17e7fdc165a40feb39e0e55e270ec09edff5c5df08a8bf250bf64",
+      "releaseProfileSha256": "886d1bb0194928e918c6f00f4e1f7e1cc186f117d4ca1fd9d2cde0a40ca40fbe"
+    },
+    "capabilityProfile": "local_only_no_sdk",
+    "package": "com.polarthread.one_flip_ahead",
+    "productProfile": {
+      "appAccess": "all_features_without_special_access",
+      "appName": "One Flip Ahead",
+      "audiencePolicy": "not_child_directed_unless_explicitly_approved",
+      "childDirectedContent": false,
+      "commercialModel": "free",
+      "containsAds": false,
+      "defaultLanguage": "en-US",
+      "locales": [
+        "en-US"
+      ],
+      "marketPolicy": "all_play_supported_where_legal_and_compliant",
+      "playCategoryId": "GAME_PUZZLE",
+      "playTagIds": [
+        "puzzle"
+      ],
+      "supportEmail": "play@afoninsky.xyz",
+      "targetAgeGroups": [
+        "18_plus"
+      ]
+    },
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ],
+    "testerGroup": "polar-thread-qa@googlegroups.com"
+  },
+  "candidate": null,
+  "currentHumanDecision": null,
+  "evidence": {
+    "candidateReview": null,
+    "designDecision": null,
+    "prototypeDisposition": null,
+    "prototypeReview": null
+  },
+  "external": {},
+  "externalWait": null,
+  "game": "program-pulse",
+  "humanAssist": [],
+  "schemaVersion": 2,
+  "state": "DESIGN_PENDING",
+  "versionCode": 2,
+  "versionName": "0.1.1"
+}

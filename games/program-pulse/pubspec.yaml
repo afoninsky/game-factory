@@ -1,7 +1,7 @@
-name: program_pulse
-description: "Program Pulse Games Factory debug prototype."
+name: one_flip_ahead
+description: "One Flip Ahead Games Factory debug prototype."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.13.2

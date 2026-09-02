@@ -1,12 +1,12 @@
-# Program Pulse
+# One Flip Ahead
 
 Lifecycle status is owned by
-`docs/releases/0.1.0/release-state.json`. The approved deterministic core rules
+`docs/releases/0.1.1/release-state.json`. The approved deterministic core rules
 and bounded minimum-command solver are implemented in
-`lib/game/program_pulse_rules.dart`; the integrated playable surface is not yet
-built. Program Pulse and `com.polarthread.program_pulse` remain working
-identifiers. The approved brief requires market naming research and a matching
-package replacement before integrated prototype review.
+`lib/game/one_flip_ahead_rules.dart`; the integrated playable surface is not yet
+built. One Flip Ahead and `com.polarthread.one_flip_ahead` are the
+market-screened identity proposal. They remain publishing-ineligible until the
+refreshed exact owner decision required before integrated prototype review.
 
 ## Boundaries
 
@@ -16,16 +16,15 @@ package replacement before integrated prototype review.
   immutable receipts own later lifecycle status.
 - Keep deterministic rules and transitions in plain Dart. Flame owns the
   playable surface; Flutter owns semantic menus and overlays.
-- Treat the working package/name as an inactive core-implementation identity.
-  Do not create Play state, signing material, SDKs, accounts, data collection,
-  billing, ads, analytics, or store configuration before the researched final
-  name/package is exactly approved.
+- Treat the researched name/package as an inactive proposal. Do not create Play
+  state, signing material, SDKs, accounts, data collection, billing, ads,
+  analytics, or store configuration before it is exactly approved.
 
 ## Deterministic core
 
-`ProgramPulseRules.run` validates an immutable puzzle and command plan, applies
+`OneFlipAheadRules.run` validates an immutable puzzle and command plan, applies
 all flips before simultaneous movement, and returns immutable per-beat snapshots
-for playback and scrubbing. `ProgramPulseSolver.solve` searches command plans in
+for playback and scrubbing. `OneFlipAheadSolver.solve` searches command plans in
 minimum-size order under an explicit plan limit; it never reports an exhausted
 search as proof that a puzzle is unsolvable.
 
@@ -43,8 +42,7 @@ From the repository root, resolve the updated workspace once and then verify:
 ./tool/gf build program-pulse android
 ```
 
-The working Android ID `com.polarthread.program_pulse` is a publisher-prefix
-proposal for core implementation only. The scaffold is publishing-ineligible
-and must never be uploaded to Play. The final market name and matching package
-require a refreshed exact identity decision before the reviewed prototype;
-only the later prototype GO activates external authority.
+The Android ID `com.polarthread.one_flip_ahead` matches the researched public
+name. The scaffold is publishing-ineligible and must never be uploaded to Play
+until the refreshed exact identity decision and later prototype GO activate
+external authority.

@@ -1,14 +1,13 @@
 id: program-pulse
 status: prototype
 engine: flame
-publishing_eligible: true
+publishing_eligible: false
 
-# Working identity derived from the configured publisher namespace. The brief
-# requires market naming research and a matching package replacement after the
-# core mechanic works. This identity is local and publishing-ineligible; never
-# create Play state for it.
-android_application_id: com.polarthread.program_pulse
-play_app_name: Program Pulse
+# Market-screened identity proposed after core-mechanic implementation. It is
+# local and publishing-ineligible until the refreshed exact owner decision;
+# never create Play state before then.
+android_application_id: com.polarthread.one_flip_ahead
+play_app_name: One Flip Ahead
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 
@@ -17,4 +16,4 @@ capability_profile: local_only_no_sdk
 release_signing_configured: false
 
 # Keep this aligned with the root semantic node rendered by the debug build.
-debug_smoke_semantics: Program Pulse game ready
+debug_smoke_semantics: One Flip Ahead game ready

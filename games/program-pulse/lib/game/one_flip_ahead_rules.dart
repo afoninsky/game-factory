@@ -347,8 +347,8 @@ final class PulseRunResult {
   }
 }
 
-final class ProgramPulseRules {
-  const ProgramPulseRules();
+final class OneFlipAheadRules {
+  const OneFlipAheadRules();
 
   PulseRunResult run(PulsePuzzle puzzle, Iterable<FlipCommand> commands) {
     final plan = List<FlipCommand>.unmodifiable(commands);
@@ -597,8 +597,8 @@ final class PulseSolveResult {
       status == PulseSolveStatus.solved ? commands.length : null;
 }
 
-final class ProgramPulseSolver {
-  const ProgramPulseSolver({this.maxExploredPlans = 100000});
+final class OneFlipAheadSolver {
+  const OneFlipAheadSolver({this.maxExploredPlans = 100000});
 
   final int maxExploredPlans;
 
@@ -612,7 +612,7 @@ final class ProgramPulseSolver {
             in puzzle.switches.toList()..sort((a, b) => a.id.compareTo(b.id)))
           FlipCommand(switchId: switchNode.id, beat: beat),
     ];
-    const rules = ProgramPulseRules();
+    const rules = OneFlipAheadRules();
     var explored = 0;
     var limitReached = false;
     List<FlipCommand>? solution;

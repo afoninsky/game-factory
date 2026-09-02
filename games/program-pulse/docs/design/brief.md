@@ -1,4 +1,4 @@
-# Program Pulse prototype brief
+# One Flip Ahead prototype brief
 
 Lifecycle status: read the generated per-version `release-state.json`. This
 brief is the proposed contract and becomes immutable once its decision is
@@ -6,30 +6,26 @@ recorded.
 
 ## Proposal status, naming, and identity
 
-`program-pulse` and **Program Pulse** are working identifiers. The concept was
-the second-ranked survivor in the Route Forge screening: pre-program a compact
-network, run several deterministic pulses simultaneously, and learn from the
-exact beat where the plan fails.
+`program-pulse` remains the internal repository slug for history and worktree
+affinity. The public identity proposal is **One Flip Ahead**, with Android
+application ID `com.polarthread.one_flip_ahead` and Dart package
+`one_flip_ahead`. The concept was the second-ranked survivor in the Route Forge
+screening: pre-program a compact network, run several deterministic pulses
+simultaneously, and learn from the exact beat where the plan fails.
 
-The scaffold package `com.polarthread.program_pulse` is also temporary. It may
-authorize only core-mechanic implementation and must never enter Play. After
-the core rules work, but before integrated prototype review, the agent must:
+The deterministic core was implemented and verified under the temporary
+Program Pulse identity. The required post-core market screen then rejected that
+name because it collides with an established enterprise software product and
+selected One Flip Ahead after exact Google Play, App Store, general-web, and
+package searches found no established app/game/product using the phrase. The
+candidate comparison, queries, sources, and search limitations are recorded in
+[`naming-research.md`](naming-research.md).
 
-1. search Google Play and the general web for exact, near, and dominant-market
-   name collisions;
-2. choose a distinctive public name that is short, pronounceable, easy to
-   spell, and useful as a search query;
-3. reject generic keyword piles and names confused with established games or
-   large unrelated products;
-4. derive a unique `com.polarthread.<normalized_name>` application ID and
-   update `game.yaml`, Gradle namespace/application ID, Kotlin package/path,
-   product copy, tests, and the inactive release contract; and
-5. obtain the required exact owner decision for the final name/package before
-   building the owner-review APK or creating Play state.
-
-Search lowers collision risk; it is not legal trademark clearance. The planned
-identity replacement is a material contract change, so it deliberately refreshes
-the initial core-design decision rather than silently inheriting it.
+The name/package replacement is a material contract change. Version 0.1.0 and
+its approval remain historical evidence for core implementation only; the
+current inactive version must receive an exact refreshed owner decision before
+integrated prototype work, an owner-review APK, or any Play state. Market search
+reduces collision risk but is not legal trademark clearance.
 
 ## Player model and experience promise
 
@@ -261,10 +257,11 @@ scrub does not produce a useful next hypothesis, no voluntary retry/optimization
 appears, generated boards are mainly trivial or chaotic, two or more GO families
 fail, or solver/UI cost cannot fit the compact offline contract.
 
-Implementation begins only after the owner records the `HUMAN_DECISION` and
-`release decision-record` transitions to `DESIGN_APPROVED`. The planned
-final identity change requires a refreshed exact decision. Receipts and release
-state—not edits to this brief—record later prototype disposition and progress.
+Core implementation was authorized by the version 0.1.0 `HUMAN_DECISION`. The
+researched final identity and this updated exact contract require a refreshed
+`release decision-record` transition to `DESIGN_APPROVED` before integrated
+prototype work continues. Receipts and release state—not status edits to this
+brief—record later prototype disposition and progress.
 
 ## Compressed rule-reduction audit
 
@@ -330,7 +327,7 @@ future risk.
 
 ## Prototype disposition
 
-After final identity binding, the agent independently reviews the integrated
+After the refreshed final-identity binding, the agent independently reviews the integrated
 prototype, verifies the exact-source debug APK, runs the technical Pixel smoke,
 and leaves that build ready. Owner feedback ends in GO, PIVOT, or KILL. GO
 activates only the exact final name/package, adult audience, free/ad-free

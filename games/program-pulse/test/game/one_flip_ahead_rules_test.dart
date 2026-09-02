@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:program_pulse/game/program_pulse_rules.dart';
+import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 
 void main() {
-  const rules = ProgramPulseRules();
+  const rules = OneFlipAheadRules();
 
   group('persistent flip timeline', () {
     test('executes flips before movement and preserves switch state', () {
@@ -258,7 +258,7 @@ void main() {
 
   group('bounded solver', () {
     test('finds the minimum command plan in deterministic order', () {
-      const solver = ProgramPulseSolver();
+      const solver = OneFlipAheadSolver();
       final solved = solver.solve(_sequencePuzzle(optimalCommandCount: null));
 
       expect(solved.status, PulseSolveStatus.solved);
@@ -270,7 +270,7 @@ void main() {
     });
 
     test('reports an unsolved finite search', () {
-      const solver = ProgramPulseSolver();
+      const solver = OneFlipAheadSolver();
       final solved = solver.solve(_collisionPuzzle());
 
       expect(solved.status, PulseSolveStatus.unsolved);
@@ -280,7 +280,7 @@ void main() {
     });
 
     test('reports the search limit without claiming unsolvability', () {
-      const solver = ProgramPulseSolver(maxExploredPlans: 1);
+      const solver = OneFlipAheadSolver(maxExploredPlans: 1);
       final solved = solver.solve(_sequencePuzzle(optimalCommandCount: null));
 
       expect(solved.status, PulseSolveStatus.searchLimitReached);

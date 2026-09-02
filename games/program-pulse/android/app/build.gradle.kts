@@ -18,7 +18,7 @@ if (releaseBuildRequested && !unsignedReleaseRequested) {
 }
 
 android {
-    namespace = "com.polarthread.program_pulse"
+    namespace = "com.polarthread.one_flip_ahead"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -30,7 +30,7 @@ android {
     defaultConfig {
         // This proposed package has no release authority while the game
         // manifest remains publishing-ineligible and the contract is inactive.
-        applicationId = "com.polarthread.program_pulse"
+        applicationId = "com.polarthread.one_flip_ahead"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
