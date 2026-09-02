@@ -710,7 +710,7 @@ if [[ "$*" == "google play generated-apks test-game 7" ]]; then
     signingKeys: [{
       certificateSha256Hash: "11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11:11",
       protectedSplitApkCount: 1,
-      unprotectedSplitApkCount: 0,
+      unprotectedSplitApkCount: 1,
       standaloneApkCount: 0,
       unprotectedStandaloneApkCount: 0,
       hasUniversalApk: true
@@ -2202,8 +2202,15 @@ jq -e --arg sha "$artifact_sha" --arg source "$source_sha" \
   .external.generatedApks.sourceAabSha256 == $sha and
   .external.generatedApks.deliveredApkSha256 == $playSha and
   .external.generatedApks.runtimeStatus == "passed" and
+  .external.generatedApks.runtimeBasis ==
+    "source-aab-for-play-protected-delivery" and
+  .external.generatedApks.automaticProtectionDetected == true and
+  .external.generatedApks.runtimeEvidence == .candidate.runtimeEvidence and
   (.external.generatedApks.runtimeScenarioSha256 | test("^[0-9a-f]{64}$"))
 ' <<<"$internal_state" >/dev/null
+if grep -Fq 'runtime-smoke-16k run-apk test-game' "$fixture/.gf/gf-calls.log"; then
+  fail 'Play-protected delivery attempted to sideload its protected universal APK'
+fi
 
 listing_attempt_two="$fixture/.gf/releases/test-game/7/results/listing-$(printf '%064d' 0 | tr '0' c)-attempt-2.json"
 write_interrupted_apply_journal "$listing_attempt_two" test-game 7 '' \

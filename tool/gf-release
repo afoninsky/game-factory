@@ -3182,6 +3182,58 @@ validate_runtime_evidence_binding() {
   qualified_runtime_scenario_sha="$(jq -r .scenarioSha256 "$receipt")"
 }
 
+validate_recorded_candidate_runtime_binding() {
+  local game="$1" state_file="$2" expected_package="$3" expected_version="$4"
+  local source_aab evidence relative receipt expected_receipt_sha file expected actual
+  source_aab="$(jq -r '.candidate.artifactSha256 // empty' "$state_file")"
+  relative="$(jq -r '.candidate.runtimeEvidence // empty' "$state_file")"
+  expected_receipt_sha="$(jq -r '.candidate.runtimeReceiptSha256 // empty' "$state_file")"
+  [[ "$source_aab" =~ ^[0-9a-f]{64}$ &&
+    "$relative" == ".gf/evidence/$game/runtime-16k/"* &&
+    "$expected_receipt_sha" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "candidate runtime fallback does not identify exact retained evidence"
+  evidence="$repo_root/$relative"
+  receipt="$evidence/receipt.json"
+  [[ -d "$evidence" && ! -L "$evidence" && -f "$receipt" && ! -L "$receipt" &&
+    "$(sha256sum "$receipt" | awk '{print $1}')" == "$expected_receipt_sha" ]] ||
+    fail "candidate runtime fallback receipt is missing or changed"
+  jq -e --arg game "$game" --arg package "$expected_package" \
+    --arg version "$expected_version" --arg source "$source_aab" \
+    --arg contract "$(jq -r .candidate.runtimeContractSha256 "$state_file")" \
+    --arg scenario "$(jq -r .candidate.runtimeScenarioSha256 "$state_file")" '
+      .schemaVersion == 1 and .result == "PASS" and .game == $game and
+      .package == $package and ((.versionCode | tostring) == $version) and
+      .sourceKind == "signed-aab-derived-apk" and
+      .sourceArtifactSha256 == $source and .sourceAabSha256 == $source and
+      .aabSha256 == $source and .contractSha256 == $contract and
+      .scenarioSha256 == $scenario and .scenarioVersion == 1 and
+      .scenarioCoverage == "launch-play-result-replay" and
+      (.scenarioStepCount | type == "number" and . >= 1) and
+      .scenarioCompleted == true and .pageSizeBytes == 16384 and
+      .zipalignPage16 == true and .packageForeground == true and
+      .semanticMarkerFound == true and .fatalMarkerCount == 0 and
+      .adbCredentialsPersisted == false and .cacheVerified == true and
+      (.evidence | type == "array")
+    ' "$receipt" >/dev/null ||
+    fail "candidate runtime fallback is not bound to the exact source AAB and scenario"
+  while IFS=$'\t' read -r file expected; do
+    [[ "$file" =~ ^[A-Za-z0-9._/-]+$ && "$file" != /* && "$file" != *../* &&
+      "$expected" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "candidate runtime fallback contains an unsafe evidence entry"
+    [[ -f "$evidence/$file" && ! -L "$evidence/$file" ]] ||
+      fail "candidate runtime fallback evidence is missing: $file"
+    actual="$(sha256sum "$evidence/$file" | awk '{print $1}')"
+    [[ "$actual" == "$expected" ]] ||
+      fail "candidate runtime fallback evidence checksum failed: $file"
+  done < <(jq -r '.evidence[] | [.file, .sha256] | @tsv' "$receipt")
+  qualified_runtime_evidence="$evidence"
+  qualified_runtime_evidence_relative="$relative"
+  qualified_runtime_receipt="$receipt"
+  qualified_runtime_receipt_sha="$expected_receipt_sha"
+  qualified_runtime_contract_sha="$(jq -r .contractSha256 "$receipt")"
+  qualified_runtime_scenario_sha="$(jq -r .scenarioSha256 "$receipt")"
+}
+
 qualify_candidate_runtime() {
   local game="$1" artifact="$2" artifact_sha="$3" package="$4" output evidence
   output="$("$gf_tool" runtime-smoke-16k run "$game" --artifact "$artifact")"
@@ -3204,6 +3256,7 @@ validate_recorded_play_qualification() {
   local game="$1" state_file="$2" directory package source_aab delivery_sha
   local delivery_receipt delivery_artifact delivery_relative qualification runtime_evidence
   local expected_certificate expected_normalized observed_certificate observed_normalized
+  local runtime_basis
   directory="$(game_directory "$game")"
   package="$(manifest_value "$directory/game.yaml" android_application_id)"
   source_aab="$(jq -r '.candidate.artifactSha256 // empty' "$state_file")"
@@ -3211,11 +3264,23 @@ validate_recorded_play_qualification() {
   delivery_receipt="$(jq -r '.external.generatedApks.deliveryReceipt // empty' "$state_file")"
   qualification="$(jq -r '.external.generatedApks.evidence // empty' "$state_file")"
   runtime_evidence="$(jq -r '.external.generatedApks.runtimeEvidence // empty' "$state_file")"
+  runtime_basis="$(jq -r '.external.generatedApks.runtimeBasis // "play-generated-apk"' "$state_file")"
   [[ "$source_aab" =~ ^[0-9a-f]{64}$ && "$delivery_sha" =~ ^[0-9a-f]{64}$ &&
     "$delivery_receipt" == ".gf/releases/$game/$release_version_code/evidence/play-generated/"* &&
-    "$qualification" == ".gf/releases/$game/$release_version_code/evidence/play-generated/"* &&
-    "$runtime_evidence" == ".gf/evidence/$game/runtime-16k/play-apk/"* ]] ||
+    "$qualification" == ".gf/releases/$game/$release_version_code/evidence/play-generated/"* ]] ||
     fail "canonical Play qualification does not identify exact retained evidence"
+  case "$runtime_basis" in
+    play-generated-apk)
+      [[ "$runtime_evidence" == ".gf/evidence/$game/runtime-16k/play-apk/"* ]] ||
+        fail "direct Play runtime qualification has an unexpected evidence path"
+      ;;
+    source-aab-for-play-protected-delivery)
+      [[ "$runtime_evidence" == "$(jq -r .candidate.runtimeEvidence "$state_file")" &&
+        "$(jq -r '.external.generatedApks.automaticProtectionDetected // false' "$state_file")" == true ]] ||
+        fail "Play-protected delivery fallback is not bound to candidate runtime evidence"
+      ;;
+    *) fail "unknown Play runtime qualification basis: $runtime_basis" ;;
+  esac
   delivery_receipt="$repo_root/$delivery_receipt"
   qualification="$repo_root/$qualification"
   runtime_evidence="$repo_root/$runtime_evidence"
@@ -3249,28 +3314,43 @@ validate_recorded_play_qualification() {
       .track == "internal"
     ' "$delivery_receipt" >/dev/null ||
     fail "retained Play delivery receipt conflicts with the candidate"
-  validate_runtime_evidence_binding "$game" "$runtime_evidence" play-generated-apk \
-    "$delivery_sha" "$source_aab" "$package" "$release_version_code"
+  if [[ "$runtime_basis" == play-generated-apk ]]; then
+    validate_runtime_evidence_binding "$game" "$runtime_evidence" play-generated-apk \
+      "$delivery_sha" "$source_aab" "$package" "$release_version_code"
+  else
+    validate_recorded_candidate_runtime_binding \
+      "$game" "$state_file" "$package" "$release_version_code"
+  fi
   jq -e --arg source "$source_aab" --arg delivery "$delivery_sha" \
     --arg runtimeEvidence "${runtime_evidence#"$repo_root"/}" \
     --arg runtimeReceipt "$qualified_runtime_receipt_sha" \
     --arg runtimeContract "$qualified_runtime_contract_sha" \
-    --arg runtimeScenario "$qualified_runtime_scenario_sha" '
+    --arg runtimeScenario "$qualified_runtime_scenario_sha" \
+    --arg runtimeBasis "$runtime_basis" '
       .schemaVersion == 1 and .verified == true and
       .sourceAabSha256 == $source and
       .delivery.artifactSha256 == $delivery and
-      .runtime.status == "passed" and .runtime.evidence == $runtimeEvidence and
+      .runtime.status == "passed" and .runtime.basis == $runtimeBasis and
+      .runtime.evidence == $runtimeEvidence and
       .runtime.receiptSha256 == $runtimeReceipt and
       .runtime.contractSha256 == $runtimeContract and
-      .runtime.scenarioSha256 == $runtimeScenario
+      .runtime.scenarioSha256 == $runtimeScenario and
+      (if $runtimeBasis == "source-aab-for-play-protected-delivery" then
+        .automaticProtectionDetected == true and
+        any(.generatedMetadata.signingKeys[]?;
+          ((.unprotectedSplitApkCount // 0) +
+           (.unprotectedStandaloneApkCount // 0)) > 0)
+       else true end)
     ' "$qualification" >/dev/null ||
     fail "retained Play qualification summary conflicts with runtime evidence"
   jq -e --arg source "$source_aab" --arg delivery "$delivery_sha" \
     --arg runtimeReceipt "$qualified_runtime_receipt_sha" \
     --arg runtimeContract "$qualified_runtime_contract_sha" \
-    --arg runtimeScenario "$qualified_runtime_scenario_sha" '
+    --arg runtimeScenario "$qualified_runtime_scenario_sha" \
+    --arg runtimeBasis "$runtime_basis" '
       .external.generatedApks.status == "verified" and
       .external.generatedApks.runtimeStatus == "passed" and
+      .external.generatedApks.runtimeBasis == $runtimeBasis and
       .external.generatedApks.sourceAabSha256 == $source and
       .external.generatedApks.deliveredApkSha256 == $delivery and
       .external.generatedApks.runtimeReceiptSha256 == $runtimeReceipt and
@@ -4776,7 +4856,8 @@ verify_play_generated_apks() {
   local response source_aab_sha download delivery_artifact delivery_sha delivery_receipt
   local delivery_relative delivery_receipt_relative delivery_certificate delivery_normalized
   local evidence_dir evidence_file evidence_relative verified_at temporary payload
-  local live_status internal_track version_code
+  local live_status internal_track version_code runtime_basis
+  local automatic_protection_detected
   [[ "$apply_capability" =~ ^[0-9a-f]{64}$ && "$apply_result" == /* ]] ||
     fail "Play-generated APK evidence requires the active upload apply capability"
   validate_release_state "$game"
@@ -4853,8 +4934,21 @@ verify_play_generated_apks() {
       .sourceAabSha256 == $source and .track == "internal"
     ' "$delivery_receipt" >/dev/null ||
     fail "Play delivery receipt is not bound to the immutable upload plan"
-  qualify_play_runtime "$game" "$delivery_artifact" "$delivery_sha" \
-    "$source_aab_sha" "$package"
+  runtime_basis=play-generated-apk
+  automatic_protection_detected=false
+  if jq -e '
+      any(.signingKeys[]?;
+        ((.unprotectedSplitApkCount // 0) +
+         (.unprotectedStandaloneApkCount // 0)) > 0)
+    ' <<<"$response" >/dev/null; then
+    automatic_protection_detected=true
+    runtime_basis=source-aab-for-play-protected-delivery
+    validate_recorded_candidate_runtime_binding \
+      "$game" "$state_file" "$package" "$release_version_code"
+  else
+    qualify_play_runtime "$game" "$delivery_artifact" "$delivery_sha" \
+      "$source_aab_sha" "$package"
+  fi
   verified_at="$(jq -r .createdAt "$qualified_runtime_receipt")"
   [[ -n "$verified_at" && "$verified_at" != null ]] ||
     fail "runtime receipt has no verification timestamp"
@@ -4872,14 +4966,17 @@ verify_play_generated_apks() {
     --arg runtimeReceiptSha256 "$qualified_runtime_receipt_sha" \
     --arg runtimeContractSha256 "$qualified_runtime_contract_sha" \
     --arg runtimeScenarioSha256 "$qualified_runtime_scenario_sha" \
+    --arg runtimeBasis "$runtime_basis" \
+    --argjson automaticProtectionDetected "$automatic_protection_detected" \
     --argjson observed "$response" '
       {schemaVersion: 1, verified: true, verifiedAt: $verifiedAt,
        expectedCertificateSha256: $expectedCertificateSha256,
        sourceAabSha256: $sourceAabSha256,
+       automaticProtectionDetected: $automaticProtectionDetected,
        generatedMetadata: $observed,
        delivery: {artifact: $deliveryArtifact, artifactSha256: $deliveryArtifactSha256,
          receipt: $deliveryReceipt},
-       runtime: {status: "passed", evidence: $runtimeEvidence,
+       runtime: {status: "passed", basis: $runtimeBasis, evidence: $runtimeEvidence,
          receiptSha256: $runtimeReceiptSha256,
          contractSha256: $runtimeContractSha256,
          scenarioSha256: $runtimeScenarioSha256}}
@@ -4889,11 +4986,15 @@ verify_play_generated_apks() {
       --arg delivery "$delivery_sha" --arg runtime "$qualified_runtime_evidence_relative" \
       --arg receipt "$qualified_runtime_receipt_sha" \
       --arg contract "$qualified_runtime_contract_sha" \
-      --arg scenario "$qualified_runtime_scenario_sha" '
+      --arg scenario "$qualified_runtime_scenario_sha" \
+      --arg runtimeBasis "$runtime_basis" \
+      --argjson automaticProtectionDetected "$automatic_protection_detected" '
         .schemaVersion == 1 and .verified == true and
         .expectedCertificateSha256 == $certificate and
         .sourceAabSha256 == $source and .delivery.artifactSha256 == $delivery and
-        .runtime.status == "passed" and .runtime.evidence == $runtime and
+        .automaticProtectionDetected == $automaticProtectionDetected and
+        .runtime.status == "passed" and .runtime.basis == $runtimeBasis and
+        .runtime.evidence == $runtime and
         .runtime.receiptSha256 == $receipt and
         .runtime.contractSha256 == $contract and
         .runtime.scenarioSha256 == $scenario
@@ -4911,6 +5012,8 @@ verify_play_generated_apks() {
     --arg runtimeReceiptSha256 "$qualified_runtime_receipt_sha" \
     --arg runtimeContractSha256 "$qualified_runtime_contract_sha" \
     --arg runtimeScenarioSha256 "$qualified_runtime_scenario_sha" \
+    --arg runtimeBasis "$runtime_basis" \
+    --argjson automaticProtectionDetected "$automatic_protection_detected" \
     --arg verifiedAt "$verified_at" '
       .external.generatedApks = {
         status: "verified",
@@ -4921,6 +5024,8 @@ verify_play_generated_apks() {
         deliveryReceipt: $deliveryReceipt,
         evidence: $evidence,
         runtimeStatus: "passed",
+        runtimeBasis: $runtimeBasis,
+        automaticProtectionDetected: $automaticProtectionDetected,
         runtimeEvidence: $runtimeEvidence,
         runtimeReceiptSha256: $runtimeReceiptSha256,
         runtimeContractSha256: $runtimeContractSha256,
