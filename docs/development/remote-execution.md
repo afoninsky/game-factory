@@ -22,12 +22,23 @@ redirected to the NAS with an environment variable.
 ./tool/gf runner status
 ```
 
-The committed deployment uses one Ryzen-backed Pod and a hard-sized 30 GiB
-Longhorn PVC for the pinned Flutter SDK plus Pub and Gradle caches. Source and
-build output use a bounded 20 GiB disposable workspace; `/tmp` is bounded at
-2 GiB. Commands are serialized around the shared cache. Scale-out is deferred
-until queue contention is measured; a single warm runner keeps the initial
-workflow predictable.
+The committed runner pool is a three-replica StatefulSet, spread one Pod per
+Ryzen worker. Every Pod owns a 30 GiB RWO Longhorn volume containing its pinned
+Flutter toolchain plus Pub and Gradle caches, a bounded 20 GiB disposable
+workspace, and a bounded 2 GiB `/tmp`. The NAS leases one ready Pod per command
+through a mutex stored under the repository's shared Git directory. Separate
+worktrees therefore run simultaneously on separate Pods; commands queue only
+when all three isolated workers are occupied. A process cannot see another
+game's source, workspace, mutable home, dependency cache, or temporary files.
+Cancellation releases only its Pod lease and cleans only its unique run.
+
+Each bootstrap init container receives the established Android debug keystore
+from the cluster-local `games-factory-runner-debug-keystore` Secret and copies
+it into that runner's private cache. The normal runner container does not mount
+the Secret. `runner apply` fails when the Secret is absent, and `runner status`
+verifies every Pod's public certificate against `config/test-devices.yaml`.
+This preserves device-install identity across runner-PVC replacement without
+mixing the debug credential with production signing material.
 
 Android emulator qualification is a separate Kubernetes/KVM workload, never a
 NAS fallback. Before a closed-test candidate depends on it, run
@@ -105,7 +116,8 @@ artifact, runtime evidence, contract, or external-state drift. Never upload a
 candidate that can be reproduced only from a deleted Git-visible worktree
 tarball.
 
-The command runs in a unique disposable directory. Build output is copied back
+Within its privately leased Pod, the command runs in a unique disposable
+directory. Build output is copied back
 only after a checksum-verified transfer, under:
 
 ```text
@@ -124,13 +136,18 @@ Qualification drift, checksum drift, identity mismatch, symlinks, or custom-root
 fail before a device mutation. Local run logs under `.gf/runs/` identify the Pod,
 invocation, and source checksum when a remote command fails.
 
-The cache is rebuildable Longhorn state rather than source or release data.
+Each worker cache is rebuildable Longhorn state rather than source or release data.
 Source stays on the NAS and returned artifacts stay local; loss of the runner
 or cache costs rebuild time, not repository or release history. Immutable
 release source/artifact manifests are NAS release evidence and must outlive the
 disposable runner workspace.
 
-Full 16-KB receipts, the ephemeral-install-key universal APK, UI captures,
+The 16-KB runtime uses content/run-bound Job names and content-addressed program
+ConfigMaps, so one worktree never deletes or replaces another's workload. Its
+v2 Longhorn cache is RWX: bootstrap is the only idempotent cache mutation and
+uses an advisory lock; completed smoke Jobs mount the verified cache read-only
+and can spread across all three KVM workers. Full 16-KB receipts, the
+ephemeral-install-key universal APK, UI captures,
 launch metadata, runtime result, and reviewed logs are retained under
 `.gf/evidence/<game>/runtime-16k/<aab-sha>/<execution-contract-sha>/`. The workload,
 AVD, and ADB home are deleted after the run. Only checksum-verified rebuildable
@@ -162,7 +179,11 @@ can also skip a redundant normal-runner compile; partial evidence fails closed.
 Signing an immutable internal/closed candidate is `AUTO_WITHIN_CONTRACT`; it does
 not require a fresh confirmation after every build command.
 
-Do not create `android/key.properties` to bypass that gate. Prepare and verify
+Signer Jobs are named from the exact signing-request SHA and quota permits
+different games to sign concurrently. Their host locks are game-scoped in the
+shared Git coordination directory, so only duplicate work on the same package
+waits; cleanup targets only the caller's Job. Do not create
+`android/key.properties` to bypass that gate. Prepare and verify
 the restricted signer namespace with `./tool/gf signer apply`; rerun its
 throwaway-key proof with `./tool/gf signer test`, and prove the configured
 1Password attachments non-mutatingly with

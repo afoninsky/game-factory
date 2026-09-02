@@ -29,8 +29,13 @@
 
 - Agents own routine coding, inspection, tests, builds, emulator control, and
   evidence capture. No required step may depend on the user operating an IDE.
+- Give each active game its own persistent linked Git worktree and branch. Run
+  `./tool/gf worktree bind <game>` immediately after creating it; game-scoped
+  commands require an explicit slug and a linked worktree rejects another
+  game's slug. Keep the worktree until its retained `.gf` release evidence has
+  reached closed testing or has been deliberately archived.
 - Use `./tool/gf` as the repository entry point. Before handing off a change,
-  run `./tool/gf check`. It runs the repository's offline shell/tooling suites
+  run `./tool/gf check <game>`. It runs the repository's offline shell/tooling suites
   on the NAS before dispatching manifest, dependency, formatting, analysis, and
   game tests to Kubernetes. Add the Android build for Android or shared
   gameplay, rendering, framework, or packaging changes. Android is the only
@@ -44,6 +49,11 @@
   and every invoked platform build. The CLI must fail closed when the runner is
   unavailable; it must never silently compile on the NAS. See
   `docs/development/remote-execution.md`.
+- Different game worktrees run checks, builds, signer Jobs, runtime Jobs, and
+  package-scoped Play operations concurrently. The NAS runner lease and shared
+  Git coordination directory prevent cross-worktree collisions. Only the one
+  configured physical device is globally serialized; same-game/package
+  mutations serialize without blocking different games.
 - The default physical Android test target is recorded in
   `config/test-devices.yaml`. The configured Pixel is an always-on,
   agent-managed Wi-Fi target: agents own reconnect, exclusive locking, install,

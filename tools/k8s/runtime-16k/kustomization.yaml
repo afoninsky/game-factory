@@ -3,7 +3,9 @@ kind: Kustomization
 resources:
   - infrastructure.yaml
 generatorOptions:
-  disableNameSuffixHash: true
+  labels:
+    app.kubernetes.io/name: games-factory-runtime-16k-program
+    app.kubernetes.io/part-of: games-factory
 configMapGenerator:
   - name: games-factory-runtime-16k-program
     namespace: games-factory-runtime

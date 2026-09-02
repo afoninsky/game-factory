@@ -138,12 +138,63 @@ release_lock_cleanup() {
   fi
 }
 
+shared_coordination_root() {
+  local common resolved root
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory for release coordination"
+  resolved="$(realpath -e -- "$common" 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory for release coordination"
+  [[ "$resolved" == "$common" && ! -L "$common" && -d "$common" &&
+    "$(stat -c %u -- "$common")" == "$(id -u)" ]] ||
+    fail "shared Git directory is unsafe for release coordination"
+  root="$common/games-factory"
+  mkdir -p "$root"
+  chmod 0700 "$root"
+  printf '%s\n' "$root"
+}
+
+tooling_test_context() {
+  local sentinel="${GF_TOOLING_TEST_SENTINEL:-}" root
+  [[ -n "$sentinel" && "$sentinel" == /* && ! -L "$sentinel" &&
+    -f "$sentinel" ]] || return 1
+  root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-tooling-test-sentinel &&
+    "$root" =~ ^/tmp/games-factory-tooling-tests\.[A-Za-z0-9]{8}$ &&
+    ! -L "$root" && -d "$root" &&
+    "$(realpath -e -- "$sentinel" 2>/dev/null)" == "$sentinel" &&
+    "$(realpath -e -- "$root" 2>/dev/null)" == "$root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$root")" == 700 ]] || return 1
+  grep -Fxq 'games-factory-tooling-test:v1' "$sentinel"
+}
+
+assert_worktree_affinity() {
+  local game="$1" git_dir common marker bound
+  tooling_test_context && return 0
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
+  [[ "$git_dir" != "$common" ]] || return
+  marker="$repo_root/.gf/worktree-game"
+  [[ ! -L "$marker" && -f "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] || fail "this worktree is bound to $bound, not $game"
+}
+
 acquire_release_lock() {
-  local game="$1" directory
+  local game="$1" directory coordination
   [[ -z "$release_lock_fd" ]] || return
   directory="$(game_directory "$game")"
   version_fields "$directory"
-  release_lock_path="$release_root/$game/$release_version_code/release.lock"
+  coordination="$(shared_coordination_root)/releases/$game"
+  mkdir -p "$coordination"
+  chmod 0700 "$coordination"
+  # One game maps to one Play package. Different games proceed independently;
+  # every version/edit of the same package shares this lock across worktrees.
+  release_lock_path="$coordination/play-package.lock"
   mkdir -p "$(dirname "$release_lock_path")"
   exec {release_lock_fd}>"$release_lock_path"
   if ! flock -w 120 "$release_lock_fd"; then
@@ -155,6 +206,7 @@ acquire_release_lock() {
 game_directory() {
   local game="$1" directory
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  assert_worktree_affinity "$game"
   directory="$repo_root/games/$game"
   [[ -f "$directory/game.yaml" && -f "$directory/pubspec.yaml" ]] ||
     fail "unknown game: $game"
@@ -186,7 +238,7 @@ set_publishing_eligible() {
     }
     { print }
   ' "$manifest" > "$temporary"
-  mv -- "$temporary" "$manifest"
+  mv -f -- "$temporary" "$manifest"
 }
 
 version_fields() {
@@ -1678,7 +1730,7 @@ atomic_json_write() {
   mkdir -p "$directory"
   temporary="$(mktemp "$directory/.$(basename "$destination").tmp.XXXXXXXX")"
   jq -S . > "$temporary"
-  mv -- "$temporary" "$destination"
+  mv -f -- "$temporary" "$destination"
 }
 
 validate_apply_result_path() {
@@ -1827,7 +1879,7 @@ atomic_text_write() {
   fi
   temporary="$(mktemp "$directory/.$(basename "$destination").tmp.XXXXXXXX")"
   printf '%s\n' "$value" > "$temporary"
-  mv -T -- "$temporary" "$destination"
+  mv -f -T -- "$temporary" "$destination"
 }
 
 release_init() {
@@ -1956,7 +2008,7 @@ release_init() {
       rm -f -- "$temporary"
       fail "could not construct a canonical inactive release state"
     }
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
   validate_release_state "$game"
   jq -n --arg game "$game" --arg path "${state_file#"$repo_root"/}" \
     --arg package "$package" --arg appName "$app_name" --arg capability "$capability" '
@@ -1992,7 +2044,7 @@ store_content_addressed_receipt() {
       rm -f -- "$temporary"
       fail "release evidence changed while it was being stored"
     fi
-    mv -- "$temporary" "$destination"
+    mv -f -- "$temporary" "$destination"
   fi
   [[ "$(realpath -e -- "$destination" 2>/dev/null)" == "$destination" ]] ||
     fail "stored release receipt path is not canonical: $destination"
@@ -2048,7 +2100,7 @@ record_review_evidence() {
         .evidence.candidateReview = null
       else . end
     ' "$state_file" | jq -S . > "$temporary"
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
   jq -n --arg game "$game" --arg kind "$kind" --arg evidence "$stored_receipt_relative" \
     --arg sha "$stored_receipt_sha" --arg state "$next_state" '
       {game:$game,kind:$kind,recorded:true,evidence:$evidence,evidenceSha256:$sha,
@@ -2217,7 +2269,7 @@ record_decision_evidence() {
         .evidence.candidateReview = null
       ' "$state_file" | jq -S . > "$temporary"
   fi
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
   if [[ "$kind" == core-design-decision ]]; then
     if [[ "$outcome" == APPROVE ]]; then
       set_publishing_eligible "$game" true
@@ -2381,10 +2433,10 @@ record_play_app_bootstrap() {
       fail "could not construct the canonical Play app bootstrap state"
     }
   if [[ "$play_bootstrap_manifest_changed" == true ]]; then
-    mv -T -- "$play_bootstrap_manifest_temporary" "$manifest"
+    mv -f -T -- "$play_bootstrap_manifest_temporary" "$manifest"
     play_bootstrap_manifest_temporary=''
   fi
-  mv -T -- "$state_temporary" "$state_file"
+  mv -f -T -- "$state_temporary" "$state_file"
   validate_release_state "$game"
   jq -n --arg game "$game" --arg playAppId "$play_app_id" \
     --arg evidencePath "$stored_receipt_relative" --arg evidenceSha "$stored_receipt_sha" '
@@ -2457,7 +2509,7 @@ record_console_readiness() {
     temporary="$(mktemp "$(dirname "$destination")/.console-observation.tmp.XXXXXXXX")"
     cp -- "$evidence" "$temporary"
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$destination"
+    mv -f -- "$temporary" "$destination"
   fi
   source="$(jq -r .source "$destination")"
   capture="$(jq -c .capture "$destination")"
@@ -2489,7 +2541,7 @@ record_console_readiness() {
       } |
       .external.lastVerified = $today
     ' "$state_file" | jq -S . > "$state_temporary"
-  mv -- "$state_temporary" "$state_file"
+  mv -f -- "$state_temporary" "$state_file"
   jq -n --arg game "$game" --arg evidence "$relative" --arg sha "$sha" \
     '{game: $game, recorded: true, evidence: $evidence, evidenceSha256: $sha,
       commitRequired: true,
@@ -3476,10 +3528,10 @@ retain_release_artifact() {
     ' | jq -S . > "$manifest_pending"
   manifest_sha="$(sha256sum "$manifest_pending" | awk '{print $1}')"
   retained_manifest="$retained_dir/$manifest_sha.retention-manifest.json"
-  mv -- "$manifest_pending" "$staging/$manifest_sha.retention-manifest.json"
+  mv -f -- "$manifest_pending" "$staging/$manifest_sha.retention-manifest.json"
   chmod 0444 "$staging"/*
   chmod 0555 "$staging"
-  mv -- "$staging" "$retained_dir"
+  mv -f -- "$staging" "$retained_dir"
   retained_receipt_sha="$receipt_sha"
   retained_manifest_sha="$manifest_sha"
 }
@@ -3939,7 +3991,7 @@ mark_candidate_qualified_from_plan() {
         provenanceNote: "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan."
       }
     ' "$state_file" | jq -S . > "$temporary"
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
 }
 
 release_plan() {
@@ -4509,7 +4561,7 @@ update_release_state_from_plan() {
         .external.lastVerified = $today
       ' "$state_file" | jq -S . > "$temporary"
   fi
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
 }
 
 validate_completed_result_live() {
@@ -5043,7 +5095,7 @@ verify_play_generated_apks() {
         verifiedAt: $verifiedAt
       }
     ' "$state_file" | jq -S . > "$temporary"
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
   jq . "$evidence_file"
 }
 
@@ -5126,7 +5178,7 @@ finalize_internal_draft_after_publication() {
       .external.lastVerified = $today |
       .externalWait = null
     ' "$state_file" | jq -S . > "$temporary"
-  mv -- "$temporary" "$state_file"
+  mv -f -- "$temporary" "$state_file"
 }
 
 require_advance_stage_ready() {
@@ -5275,12 +5327,12 @@ release_supersede() {
       -f "$successor_dir/release-state.json" &&
       "$(jq -Sc . "$successor_dir/release-state.json")" == \
         "$(jq -Sc . "$staging/release-state.json")" ]] || {
-      rm -r -- "$staging"
+      rm -rf -- "$staging"
       fail "existing successor release conflicts with the deterministic supersession: $successor_dir"
     }
-    rm -r -- "$staging"
+    rm -rf -- "$staging"
   else
-    mv -- "$staging" "$successor_dir"
+    mv -f -- "$staging" "$successor_dir"
   fi
   pubspec="$directory/pubspec.yaml"
   [[ "$(grep -c '^version:' "$pubspec")" == 1 ]] ||
@@ -5291,7 +5343,7 @@ release_supersede() {
       { print }
     ' "$pubspec" > "$temporary"
   chmod --reference="$pubspec" "$temporary"
-  mv -- "$temporary" "$pubspec"
+  mv -f -- "$temporary" "$pubspec"
   jq -n --arg game "$game" --arg previousVersionName "$current_version_name" \
     --argjson previousVersionCode "$current_version_code" \
     --arg versionName "$next_version_name" --argjson versionCode "$next_version_code" \

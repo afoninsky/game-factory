@@ -57,9 +57,11 @@ metadata:
   namespace: games-factory-release
 spec:
   hard:
-    count/jobs.batch: "1"
-    count/pods: "1"
-    limits.cpu: "2"
-    limits.memory: 1Gi
-    requests.cpu: "1"
-    requests.memory: 768Mi
+    # Three games may sign concurrently; headroom covers one throwaway doctor
+    # job without weakening the namespace's no-secret/no-storage boundary.
+    count/jobs.batch: "4"
+    count/pods: "4"
+    limits.cpu: "8"
+    limits.memory: 4Gi
+    requests.cpu: "4"
+    requests.memory: 3Gi

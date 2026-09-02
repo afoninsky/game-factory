@@ -20,7 +20,7 @@ item_id="iiiiiiiiiiiiiiiiiiiiiiiiii"
 cleanup() {
   local status=$?
   if [[ "$test_root" == /tmp/games-factory-release-tools-test.* && -d "$test_root" ]]; then
-    rm -r -- "$test_root"
+    rm -rf -- "$test_root"
   fi
   return "$status"
 }
@@ -307,7 +307,7 @@ jq -S -n --arg game "$game" --arg package com.polarthread.testgame \
      unsignedChecksumSidecarSha256:$sidecarSha, outputArtifact:$output}' > "$request_temp"
 request_sha="$(sha256sum "$request_temp" | awk '{print $1}')"
 request="$request_dir/$request_sha.json"
-mv -- "$request_temp" "$request"
+mv -f -- "$request_temp" "$request"
 chmod 0444 "$request"
 
 assert_fails "test-only release-tool overrides require GF_RELEASE_TOOLS_TEST_SENTINEL" \
@@ -433,7 +433,7 @@ export GF_TEST_KUBE_MUTATE_UNSIGNED_ON_CLUSTER_INFO=1
 assert_fails "request-bound unsigned runner artifact changed after validation" \
   "$source_root/tool/gf-signer" sign "$game" --request "$request"
 unset GF_TEST_KUBE_MUTATE_UNSIGNED_ON_CLUSTER_INFO
-mv -- "$test_root/unsigned-before-race.aab" "$unsigned"
+mv -f -- "$test_root/unsigned-before-race.aab" "$unsigned"
 [[ ! -s "$op_log" ]] || fail "post-validation unsigned drift reached 1Password"
 ! grep -Eq '(^| )(create|exec)( |$)' "$kube_log" ||
   fail "post-validation unsigned drift started or entered a signer workload"
@@ -449,7 +449,7 @@ awk '
   /^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):/ { next }
   { print }
 ' "$manifest" > "$manifest_without_signing"
-mv -- "$manifest_without_signing" "$manifest"
+mv -f -- "$manifest_without_signing" "$manifest"
 
 # Authority is a live precondition, not a token captured before a contended
 # provisioning lock. Revocation while this process waits must stop it before
@@ -579,14 +579,14 @@ grep -Fxq "android_upload_certificate_expires: \"$provision_expires\"" "$manifes
 # immutable receipt. Revocation during verification must be checked again at
 # that exact acceptance boundary.
 receipt_directory="$fixture_root/games/$game/docs/signing/upload-key"
-mv -- "$receipt_directory" "$test_root/upload-key-receipts.saved"
+mv -f -- "$receipt_directory" "$test_root/upload-key-receipts.saved"
 manifest_without_signing="$(mktemp "$fixture_root/games/$game/.game-yaml.XXXXXXXX")"
 awk '
   /^release_signing_configured:/ { print "release_signing_configured: false"; next }
   /^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):/ { next }
   { print }
 ' "$manifest" > "$manifest_without_signing"
-mv -- "$manifest_without_signing" "$manifest"
+mv -f -- "$manifest_without_signing" "$manifest"
 : > "$authority_log"
 : > "$op_log"
 export GF_TEST_REVOKE_AUTHORITY_ON_ITEM_GET=1
@@ -609,7 +609,7 @@ grep -Fxq 'release_signing_configured: false' "$manifest" ||
 [[ "$(wc -l < "$authority_log" | tr -d ' ')" == 3 ]] ||
   fail "adoption did not revalidate authority at its receipt-acceptance boundary"
 rm -f -- "$authority_state/revoked"
-mv -- "$test_root/upload-key-receipts.saved" "$receipt_directory"
+mv -f -- "$test_root/upload-key-receipts.saved" "$receipt_directory"
 
 job_manifest="$source_root/tools/k8s/release/signer-job.yaml"
 grep -Fq 'activeDeadlineSeconds: 600' "$job_manifest" ||

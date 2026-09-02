@@ -18,7 +18,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 publisher_config_file="$repo_root/config/google-publishing.conf"
 release_command="$repo_root/tool/gf-release"
 namespace="games-factory-release"
-job="games-factory-signer"
+legacy_job="games-factory-signer"
+job=""
 container="signer"
 release_manifests="$repo_root/tools/k8s/release"
 job_manifest="$release_manifests/signer-job.yaml"
@@ -128,6 +129,18 @@ activate_release_tool_test_overrides() {
 
 activate_release_tool_test_overrides
 
+credential_environment_root() {
+  local common primary resolved
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    return 1
+  primary="${common%/.git}"
+  [[ "$primary" != "$common" && -d "$primary" && ! -L "$primary" ]] || return 1
+  resolved="$(realpath -e -- "$primary" 2>/dev/null)" || return 1
+  [[ "$resolved" == "$primary" && "$(stat -c %u -- "$primary")" == "$(id -u)" ]] ||
+    return 1
+  printf '%s\n' "$primary"
+}
+
 run_release_authority_checker() {
   local -a clean_environment=(/usr/bin/env)
   local name
@@ -186,9 +199,78 @@ require_signer_infrastructure() {
 game_directory() {
   local game="${1:-}"
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  assert_worktree_affinity "$game"
   local directory="$repo_root/games/$game"
   [[ -f "$directory/game.yaml" ]] || fail "unknown game: $game"
   printf '%s\n' "$directory"
+}
+
+tooling_test_context() {
+  local sentinel="${GF_TOOLING_TEST_SENTINEL:-}" root
+  [[ -n "$sentinel" && "$sentinel" == /* && ! -L "$sentinel" &&
+    -f "$sentinel" ]] || return 1
+  root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-tooling-test-sentinel &&
+    "$root" =~ ^/tmp/games-factory-tooling-tests\.[A-Za-z0-9]{8}$ &&
+    ! -L "$root" && -d "$root" &&
+    "$(realpath -e -- "$sentinel" 2>/dev/null)" == "$sentinel" &&
+    "$(realpath -e -- "$root" 2>/dev/null)" == "$root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$root")" == 700 ]] || return 1
+  grep -Fxq 'games-factory-tooling-test:v1' "$sentinel"
+}
+
+assert_worktree_affinity() {
+  local game="$1" git_dir common marker bound
+  tooling_test_context && return 0
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" || return
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return
+  [[ "$git_dir" != "$common" ]] || return
+  marker="$repo_root/.gf/worktree-game"
+  [[ ! -L "$marker" && -f "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] || fail "this worktree is bound to $bound, not $game"
+}
+
+shared_coordination_root() {
+  local common resolved root
+  if [[ -n "${GF_SIGNER_REPO_ROOT:-}" ]]; then
+    root="$repo_root/.gf/locks"
+  else
+    common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+      fail "cannot resolve the shared Git directory for signer coordination"
+    resolved="$(realpath -e -- "$common" 2>/dev/null)" ||
+      fail "cannot resolve the shared Git directory for signer coordination"
+    [[ "$resolved" == "$common" && ! -L "$common" && -d "$common" &&
+      "$(stat -c %u -- "$common")" == "$(id -u)" ]] ||
+      fail "shared Git directory is unsafe for signer coordination"
+    root="$common/games-factory/signer"
+  fi
+  mkdir -p "$root"
+  chmod 0700 "$root"
+  printf '%s\n' "$root"
+}
+
+configure_signer_job() {
+  local purpose="$1" identity
+  if [[ -n "${GF_SIGNER_REPO_ROOT:-}" ]]; then
+    job="$legacy_job"
+    return
+  fi
+  if [[ "$purpose" == production ]]; then
+    [[ "$validated_request_sha256" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "cannot bind signer Job without a validated request"
+    identity="${validated_request_sha256:0:20}"
+  else
+    identity="test-$$-$RANDOM"
+  fi
+  job="games-factory-signer-$identity"
+  [[ "$job" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ && ${#job} -le 63 ]] ||
+    fail "could not construct a safe signer Job name"
 }
 
 manifest_value() {
@@ -304,6 +386,8 @@ prove_keystore_private_key() {
 
 delete_signer_job() {
   local attempt job_resource pod_resources
+  [[ "$job" =~ ^games-factory-signer(-[a-z0-9-]+)?$ ]] ||
+    fail "unsafe signer Job name"
   kubectl -n "$namespace" delete "job/$job" \
     --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || return 1
   for ((attempt = 0; attempt < 60; attempt++)); do
@@ -330,7 +414,7 @@ cleanup_test() {
   delete_signer_job || true
   if [[ "$signer_test_dir" == /tmp/games-factory-signer-test.* &&
     -d "$signer_test_dir" ]]; then
-    rm -r -- "$signer_test_dir"
+    rm -rf -- "$signer_test_dir"
   fi
 }
 
@@ -358,11 +442,11 @@ cleanup_production() {
   fi
   if [[ "$signer_secret_dir" == /dev/shm/games-factory-signing.* &&
     -d "$signer_secret_dir" ]]; then
-    rm -r -- "$signer_secret_dir"
+    rm -rf -- "$signer_secret_dir"
   fi
   if [[ "$signer_input_dir" == "$repo_root/.gf/.signing-input."* &&
     -d "$signer_input_dir" ]]; then
-    rm -r -- "$signer_input_dir"
+    rm -rf -- "$signer_input_dir"
   fi
   signer_input_dir=""
   signer_input_artifact=""
@@ -393,15 +477,17 @@ cleanup_production() {
 }
 
 acquire_signer_lock() {
-  mkdir -p "$repo_root/.gf/locks"
-  exec {signer_lock_fd}>"$repo_root/.gf/locks/release-signer.lock"
+  local scope="${1:-}" root
+  [[ "$scope" =~ ^[a-z0-9-]+$ ]] || fail "invalid signer lock scope"
+  root="$(shared_coordination_root)"
+  exec {signer_lock_fd}>"$root/release-signer-$scope.lock"
   flock --wait 60 "$signer_lock_fd" || fail "timed out waiting for the signer lock"
 }
 
 acquire_provision_lock() {
-  local game="$1"
-  mkdir -p "$repo_root/.gf/locks"
-  exec {provision_lock_fd}>"$repo_root/.gf/locks/upload-key-$game.lock"
+  local game="$1" root
+  root="$(shared_coordination_root)"
+  exec {provision_lock_fd}>"$root/upload-key-$game.lock"
   flock --wait 120 "$provision_lock_fd" ||
     fail "timed out waiting for the $game upload-key provisioning lock"
 }
@@ -471,7 +557,7 @@ stage_validated_signing_input() {
 remove_staged_signing_input() {
   if [[ "$signer_input_dir" == "$repo_root/.gf/.signing-input."* &&
     -d "$signer_input_dir" ]]; then
-    rm -r -- "$signer_input_dir"
+    rm -rf -- "$signer_input_dir"
   fi
   signer_input_dir=""
   signer_input_artifact=""
@@ -588,9 +674,11 @@ sign_bundle() {
   [[ ! -e "$output" && ! -e "$output.partial" ]] ||
     fail "signed output already exists: $output"
 
+  [[ -n "$job" ]] || fail "signer Job identity is not configured"
   reconcile_signer_job
   signer_job_active=true
-  kubectl create -f "$job_manifest" >/dev/null
+  sed "0,/^  name: games-factory-signer$/s//  name: $job/" "$job_manifest" |
+    kubectl create -f - >/dev/null
   pod="$(wait_for_signer_pod)"
   input_sha="$(sha256sum "$input" | awk '{print $1}')"
   if [[ -n "$validated_request" ]]; then
@@ -644,7 +732,7 @@ sign_bundle() {
   if [[ -n "$validated_request" ]]; then
     write_signer_transfer_marker "$actual" "$pod"
   fi
-  mv -- "$partial" "$output"
+  mv -f -- "$partial" "$output"
   delete_signer_job
   signer_job_active=false
 }
@@ -674,7 +762,8 @@ test_signer() {
     -storepass:file "$password_file" \
     -keypass:file "$password_file" >/dev/null
   jar --create --file "$input" -C /etc hostname
-  acquire_signer_lock
+  configure_signer_job test
+  acquire_signer_lock "${job#games-factory-signer-}"
   sign_bundle "$input" "$keystore" "$password_file" "$password_file" \
     "$alias" "$output"
   release_signer_lock
@@ -684,8 +773,9 @@ test_signer() {
     fail "signed test artifact does not contain the throwaway certificate"
   sha256="$(sha256sum "$output" | awk '{print $1}')"
   residual="$(
-    kubectl -n "$namespace" get jobs,pods,secrets,persistentvolumeclaims \
-      -o name 2>/dev/null || true
+    kubectl -n "$namespace" get "job/$job" -o name 2>/dev/null || true
+    kubectl -n "$namespace" get pods -l "job-name=$job" -o name 2>/dev/null || true
+    kubectl -n "$namespace" get secrets,persistentvolumeclaims -o name 2>/dev/null || true
   )"
   [[ -z "$residual" ]] || fail "signer test left Kubernetes resources behind: $residual"
   jq -n --arg sha256 "$sha256" \
@@ -695,8 +785,16 @@ test_signer() {
 }
 
 ensure_1password_environment() {
+  local credential_root
   [[ -n "$gf_signer_op_service_account_token" ]] && return 0
-  [[ -f "$repo_root/.envrc" && -z "${GF_DIRENV_ACTIVE:-}" ]] || return 0
+  [[ -z "${GF_DIRENV_ACTIVE:-}" ]] || return 0
+  if [[ -n "${GF_SIGNER_REPO_ROOT:-}" ]]; then
+    credential_root="$repo_root"
+  else
+    credential_root="$(credential_environment_root 2>/dev/null || true)"
+  fi
+  [[ -n "$credential_root" && -f "$credential_root/.envrc" &&
+    ! -L "$credential_root/.envrc" ]] || return 0
   command -v direnv >/dev/null 2>&1 || fail "direnv is required for 1Password access"
   release_signer_lock
   release_provision_lock
@@ -705,7 +803,7 @@ ensure_1password_environment() {
   # and unexports the token before running any helper. GF_DIRENV_ACTIVE makes
   # the handoff single-shot even when .envrc does not supply a usable token.
   export GF_DIRENV_ACTIVE=1
-  exec direnv exec "$repo_root" "$0" "$@"
+  GF_DIRENV_ACTIVE=1 exec direnv exec "$credential_root" "$0" "$@"
 }
 
 signing_item_ids() {
@@ -795,7 +893,7 @@ verify_signing_item() {
   [[ -n "$expires" && "$expires" == "$actual_expires" ]] ||
     fail "stored certificate expiration does not match the public certificate"
 
-  rm -r -- "$signer_secret_dir"
+  rm -rf -- "$signer_secret_dir"
   signer_secret_dir=""
   jq -S -n \
     --arg game "$game" --arg package "$package" --arg appId "$app_id" \
@@ -854,7 +952,7 @@ write_upload_key_receipt() {
     rm -f -- "$temporary"
   else
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$destination"
+    mv -f -- "$temporary" "$destination"
   fi
   relative="${destination#"$repo_root"/}"
   jq -n --arg receipt "$relative" --arg sha256 "$sha" \
@@ -926,7 +1024,7 @@ configure_upload_key_manifest() {
       }
     ' "$manifest" > "$temporary"
     chmod "$mode" "$temporary"
-    mv -- "$temporary" "$manifest"
+    mv -f -- "$temporary" "$manifest"
     changed=true
   fi
 
@@ -1036,7 +1134,7 @@ provision_signing() {
       create_succeeded=true
     fi
     item_id="$(jq -r '.id // empty' "$item_metadata" 2>/dev/null || true)"
-    rm -r -- "$signer_secret_dir"
+    rm -rf -- "$signer_secret_dir"
     signer_secret_dir=""
 
     post_listing="$(signing_item_ids "$vault_id" "$title")"
@@ -1075,7 +1173,7 @@ provision_signing() {
   provision_result_update="$result_update"
   jq -S --argjson manifest "$manifest_configuration" '. + $manifest' \
     "$result_file" > "$result_update"
-  mv -- "$result_update" "$result_file"
+  mv -f -- "$result_update" "$result_file"
   provision_result_update=""
   rm -f -- "$identity_file" "$receipt_file"
   provision_identity_file=""
@@ -1122,7 +1220,7 @@ adopt_signing() {
   provision_result_update="$result_update"
   jq -S --argjson manifest "$manifest_configuration" '. + $manifest' \
     "$result_file" > "$result_update"
-  mv -- "$result_update" "$result_file"
+  mv -f -- "$result_update" "$result_file"
   provision_result_update=""
   rm -f -- "$identity_file" "$receipt_file"
   provision_identity_file=""
@@ -1219,7 +1317,7 @@ prepare_signing_request() {
     rm -f -- "$temporary"
   else
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$request"
+    mv -f -- "$temporary" "$request"
   fi
   validate_signing_request "$game" "$request"
   signing_request_summary
@@ -1435,10 +1533,10 @@ prove_signed_payload_matches_unsigned() {
   write_payload_inventory "$unsigned" "$unsigned_inventory"
   write_payload_inventory "$signed" "$signed_inventory"
   if ! cmp -s "$unsigned_inventory" "$signed_inventory"; then
-    rm -r -- "$temporary"
+    rm -rf -- "$temporary"
     fail "signed AAB payload does not match the exact unsigned runner artifact"
   fi
-  rm -r -- "$temporary"
+  rm -rf -- "$temporary"
 }
 
 write_signer_transfer_marker() {
@@ -1469,7 +1567,7 @@ write_signer_transfer_marker() {
         transferredAt: $transferredAt
       }' > "$temporary"
   chmod 0444 "$temporary"
-  mv -- "$temporary" "$marker"
+  mv -f -- "$temporary" "$marker"
 }
 
 validate_signer_transfer_marker() {
@@ -1490,7 +1588,8 @@ validate_signer_transfer_marker() {
       .signingRequest == $request and .signingRequestSha256 == $requestSha and
       .unsignedArtifact == $unsigned and .unsignedArtifactSha256 == $unsignedSha and
       .signedArtifact == $signed and .signedArtifactSha256 == $signedSha and
-      .namespace == $namespace and .job == $job and .container == $container and
+      .namespace == $namespace and (.job == $job or .job == "games-factory-signer") and
+      .container == $container and
       (.pod | test("^games-factory-signer-[a-z0-9-]+$")) and
       (.transferredAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
     ' "$marker" >/dev/null ||
@@ -1588,13 +1687,13 @@ write_signing_receipt() {
     rm -f -- "$temporary"
   else
     chmod 0444 "$temporary"
-    mv -- "$temporary" "$receipt"
+    mv -f -- "$temporary" "$receipt"
   fi
   pointer="$validated_output_artifact.signing-receipt"
   pointer_temp="$(mktemp "$(dirname "$pointer")/.signing-receipt-pointer.tmp.XXXXXXXX")"
   jq -S -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
     '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$pointer_temp"
-  mv -- "$pointer_temp" "$pointer"
+  mv -f -- "$pointer_temp" "$pointer"
   jq -n --arg receipt "$receipt" --arg receiptSha256 "$receipt_sha" \
     '{receipt: $receipt, receiptSha256: $receiptSha256}' > "$output_file"
 }
@@ -1731,7 +1830,7 @@ credential_doctor() {
   [[ "$certificate_fingerprint" == "$expected_fingerprint" &&
     "$keystore_fingerprint" == "$expected_fingerprint" ]] ||
     fail "1Password certificate, keystore, and repository fingerprint do not match"
-  rm -r -- "$signer_secret_dir"
+  rm -rf -- "$signer_secret_dir"
   signer_secret_dir=''
   trap - EXIT
   jq -n --arg game "$game" --arg alias "$key_alias" \
@@ -1748,8 +1847,9 @@ sign_production() {
   local expected_fingerprint keystore store_password key_password alias_file
   local certificate key_alias actual_fingerprint signed_fingerprint sha256 receipt_file
   validate_signing_request "$game" "$request"
+  configure_signer_job production
   require_release_authority "$game" build_sign_and_qualify_candidate
-  acquire_signer_lock
+  acquire_signer_lock "$game"
   trap cleanup_production EXIT
   # The lock can be contended while source or authority changes. Revalidate both
   # after the wait, before any cluster or secret-store access.
@@ -1842,7 +1942,7 @@ sign_production() {
   sha256="$(sha256sum "$validated_output_artifact" | awk '{print $1}')"
   signer_output_verified=true
   write_signing_receipt "$sha256" "$signed_fingerprint" "$receipt_file"
-  rm -r -- "$signer_secret_dir"
+  rm -rf -- "$signer_secret_dir"
   signer_secret_dir=""
   signing_result false "$sha256" "$signed_fingerprint" "$receipt_file"
   rm -f -- "$receipt_file"

@@ -62,7 +62,7 @@ chmod +x "$fixture/tool/gf-content-rating"
 jq '.publisherProfile.testerGroup = "factory-testers@example.com" |
     .publisherProfile.privacyPolicyUrl = "https://example.com/test-game/privacy"' \
   "$fixture/config/release-automation.json" > "$fixture/config/release-automation.json.tmp"
-mv "$fixture/config/release-automation.json.tmp" "$fixture/config/release-automation.json"
+mv -f -- "$fixture/config/release-automation.json.tmp" "$fixture/config/release-automation.json"
 
 cat > "$fixture/games/test-game/game.yaml" <<'EOF'
 id: test-game
@@ -277,7 +277,7 @@ create_product_evidence() {
     ' > "$handoff_tmp"
   handoff_sha="$(sha256sum "$handoff_tmp" | awk '{print $1}')"
   handoff="$device_root/manifests/$handoff_sha.json"
-  mv -- "$handoff_tmp" "$handoff"
+  mv -f -- "$handoff_tmp" "$handoff"
   chmod 0444 "$handoff" "$ui_xml" "$screenshot" "$device_log"
   printf 'Explicit owner approval and GO for %s %s %s %s.\n' \
     "$package" "$source" "$artifact_sha" "$version" > "$execution"
@@ -309,7 +309,7 @@ create_product_evidence() {
     ' > "$review_tmp"
   review_sha="$(sha256sum "$review_tmp" | awk '{print $1}')"
   review_relative="games/$game/docs/releases/$version/evidence/reviews/$review_sha.json"
-  mv -- "$review_tmp" "$fixture/$review_relative"
+  mv -f -- "$review_tmp" "$fixture/$review_relative"
 
   decision_tmp="$(dirname "$state")/evidence/decisions/design-pending.json"
   mkdir -p "$(dirname "$decision_tmp")"
@@ -330,7 +330,7 @@ create_product_evidence() {
     ' > "$decision_tmp"
   decision_sha="$(sha256sum "$decision_tmp" | awk '{print $1}')"
   decision_relative="games/$game/docs/releases/$version/evidence/decisions/$decision_sha.json"
-  mv -- "$decision_tmp" "$fixture/$decision_relative"
+  mv -f -- "$decision_tmp" "$fixture/$decision_relative"
 
   disposition_tmp="$(dirname "$state")/evidence/decisions/prototype-pending.json"
   jq -n --arg game "$game" --arg version "$version" --argjson code "$version_code" \
@@ -361,7 +361,7 @@ create_product_evidence() {
     ' > "$disposition_tmp"
   disposition_sha="$(sha256sum "$disposition_tmp" | awk '{print $1}')"
   disposition_relative="games/$game/docs/releases/$version/evidence/decisions/$disposition_sha.json"
-  mv -- "$disposition_tmp" "$fixture/$disposition_relative"
+  mv -f -- "$disposition_tmp" "$fixture/$disposition_relative"
 
   candidate_relative=''
   candidate_sha=''
@@ -385,7 +385,7 @@ create_product_evidence() {
       ' > "$candidate_tmp"
     candidate_sha="$(sha256sum "$candidate_tmp" | awk '{print $1}')"
     candidate_relative="games/$game/docs/releases/$version/evidence/reviews/$candidate_sha.json"
-    mv -- "$candidate_tmp" "$fixture/$candidate_relative"
+    mv -f -- "$candidate_tmp" "$fixture/$candidate_relative"
   fi
   jq --arg design "$decision_relative" --arg designSha "$decision_sha" \
     --arg review "$review_relative" --arg reviewSha "$review_sha" \
@@ -399,7 +399,7 @@ create_product_evidence() {
           then {path:$candidate,sha256:$candidateSha} else null end)
       }
     ' "$state" > "$state.tmp"
-  mv -- "$state.tmp" "$state"
+  mv -f -- "$state.tmp" "$state"
 }
 
 create_product_evidence legacy-game 0.9.0 4 com.polarthread.legacygame true
@@ -439,7 +439,7 @@ jq -n --arg contract "$fixture_contract_sha" --arg preparedAt "$content_prepared
 content_questionnaire_sha="$(sha256sum "$content_questionnaire_draft" | awk '{print $1}')"
 content_questionnaire_relative="publishing/play/content-rating/questionnaires/$content_questionnaire_sha.json"
 content_questionnaire="$fixture/games/test-game/$content_questionnaire_relative"
-mv -- "$content_questionnaire_draft" "$content_questionnaire"
+mv -f -- "$content_questionnaire_draft" "$content_questionnaire"
 chmod 0644 "$content_questionnaire"
 content_answers_sha="$(jq -cS .answers "$content_questionnaire" | sha256sum | awk '{print $1}')"
 
@@ -482,7 +482,7 @@ jq -n --arg contract "$fixture_contract_sha" \
 content_result_sha="$(sha256sum "$content_result_draft" | awk '{print $1}')"
 content_result_relative="publishing/play/content-rating/results/$content_result_sha.json"
 content_result="$fixture/games/test-game/$content_result_relative"
-mv -- "$content_result_draft" "$content_result"
+mv -f -- "$content_result_draft" "$content_result"
 chmod 0644 "$content_result"
 git -C "$fixture" add "games/test-game/$content_result_relative"
 git -C "$fixture" commit -qm 'test: retain observed IARC result fixture'
@@ -491,7 +491,7 @@ jq --arg questionnaire "$content_questionnaire_relative" \
     .contentRatingQuestionnaire=$questionnaire | .contentRatingResult=$result
   ' "$fixture/games/test-game/publishing/play/store.json" > \
   "$fixture/games/test-game/publishing/play/store.json.tmp"
-mv -- "$fixture/games/test-game/publishing/play/store.json.tmp" \
+mv -f -- "$fixture/games/test-game/publishing/play/store.json.tmp" \
   "$fixture/games/test-game/publishing/play/store.json"
 content_rating="$("$fixture/tool/gf-content-rating" validate test-game --require result)"
 content_rating_control="$(jq -c '{questionnaire,result}' <<<"$content_rating")"
@@ -534,7 +534,7 @@ jq -n --arg approvedSha "$approved_console_sha" \
 console_evidence_sha="$(sha256sum "$console_evidence_tmp" | awk '{print $1}')"
 console_evidence_relative="games/test-game/docs/releases/1.2.3/evidence/play-console/$console_evidence_sha.json"
 mkdir -p "$(dirname "$fixture/$console_evidence_relative")"
-mv -- "$console_evidence_tmp" "$fixture/$console_evidence_relative"
+mv -f -- "$console_evidence_tmp" "$fixture/$console_evidence_relative"
 console_control="$(jq -n --arg evidence "$console_evidence_relative" \
   --arg sha "$console_evidence_sha" --arg approvedSha "$approved_console_sha" \
   --arg observedAt "$observed_at" '
@@ -556,7 +556,7 @@ jq --arg evidence "$console_evidence_relative" --arg sha "$console_evidence_sha"
       targetAudienceAndChildDirectedContent:$control,ads:$control,
       appAccess:$control,firstDraftToPublishedTransition:$control}
   ' "$fixture_state" > "$fixture_state.tmp"
-mv -- "$fixture_state.tmp" "$fixture_state"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
 
 cat > "$fixture/tool/gf" <<'EOF'
 #!/usr/bin/env bash
@@ -834,11 +834,11 @@ jq -n --arg commit "$fixture_review_commit" --arg tree "$fixture_review_tree" \
   ' > "$candidate_review_tmp"
 candidate_review_sha="$(sha256sum "$candidate_review_tmp" | awk '{print $1}')"
 candidate_review_relative="games/test-game/docs/releases/1.2.3/evidence/reviews/$candidate_review_sha.json"
-mv -- "$candidate_review_tmp" "$fixture/$candidate_review_relative"
+mv -f -- "$candidate_review_tmp" "$fixture/$candidate_review_relative"
 jq --arg path "$candidate_review_relative" --arg sha "$candidate_review_sha" \
   '.evidence.candidateReview = {path:$path,sha256:$sha}' \
   "$fixture_state" > "$fixture_state.tmp"
-mv -- "$fixture_state.tmp" "$fixture_state"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
 git -C "$fixture" add games/test-game/docs/releases/1.2.3
 git -C "$fixture" commit -qm 'test: bind independent candidate review'
 
@@ -891,7 +891,7 @@ jq '.details.defaultLanguage = "nl-NL"' \
   "$fixture/games/test-game/publishing/play/store.json"
 assert_fails 'Play store default language does not match the release contract' \
   run_release status test-game --json
-mv -- "$fixture/.gf/test-game-store.valid.json" \
+mv -f -- "$fixture/.gf/test-game-store.valid.json" \
   "$fixture/games/test-game/publishing/play/store.json"
 
 test_review="$fixture/$(jq -r .evidence.prototypeReview.path "$fixture_state")"
@@ -906,7 +906,7 @@ jq '.producer = "gf-k8s" | .kind = "games-factory-debug-apk-runner-receipt"' \
   "$fixture/.gf/host-qualification.valid.json" >"$test_host_qualification"
 assert_fails 'accepted prototype lacks' \
   run_release status test-game --json
-mv -- "$fixture/.gf/host-qualification.valid.json" "$test_host_qualification"
+mv -f -- "$fixture/.gf/host-qualification.valid.json" "$test_host_qualification"
 
 write_interrupted_apply_journal() {
   (($# >= 6 && ($# - 4) % 2 == 0)) || fail 'invalid interrupted journal fixture'
@@ -948,7 +948,7 @@ jq '.publisherProfile.defaultCapabilityProfile = "missing_profile"' \
   "$fixture/.gf/release-automation.valid.json" > "$fixture/config/release-automation.json"
 assert_fails 'invalid release automation config' run_release init init-game
 [[ ! -e "$init_state" ]] || fail 'unknown default capability created release authority'
-mv -- "$fixture/.gf/release-automation.valid.json" \
+mv -f -- "$fixture/.gf/release-automation.valid.json" \
   "$fixture/config/release-automation.json"
 assert_fails 'replace the disposable Android ID' run_release init init-game
 [[ ! -e "$init_state" ]] || fail 'failed init created release authority'
@@ -1018,43 +1018,43 @@ sed -i 's/^play_app_name: Init Game$/play_app_name: xxxxxxxxxxxxxxxxxxxxxxxxxxxx
   "$fixture/games/init-game/game.yaml"
 assert_fails 'invalid release state or lifecycle authority' \
   run_release status init-game --json
-mv -- "$fixture/.gf/init-state.valid.json" "$init_state"
-mv -- "$fixture/.gf/init-game.valid.yaml" "$fixture/games/init-game/game.yaml"
+mv -f -- "$fixture/.gf/init-state.valid.json" "$init_state"
+mv -f -- "$fixture/.gf/init-game.valid.yaml" "$fixture/games/init-game/game.yaml"
 
 cp -- "$init_state" "$fixture/.gf/init-state.valid.json"
 jq '.automationContract.productProfile.defaultLanguage = "nl-NL"' \
   "$fixture/.gf/init-state.valid.json" >"$init_state"
 assert_fails 'invalid release state or lifecycle authority' \
   run_release status init-game --json
-mv -- "$fixture/.gf/init-state.valid.json" "$init_state"
+mv -f -- "$fixture/.gf/init-state.valid.json" "$init_state"
 
 cp -- "$init_state" "$fixture/.gf/init-state.valid.json"
 jq '.automationContract.capabilityPolicy.androidProfileSha256 = ("f" * 64)' \
   "$fixture/.gf/init-state.valid.json" >"$init_state"
 assert_fails 'release-state capability policy binding has drifted' \
   run_release status init-game --json
-mv -- "$fixture/.gf/init-state.valid.json" "$init_state"
+mv -f -- "$fixture/.gf/init-state.valid.json" "$init_state"
 
 cp -- "$fixture/config/android-release-policy.json" "$fixture/.gf/android-policy.valid.json"
 jq '.capabilityProfiles.local_only_no_sdk.allowedDirectDependencies += ["path_provider"]' \
   "$fixture/.gf/android-policy.valid.json" >"$fixture/config/android-release-policy.json"
 assert_fails 'release-state capability policy binding has drifted' \
   run_release status init-game --json
-mv -- "$fixture/.gf/android-policy.valid.json" "$fixture/config/android-release-policy.json"
+mv -f -- "$fixture/.gf/android-policy.valid.json" "$fixture/config/android-release-policy.json"
 
 cp -- "$fixture/config/release-automation.json" "$fixture/.gf/release-policy.valid.json"
 jq '.capabilityProfiles.local_only_no_sdk.analytics = true' \
   "$fixture/.gf/release-policy.valid.json" >"$fixture/config/release-automation.json"
 assert_fails 'release-state capability policy binding has drifted' \
   run_release status init-game --json
-mv -- "$fixture/.gf/release-policy.valid.json" "$fixture/config/release-automation.json"
+mv -f -- "$fixture/.gf/release-policy.valid.json" "$fixture/config/release-automation.json"
 
 cp -- "$fixture/games/init-game/game.yaml" "$fixture/.gf/init-game.valid.yaml"
 sed -i 's/^play_support_email: play@example.com$/play_support_email: drift@example.com/' \
   "$fixture/games/init-game/game.yaml"
 assert_fails 'release-state support email does not match game.yaml' \
   run_release status init-game --json
-mv -- "$fixture/.gf/init-game.valid.yaml" "$fixture/games/init-game/game.yaml"
+mv -f -- "$fixture/.gf/init-game.valid.yaml" "$fixture/games/init-game/game.yaml"
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: initialize proposed game contract'
 
@@ -1194,7 +1194,7 @@ jq -n --arg capturedAt "$captured_at" --arg artifact "$init_artifact_relative" \
 init_handoff_sha="$(sha256sum "$init_handoff_tmp" | awk '{print $1}')"
 init_handoff_relative=".gf/evidence/init-game/device-review/$init_artifact_sha/manifests/$init_handoff_sha.json"
 init_handoff="$fixture/$init_handoff_relative"
-mv -- "$init_handoff_tmp" "$init_handoff"
+mv -f -- "$init_handoff_tmp" "$init_handoff"
 chmod 0444 "$init_handoff" "$init_device_root/files/ui.xml" \
   "$init_device_root/files/screenshot.png" "$init_device_root/files/app.log"
 init_active_contract_sha="$(jq -Sc '.automationContract | .active = true' "$init_state" |
@@ -1268,7 +1268,7 @@ printf 'redacted Play Create App and Play App Signing observation\n' > \
 bootstrap_capture_sha="$(sha256sum "$bootstrap_capture_pending" | awk '{print $1}')"
 bootstrap_capture_relative=".gf/releases/init-game/1/evidence/play-bootstrap/captures/$bootstrap_capture_sha.txt"
 bootstrap_capture="$fixture/$bootstrap_capture_relative"
-mv -- "$bootstrap_capture_pending" "$bootstrap_capture"
+mv -f -- "$bootstrap_capture_pending" "$bootstrap_capture"
 chmod 0444 "$bootstrap_capture"
 bootstrap_contract_sha="$(jq -Sc .automationContract "$init_state" | sha256sum | awk '{print $1}')"
 bootstrap_certificate='AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA'
@@ -1338,12 +1338,12 @@ ln -s -- "$(basename "$bootstrap_evidence")" "$bootstrap_evidence_link"
 assert_fails 'absolute, readable, nonsymlink observation JSON file' \
   run_release play-bootstrap-record init-game --evidence "$bootstrap_evidence_link"
 unlink -- "$bootstrap_evidence_link"
-mv -- "$bootstrap_capture" "$bootstrap_capture.real"
+mv -f -- "$bootstrap_capture" "$bootstrap_capture.real"
 ln -s -- "$(basename "$bootstrap_capture.real")" "$bootstrap_capture"
 assert_fails 'capture is missing, mutable, noncanonical, or hash-mismatched' \
   run_release play-bootstrap-record init-game --evidence "$bootstrap_evidence"
 unlink -- "$bootstrap_capture"
-mv -- "$bootstrap_capture.real" "$bootstrap_capture"
+mv -f -- "$bootstrap_capture.real" "$bootstrap_capture"
 chmod 0644 "$bootstrap_capture"
 assert_fails 'capture is missing, mutable, noncanonical, or hash-mismatched' \
   run_release play-bootstrap-record init-game --evidence "$bootstrap_evidence"
@@ -1442,7 +1442,7 @@ assert_invalid_legacy_disposition() {
   jq "$filter" "$legacy_disposition" > "$invalid_tmp"
   invalid_sha="$(sha256sum "$invalid_tmp" | awk '{print $1}')"
   invalid_relative="games/legacy-game/docs/releases/0.9.0/evidence/decisions/$invalid_sha.json"
-  mv -- "$invalid_tmp" "$fixture/$invalid_relative"
+  mv -f -- "$invalid_tmp" "$fixture/$invalid_relative"
   state_backup="$fixture/.gf/legacy-state.valid.json"
   cp -- "$legacy_state" "$state_backup"
   jq --arg path "$invalid_relative" --arg sha "$invalid_sha" \
@@ -1453,7 +1453,7 @@ assert_invalid_legacy_disposition() {
     run_release status legacy-game --json
   [[ "$(sha256sum "$legacy_state" | awk '{print $1}')" == "$invalid_state_sha" ]] ||
     fail "$label mutated release state while rejecting evidence"
-  mv -- "$state_backup" "$legacy_state"
+  mv -f -- "$state_backup" "$legacy_state"
   unlink -- "$fixture/$invalid_relative"
 }
 
@@ -1464,7 +1464,7 @@ assert_invalid_legacy_handoff() {
   jq "$filter" "$legacy_handoff" > "$handoff_tmp"
   handoff_sha="$(sha256sum "$handoff_tmp" | awk '{print $1}')"
   handoff_relative="${legacy_handoff_relative%/*}/$handoff_sha.json"
-  mv -- "$handoff_tmp" "$fixture/$handoff_relative"
+  mv -f -- "$handoff_tmp" "$fixture/$handoff_relative"
   chmod 0444 "$fixture/$handoff_relative"
   disposition_tmp="$fixture/.gf/invalid-handoff-disposition.json"
   jq --arg path "$handoff_relative" --arg sha "$handoff_sha" \
@@ -1472,7 +1472,7 @@ assert_invalid_legacy_handoff() {
     "$legacy_disposition" > "$disposition_tmp"
   disposition_sha="$(sha256sum "$disposition_tmp" | awk '{print $1}')"
   disposition_relative="games/legacy-game/docs/releases/0.9.0/evidence/decisions/$disposition_sha.json"
-  mv -- "$disposition_tmp" "$fixture/$disposition_relative"
+  mv -f -- "$disposition_tmp" "$fixture/$disposition_relative"
   state_backup="$fixture/.gf/legacy-state.valid.json"
   cp -- "$legacy_state" "$state_backup"
   jq --arg path "$disposition_relative" --arg sha "$disposition_sha" \
@@ -1483,7 +1483,7 @@ assert_invalid_legacy_handoff() {
     run_release status legacy-game --json
   [[ "$(sha256sum "$legacy_state" | awk '{print $1}')" == "$invalid_state_sha" ]] ||
     fail "$label mutated release state while rejecting device evidence"
-  mv -- "$state_backup" "$legacy_state"
+  mv -f -- "$state_backup" "$legacy_state"
   unlink -- "$fixture/$disposition_relative"
   unlink -- "$fixture/$handoff_relative"
 }
@@ -1514,7 +1514,7 @@ assert_fails 'accepted prototype lacks an exact content-bound owner disposition 
   run_release status legacy-game --json
 [[ "$(sha256sum "$legacy_state" | awk '{print $1}')" == "$legacy_state_sha" ]] ||
   fail 'tampered debug runner receipt mutated release state'
-mv -- "$fixture/.gf/legacy-runner-receipt.valid.json" "$legacy_runner_receipt"
+mv -f -- "$fixture/.gf/legacy-runner-receipt.valid.json" "$legacy_runner_receipt"
 
 legacy_raw_evidence="$(jq -r .evidence[0].path "$legacy_handoff")"
 chmod 0644 "$fixture/$legacy_raw_evidence"
@@ -1535,7 +1535,7 @@ legacy_retro_review_tmp="$fixture/.gf/legacy-retrospective-review.json"
 jq '.reviewedOn = "2026-09-01"' "$legacy_review" > "$legacy_retro_review_tmp"
 legacy_retro_review_sha="$(sha256sum "$legacy_retro_review_tmp" | awk '{print $1}')"
 legacy_retro_review_relative="games/legacy-game/docs/releases/0.9.0/evidence/reviews/$legacy_retro_review_sha.json"
-mv -- "$legacy_retro_review_tmp" "$fixture/$legacy_retro_review_relative"
+mv -f -- "$legacy_retro_review_tmp" "$fixture/$legacy_retro_review_relative"
 legacy_raw_bindings="$(jq -c '[.evidence[] |
   select(.kind == "screenshotPng" or .kind == "sanitizedUiXml") |
   {path,sha256}]' "$legacy_handoff")"
@@ -1549,7 +1549,7 @@ jq --arg review "$legacy_retro_review_relative" \
   ' "$legacy_disposition" > "$legacy_retro_disposition_tmp"
 legacy_retro_disposition_sha="$(sha256sum "$legacy_retro_disposition_tmp" | awk '{print $1}')"
 legacy_retro_disposition_relative="games/legacy-game/docs/releases/0.9.0/evidence/decisions/$legacy_retro_disposition_sha.json"
-mv -- "$legacy_retro_disposition_tmp" "$fixture/$legacy_retro_disposition_relative"
+mv -f -- "$legacy_retro_disposition_tmp" "$fixture/$legacy_retro_disposition_relative"
 cp -- "$legacy_state" "$fixture/.gf/legacy-state.before-retrospective-migration.json"
 jq --arg review "$legacy_retro_review_relative" \
   --arg reviewSha "$legacy_retro_review_sha" \
@@ -1560,7 +1560,7 @@ jq --arg review "$legacy_retro_review_relative" \
   ' "$fixture/.gf/legacy-state.before-retrospective-migration.json" > "$legacy_state"
 jq -e '.state == "CLOSED_TEST_PREPARED"' \
   <<<"$(run_release status legacy-game --json)" >/dev/null
-mv -- "$fixture/.gf/legacy-state.before-retrospective-migration.json" "$legacy_state"
+mv -f -- "$fixture/.gf/legacy-state.before-retrospective-migration.json" "$legacy_state"
 unlink -- "$fixture/$legacy_retro_disposition_relative"
 unlink -- "$fixture/$legacy_retro_review_relative"
 
@@ -1569,26 +1569,26 @@ sed -i 's/legacy-game game ready/legacy-game later marker/' \
   "$fixture/games/legacy-game/game.yaml"
 jq -e '.state == "CLOSED_TEST_PREPARED"' \
   <<<"$(run_release status legacy-game --json)" >/dev/null
-mv -- "$fixture/.gf/legacy-game.valid.yaml" "$fixture/games/legacy-game/game.yaml"
+mv -f -- "$fixture/.gf/legacy-game.valid.yaml" "$fixture/games/legacy-game/game.yaml"
 
 legacy_decisions_directory="$(dirname "$legacy_disposition")"
 legacy_decisions_real="${legacy_decisions_directory}-real"
-mv -- "$legacy_decisions_directory" "$legacy_decisions_real"
+mv -f -- "$legacy_decisions_directory" "$legacy_decisions_real"
 ln -s -- "$(basename "$legacy_decisions_real")" "$legacy_decisions_directory"
 assert_fails 'exact current core-design approval receipt' \
   run_release status legacy-game --json
 unlink -- "$legacy_decisions_directory"
-mv -- "$legacy_decisions_real" "$legacy_decisions_directory"
+mv -f -- "$legacy_decisions_real" "$legacy_decisions_directory"
 
 legacy_handoff_files="$(dirname "$(jq -r .evidence[0].path "$legacy_handoff" | \
   sed "s#^#$fixture/#")")"
 legacy_handoff_files_real="${legacy_handoff_files}-real"
-mv -- "$legacy_handoff_files" "$legacy_handoff_files_real"
+mv -f -- "$legacy_handoff_files" "$legacy_handoff_files_real"
 ln -s -- "$(basename "$legacy_handoff_files_real")" "$legacy_handoff_files"
 assert_fails 'accepted prototype lacks an exact content-bound owner disposition receipt' \
   run_release status legacy-game --json
 unlink -- "$legacy_handoff_files"
-mv -- "$legacy_handoff_files_real" "$legacy_handoff_files"
+mv -f -- "$legacy_handoff_files_real" "$legacy_handoff_files"
 
 cp "$legacy_state" "$fixture/.gf/legacy-state.original"
 jq '.state = "DESIGN_PENDING" | .automationContract.active = false | .candidate = null |
@@ -1611,7 +1611,7 @@ jq -e '.changed == false and .state == "STOPPED" and
   <<<"$(run_release init legacy-game)" >/dev/null
 assert_fails 'release advance is unavailable because the release is stopped' \
   run_release advance legacy-game --until closed-testing
-mv -- "$fixture/.gf/legacy-state.original" "$legacy_state"
+mv -f -- "$fixture/.gf/legacy-state.original" "$legacy_state"
 
 legacy_state_sha="$(sha256sum "$legacy_state" | awk '{print $1}')"
 superseded="$(run_release supersede legacy-game)"
@@ -1662,10 +1662,10 @@ jq '.observedAt = "2020-01-01T00:00:00Z"' \
   "$fixture/$console_evidence_relative" > "$wrong_console"
 assert_fails 'must not be future-dated or older than 30 days' \
   run_release console-record test-game --evidence "$wrong_console"
-mv -- "$capture" "$capture.saved"
+mv -f -- "$capture" "$capture.saved"
 assert_fails 'capture is missing' \
   run_release console-record test-game --evidence "$fixture/$console_evidence_relative"
-mv -- "$capture.saved" "$capture"
+mv -f -- "$capture.saved" "$capture"
 [[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$console_state_sha" ]] ||
   fail 'rejected Console observations changed canonical release state'
 
@@ -1743,7 +1743,7 @@ jq -n --arg state "$fixture_state" --arg snapshot "$snapshot_manifest" \
   ' > "$request_tmp"
 request_sha="$(sha256sum "$request_tmp" | awk '{print $1}')"
 request="$signing_root/signing-requests/$request_sha.json"
-mv -- "$request_tmp" "$request"
+mv -f -- "$request_tmp" "$request"
 
 transfer="$artifact.signer-transfer.json"
 jq -n --arg request "$request" --arg requestSha "$request_sha" \
@@ -1787,7 +1787,7 @@ jq -n --arg snapshot "$snapshot_manifest" --arg snapshotSha "$snapshot_manifest_
   ' > "$signing_receipt_tmp"
 signing_receipt_sha="$(sha256sum "$signing_receipt_tmp" | awk '{print $1}')"
 signing_receipt="$signing_root/signing-receipts/$signing_receipt_sha.json"
-mv -- "$signing_receipt_tmp" "$signing_receipt"
+mv -f -- "$signing_receipt_tmp" "$signing_receipt"
 
 jq -n --arg source "$source_sha" --arg artifact "$artifact" --arg sha "$artifact_sha" \
   --arg commit "$git_commit" --arg tree "$git_tree" --arg policySha "$policy_sha" \
@@ -1930,7 +1930,7 @@ chmod 0644 "$plan_file"
 jq -c . "$canonical_plan_backup" > "$plan_file"
 chmod 0444 "$plan_file"
 assert_fails 'canonical sorted JSON plan bytes' run_release apply "$plan_file"
-mv -- "$canonical_plan_backup" "$plan_file"
+mv -f -- "$canonical_plan_backup" "$plan_file"
 chmod 0444 "$plan_file"
 assert_fails 'candidate-state Play-generated APK verification requires a completed internal plan' \
   run_release authorize test-game verify_play_generated_apks --plan "$plan_file"
@@ -1945,12 +1945,12 @@ assert_fails 'nonsymlink plan path' run_release apply "$symlinked_plan"
 rm -f -- "$symlinked_plan"
 plan_directory="$(dirname "$plan_file")"
 real_plan_directory="${plan_directory}-real"
-mv -- "$plan_directory" "$real_plan_directory"
+mv -f -- "$plan_directory" "$real_plan_directory"
 ln -s -- "$(basename "$real_plan_directory")" "$plan_directory"
 assert_fails 'canonical plan path with no symlinked parent' \
   run_release apply "$plan_file"
-rm -- "$plan_directory"
-mv -- "$real_plan_directory" "$plan_directory"
+rm -f -- "$plan_directory"
+mv -f -- "$real_plan_directory" "$plan_directory"
 rm -f -- "$copied_plan"
 
 conflicting_result="$fixture/.gf/releases/test-game/7/results/internal-$artifact_sha.json"
@@ -1992,7 +1992,7 @@ jq -e '
 if grep -Eq '^google play publish .* --commit ' "$fixture/.gf/gf-calls.log"; then
   fail 'live-recovered upload repeated a remote publish mutation'
 fi
-mv -- "$recovery_state_backup" "$fixture_state"
+mv -f -- "$recovery_state_backup" "$fixture_state"
 rm -f -- "$conflicting_result"
 
 write_interrupted_apply_journal "$conflicting_result" test-game 7 "$plan_file" \
@@ -2036,23 +2036,23 @@ retained_unsigned="$(jq -r \
   "$retention_manifest")"
 retained_dir="$(dirname "$retained_artifact")"
 chmod 0755 "$retained_dir"
-mv -- "$retained_unsigned" "$fixture/.gf/retained-unsigned.saved"
+mv -f -- "$retained_unsigned" "$fixture/.gf/retained-unsigned.saved"
 chmod 0555 "$retained_dir"
 assert_fails 'retained build receipt has no exact immutable retention manifest' \
   run_release validate-build-receipt test-game \
     --receipt "$retained_receipt" --artifact "$retained_artifact"
 chmod 0755 "$retained_dir"
-mv -- "$fixture/.gf/retained-unsigned.saved" "$retained_unsigned"
+mv -f -- "$fixture/.gf/retained-unsigned.saved" "$retained_unsigned"
 chmod 0555 "$retained_dir"
 
 original_chain_backup="$fixture/.gf/original-release-chain-gc"
 mkdir -p "$original_chain_backup"
-mv -- "$artifact_dir" "$original_chain_backup/artifact-dir"
-mv -- "$(dirname "$snapshot_manifest")" "$original_chain_backup/snapshot-dir"
-mv -- "$fixture/.gf/releases/test-game/7/current-snapshot" \
+mv -f -- "$artifact_dir" "$original_chain_backup/artifact-dir"
+mv -f -- "$(dirname "$snapshot_manifest")" "$original_chain_backup/snapshot-dir"
+mv -f -- "$fixture/.gf/releases/test-game/7/current-snapshot" \
   "$original_chain_backup/current-snapshot"
-mv -- "$request" "$original_chain_backup/signing-request.json"
-mv -- "$signing_receipt" "$original_chain_backup/signing-receipt.json"
+mv -f -- "$request" "$original_chain_backup/signing-request.json"
+mv -f -- "$signing_receipt" "$original_chain_backup/signing-receipt.json"
 jq -e '.valid == true' <<<"$(run_release validate-build-receipt test-game \
   --receipt "$retained_receipt" --artifact "$retained_artifact")" >/dev/null
 cp "$aab_runtime_evidence/receipt.json" "$aab_runtime_evidence/receipt.json.saved"
@@ -2062,7 +2062,7 @@ if run_release apply "$plan_file" >/dev/null 2>&1; then
   echo 'apply unexpectedly accepted drifted runtime evidence' >&2
   exit 1
 fi
-mv "$aab_runtime_evidence/receipt.json.saved" "$aab_runtime_evidence/receipt.json"
+mv -f -- "$aab_runtime_evidence/receipt.json.saved" "$aab_runtime_evidence/receipt.json"
 state_file="$fixture/games/test-game/docs/releases/1.2.3/release-state.json"
 state_backup="$fixture/.gf/test-release-state.backup"
 cp "$state_file" "$state_backup"
@@ -2071,7 +2071,7 @@ if run_release apply "$plan_file" >/dev/null 2>&1; then
   echo 'apply unexpectedly accepted candidate identity drift in canonical state' >&2
   exit 1
 fi
-mv "$state_backup" "$state_file"
+mv -f -- "$state_backup" "$state_file"
 git -C "$fixture" add "${state_file#"$fixture"/}"
 git -C "$fixture" commit -qm 'test: commit candidate qualification progress'
 qualification_head="$(git -C "$fixture" rev-parse HEAD)"
@@ -2149,8 +2149,8 @@ jq -e '.state == "PROTOTYPE_ACCEPTED" and .versionName == "1.2.4"' \
   <<<"$(run_release status test-game --json)" >/dev/null
 [[ "$(sha256sum "$state_file" | awk '{print $1}')" == "$qualified_draft_state_sha" ]] ||
   fail 'qualified Draft remediation changed historical release evidence'
-rm -r -- "$(dirname "$qualified_successor")"
-mv -- "$fixture/.gf/test-game-pubspec-before-qualified-remediation.yaml" \
+rm -rf -- "$(dirname "$qualified_successor")"
+mv -f -- "$fixture/.gf/test-game-pubspec-before-qualified-remediation.yaml" \
   "$fixture/games/test-game/pubspec.yaml"
 
 recorded_console="$(run_release console-record test-game \
@@ -2319,9 +2319,9 @@ jq -e '
   .external.closedTrack == {name:"alpha",status:"pending",versionCode:8}
 ' "$closed_update_successor" >/dev/null ||
   fail 'closed-test feedback successor did not preserve the exact active contract and reset candidate tracks'
-rm -r -- "$(dirname "$closed_update_successor")"
-mv -- "$closed_update_state_backup" "$fixture_state"
-mv -- "$closed_update_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+rm -rf -- "$(dirname "$closed_update_successor")"
+mv -f -- "$closed_update_state_backup" "$fixture_state"
+mv -f -- "$closed_update_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
 
 closed_started_state_backup="$fixture/.gf/closed-test-started-state.json"
 cp -- "$fixture_state" "$closed_started_state_backup"
@@ -2329,7 +2329,7 @@ closed_started_state_sha="$(sha256sum "$closed_started_state_backup" | awk '{pri
 assert_closed_started_state_rejected() {
   local label="$1" mutation="$2" output status restored_sha
   jq "$mutation" "$closed_started_state_backup" > "$fixture_state.tmp"
-  mv -- "$fixture_state.tmp" "$fixture_state"
+  mv -f -- "$fixture_state.tmp" "$fixture_state"
   : > "$fixture/.gf/gf-calls.log"
   set +e
   output="$(run_release status test-game --json 2>&1)"
@@ -2389,7 +2389,7 @@ if run_release apply "$plan_file" >/dev/null 2>&1; then
   echo 'completed-result replay unexpectedly accepted stale runtime evidence' >&2
   exit 1
 fi
-mv "$aab_runtime_evidence/receipt.json.saved" "$aab_runtime_evidence/receipt.json"
+mv -f -- "$aab_runtime_evidence/receipt.json.saved" "$aab_runtime_evidence/receipt.json"
 idempotent_internal_result="$(run_release apply "$plan_file")"
 jq -e '.status == "complete"' <<<"$idempotent_internal_result" >/dev/null
 jq -e '.state == "CLOSED_TEST_STARTED"' \
@@ -2417,7 +2417,7 @@ fi
 jq '.automationContract.productProfile.appName = "Drifted Game"' \
   "$fixture/games/test-game/docs/releases/1.2.3/release-state.json" > \
   "$fixture/games/test-game/docs/releases/1.2.3/release-state.json.tmp"
-mv "$fixture/games/test-game/docs/releases/1.2.3/release-state.json.tmp" \
+mv -f -- "$fixture/games/test-game/docs/releases/1.2.3/release-state.json.tmp" \
   "$fixture/games/test-game/docs/releases/1.2.3/release-state.json"
 if run_release authorize test-game start_closed_test >/dev/null 2>&1; then
   echo 'authorization unexpectedly accepted product-contract drift' >&2

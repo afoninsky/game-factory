@@ -181,7 +181,7 @@ case "${1:-}" in
     fi
     cp -- "${4:?}" "${GF_TEST_INSTALLED_APK:?}.pending"
     chmod 0600 "${GF_TEST_INSTALLED_APK:?}.pending"
-    mv -- "${GF_TEST_INSTALLED_APK:?}.pending" "${GF_TEST_INSTALLED_APK:?}"
+    mv -f -- "${GF_TEST_INSTALLED_APK:?}.pending" "${GF_TEST_INSTALLED_APK:?}"
     echo Success
     ;;
   logcat)
@@ -375,7 +375,7 @@ write_host_qualification() {
       }
     ' > "$receipt_tmp"
   chmod 0444 "$receipt_tmp"
-  mv -- "$receipt_tmp" "$artifact.receipt.json"
+  mv -f -- "$receipt_tmp" "$artifact.receipt.json"
 }
 
 write_artifact() {
@@ -597,7 +597,7 @@ assert_no_adb_mutation
 # review evidence, then supports exact idempotent recovery.
 cp -- "$installed_apk" "$temporary/installed-reviewed.saved"
 jq '.payload = "out-of-band replacement"' "$installed_apk" > "$temporary/replacement.apk"
-mv -- "$temporary/replacement.apk" "$installed_apk"
+mv -f -- "$temporary/replacement.apk" "$installed_apk"
 : > "$adb_log"
 assert_fails 'installed APK bytes do not match' \
   gf device handoff verify endless-blocks \
@@ -623,7 +623,7 @@ discard_retry="$(gf device handoff discard endless-blocks \
   --reason installed-apk-drift)"
 jq -e '.discarded == true and .idempotent == true' <<<"$discard_retry" >/dev/null ||
   fail "exact discard retry was not idempotent"
-mv -- "$temporary/installed-reviewed.saved" "$installed_apk"
+mv -f -- "$temporary/installed-reviewed.saved" "$installed_apk"
 
 # A fresh successful review creates a new active guard. Consumption is allowed
 # only after an immutable owner disposition is present in the committed release
@@ -746,7 +746,7 @@ git -C "$temporary" commit -qm 'test: commit prototype disposition'
 
 # Public consume authority comes from the committed release transaction, not
 # merely from plausible JSON in the working tree or index.
-mv -- "$temporary/.git" "$temporary/.git.saved"
+mv -f -- "$temporary/.git" "$temporary/.git.saved"
 : > "$adb_log"
 assert_fails 'device handoff authority root is not a Git worktree' \
   gf device handoff consume endless-blocks \
@@ -755,12 +755,12 @@ assert_fails 'device handoff authority root is not a Git worktree' \
     --state "$release_state"
 [[ -f "$active_guard" ]] || fail "non-Git fixture cleared the device guard"
 assert_no_adb_mutation
-mv -- "$temporary/.git.saved" "$temporary/.git"
+mv -f -- "$temporary/.git.saved" "$temporary/.git"
 
 cp -- "$release_state" "$temporary/committed-release-state.saved"
 jq '.automationContract.package = "dev.gamesfactory.uncommitted"' \
   "$release_state" > "$temporary/uncommitted-release-state.json"
-mv -- "$temporary/uncommitted-release-state.json" "$release_state"
+mv -f -- "$temporary/uncommitted-release-state.json" "$release_state"
 : > "$adb_log"
 assert_fails 'release state must be tracked and unchanged from HEAD' \
   gf device handoff consume endless-blocks \
@@ -769,7 +769,7 @@ assert_fails 'release state must be tracked and unchanged from HEAD' \
     --state "$release_state"
 [[ -f "$active_guard" ]] || fail "uncommitted release state cleared the device guard"
 assert_no_adb_mutation
-mv -- "$temporary/committed-release-state.saved" "$release_state"
+mv -f -- "$temporary/committed-release-state.saved" "$release_state"
 
 git -C "$temporary" rm --cached -q -- "$decision_relative"
 : > "$adb_log"
@@ -788,7 +788,7 @@ git -C "$temporary" add -- "$decision_relative"
 cp -- "$installed_apk" "$temporary/pre-consume-installed.saved"
 jq '.payload = "changed after disposition commit"' "$installed_apk" > \
   "$temporary/post-decision.apk"
-mv -- "$temporary/post-decision.apk" "$installed_apk"
+mv -f -- "$temporary/post-decision.apk" "$installed_apk"
 consume_output="$(gf device handoff consume endless-blocks \
   --manifest "$handoff_relative" --sha256 "$handoff_sha" \
   --decision "$decision" --decision-sha256 "$decision_sha" \
@@ -817,15 +817,15 @@ jq -e --arg manifest "$handoff_relative" --arg manifestSha "$handoff_sha" \
 cp -- "$release_state" "$temporary/post-consume-release-state.saved"
 jq '.state = "CLOSED_TEST_STARTED"' "$release_state" > \
   "$temporary/post-consume-release-state.json"
-mv -- "$temporary/post-consume-release-state.json" "$release_state"
+mv -f -- "$temporary/post-consume-release-state.json" "$release_state"
 consume_retry="$(gf device handoff consume endless-blocks \
   --manifest "$handoff_relative" --sha256 "$handoff_sha" \
   --decision "$decision" --decision-sha256 "$decision_sha" \
   --state "$release_state")"
 jq -e '.consumed == true and .idempotent == true' <<<"$consume_retry" >/dev/null ||
   fail "exact handoff consume retry was not idempotent"
-mv -- "$temporary/post-consume-release-state.saved" "$release_state"
-mv -- "$temporary/pre-consume-installed.saved" "$installed_apk"
+mv -f -- "$temporary/post-consume-release-state.saved" "$release_state"
+mv -f -- "$temporary/pre-consume-installed.saved" "$installed_apk"
 
 # An artifact or hardware-identity rejection happens before wake/install/launch
 # and cannot create or replace review evidence.
@@ -838,7 +838,7 @@ assert_fails 'device artifact checksum failed' \
 assert_no_review_mutation
 [[ "$(find "$evidence_root" -type f | wc -l | tr -d ' ')" == "$evidence_file_count" ]] ||
   fail "rejected review changed retained evidence"
-mv -- "$temporary/review-artifact.saved" "$artifact"
+mv -f -- "$temporary/review-artifact.saved" "$artifact"
 
 : > "$adb_log"
 GF_TEST_DEVICE_HARDWARE_SERIAL=wrong-device \
@@ -880,12 +880,12 @@ assert_fails 'device-review evidence is not an immutable canonical file' \
   GF_TEST_INSTALLED_APK="$installed_apk" \
   GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
   "$repo_root/tool/gf" device review endless-blocks --artifact "$artifact"
-rm -- "$ui_evidence"
+rm -f -- "$ui_evidence"
 cp -- "$temporary/ui-evidence.saved" "$ui_evidence"
 chmod 0444 "$ui_evidence"
 
 cp -- "$screenshot_evidence" "$temporary/screenshot-evidence.saved"
-rm -- "$screenshot_evidence"
+rm -f -- "$screenshot_evidence"
 ln -s -- "$temporary/screenshot-evidence.saved" "$screenshot_evidence"
 : > "$adb_log"
 assert_fails 'device-review evidence is not an immutable canonical file' \
@@ -901,7 +901,7 @@ assert_fails 'device-review evidence is not an immutable canonical file' \
   GF_TEST_INSTALLED_APK="$installed_apk" \
   GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
   "$repo_root/tool/gf" device review endless-blocks --artifact "$artifact"
-rm -- "$screenshot_evidence"
+rm -f -- "$screenshot_evidence"
 cp -- "$temporary/screenshot-evidence.saved" "$screenshot_evidence"
 chmod 0444 "$screenshot_evidence"
 
@@ -934,7 +934,7 @@ write_artifact "$artifact" "$expected_package" "$expected_version_name" \
 jq '.artifactSha256 = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"' \
   "$receipt" > "$temporary/tampered-receipt.json"
 chmod 0444 "$temporary/tampered-receipt.json"
-mv -- "$temporary/tampered-receipt.json" "$receipt"
+mv -f -- "$temporary/tampered-receipt.json" "$receipt"
 run_rejected_artifact 'host qualification does not bind'
 write_artifact "$artifact" "$expected_package" "$expected_version_name" \
   "$expected_version_code" "$debug_certificate"
@@ -943,7 +943,7 @@ future_qualification="$(date -u -d '+120 seconds' +%Y-%m-%dT%H:%M:%SZ)"
 jq --arg future "$future_qualification" '.qualifiedAt = $future' \
   "$receipt" > "$temporary/future-receipt.json"
 chmod 0444 "$temporary/future-receipt.json"
-mv -- "$temporary/future-receipt.json" "$receipt"
+mv -f -- "$temporary/future-receipt.json" "$receipt"
 run_rejected_artifact 'host qualification must not be future-dated'
 write_artifact "$artifact" "$expected_package" "$expected_version_name" \
   "$expected_version_code" "$debug_certificate"
@@ -953,15 +953,15 @@ stale_artifact="$artifact_root/endless-blocks/$stale_source/android/app-debug.ap
 mkdir -p "$(dirname "$stale_artifact")"
 write_artifact "$stale_artifact" "$expected_package" "$expected_version_name" \
   "$expected_version_code" "$debug_certificate"
-mv -- "$artifact" "$temporary/current-artifact.saved"
-mv -- "$artifact.sha256" "$temporary/current-checksum.saved"
-mv -- "$receipt" "$temporary/current-receipt.saved"
+mv -f -- "$artifact" "$temporary/current-artifact.saved"
+mv -f -- "$artifact.sha256" "$temporary/current-checksum.saved"
+mv -f -- "$receipt" "$temporary/current-receipt.saved"
 artifact="$stale_artifact"
 run_rejected_artifact 'does not match current source'
 artifact="$artifact_root/endless-blocks/$source_sha/android/app-debug.apk"
-mv -- "$temporary/current-artifact.saved" "$artifact"
-mv -- "$temporary/current-checksum.saved" "$artifact.sha256"
-mv -- "$temporary/current-receipt.saved" "$receipt"
+mv -f -- "$temporary/current-artifact.saved" "$artifact"
+mv -f -- "$temporary/current-checksum.saved" "$artifact.sha256"
+mv -f -- "$temporary/current-receipt.saved" "$receipt"
 
 outside="$temporary/outside.apk"
 write_artifact "$outside" "$expected_package" "$expected_version_name" \
@@ -971,14 +971,14 @@ assert_fails 'device artifacts must be under the configured artifact root' \
   gf device install endless-blocks --artifact "$outside"
 assert_no_adb_mutation
 
-mv -- "$artifact" "$temporary/artifact-target.apk"
+mv -f -- "$artifact" "$temporary/artifact-target.apk"
 ln -s -- "$temporary/artifact-target.apk" "$artifact"
 : > "$adb_log"
 assert_fails 'device artifact path must be absolute, canonical, and non-symlinked' \
   gf device install endless-blocks --artifact "$artifact"
 assert_no_adb_mutation
-rm -- "$artifact"
-mv -- "$temporary/artifact-target.apk" "$artifact"
+rm -f -- "$artifact"
+mv -f -- "$temporary/artifact-target.apk" "$artifact"
 
 cp -- "$build_tools/aapt2" "$temporary/aapt2.saved"
 printf '%s\n' '# tampered' >> "$build_tools/aapt2"
@@ -986,7 +986,7 @@ printf '%s\n' '# tampered' >> "$build_tools/aapt2"
 assert_fails 'pinned aapt2 checksum does not match' \
   gf device install endless-blocks --artifact "$artifact"
 assert_no_adb_mutation
-mv -- "$temporary/aapt2.saved" "$build_tools/aapt2"
+mv -f -- "$temporary/aapt2.saved" "$build_tools/aapt2"
 chmod 0700 "$build_tools/aapt2"
 
 : > "$adb_log"

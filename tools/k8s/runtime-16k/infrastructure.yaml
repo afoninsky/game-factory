@@ -42,13 +42,13 @@ subjects:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: games-factory-runtime-16k-cache-v1
+  name: games-factory-runtime-16k-cache-v2
   namespace: games-factory-runtime
   labels:
     app.kubernetes.io/name: games-factory-runtime-16k
 spec:
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
   storageClassName: longhorn
   resources:
     requests:
@@ -61,13 +61,14 @@ metadata:
   namespace: games-factory-runtime
 spec:
   hard:
-    count/jobs.batch: "1"
-    count/pods: "1"
-    limits.cpu: "8"
-    limits.memory: 10Gi
-    requests.cpu: "2"
-    requests.memory: 4Gi
-    requests.storage: 20Gi
+    count/jobs.batch: "12"
+    count/pods: "12"
+    limits.cpu: "30"
+    limits.memory: 36Gi
+    requests.cpu: "10"
+    requests.memory: 18Gi
+    # v1 remains during the recoverable v2 RWX migration window.
+    requests.storage: 40Gi
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

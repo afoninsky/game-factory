@@ -13,7 +13,7 @@ authority_log="$test_root/authority.log"
 cleanup() {
   local status=$?
   if [[ "$test_root" == /tmp/games-factory-signed-bundle-test.* && -d "$test_root" ]]; then
-    rm -r -- "$test_root"
+    rm -rf -- "$test_root"
   fi
   return "$status"
 }
@@ -264,7 +264,7 @@ request_sha="$(sha256sum "$request_temp" | awk '{print $1}')"
 request_dir="$fixture/.gf/releases/test-game/7/signing-requests"
 mkdir -p "$request_dir"
 request="$request_dir/$request_sha.json"
-mv -- "$request_temp" "$request"
+mv -f -- "$request_temp" "$request"
 chmod 0444 "$request"
 
 transfer="$signed.signer-transfer.json"
@@ -310,7 +310,7 @@ signing_receipt_sha="$(sha256sum "$signing_receipt_temp" | awk '{print $1}')"
 signing_receipt_dir="$fixture/.gf/releases/test-game/7/signing-receipts"
 mkdir -p "$signing_receipt_dir"
 signing_receipt="$signing_receipt_dir/$signing_receipt_sha.json"
-mv -- "$signing_receipt_temp" "$signing_receipt"
+mv -f -- "$signing_receipt_temp" "$signing_receipt"
 jq -S -n --arg receipt "$signing_receipt" --arg sha "$signing_receipt_sha" \
   '{receipt:$receipt,receiptSha256:$sha}' > "$signed.signing-receipt"
 
@@ -382,7 +382,7 @@ grep -Fq 'signed candidate: reused immutable artifact' <<< "$replay_output" ||
 grep -Fq 'prepare-request' "$signer_log" || fail "replay did not revalidate the signing request"
 grep -Fq 'sign-replay' "$signer_log" || fail "replay did not revalidate the signing receipt"
 
-mv -- "$unsigned.sha256" "$unsigned.sha256.saved"
+mv -f -- "$unsigned.sha256" "$unsigned.sha256.saved"
 : > "$runner_log"
 : > "$signer_log"
 : > "$secret_log"
@@ -390,7 +390,7 @@ assert_fails 'retained unsigned runner evidence is incomplete or unsafe' \
   "$fixture/tool/gf" build test-game android-bundle
 [[ ! -s "$runner_log" && ! -s "$secret_log" && ! -s "$signer_log" ]] ||
   fail "partial retained chain reached runner or signer work"
-mv -- "$unsigned.sha256.saved" "$unsigned.sha256"
+mv -f -- "$unsigned.sha256.saved" "$unsigned.sha256"
 
 cp -- "$build_receipt" "$build_receipt.saved"
 jq '.artifactSha256 = ("f" * 64)' "$build_receipt.saved" > "$build_receipt"

@@ -82,7 +82,7 @@ spec:
       volumes:
         - name: cache
           persistentVolumeClaim:
-            claimName: games-factory-runtime-16k-cache-v1
+            claimName: games-factory-runtime-16k-cache-v2
             readOnly: true
         - name: program
           configMap:

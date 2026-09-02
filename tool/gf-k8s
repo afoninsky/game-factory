@@ -5,7 +5,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 namespace="games-factory"
-runner_selector="app.kubernetes.io/name=games-factory-runner"
+runner_selector="app.kubernetes.io/name=games-factory-runner,app.kubernetes.io/component=isolated-runner-pool"
 artifacts_root="$repo_root/.gf/artifacts"
 runs_root="$repo_root/.gf/runs"
 runtime_tool="$repo_root/tool/gf-runtime-16k"
@@ -15,6 +15,8 @@ gf_cleanup_pod=""
 gf_cleanup_run_id=""
 gf_cleanup_partial=""
 gf_remote_active=false
+runner_lock_fd=""
+runner_lock_path=""
 
 fail() {
   echo "error: $*" >&2
@@ -41,7 +43,22 @@ require_kubectl() {
   kubectl cluster-info >/dev/null 2>&1 || fail "the Kubernetes cluster is unavailable"
 }
 
-runner_pod() {
+require_runner_debug_keystore() {
+  kubectl -n "$namespace" get secret games-factory-runner-debug-keystore \
+    -o jsonpath='{.data.debug\.keystore}' 2>/dev/null | grep -q . ||
+    fail "runner debug-keystore Secret is missing or empty"
+}
+
+expected_debug_certificate() {
+  local certificate
+  certificate="$(sed -n 's/^[[:space:]]*debug_signer_certificate_sha256:[[:space:]]*//p' \
+    "$repo_root/config/test-devices.yaml" | head -1)"
+  [[ "$certificate" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "configured debug signer certificate SHA-256 is invalid"
+  printf '%s\n' "$certificate"
+}
+
+ready_runner_pods() {
   local -a pods
   mapfile -t pods < <(
     kubectl -n "$namespace" get pods \
@@ -49,30 +66,94 @@ runner_pod() {
       --field-selector=status.phase=Running \
       -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
   )
-  ((${#pods[@]} == 1)) ||
-    fail "expected one running Games Factory runner Pod; found ${#pods[@]} (run ./tool/gf runner apply)"
-  kubectl -n "$namespace" wait --for=condition=Ready \
-    "pod/${pods[0]}" --timeout=1s >/dev/null 2>&1 ||
-    fail "runner ${pods[0]} is not ready (inspect with ./tool/gf runner status)"
-  printf '%s\n' "${pods[0]}"
+  ((${#pods[@]} > 0)) ||
+    fail "no running Games Factory runner Pods were found (run ./tool/gf runner apply)"
+  printf '%s\n' "${pods[@]}" | LC_ALL=C sort
+}
+
+coordination_root() {
+  local common resolved
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory for runner coordination"
+  resolved="$(realpath -e -- "$common" 2>/dev/null)" ||
+    fail "cannot resolve the shared Git directory for runner coordination"
+  [[ "$resolved" == "$common" && ! -L "$common" && -d "$common" &&
+    "$(stat -c %u -- "$common")" == "$(id -u)" ]] ||
+    fail "shared Git directory is unsafe for runner coordination"
+  printf '%s\n' "$common/games-factory"
+}
+
+release_runner_lock() {
+  if [[ -n "$runner_lock_fd" ]]; then
+    flock --unlock "$runner_lock_fd" >/dev/null 2>&1 || true
+    eval "exec ${runner_lock_fd}>&-"
+    runner_lock_fd=""
+    runner_lock_path=""
+  fi
+}
+
+lease_runner_pod() {
+  local output_name="$1" timeout deadline root candidate candidate_fd
+  local -a pods
+  timeout="${GF_K8S_QUEUE_TIMEOUT_SECONDS:-900}"
+  [[ "$timeout" =~ ^[1-9][0-9]*$ ]] ||
+    fail "GF_K8S_QUEUE_TIMEOUT_SECONDS must be a positive integer"
+  root="$(coordination_root)/runner"
+  mkdir -p "$root"
+  chmod 0700 "$root"
+  deadline=$((SECONDS + timeout))
+  while ((SECONDS < deadline)); do
+    mapfile -t pods < <(ready_runner_pods)
+    for candidate in "${pods[@]}"; do
+      [[ "$candidate" =~ ^games-factory-runner-pool-[0-9]+$ ]] || continue
+      exec {candidate_fd}>"$root/$candidate.lock"
+      if flock --nonblock "$candidate_fd"; then
+        if kubectl -n "$namespace" wait --for=condition=Ready \
+          "pod/$candidate" --timeout=1s >/dev/null 2>&1; then
+          runner_lock_fd="$candidate_fd"
+          runner_lock_path="$root/$candidate.lock"
+          printf -v "$output_name" '%s' "$candidate"
+          return
+        fi
+        flock --unlock "$candidate_fd" >/dev/null 2>&1 || true
+      fi
+      eval "exec ${candidate_fd}>&-"
+    done
+    sleep 1
+  done
+  fail "timed out after ${timeout}s waiting for an isolated Kubernetes runner"
 }
 
 runner_status() {
   require_kubectl
-  local pod
-  pod="$(runner_pod)"
-  kubectl -n "$namespace" get "pod/$pod" \
+  local pod expected_certificate actual_certificate
+  expected_certificate="$(expected_debug_certificate)"
+  kubectl -n "$namespace" get pods -l "$runner_selector" \
     -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount,AGE:.metadata.creationTimestamp'
-  kubectl -n "$namespace" exec -c runner "$pod" -- bash -c \
-    'printf "execution-context=%s\n" "$GF_EXECUTION_CONTEXT"; flutter --version | sed -n "1,4p"; printf "bundletool "; bundletool version; df -h /cache | tail -1'
+  while IFS= read -r pod; do
+    kubectl -n "$namespace" wait --for=condition=Ready \
+      "pod/$pod" --timeout=1s >/dev/null 2>&1 ||
+      fail "runner $pod is not ready"
+    kubectl -n "$namespace" exec -c runner "$pod" -- bash -c \
+      'printf "runner=%s execution-context=%s\n" "$HOSTNAME" "$GF_EXECUTION_CONTEXT"; flutter --version | sed -n "1,2p"; printf "bundletool "; bundletool version; df -h /cache | tail -1'
+    actual_certificate="$(kubectl -n "$namespace" exec -c runner "$pod" -- \
+      keytool -list -v -alias androiddebugkey \
+        -keystore /cache/home/.android/debug.keystore -storepass android 2>/dev/null |
+      sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1 |
+      tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+    [[ "$actual_certificate" == "$expected_certificate" ]] ||
+      fail "runner $pod debug signer does not match config/test-devices.yaml"
+    echo "debug-signer=$actual_certificate"
+  done < <(ready_runner_pods)
 }
 
 apply_runner() {
   require_kubectl
+  require_runner_debug_keystore
   kubectl apply -k "$repo_root/tools/k8s"
   echo "Waiting for the checksum-pinned cluster toolchain to become ready..."
-  kubectl -n "$namespace" rollout status deployment/games-factory-runner \
-    --timeout=25m
+  kubectl -n "$namespace" rollout status statefulset/games-factory-runner-pool \
+    --timeout=45m
   runner_status
 }
 
@@ -288,7 +369,8 @@ execute_remote() {
   command_timeout="${GF_K8S_COMMAND_TIMEOUT:-45m}"
   [[ "$command_timeout" =~ ^[1-9][0-9]*([smh])?$ ]] ||
     fail "GF_K8S_COMMAND_TIMEOUT must be a positive duration such as 45m"
-  pod="$(runner_pod)"
+  lease_runner_pod pod
+  trap release_runner_lock EXIT
   gc_remote_runs "$pod"
   run_id="gf-$(date -u +%Y%m%dT%H%M%SZ)-$$-$RANDOM"
   remote_dir="/workspace/runs/$run_id"
@@ -317,6 +399,7 @@ execute_remote() {
         rm -rf -- "$gf_cleanup_remote_dir" \
         >/dev/null 2>&1 || true
     fi
+    release_runner_lock
   }
   trap cleanup_remote_run EXIT
 
@@ -337,7 +420,7 @@ execute_remote() {
   [[ "$remote_sha" == "$source_sha" ]] ||
     fail "source transfer checksum mismatch"
 
-  echo "runner: $pod"
+  echo "runner: $pod (isolated lease)"
   echo "run: $run_id"
   echo "source: $source_sha"
   remote_script='set -euo pipefail
@@ -349,9 +432,7 @@ mkdir -p "$run_dir/repo"
 printf "%s  %s/source.tar\n" "$source_sha" "$run_dir" | sha256sum --check --status
 tar -xf "$run_dir/source.tar" -C "$run_dir/repo"
 cd "$run_dir/repo"
-echo "runner: queued on $(hostname) for the shared build cache"
 exec timeout --signal=TERM --kill-after=30s "$command_timeout" \
-  flock --close /cache/locks/games-factory.lock \
   env GF_EXECUTION_CONTEXT=kubernetes ./tool/gf "$@"'
 
   set +e
@@ -387,6 +468,7 @@ exec timeout --signal=TERM --kill-after=30s "$command_timeout" \
   fi
 
   echo "cluster command completed: $run_id"
+  release_runner_lock
 }
 
 

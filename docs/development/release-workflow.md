@@ -190,7 +190,7 @@ The normal post-GO path should complete in hours of compute plus genuine
 external review time, not days of agent/user ping-pong. Use these rules:
 
 - run targeted tests while code is changing, then one canonical full
-  `./tool/gf check` for the exact candidate source;
+  `./tool/gf check <game>` for the exact candidate source;
 - automatically delegate prototype and candidate assessment to an independent
   agent. The owner is never asked to authorize the reviewer or invoke a skill.
   The reviewer inspects source/spec and runs only targeted probes; the
@@ -218,14 +218,39 @@ product-source review.
 | --- | --- | --- |
 | Design approval → prototype handoff | Deterministic gameplay/tests; UI integration; inactive runner/Pixel/KVM doctor; off-tree drafts for listing, privacy, support, and declarations. | Join at independent prototype review and the exact device build. Do not change the reviewed tree while owner feedback is pending. |
 | Immediately after prototype GO | Product hardening; store/compliance/privacy inputs; Play-app bootstrap/Console access; signer, Google, runner, and KVM readiness. | Join before candidate review. `review_source_sha` covers the game's publishing inputs and signer identity in `game.yaml`, so late commits would deliberately invalidate review. |
-| Frozen candidate | Independent source/spec assessment and non-mutating infrastructure probes may overlap. | Record one candidate verification/full check, then snapshot → Android build/sign → local runtime in that order. The current Kubernetes runner has a shared cache lock, so parallel remote check/build commands only queue and should not be launched as fake concurrency. |
+| Frozen candidate | Independent source/spec assessment, the game-specific full check, and non-mutating infrastructure probes may overlap. Other games continue on separate runner Pods. | Join the exact review/check evidence, then snapshot → Android build/sign → runtime for this game. Different games' signing and KVM runtime Jobs remain independent. |
 | Exact internal upload | Prepare the already-approved Console packet and inspect listing/tester diffs while Play processes the bundle. | Per-game mutations remain serialized and reconciled. Join exact listing/Console evidence, completed internal status, and Play-generated APK runtime proof before closed promotion. |
 | Closed delivery | Tester-group reconciliation and promotion use one immutable plan. | Verify the exact closed version/group/opt-in status, notify the owner, and stop. |
 
 Use separate working state for off-tree preparation during the owner's device
 review; the inspected APK and its source guard must remain untouched. Do not
 parallelize commands that mutate the same release state, Play edit, signing
-journal, artifact pointer, or physical device.
+journal, or artifact pointer. Those locks are game/package-scoped, so they do
+not block another game. The configured physical device is the only
+portfolio-wide exclusive lane.
+
+## Parallel game worktrees
+
+Create one long-lived linked Git worktree and branch per active game, then bind
+it before any game-scoped command:
+
+```bash
+git worktree add /absolute/path/to/<game>-worktree -b aafoninskiy/<game>
+cd /absolute/path/to/<game>-worktree
+./tool/gf worktree bind <game>
+```
+
+All game arguments are explicit. A linked worktree without a binding fails
+closed, and a bound worktree rejects another game before build, device,
+credential, or Play access. The ignored `.gf` tree remains private to that
+game's worktree; keep the worktree until closed testing because its immutable
+binary/release evidence is needed for retries and tester-feedback updates.
+
+Three isolated Kubernetes runner Pods allow three game checks/builds at once.
+Signer and 16-KB runtime Jobs have request-bound names and different games may
+use them concurrently. Release/Play coordination is per game/package. While
+one game owns the Pixel and its owner-review handoff, every non-device lane for
+other games continues.
 
 ## Parallel work after prototype GO
 
@@ -602,7 +627,7 @@ signing and upload occur between them.
 
 API operations remain the primary route. A browser adapter is acceptable only
 when it is health-checked and uses an isolated, authenticated Chromium profile
-controlled by Playwright or Selenium. It must:
+controlled by Playwright. It must:
 
 - allowlist only the configured Play developer account, package,
   internal/closed tracks, and contract-authorized actions;
@@ -619,9 +644,11 @@ controlled by Playwright or Selenium. It must:
   expected result, and remaining agent-owned continuation when it cannot finish
   after one safe recovery attempt or ten minutes.
 
-Password entry, MFA, and final submission of a consequential Console form stay
-under direct user control unless the product supplies an explicit approved
-mechanism for that action. The current `consoleAutomation: human_assist`
+Password entry, MFA, CAPTCHA, and unresolved policy questions stay under direct
+user control. Once authenticated, final submission of an internal/closed action
+already authorized by the exact active contract is agent-owned after the
+adapter has validated the complete form and captured its before-state; it is not
+a new confirmation gate. The current `consoleAutomation: human_assist`
 configuration has no browser adapter, so it must use the bundled fallback and
 must not claim browser autonomy.
 
@@ -683,7 +710,7 @@ blocks promotion.
   `release-state.json` owns current state, authority, candidate identity,
   human assistance, and external wait. README files describe stable behavior,
   not volatile release status.
-- `./tool/gf check` is the canonical exact-source proof: it runs all offline
+- `./tool/gf check <game>` is the canonical exact-source proof: it runs all offline
   shell/tooling suites on the NAS before the selected game's Flutter checks on
   Kubernetes. Run it once through candidate review and reuse its content-bound
   receipt during release advance. `./tool/gf tooling-test` is the focused

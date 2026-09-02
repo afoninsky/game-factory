@@ -20,7 +20,9 @@ metadata:
     app.kubernetes.io/name: games-factory-runner
     app.kubernetes.io/part-of: games-factory
 spec:
-  replicas: 1
+  # Retained declaratively for a rollback window. The isolated runner pool
+  # below owns all execution; this legacy singleton must not receive work.
+  replicas: 0
   strategy:
     type: Recreate
   selector:

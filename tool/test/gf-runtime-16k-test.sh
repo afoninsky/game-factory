@@ -61,7 +61,7 @@ jq '.scenarios = {
   }
 }' "$fixture/config/runtime-16k-scenarios.json" \
   > "$test_root/scenarios.json"
-mv -- "$test_root/scenarios.json" "$fixture/config/runtime-16k-scenarios.json"
+mv -f -- "$test_root/scenarios.json" "$fixture/config/runtime-16k-scenarios.json"
 
 cat > "$fixture/games/test-game/game.yaml" <<'YAML'
 id: test-game
@@ -145,7 +145,7 @@ jq -n --arg state "$state_file" --arg snapshot "$snapshot" --arg snapshotSha "$s
   ' > "$request_tmp"
 request_sha="$(sha256sum "$request_tmp" | awk '{print $1}')"
 request="$signing_root/signing-requests/$request_sha.json"
-mv -- "$request_tmp" "$request"
+mv -f -- "$request_tmp" "$request"
 
 transfer="$artifact.signer-transfer.json"
 jq -n --arg request "$request" --arg requestSha "$request_sha" \
@@ -188,7 +188,7 @@ jq -n --arg snapshot "$snapshot" --arg snapshotSha "$snapshot_sha" \
   ' > "$signing_receipt_tmp"
 signing_receipt_sha="$(sha256sum "$signing_receipt_tmp" | awk '{print $1}')"
 signing_receipt="$signing_root/signing-receipts/$signing_receipt_sha.json"
-mv -- "$signing_receipt_tmp" "$signing_receipt"
+mv -f -- "$signing_receipt_tmp" "$signing_receipt"
 
 jq -n --arg artifact "$artifact" --arg sha "$artifact_sha" --arg cert "$certificate" \
   --arg source "$source_sha" --arg commit "$git_commit" --arg tree "$git_tree" \
@@ -379,7 +379,7 @@ test_runtime_evidence_wait() (
   cat > "$helper_root/kubectl" <<SH
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >> "$calls"
-[[ "\$*" == *'exec games-factory-runtime-16k-smoke-fixture -- test -f /work/output/ready' ]]
+[[ "\$*" == *'exec games-factory-runtime-16k-smoke-abc123-fixture -- test -f /work/output/ready' ]]
 SH
   chmod 0700 "$helper_root/kubectl"
   fail() {
@@ -389,10 +389,10 @@ SH
   kubectl_command="$helper_root/kubectl"
   namespace=games-factory-runtime
   source "$extracted"
-  wait_for_runtime_evidence games-factory-runtime-16k-smoke \
-    games-factory-runtime-16k-smoke-fixture 10
+  wait_for_runtime_evidence games-factory-runtime-16k-smoke-abc123 \
+    games-factory-runtime-16k-smoke-abc123-fixture 10
   grep -Fq \
-    'exec games-factory-runtime-16k-smoke-fixture -- test -f /work/output/ready' \
+    'exec games-factory-runtime-16k-smoke-abc123-fixture -- test -f /work/output/ready' \
     "$calls" ||
     fail 'runtime evidence readiness was not checked inside the live Pod'
 )
@@ -463,20 +463,20 @@ assert_fails 'shared full-chain validator' \
   runtime validate-artifact test-game --artifact "$artifact"
 cp -- "$signing_receipt_backup" "$signing_receipt"
 
-mv -- "$artifact.receipt.json" "$test_root/build-receipt.real.json"
+mv -f -- "$artifact.receipt.json" "$test_root/build-receipt.real.json"
 ln -s -- "$test_root/build-receipt.real.json" "$artifact.receipt.json"
 assert_fails 'receipt is missing or unsafe' \
   runtime validate-artifact test-game --artifact "$artifact"
 unlink -- "$artifact.receipt.json"
-mv -- "$test_root/build-receipt.real.json" "$artifact.receipt.json"
+mv -f -- "$test_root/build-receipt.real.json" "$artifact.receipt.json"
 
 artifact_dir_real="${artifact_dir}-real"
-mv -- "$artifact_dir" "$artifact_dir_real"
+mv -f -- "$artifact_dir" "$artifact_dir_real"
 ln -s -- "$(basename "$artifact_dir_real")" "$artifact_dir"
 assert_fails 'canonical with no symlinked parent' \
   runtime validate-artifact test-game --artifact "$artifact"
 unlink -- "$artifact_dir"
-mv -- "$artifact_dir_real" "$artifact_dir"
+mv -f -- "$artifact_dir_real" "$artifact_dir"
 
 retained_dir="$fixture/.gf/releases/test-game/7/artifacts/$artifact_sha"
 mkdir -p "$retained_dir"
@@ -672,9 +672,12 @@ if rg -n 'hostPath:|mountPath:[[:space:]]*/dev/kvm' \
   "$repo_root/tools/k8s/runtime-16k/smoke-job.yaml" >/dev/null; then
   fail "runtime Jobs bypass the KVM device plugin"
 fi
-grep -Fq 'games-factory-runtime-16k-cache-v1' \
+grep -Fq 'games-factory-runtime-16k-cache-v2' \
   "$repo_root/tools/k8s/runtime-16k/infrastructure.yaml" ||
   fail "runtime workload has no persistent cache"
+grep -Fq -- '- ReadWriteMany' \
+  "$repo_root/tools/k8s/runtime-16k/infrastructure.yaml" ||
+  fail "runtime cache does not support parallel KVM workers"
 grep -Fq 'readOnly: true' "$repo_root/tools/k8s/runtime-16k/smoke-job.yaml" ||
   fail "smoke Job does not mount the cache read-only"
 if rg -F 'avdmanager' "$repo_root/tools/k8s/runtime-16k/smoke.sh" >/dev/null; then
