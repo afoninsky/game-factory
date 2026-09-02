@@ -4672,11 +4672,15 @@ release_apply() {
     # commit. Avoid duplicate dry-run edits; the immutable plan and applying
     # journal already bind the exact requested changes.
     tester_validate='null'
-    tester_commit="$(GF_RELEASE_PLAN="$plan" \
-      GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \
-      GF_RELEASE_APPLY_RESULT="$active_apply_result" \
-      "$gf_tool" google play testers sync "$game" "$track" --group "$tester_group" --commit \
-      --confirm "testers:$package:$track:$tester_group" | json_stream)"
+    if [[ "$testers_present" == true ]]; then
+      tester_commit='{"recoveredFromLiveTesterGroup":true,"alreadySynchronized":true}'
+    else
+      tester_commit="$(GF_RELEASE_PLAN="$plan" \
+        GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \
+        GF_RELEASE_APPLY_RESULT="$active_apply_result" \
+        "$gf_tool" google play testers sync "$game" "$track" --group "$tester_group" --commit \
+        --confirm "testers:$package:$track:$tester_group" | json_stream)"
+    fi
     validate_output='null'
     commit_output="$(GF_RELEASE_PLAN="$plan" \
       GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \

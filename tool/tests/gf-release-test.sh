@@ -2256,20 +2256,26 @@ write_interrupted_apply_journal "$closed_result_file" test-game 7 "$closed_plan_
   assign_configured_tester_group "$closed_plan_sha" start_closed_test "$closed_plan_sha"
 : > "$fixture/.gf/capability.log"
 : > "$fixture/.gf/gf-calls.log"
-export GF_RELEASE_TEST_TESTERS_PARTIAL=1
+export GF_RELEASE_TEST_PLAY_PARTIAL=bundle-only
 closed_result="$(run_release apply "$closed_plan_file")"
-unset GF_RELEASE_TEST_TESTERS_PARTIAL
-jq -e '.status == "complete" and .testerCommit.fake == true' <<<"$closed_result" >/dev/null
+unset GF_RELEASE_TEST_PLAY_PARTIAL
+jq -e '
+  .status == "complete" and
+  .testerCommit.recoveredFromLiveTesterGroup == true and
+  .testerCommit.alreadySynchronized == true
+' <<<"$closed_result" >/dev/null
 if grep -Eq '^google play (testers sync|promote) .* --validate-only' \
   "$fixture/.gf/gf-calls.log"; then
   fail 'closed apply repeated a committed change in a separate validate-only edit'
 fi
+if grep -Eq '^google play testers sync .* --commit ' "$fixture/.gf/gf-calls.log"; then
+  fail 'closed apply repeated an already synchronized tester-group mutation'
+fi
 jq -s -e '
-  ([.[] | .action] | sort) ==
-    ["assign_configured_tester_group","start_closed_test"] and
+  ([.[] | .action] | sort) == ["start_closed_test"] and
   all(.[]; .capabilitySha256 != ("f" * 64))
 ' "$fixture/.gf/capability.log" >/dev/null ||
-  fail 'partial closed apply did not rotate authority and retry both exact idempotent mutations'
+  fail 'partial closed apply did not rotate authority and retry only the missing promotion'
 jq -e '
   .status == "complete" and (has("capabilitySha256") | not) and
   (has("allowedActions") | not) and (has("actionBindings") | not)
