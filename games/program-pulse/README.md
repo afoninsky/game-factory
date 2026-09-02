@@ -1,10 +1,12 @@
 # Program Pulse
 
-Status: `DESIGN_PENDING` debug prototype scaffold. It is not publishing
-eligible and contains no approved game-specific mechanic yet. Program Pulse
-and `com.polarthread.program_pulse` are working identifiers; the approved brief
-requires market naming research and a matching package replacement after the
-core mechanic works and before integrated prototype review.
+Lifecycle status is owned by
+`docs/releases/0.1.0/release-state.json`. The approved deterministic core rules
+and bounded minimum-command solver are implemented in
+`lib/game/program_pulse_rules.dart`; the integrated playable surface is not yet
+built. Program Pulse and `com.polarthread.program_pulse` remain working
+identifiers. The approved brief requires market naming research and a matching
+package replacement before integrated prototype review.
 
 ## Boundaries
 
@@ -14,10 +16,22 @@ core mechanic works and before integrated prototype review.
   immutable receipts own later lifecycle status.
 - Keep deterministic rules and transitions in plain Dart. Flame owns the
   playable surface; Flutter owns semantic menus and overlays.
-- Treat the generated package/name/profile as an inactive proposal in the first
-  design packet. Do not create Play state, signing material, SDKs, accounts,
-  data collection, billing, ads, analytics, or store configuration before it is
-  approved.
+- Treat the working package/name as an inactive core-implementation identity.
+  Do not create Play state, signing material, SDKs, accounts, data collection,
+  billing, ads, analytics, or store configuration before the researched final
+  name/package is exactly approved.
+
+## Deterministic core
+
+`ProgramPulseRules.run` validates an immutable puzzle and command plan, applies
+all flips before simultaneous movement, and returns immutable per-beat snapshots
+for playback and scrubbing. `ProgramPulseSolver.solve` searches command plans in
+minimum-size order under an explicit plan limit; it never reports an exhausted
+search as proof that a puzzle is unsolvable.
+
+Core tests cover persistent switches, distinct same-beat flips, collision
+precedence, wrong exits, deadlines, delivered-pulse removal, future-command
+grading, deterministic replay, invalid plans/graphs, and solver outcomes.
 
 ## Commands
 
