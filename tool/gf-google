@@ -2480,7 +2480,8 @@ play_publish() {
   local game="$1" track="$2" release_status="$3"
   shift 3
   local artifact="" mode="" confirmation="" directory package
-  local bundle_summary bundle_package version_code artifact_sha256 expected token edit_id upload
+  local bundle_summary bundle_package bundle_version_name version_name version_code manifest_version_code
+  local artifact_sha256 expected token edit_id upload
   local uploaded_code uploaded_sha256 track_body validation result release_plan plan_sha
 
   valid_play_track "$track" || fail "invalid Play track: $track"
@@ -2513,6 +2514,7 @@ play_publish() {
   [[ -n "$mode" ]] || fail "choose --validate-only or --commit"
   directory="$(game_directory "$game")"
   package="$(publishable_package "$directory")"
+  IFS=$'\t' read -r version_name manifest_version_code < <(game_version_fields "$directory")
   require_release_plan_authority "$game" upload_internal
   "$gf_command" release-check "$game" >/dev/null
   if [[ -z "$artifact" ]]; then
@@ -2522,9 +2524,14 @@ play_publish() {
   require_command sha256sum
   bundle_summary="$("$gf_command" inspect-bundle "$game" "$artifact" --release)"
   bundle_package="$(jq -r .package <<<"$bundle_summary")"
+  bundle_version_name="$(jq -r .versionName <<<"$bundle_summary")"
   version_code="$(jq -r .versionCode <<<"$bundle_summary")"
   [[ "$bundle_package" == "$package" ]] || fail "bundle package does not match game identity"
+  [[ "$bundle_version_name" == "$version_name" ]] ||
+    fail "bundle version name does not match the game manifest"
   [[ "$version_code" =~ ^[1-9][0-9]*$ ]] || fail "bundle has an invalid version code"
+  [[ "$version_code" == "$manifest_version_code" ]] ||
+    fail "bundle version code does not match the game manifest"
   artifact_sha256="$(sha256sum "$artifact" | awk '{print $1}')"
   [[ "$artifact_sha256" =~ ^[0-9a-f]{64}$ ]] || fail "cannot hash release bundle"
 
@@ -2555,8 +2562,9 @@ play_publish() {
     fail "Play reported AAB SHA-256 $uploaded_sha256 instead of the exact candidate $artifact_sha256"
 
   track_body="$(jq -cn \
-    --arg track "$track" --arg version "$version_code" --arg status "$release_status" \
-    '{track:$track,releases:[{versionCodes:[$version],status:$status}]}')"
+    --arg track "$track" --arg name "$version_name" --arg version "$version_code" \
+    --arg status "$release_status" \
+    '{track:$track,releases:[{name:$name,versionCodes:[$version],status:$status}]}')"
   api_request "$token" PUT \
     "$play_api/applications/$package/edits/$edit_id/tracks/$track" \
     -H 'Content-Type: application/json' --data-binary "$track_body" >/dev/null

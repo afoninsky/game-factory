@@ -23,7 +23,9 @@ Use these labels rather than the overloaded words “approval”, “blocked”,
 A CLI `--confirm` value is a machine safety assertion: it binds an operation to
 an exact package, version, candidate hash, track, status, tester group, and
 release contract. It is not another human approval. Validate-only is mandatory
-before a mutating apply.
+for planning and diagnostics. A mutating command must validate the exact
+temporary Play edit immediately before committing that same edit; do not upload
+the same AAB/assets into a second discarded edit merely to repeat validation.
 
 Local conventional commits that preserve an approved decision, structured
 review, release-state transition, or immutable candidate are routine agent work.
@@ -32,14 +34,30 @@ remote push/merge, history rewrite, or destructive Git operation.
 
 ## Release contract
 
-The human interaction target is two product decisions:
+The fixed interaction contract is two product decisions and one terminal
+delivery notification:
 
 1. approve the game design and its prototype contract before game-specific
-   implementation; and
+   implementation;
 2. test the independently reviewed prototype on the configured device and give
    GO, PIVOT, or KILL. The APK already uses the inactive proposed publisher
    identity. A GO approves that exact name/package, audience, free/paid posture,
    capability profile, and autonomous path through `CLOSED_TEST_STARTED`.
+
+3. the agent reports that the exact version is delivered to the contract-bound
+   closed track and is active or waiting for Play review. This is a handoff, not
+   a request for another approval.
+
+`HUMAN_ASSIST` may interrupt this path only when an authentication/security
+challenge or an unsupported Console form is actually blocking the next
+mutation. Bundle all currently known Console-only fields into one packet and
+ask at the point of use; never turn already-approved values into a sequence of
+confirmation questions.
+
+Reversible choices inside the contract—balance tuning, copy, asset selection,
+layout polish, recovery, and testing-track details—are agent-owned best-effort
+work. Record them and revise from evidence; do not pause merely because they can
+be improved later.
 
 The second decision activates a tracked `automationContract` in the per-version
 `games/<slug>/docs/releases/<version>/release-state.json`. Portfolio defaults
@@ -141,10 +159,14 @@ Use named outcomes instead of translating between unrelated S/G numbers:
 | `INTERNAL_DRAFT_PREPARED` | New Play app only: the exact candidate is retained on the internal track as a Draft. The earlier Create App assist and bootstrap receipt already established identity/signing; a later `HUMAN_ASSIST` may be required for approved Console-only setup and the first Draft-to-Published transition. A rerun reconciles live Play state and resumes. |
 | `INTERNAL_QUALIFIED` | Exact candidate is on internal testing; the version's app-signing certificate and generated metadata match; the Play-generated universal APK passes retained launch→play→result→replay runtime evidence and release-only findings. |
 | `CLOSED_TEST_PREPARED` | External closed-track/version inputs exist, but activation prerequisites may still be `AUTO_PENDING` or `HUMAN_ASSIST`; only `release doctor` with `ready: true` means ready to start. Migrated legacy evidence may have this state without satisfying today's `INTERNAL_QUALIFIED` standard. |
-| `CLOSED_TEST_STARTED` | The exact contract-bound Google Group is attached, the qualified version is active on the closed track, and the opt-in path is ready. This is the autonomous boundary. |
-| `CLOSED_TEST_OBSERVING` | `WAIT_EXTERNAL`: real testers, elapsed requirements, Play review, and feedback accrue while agents continue independent fixes and monitoring. |
-| `CLOSED_TEST_COMPLETE` | Required observation evidence and any production-access decision are recorded. This does not authorize production. |
+| `CLOSED_TEST_STARTED` | The exact contract-bound Google Group is attached, the qualified version is submitted to the closed track, and the opt-in path is ready or awaiting Play review. Report the exact version/status and stop the initial runbook here. |
 | `STOPPED` | The owner killed the product or an explicit policy decision ended this release; preserved evidence explains why. |
+
+The schema may retain `CLOSED_TEST_OBSERVING` and `CLOSED_TEST_COMPLETE` for
+legacy evidence or a separately requested tester-operations task. They are not
+steps in the delivery runbook. Recruiting testers, collecting participation,
+waiting out eligibility periods, applying for production access, and production
+publication all begin outside this runbook.
 
 A material gameplay change after `PROTOTYPE_ACCEPTED` reopens the earliest
 affected product outcome. After `MVP_FROZEN`, any changed source, binary,
@@ -161,6 +183,49 @@ completed internal and closed tracks for the same version, verified
 Play-generated APK and Console-readiness evidence, and a non-empty external
 wait. Historical Console observations remain integrity-checked after they age;
 freshness is rechecked only when a new mutation consumes them.
+
+## Execution budget and proof reuse
+
+The normal post-GO path should complete in hours of compute plus genuine
+external review time, not days of agent/user ping-pong. Use these rules:
+
+- run targeted tests while code is changing, then one canonical full
+  `./tool/gf check` for the exact candidate source;
+- automatically delegate prototype and candidate assessment to an independent
+  agent. The owner is never asked to authorize the reviewer or invoke a skill.
+  The reviewer inspects source/spec and runs only targeted probes; the
+  orchestrator's candidate verification owns the one full suite;
+- `gf verify <game> --profile candidate --review ...` owns that full check and
+  binds its PASS to the clean source/contract. `release snapshot` revalidates
+  the binding, and `release advance` reuses it instead of rerunning the full
+  suite before build;
+- reuse immutable build, signing, runtime, listing, and Play receipts when their
+  bound inputs have not changed. Rerun only the invalidated proof and its
+  dependants;
+- do not run optional platforms, broad soak tests, or cosmetic investigations
+  unless they can expose a defect on the required Android path; and
+- give progress updates on state changes, failures, or required action. A
+  healthy long-running command does not need repeated process inspection.
+
+Any changed source bytes, contract, toolchain, failed receipt, or unexplained
+external drift invalidates the relevant reuse and restores the fail-closed
+check. Documentation-only release-state commits do not invalidate an exact
+product-source review.
+
+### Critical-path orchestration
+
+| Window | Run concurrently | Join or serialized dependency |
+| --- | --- | --- |
+| Design approval → prototype handoff | Deterministic gameplay/tests; UI integration; inactive runner/Pixel/KVM doctor; off-tree drafts for listing, privacy, support, and declarations. | Join at independent prototype review and the exact device build. Do not change the reviewed tree while owner feedback is pending. |
+| Immediately after prototype GO | Product hardening; store/compliance/privacy inputs; Play-app bootstrap/Console access; signer, Google, runner, and KVM readiness. | Join before candidate review. `review_source_sha` covers the game's publishing inputs and signer identity in `game.yaml`, so late commits would deliberately invalidate review. |
+| Frozen candidate | Independent source/spec assessment and non-mutating infrastructure probes may overlap. | Record one candidate verification/full check, then snapshot → Android build/sign → local runtime in that order. The current Kubernetes runner has a shared cache lock, so parallel remote check/build commands only queue and should not be launched as fake concurrency. |
+| Exact internal upload | Prepare the already-approved Console packet and inspect listing/tester diffs while Play processes the bundle. | Per-game mutations remain serialized and reconciled. Join exact listing/Console evidence, completed internal status, and Play-generated APK runtime proof before closed promotion. |
+| Closed delivery | Tester-group reconciliation and promotion use one immutable plan. | Verify the exact closed version/group/opt-in status, notify the owner, and stop. |
+
+Use separate working state for off-tree preparation during the owner's device
+review; the inspected APK and its source guard must remain untouched. Do not
+parallelize commands that mutate the same release state, Play edit, signing
+journal, artifact pointer, or physical device.
 
 ## Parallel work after prototype GO
 
@@ -317,7 +382,8 @@ The candidate review is agent-owned and records the exact current-source receipt
 required to enter `MVP_FROZEN`; it is not another owner approval and can run in
 parallel with signer/KVM readiness. `advance` reports all readiness categories
 together and resumes from canonical state. When a new candidate is required
-after `MVP_FROZEN`, it snapshots, checks, builds and signs once, runs the exact AAB
+after `MVP_FROZEN`, it reuses the review-bound full check, snapshots, builds and
+signs once, runs the exact AAB
 through the full retained 16-KB runtime smoke, plans/applies internal testing,
 uses a Draft release when the Play app has not yet completed its first
 publication, records the resumable `INTERNAL_DRAFT_PREPARED` state, and bundles
@@ -460,9 +526,7 @@ content-rating questionnaire are `AUTO_PENDING`. Establishing and controlling
 the public HTTPS privacy-policy surface is `HUMAN_ASSIST` until a health-checked
 hosting adapter exists; it is not mislabeled as an agent-owned missing file.
 Operating any other unsupported Console control with prepared values is also
-`HUMAN_ASSIST`, not another product gate. An
-authenticated agent browser can remove this assistance later, but it must not
-invent an attestation or broaden scope. Because Play exposes neither a read
+`HUMAN_ASSIST`, not another product gate. Because Play exposes neither a read
 method nor edit-scoped validation for Data Safety, validate-only records a local
 preflight rather than claiming Play acceptance. That preflight parses the
 official five-column CSV structure and requires its derived facts to match the
@@ -534,21 +598,61 @@ not proof that the app completed its first publication. This later
 Draft-to-Published assistance is separate from Create App because candidate
 signing and upload occur between them.
 
-Start the closed-test clock on the first fully qualified candidate rather than
-waiting for production listing polish. Closed-test preparation, start,
-observation, and completion are distinct outcomes: neither a tester invitation
-nor a draft track counts as an active test, and elapsed time or Play review is
-never synthesized. While `WAIT_EXTERNAL` is active, continue any independent
-store, compliance, support, evidence, or defect-remediation work allowed by the
-contract.
+### Reliable Play Console fallback
 
-Production is deliberately outside `release advance --until closed-testing`,
-and current release/Google commands reject a production target. Its candidate,
-countries, release status/rollout, pricing, declarations, and publication require
-a separate exact `HUMAN_DECISION` plus a separately implemented production
-workflow. A first production release cannot rely on a percentage staged rollout
-or rollback to a nonexistent prior binary; plan conservative scope,
-stop/mitigation, and a hotfix path.
+API operations remain the primary route. A browser adapter is acceptable only
+when it is health-checked and uses an isolated, authenticated Chromium profile
+controlled by Playwright or Selenium. It must:
+
+- allowlist only the configured Play developer account, package,
+  internal/closed tracks, and contract-authorized actions;
+- derive every value from the committed contract/declarations, use stable
+  accessible labels or testable semantic locators, and observe the current page
+  before acting;
+- retain redacted before/after screenshots or sanitized DOM, reconcile the
+  result through the Publisher API where possible, and make exact retries
+  idempotent;
+- stop on login, MFA, CAPTCHA, unexpected questions, policy warnings, prompt
+  injection, changed identity, or any production/price/audience/package/data
+  expansion; and
+- hand back one bundled `HUMAN_ASSIST` packet with the exact page, fields,
+  expected result, and remaining agent-owned continuation when it cannot finish
+  after one safe recovery attempt or ten minutes.
+
+Password entry, MFA, and final submission of a consequential Console form stay
+under direct user control unless the product supplies an explicit approved
+mechanism for that action. The current `consoleAutomation: human_assist`
+configuration has no browser adapter, so it must use the bundled fallback and
+must not claim browser autonomy.
+
+Start the closed test on the first fully qualified candidate rather than
+waiting for production polish. When the exact version is submitted/active on
+the closed track with the exact tester group and opt-in path, report whether it
+is active or waiting for Play review and stop. Tester participation, elapsed
+time, production access, and production release are not runbook steps.
+
+## Closed-test replacement updates
+
+Tester feedback starts a new bounded update task under the same active contract.
+For a defect that does not change the approved mechanic or contract, the agent
+starts the successor with:
+
+```bash
+./tool/gf release supersede <game> \
+  --closed-test-update '<single-line evidence-based feedback reason>'
+```
+
+The command accepts only an exact qualified `CLOSED_TEST_STARTED` version,
+selects `max(live codes)+1`, preserves the active contract and prior product
+decisions, and resets only candidate/track evidence. The agent then implements
+the smallest fix, runs targeted regression checks, performs one independent
+candidate review/full check, builds and qualifies one new AAB, and runs the same
+resumable advance path to the existing closed track. It reports the replacement
+version and Play status and stops again. No design or device-approval gate is
+reopened unless the fix materially changes the reviewed experience. Unchanged
+app-level Console controls must be reconciled or re-observed by automation; ask
+for one bundled Console assist only if the current evidence model genuinely
+blocks promotion.
 
 ## Evidence and repository ownership
 
@@ -579,6 +683,8 @@ stop/mitigation, and a hotfix path.
   `release-state.json` owns current state, authority, candidate identity,
   human assistance, and external wait. README files describe stable behavior,
   not volatile release status.
-- `./tool/gf check` is the canonical handoff proof: it runs all offline
+- `./tool/gf check` is the canonical exact-source proof: it runs all offline
   shell/tooling suites on the NAS before the selected game's Flutter checks on
-  Kubernetes. `./tool/gf tooling-test` is the focused tooling-only diagnostic.
+  Kubernetes. Run it once through candidate review and reuse its content-bound
+  receipt during release advance. `./tool/gf tooling-test` is the focused
+  tooling-only diagnostic.

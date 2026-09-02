@@ -1672,6 +1672,11 @@ mv -- "$capture.saved" "$capture"
 status="$(run_release status test-game --json)"
 jq -e '.state == "MVP_FROZEN" and .source.dirty == false' <<<"$status" >/dev/null
 
+if sed -n '/^release_advance() {/,/^}/p' "$release_tool" |
+  grep -Fq '"$gf_tool" check "$game"'; then
+  fail 'release advance repeats the full check already bound by candidate review'
+fi
+
 snapshot_pointer="$fixture/.gf/releases/test-game/7/current-snapshot"
 snapshot_symlink_target="$fixture/.gf/snapshot-pointer-sentinel"
 printf 'do not overwrite through current-snapshot\n' > "$snapshot_symlink_target"
@@ -2095,6 +2100,9 @@ jq -e '.status == "complete"' "$fixture/.gf/internal-apply-2.json" >/dev/null
 [[ "$(grep -c '^google play publish test-game internal draft .* --commit ' \
   "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'concurrent release apply performed more or fewer than one Play commit'
+if grep -Eq '^google play publish .* --validate-only' "$fixture/.gf/gf-calls.log"; then
+  fail 'release apply repeated the AAB upload in a separate validate-only edit'
+fi
 [[ "$(jq -s '[.[] | select(.action == "upload_internal")] | length' \
   "$fixture/.gf/capability.log")" == 1 ]] ||
   fail 'concurrent upload did not use exactly one journaled apply capability'
@@ -2150,6 +2158,7 @@ recorded_console="$(run_release console-record test-game \
 jq -e '.recorded == true and .commitRequired == true' <<<"$recorded_console" >/dev/null
 touch "$fixture/.gf/listing-change"
 : > "$fixture/.gf/capability.log"
+: > "$fixture/.gf/gf-calls.log"
 if run_release advance test-game --until closed-testing \
   > "$fixture/.gf/draft-resume.out" 2>&1; then
   fail 'draft resume unexpectedly ignored deferred closed-stage listing readiness'
@@ -2178,6 +2187,10 @@ jq -s -e '
   all(.[]; (.capabilitySha256 | test("^[0-9a-f]{64}$")))
 ' "$fixture/.gf/capability.log" >/dev/null ||
   fail 'listing and Draft continuation did not use non-leaked journal capabilities'
+if grep -Eq '^google play listing sync .* --validate-only' \
+  "$fixture/.gf/gf-calls.log"; then
+  fail 'release advance repeated listing assets in a separate validate-only edit'
+fi
 internal_state="$(run_release status test-game --json)"
 jq -e --arg sha "$artifact_sha" --arg source "$source_sha" \
   --arg playSha "$play_apk_sha" '
@@ -2234,10 +2247,15 @@ closed_result_file="$fixture/.gf/releases/test-game/7/results/closed-$artifact_s
 write_interrupted_apply_journal "$closed_result_file" test-game 7 "$closed_plan_file" \
   assign_configured_tester_group "$closed_plan_sha" start_closed_test "$closed_plan_sha"
 : > "$fixture/.gf/capability.log"
+: > "$fixture/.gf/gf-calls.log"
 export GF_RELEASE_TEST_TESTERS_PARTIAL=1
 closed_result="$(run_release apply "$closed_plan_file")"
 unset GF_RELEASE_TEST_TESTERS_PARTIAL
 jq -e '.status == "complete" and .testerCommit.fake == true' <<<"$closed_result" >/dev/null
+if grep -Eq '^google play (testers sync|promote) .* --validate-only' \
+  "$fixture/.gf/gf-calls.log"; then
+  fail 'closed apply repeated a committed change in a separate validate-only edit'
+fi
 jq -s -e '
   ([.[] | .action] | sort) ==
     ["assign_configured_tester_group","start_closed_test"] and
@@ -2258,6 +2276,38 @@ jq -e '
   .external.closedTrack.testerGroup == "factory-testers@example.com" and
   (.externalWait | contains("external waits"))
 ' <<<"$closed_state" >/dev/null
+
+assert_fails 'requires --closed-test-update' run_release supersede test-game
+git -C "$fixture" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$fixture" commit -qm 'test: retain delivered closed-test state'
+closed_update_state_backup="$fixture/.gf/closed-update-state.backup.json"
+closed_update_pubspec_backup="$fixture/.gf/closed-update-pubspec.backup.yaml"
+cp -- "$fixture_state" "$closed_update_state_backup"
+cp -- "$fixture/games/test-game/pubspec.yaml" "$closed_update_pubspec_backup"
+closed_update="$(run_release supersede test-game \
+  --closed-test-update 'tester reported restart-state regression')"
+jq -e '
+  .changed == true and .classification == "AUTO_PENDING" and
+  .previousVersion == {versionName:"1.2.3",versionCode:7} and
+  .successor == {
+    versionName:"1.2.4",versionCode:8,state:"PROTOTYPE_ACCEPTED",
+    stateFile:"games/test-game/docs/releases/1.2.4/release-state.json"}
+' <<<"$closed_update" >/dev/null ||
+  fail 'closed-test feedback did not create the expected monotonic successor'
+closed_update_successor="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '
+  .state == "PROTOTYPE_ACCEPTED" and .automationContract.active == true and
+  .candidate == null and .evidence.candidateReview == null and
+  .external.supersededFrom.state == "CLOSED_TEST_STARTED" and
+  .external.supersededFrom.reason ==
+    "closed-test feedback update: tester reported restart-state regression" and
+  .external.internalTrack == {name:"internal",status:"pending",versionCode:8} and
+  .external.closedTrack == {name:"alpha",status:"pending",versionCode:8}
+' "$closed_update_successor" >/dev/null ||
+  fail 'closed-test feedback successor did not preserve the exact active contract and reset candidate tracks'
+rm -r -- "$(dirname "$closed_update_successor")"
+mv -- "$closed_update_state_backup" "$fixture_state"
+mv -- "$closed_update_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
 
 closed_started_state_backup="$fixture/.gf/closed-test-started-state.json"
 cp -- "$fixture_state" "$closed_started_state_backup"

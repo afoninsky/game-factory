@@ -106,7 +106,7 @@ Usage:
   ./tool/gf release snapshot <game>
   ./tool/gf release authorize <game> <allowed-action> [--plan <absolute-plan>]
   ./tool/gf release console-record <game> --evidence <absolute-observation-json>
-  ./tool/gf release supersede <game> [--qualified-remediation <reason>]
+  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason>]
   ./tool/gf release plan <game> --track internal --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed
   ./tool/gf release apply <plan.json>
@@ -4571,8 +4571,10 @@ release_apply() {
     validate_output='null'
     commit_output="$(jq -n --argjson live "$live_status" '{recoveredFromLiveTrack: true, live: $live}')"
   elif [[ "$mode" == upload ]]; then
-    validate_output="$(GF_RELEASE_PLAN="$plan" "$gf_tool" google play publish "$game" "$track" "$release_status" \
-      --artifact "$artifact" --validate-only | json_stream)"
+    # The commit command creates one temporary edit, calls edits.validate, and
+    # commits that same edit. A separate validate-only invocation would upload
+    # the AAB twice without adding a stronger gate.
+    validate_output='null'
     commit_output="$(GF_RELEASE_PLAN="$plan" \
       GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \
       GF_RELEASE_APPLY_RESULT="$active_apply_result" \
@@ -4580,15 +4582,16 @@ release_apply() {
       --artifact "$artifact" --commit \
       --confirm "publish:$package:$version:$artifact_sha:$track:$release_status" | json_stream)"
   else
-    tester_validate="$(GF_RELEASE_PLAN="$plan" "$gf_tool" google play testers sync "$game" "$track" --group "$tester_group" \
-      --validate-only | json_stream)"
+    # Tester sync and promotion each validate the same temporary edit that they
+    # commit. Avoid duplicate dry-run edits; the immutable plan and applying
+    # journal already bind the exact requested changes.
+    tester_validate='null'
     tester_commit="$(GF_RELEASE_PLAN="$plan" \
       GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \
       GF_RELEASE_APPLY_RESULT="$active_apply_result" \
       "$gf_tool" google play testers sync "$game" "$track" --group "$tester_group" --commit \
       --confirm "testers:$package:$track:$tester_group" | json_stream)"
-    validate_output="$(GF_RELEASE_PLAN="$plan" "$gf_tool" google play promote "$game" "$source_track" "$track" \
-      "$version" completed --validate-only | json_stream)"
+    validate_output='null'
     commit_output="$(GF_RELEASE_PLAN="$plan" \
       GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \
       GF_RELEASE_APPLY_RESULT="$active_apply_result" \
@@ -4705,7 +4708,9 @@ prepare_play_listing() {
       ' "$result" >/dev/null ||
       fail "existing Play listing journal conflicts with the exact desired content"
   fi
-  validation="$("$gf_tool" google play listing sync "$game" --validate-only | json_stream)"
+  # listing sync validates its own edit immediately before committing it. A
+  # separate validate-only pass would repeat every changed asset upload.
+  validation='null'
   if [[ -n "$data_safety_body" ]]; then
     begin_apply_journal "$result" "$game" "$release_version_code" '' \
       update_play_listing "$content_sha" \
@@ -5020,7 +5025,8 @@ release_supersede() {
   local game="$1" directory state_file current_state current_version_name current_version_code
   local live_status live_max current_consumed next_version_code major minor patch next_version_name
   local release_parent successor_dir staging state_payload pubspec temporary current_commit
-  local internal_track closed_track remediation_reason="${2:-}" supersession_reason
+  local internal_track closed_track remediation_reason="${2:-}" update_reason="${3:-}"
+  local supersession_reason
   validate_automation_config
   validate_release_state "$game"
   directory="$(game_directory "$game")"
@@ -5028,9 +5034,11 @@ release_supersede() {
   current_state="$(jq -r .state "$state_file")"
   current_version_name="$release_version_name"
   current_version_code="$release_version_code"
+  [[ -z "$remediation_reason" || -z "$update_reason" ]] ||
+    fail "choose only one supersession reason"
   case "$current_state" in
     CANDIDATE_QUALIFIED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
-      [[ -z "$remediation_reason" ]] ||
+      [[ -z "$remediation_reason" && -z "$update_reason" ]] ||
         fail "qualified remediation is available only for an uploaded Draft candidate"
       ;;
     INTERNAL_DRAFT_PREPARED)
@@ -5044,9 +5052,24 @@ release_supersede() {
         ' "$state_file" >/dev/null ||
         fail "qualified remediation requires the exact reproducible candidate to remain an unpublished internal Draft"
       ;;
+    CLOSED_TEST_STARTED)
+      [[ -z "$remediation_reason" && -n "$update_reason" &&
+        ${#update_reason} -le 200 && "$update_reason" != *$'\n'* &&
+        "$update_reason" != *$'\r'* ]] ||
+        fail "a closed-test successor requires --closed-test-update with a single-line feedback reason"
+      jq -e '
+          .automationContract.active == true and
+          .automationContract.authorizedThrough == "CLOSED_TEST_STARTED" and
+          .candidate.reproducible == true and
+          .external.closedTrack.status == "completed" and
+          .external.closedTrack.versionCode == .versionCode
+        ' "$state_file" >/dev/null ||
+        fail "closed-test update requires the exact qualified delivered candidate and active contract"
+      ;;
     *) fail "release supersession requires an unqualified prepared candidate; found $current_state" ;;
   esac
-  if [[ "$current_state" != INTERNAL_DRAFT_PREPARED ]]; then
+  if [[ "$current_state" != INTERNAL_DRAFT_PREPARED &&
+    "$current_state" != CLOSED_TEST_STARTED ]]; then
     jq -e '
         (.candidate == null or .candidate.reproducible != true) or
         ((.state == "INTERNAL_QUALIFIED" or .state == "CLOSED_TEST_PREPARED") and
@@ -5093,6 +5116,8 @@ release_supersede() {
   current_commit="$(git -C "$repo_root" rev-parse HEAD)"
   if [[ -n "$remediation_reason" ]]; then
     supersession_reason="qualified unpublished Draft invalidated for remediation: $remediation_reason"
+  elif [[ -n "$update_reason" ]]; then
+    supersession_reason="closed-test feedback update: $update_reason"
   else
     supersession_reason="previous Play version was consumed without current reproducible candidate and Play-delivery qualification"
   fi
@@ -5329,7 +5354,10 @@ release_advance() {
     fail "release advance requires MVP_FROZEN or a resumable qualified/test state; found $state"
   snapshot_output="$(release_snapshot "$game")"
   printf '%s\n' "$snapshot_output"
-  "$gf_tool" check "$game"
+  # The candidate review receipt can only be recorded after `gf check` passes,
+  # and release_snapshot rebinds that receipt to this clean exact source. Do not
+  # replay the same full remote suite here; any source drift invalidates the
+  # receipt before build authorization.
   if [[ -z "$artifact" ]]; then
     build_output="$("$gf_tool" build "$game" android-bundle)"
     printf '%s\n' "$build_output"
@@ -5424,10 +5452,15 @@ main() {
       record_console_readiness "$2" "$4"
       ;;
     supersede)
-      [[ $# -eq 2 || ( $# -eq 4 && "$3" == --qualified-remediation ) ]] ||
-        fail "supersede requires a game and optional --qualified-remediation <reason>"
+      [[ $# -eq 2 || ( $# -eq 4 &&
+        ( "$3" == --qualified-remediation || "$3" == --closed-test-update ) ) ]] ||
+        fail "supersede requires a game and optional --qualified-remediation or --closed-test-update reason"
       acquire_release_lock "$2"
-      release_supersede "$2" "${4:-}"
+      if [[ "${3:-}" == --closed-test-update ]]; then
+        release_supersede "$2" '' "$4"
+      else
+        release_supersede "$2" "${4:-}" ''
+      fi
       ;;
     plan)
       (($# >= 4)) || fail "plan requires a game and --track; internal also requires --artifact"

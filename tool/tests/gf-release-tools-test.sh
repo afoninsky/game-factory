@@ -214,8 +214,9 @@ case "${1:-}" in
   release-check) exit 0 ;;
   inspect-bundle)
     jq -n --arg package "com.polarthread.routeforge" \
+      --arg versionName "${GF_TEST_VERSION_NAME:-0.1.0}" \
       --argjson versionCode "${GF_TEST_VERSION_CODE:-1}" \
-      '{package: $package, versionCode: $versionCode}'
+      '{package: $package, versionName: $versionName, versionCode: $versionCode}'
     ;;
   *) exit 2 ;;
 esac
@@ -491,6 +492,7 @@ export GF_TEST_GENERATED_APKS_FIXTURE="$generated_apks_fixture"
 export GF_TEST_UNIVERSAL_APK_FIXTURE="$universal_apk_fixture"
 export GF_TEST_SOURCE_TRACK_FIXTURE="$source_track_fixture"
 export GF_TEST_VERSION_CODE="$route_version_code"
+export GF_TEST_VERSION_NAME="$route_version_name"
 export OP_SERVICE_ACCOUNT_TOKEN=offline-test
 export PATH="$fake_bin:$PATH"
 
@@ -1416,6 +1418,8 @@ assert_jq "$committed_release" \
   "artifact-bound publish confirmation did not commit"
 grep -Fq 'edit-test:commit' "$request_log" ||
   fail "artifact-bound publish did not commit its validated edit"
+grep -Fq "\"name\":\"$route_version_name\"" "$request_log" ||
+  fail "artifact-bound publish did not label the track release with the exact version name"
 grep -Eq '^authorize route-puzzle upload_internal --plan /' "$authority_log" ||
   fail "artifact publish bypassed a validated release plan"
 

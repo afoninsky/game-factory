@@ -183,6 +183,27 @@ the runbook must not advertise a fictional `ready` mode. A future adapter may
 remove this assistance only after its identity, permissions, observation, and
 failure behavior are implemented and tested.
 
+When that adapter is implemented, use Playwright or Selenium against an
+isolated persistent Chromium profile; do not reuse or inspect an owner's general
+browser profile. A health check must prove the expected developer account,
+package, app ID, current lifecycle state, and permitted testing-track scope
+before a form action. Each workflow must use semantic labels/roles with tested
+fallback locators, take a redacted before observation, fill only
+contract-derived values, take a redacted after observation, and reconcile the
+result through the Publisher API whenever an API read exists. Exact retries must
+be no-ops.
+
+The adapter must stop on login, MFA, CAPTCHA, an unexpected or ambiguous
+question, a policy warning, changed identity, untrusted page instructions, or
+any production, price, audience, market, package, SDK/data, or permission
+expansion. Password/MFA entry and consequential final form submission remain a
+user-controlled takeover unless an explicit approved mechanism exists. If the
+adapter cannot complete after one safe recovery attempt or ten minutes, issue
+one `HUMAN_ASSIST` packet containing
+the exact Console page, all prepared field values, the expected final state,
+and the command the agent will resume afterward. Do not ask the owner to
+approve each already-bound field separately.
+
 ## Agent commands
 
 All Google operations run on the NAS host:
