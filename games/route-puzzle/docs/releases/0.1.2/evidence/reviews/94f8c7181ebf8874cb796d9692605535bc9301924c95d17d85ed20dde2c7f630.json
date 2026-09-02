@@ -1,0 +1,76 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "candidate-independent-review",
+  "game": "route-puzzle",
+  "versionName": "0.1.2",
+  "versionCode": 3,
+  "reviewedOn": "2026-09-02",
+  "reviewer": {
+    "identity": "codex-agent/route-forge-promotion-fix-review",
+    "role": "independent_agent_reviewer",
+    "independence": "Delegated independent delta reviewer of committed HEAD 0f097898f9ff61eaecd650c49cac05ed6144c422; I did not implement or edit the candidate, declarations, release state, tooling, evidence, or Git during this review."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "d393efb48fc079aaf5ca723bc7cc7b169192e0edc7896b8515b0bd625834541e",
+    "source": {
+      "gitCommit": "0f097898f9ff61eaecd650c49cac05ed6144c422",
+      "gitTree": "b1fbd4b01216b39ae8870d39b013b484b1b82822",
+      "sourceSha256": "f416e854f3654380181cf0b4605d8569328cefa8316f89083300f8334c36e5e7"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "No product or approved-contract input changed. The delta contains committed Play Console evidence plus a generated-APK media-download correction and its test only."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "No gameplay, UI, session, or lifecycle source changed from the previously reviewed candidate."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "No player-facing surface or accessibility behavior changed from the previously reviewed candidate."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Console evidence is complete and content-addressed, and the downloader correction introduces no product placeholder."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Dependencies, manifests, permissions, SDKs, data behavior, audience, ads, billing, networking, and the exact AAB are unchanged."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Product fallbacks are unchanged. The release-tool correction preserves validation and requests media bytes from the documented generated-APK download endpoint."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/route-puzzle/docs/releases/0.1.2/evidence/reviews/889358275740d742ae91b227184607c9ca24164932d980dafc52ee97a7c2811a.json",
+      "sha256": "889358275740d742ae91b227184607c9ca24164932d980dafc52ee97a7c2811a"
+    },
+    {
+      "path": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+      "sha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586"
+    },
+    {
+      "path": "tool/gf-google",
+      "sha256": "ee429a7e6ba8018a849ef506bdd06ee9c6badbb4657c33ce2e300dbf256903eb"
+    },
+    {
+      "path": "tool/tests/gf-release-tools-test.sh",
+      "sha256": "21052ef5f5dd7f1d99b5f5d75dc192869871b178e9f937032cc056674dafc1cd"
+    }
+  ]
+}
