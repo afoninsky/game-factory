@@ -1,6 +1,6 @@
 # Route Forge — Google Play Console answers
 
-Prepared for Route Forge `0.1.1+2` / `com.polarthread.routeforge` on
+Prepared for Route Forge `0.1.2+3` / `com.polarthread.routeforge` on
 2026-09-02. These answers are bound to the current release contract, shipped
 Android manifest, dependency inventory, store listing, and Data Safety
 declaration.
@@ -11,11 +11,11 @@ prompt text, submitted answer, resulting regional ratings, and IARC certificate
 before the Console session ends; those observations are required for the
 repository's canonical rating evidence.
 
-> Release note: because the declared audience includes children, Google also
-> requires the privacy policy to be linked within the app. Candidate `0.1.1+2`
-> does not yet expose that link in its UI. Do not complete the first publication
-> control until a successor candidate with the in-app link is qualified, unless
-> authenticated Play guidance for this exact app explicitly resolves the gap.
+> Release note: successor `0.1.2+3` adds the required in-app privacy-policy link
+> under Settings without adding an SDK, permission, or data flow. The owner
+> reports that the Console controls below are complete. The release recorder
+> still requires the authenticated, redacted readiness capture and exact IARC
+> result before it can treat that report as durable evidence.
 
 ## Store setup
 
