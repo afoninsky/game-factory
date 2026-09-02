@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "reviewedOn": "2026-09-02",
+  "reviewer": {
+    "identity": "Codex /root/one_flip_ahead_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Read-only reviewer agent; did not author the remediation and made no production-file or release-state changes."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    "contractSha256": null,
+    "source": {
+      "gitCommit": "a2cad0722875069ffcd5476dbde707d595690588",
+      "gitTree": "dbdcac25b536cc830d34005b1ff92da5d6a8ae61",
+      "sourceSha256": "d2b3af738304815d43177f5d182ff2bc690073307dd58a02a414f61a2f5b5559"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "Approved persistent-flip timing, collision priority, grading, seeded tutorial/Easy/Normal/Hard content, causal result flow, deterministic fallback, content-relevance validation, anti-policy suite, and distinct failure identities trace to implementation and distinguishing tests."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Run, freeze, scrub, edit, clear, new-network, difficulty, background pause, explicit resume, timer disposal, and level-load reset boundaries preserve or reset state as specified and have direct session/widget probes."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Pulse and target identity use shape/number text, switch state uses LEFT/RIGHT arrows, failures use distinct text and icons, timeline cells have separate semantic labels and 54x52 targets, the board has dynamic semantics, and compact enlarged-text scrolling is tested."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "No unfinished template copy, example identity, TODO placeholder, unavailable control, or production-facing fake surface remains in the approved prototype scope; public name, package, tutorial, board, timeline, results, and fallback reporting are concrete."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The local_only_no_sdk profile is preserved: direct dependencies are only Flutter and Flame, the main manifest adds no network/data permission, source has no ads, billing, analytics, account, persistence, or transport path, and debug INTERNET access is confined to documented Flutter tooling."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Rejected generated candidates deterministically retry difficulty-specific known-good seeds, re-run solver and full validation, expose requested versus actual seed and fallback use in the in-memory debug log, and have a direct rejection/recovery test."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    {
+      "path": "games/program-pulse/game.yaml",
+      "sha256": "b6b54355475442839025978766bbf08fd41eb82d309c01df6445d7e5f6993851"
+    },
+    {
+      "path": "games/program-pulse/pubspec.yaml",
+      "sha256": "7e1e07f86b50d13af602070d1079873f6a43d67b228b9fdf0c11c07d41100fc3"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+      "sha256": "4e44eae42ff2e2584c9031b413dde53a78b49fe04233a923025881d15459f924"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart",
+      "sha256": "c968a1b067e6c634af1c4f8f898d3595f0e57703dbb9117ce75a0a14c6055a39"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+      "sha256": "a746e039679c0a2f1cfaaf8792ce9d51d6ef1735610f11d9ec8031efc2b3908e"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart",
+      "sha256": "4c847c967d5f608058667d6304a7a16a3f46d2830473be27ed352d8389281b3c"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+      "sha256": "77dd68b2978d7f2d0bddf62bbdb5742c40a9119a457189af37dd9555d46e60d0"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_rules_test.dart",
+      "sha256": "7eb121ba8dd3d9d8fe448b0ff59468a4e885d1841ab9340c9a8a035d0f588e23"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart",
+      "sha256": "fbbac5c1c775cd0c2e65eea56b54827f56ec1fb89023027da59ec6f52477b822"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+      "sha256": "105ee374ccd5c6472f08fe7011c28958c0e34d8c9ba8f2009527ed2e50571074"
+    },
+    {
+      "path": "games/program-pulse/test/main_test.dart",
+      "sha256": "71ca814809f8510deb5495ab3887ee624d3f1656d1ccd0a2780136b7b9b72c6c"
+    }
+  ]
+}

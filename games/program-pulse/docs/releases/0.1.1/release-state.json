@@ -72,14 +72,17 @@
       "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
     },
     "prototypeDisposition": null,
-    "prototypeReview": null
+    "prototypeReview": {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/reviews/706beae64cf2e842299a315b7b38c769102c1a4f27fd7336af4c5638336aea52.json",
+      "sha256": "706beae64cf2e842299a315b7b38c769102c1a4f27fd7336af4c5638336aea52"
+    }
   },
   "external": {},
   "externalWait": null,
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "PROTOTYPE_READY",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
