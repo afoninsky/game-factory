@@ -409,6 +409,21 @@ agent commits it, runs and records the candidate source review, commits that
 receipt/state transition, and reruns `release advance --until closed-testing`.
 No owner reapproval is needed unless product or contract scope changed.
 
+If a reproducible candidate has already been uploaded as an unpublished Draft
+but a policy or compliance defect is discovered before the first publication,
+do not publish the defective version merely to advance its lifecycle. An
+explicitly authorized remediation may instead use:
+
+```bash
+./tool/gf release supersede <game> \
+  --qualified-remediation '<single-line evidence-based reason>'
+```
+
+This narrow form accepts only `INTERNAL_DRAFT_PREPARED` with the exact candidate
+still on the internal track as a Draft. It records the remediation reason in the
+successor while preserving the historical state. The no-argument command still
+rejects automatic replacement of a qualified reproducible candidate.
+
 The normal Kubernetes runner emits an explicit unsigned release AAB. The NAS
 first performs the same package/version/target/ABI/permission/capability/16-KB
 inspection used after signing, and proves that the runner output is unsigned.

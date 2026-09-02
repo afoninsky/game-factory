@@ -196,6 +196,54 @@ void main() {
     expect(find.byKey(const Key('route-forge-game')), findsOneWidget);
   });
 
+  testWidgets('settings opens the shared privacy policy', (tester) async {
+    await _setCompactSurface(tester);
+    final privacyPolicyLauncher = RecordingPrivacyPolicyLauncher();
+    await tester.pumpWidget(
+      RouteForgeApp(
+        seedSource: SequenceSeedSource(<int>[31]),
+        feedback: RecordingForgeFeedback(),
+        privacyPolicyLauncher: privacyPolicyLauncher,
+        initialSession: _completedTutorialSession(),
+      ),
+    );
+    await _pumpFrames(tester);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pump();
+    expect(find.text('Privacy policy'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('privacy-policy-link')));
+    await tester.pump();
+
+    expect(privacyPolicyLauncher.openCount, 1);
+    expect(find.text('Field controls'), findsOneWidget);
+  });
+
+  testWidgets('privacy policy launch failure is recoverable', (tester) async {
+    await _setCompactSurface(tester);
+    final privacyPolicyLauncher = RecordingPrivacyPolicyLauncher(
+      opensSuccessfully: false,
+    );
+    await tester.pumpWidget(
+      RouteForgeApp(
+        seedSource: SequenceSeedSource(<int>[31]),
+        feedback: RecordingForgeFeedback(),
+        privacyPolicyLauncher: privacyPolicyLauncher,
+        initialSession: _completedTutorialSession(),
+      ),
+    );
+    await _pumpFrames(tester);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('privacy-policy-link')));
+    await tester.pump();
+
+    expect(find.text('Could not open the privacy policy.'), findsOneWidget);
+    expect(find.text('Field controls'), findsOneWidget);
+  });
+
   testWidgets('restores settings and pauses when backgrounded', (tester) async {
     await _setCompactSurface(tester);
     await tester.pumpWidget(

@@ -1,8 +1,11 @@
 package com.polarthread.routeforge
 
 import android.content.Context
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.net.Uri
 import android.os.Build
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
@@ -69,6 +72,30 @@ class MainActivity : FlutterActivity() {
                 playHaptic(event)
             }
             result.success(null)
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "games_factory/open_url",
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "open") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val url = call.argument<String>("url")
+            if (url == null || !url.startsWith("https://")) {
+                result.error("invalid_url", "Only HTTPS URLs can be opened", null)
+                return@setMethodCallHandler
+            }
+            try {
+                startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE),
+                )
+                result.success(true)
+            } catch (_: ActivityNotFoundException) {
+                result.success(false)
+            }
         }
     }
 

@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../game/route_forge.dart';
 import '../game/route_forge_game.dart';
 import '../game/route_forge_session.dart';
+import '../platform/privacy_policy_launcher.dart';
 import 'route_forge_theme.dart';
 
 class RouteForgeScreen extends StatefulWidget {
@@ -13,11 +15,13 @@ class RouteForgeScreen extends StatefulWidget {
     super.key,
     required this.seedSource,
     required this.feedback,
+    required this.privacyPolicyLauncher,
     this.initialSession,
   });
 
   final ForgeSeedSource seedSource;
   final ForgeFeedback feedback;
+  final PrivacyPolicyLauncher privacyPolicyLauncher;
   final String? initialSession;
 
   @override
@@ -130,7 +134,11 @@ class _RouteForgeScreenState extends State<RouteForgeScreen>
             else if (_showHelp)
               _HelpOverlay(onClose: _closeHelp)
             else if (_showSettings)
-              _SettingsOverlay(session: session, onClose: _closeSettings)
+              _SettingsOverlay(
+                session: session,
+                onClose: _closeSettings,
+                onPrivacyPolicy: _openPrivacyPolicy,
+              )
             else if (session.awaitingTutorialFinish)
               _TutorialResult(
                 onFinish: session.finishTutorial,
@@ -182,6 +190,20 @@ class _RouteForgeScreenState extends State<RouteForgeScreen>
       _session!.resume();
     }
     _resumeAfterOverlay = false;
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    var opened = false;
+    try {
+      opened = await widget.privacyPolicyLauncher.open();
+    } on PlatformException {
+      opened = false;
+    }
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the privacy policy.')),
+      );
+    }
   }
 }
 
@@ -1132,10 +1154,15 @@ class _HelpOverlay extends StatelessWidget {
 }
 
 class _SettingsOverlay extends StatelessWidget {
-  const _SettingsOverlay({required this.session, required this.onClose});
+  const _SettingsOverlay({
+    required this.session,
+    required this.onClose,
+    required this.onPrivacyPolicy,
+  });
 
   final RouteForgeSession session;
   final VoidCallback onClose;
+  final VoidCallback onPrivacyPolicy;
 
   @override
   Widget build(BuildContext context) {
@@ -1188,6 +1215,16 @@ class _SettingsOverlay extends StatelessWidget {
                 color: ForgeColors.amber,
                 fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
               ),
+            ),
+            const SizedBox(height: 8),
+            ListTile(
+              key: const Key('privacy-policy-link'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('Privacy policy'),
+              subtitle: const Text('Opens in your browser.'),
+              trailing: const Icon(Icons.open_in_new_rounded),
+              onTap: onPrivacyPolicy,
             ),
           ],
         ),

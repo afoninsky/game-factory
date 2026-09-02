@@ -106,7 +106,7 @@ Usage:
   ./tool/gf release snapshot <game>
   ./tool/gf release authorize <game> <allowed-action> [--plan <absolute-plan>]
   ./tool/gf release console-record <game> --evidence <absolute-observation-json>
-  ./tool/gf release supersede <game>
+  ./tool/gf release supersede <game> [--qualified-remediation <reason>]
   ./tool/gf release plan <game> --track internal --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed
   ./tool/gf release apply <plan.json>
@@ -4991,7 +4991,7 @@ release_supersede() {
   local game="$1" directory state_file current_state current_version_name current_version_code
   local live_status live_max current_consumed next_version_code major minor patch next_version_name
   local release_parent successor_dir staging state_payload pubspec temporary current_commit
-  local internal_track closed_track
+  local internal_track closed_track remediation_reason="${2:-}" supersession_reason
   validate_automation_config
   validate_release_state "$game"
   directory="$(game_directory "$game")"
@@ -5000,16 +5000,32 @@ release_supersede() {
   current_version_name="$release_version_name"
   current_version_code="$release_version_code"
   case "$current_state" in
-    CANDIDATE_QUALIFIED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED) ;;
+    CANDIDATE_QUALIFIED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
+      [[ -z "$remediation_reason" ]] ||
+        fail "qualified remediation is available only for an uploaded Draft candidate"
+      ;;
+    INTERNAL_DRAFT_PREPARED)
+      [[ -n "$remediation_reason" && ${#remediation_reason} -le 200 &&
+        "$remediation_reason" != *$'\n'* && "$remediation_reason" != *$'\r'* ]] ||
+        fail "a qualified Draft supersession requires --qualified-remediation with a single-line reason"
+      jq -e '
+          .candidate.reproducible == true and
+          .external.appStatus == "draft" and
+          .external.internalTrack.status == "draft"
+        ' "$state_file" >/dev/null ||
+        fail "qualified remediation requires the exact reproducible candidate to remain an unpublished internal Draft"
+      ;;
     *) fail "release supersession requires an unqualified prepared candidate; found $current_state" ;;
   esac
-  jq -e '
-      (.candidate == null or .candidate.reproducible != true) or
-      ((.state == "INTERNAL_QUALIFIED" or .state == "CLOSED_TEST_PREPARED") and
-        ((.external.generatedApks.status // "pending") != "verified" or
-         (.external.generatedApks.runtimeStatus // "pending") != "passed"))
-    ' "$state_file" >/dev/null ||
-    fail "the current release already has a qualified reproducible candidate and must not be superseded automatically"
+  if [[ "$current_state" != INTERNAL_DRAFT_PREPARED ]]; then
+    jq -e '
+        (.candidate == null or .candidate.reproducible != true) or
+        ((.state == "INTERNAL_QUALIFIED" or .state == "CLOSED_TEST_PREPARED") and
+          ((.external.generatedApks.status // "pending") != "verified" or
+           (.external.generatedApks.runtimeStatus // "pending") != "passed"))
+      ' "$state_file" >/dev/null ||
+      fail "the current release already has a qualified reproducible candidate and must not be superseded automatically"
+  fi
   require_clean_source
   require_contract_committed "$state_file"
   [[ "$(jq -r '.external.playAppId // empty' "$state_file")" =~ ^[0-9]+$ ]] ||
@@ -5046,12 +5062,18 @@ release_supersede() {
   internal_track="$(jq -r .publisherProfile.internalTrack "$automation_config")"
   closed_track="$(jq -r .publisherProfile.closedTrack "$automation_config")"
   current_commit="$(git -C "$repo_root" rev-parse HEAD)"
+  if [[ -n "$remediation_reason" ]]; then
+    supersession_reason="qualified unpublished Draft invalidated for remediation: $remediation_reason"
+  else
+    supersession_reason="previous Play version was consumed without current reproducible candidate and Play-delivery qualification"
+  fi
   state_payload="$(jq --arg versionName "$next_version_name" \
     --argjson versionCode "$next_version_code" \
     --arg previousVersionName "$current_version_name" \
     --argjson previousVersionCode "$current_version_code" \
     --arg previousStateFile "${state_file#"$repo_root"/}" \
     --arg previousState "$current_state" --arg sourceCommit "$current_commit" \
+    --arg supersessionReason "$supersession_reason" \
     --arg internalTrack "$internal_track" --arg closedTrack "$closed_track" '
       .versionName = $versionName |
       .versionCode = $versionCode |
@@ -5073,7 +5095,7 @@ release_supersede() {
         state: $previousState,
         stateFile: $previousStateFile,
         sourceCommit: $sourceCommit,
-        reason: "previous Play version was consumed without current reproducible candidate and Play-delivery qualification"
+        reason: $supersessionReason
       }
     ' "$state_file" | jq -S .)"
   mkdir -p "$release_parent"
@@ -5373,9 +5395,10 @@ main() {
       record_console_readiness "$2" "$4"
       ;;
     supersede)
-      [[ $# -eq 2 ]] || fail "supersede requires a game"
+      [[ $# -eq 2 || ( $# -eq 4 && "$3" == --qualified-remediation ) ]] ||
+        fail "supersede requires a game and optional --qualified-remediation <reason>"
       acquire_release_lock "$2"
-      release_supersede "$2"
+      release_supersede "$2" "${4:-}"
       ;;
     plan)
       (($# >= 4)) || fail "plan requires a game and --track; internal also requires --artifact"

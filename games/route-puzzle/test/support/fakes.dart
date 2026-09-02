@@ -1,4 +1,5 @@
 import 'package:route_puzzle/game/route_forge_session.dart';
+import 'package:route_puzzle/platform/privacy_policy_launcher.dart';
 
 class SequenceSeedSource implements ForgeSeedSource {
   SequenceSeedSource(this._seeds);
@@ -38,5 +39,18 @@ class RecordingForgeFeedback implements ForgeFeedback {
     required bool hapticsEnabled,
   }) {
     events.add(event);
+  }
+}
+
+class RecordingPrivacyPolicyLauncher implements PrivacyPolicyLauncher {
+  RecordingPrivacyPolicyLauncher({this.opensSuccessfully = true});
+
+  final bool opensSuccessfully;
+  int openCount = 0;
+
+  @override
+  Future<bool> open() async {
+    openCount += 1;
+    return opensSuccessfully;
   }
 }

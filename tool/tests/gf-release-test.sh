@@ -2116,6 +2116,33 @@ jq -e --arg sha "$artifact_sha" --arg source "$source_sha" \
   (.external.generatedApks // null) == null
 ' <<<"$internal_state" >/dev/null
 
+git -C "$fixture" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$fixture" commit -qm 'test: retain unpublished Draft state'
+assert_fails 'requires --qualified-remediation' \
+  run_release supersede test-game
+qualified_draft_state_sha="$(sha256sum "$state_file" | awk '{print $1}')"
+cp -- "$fixture/games/test-game/pubspec.yaml" \
+  "$fixture/.gf/test-game-pubspec-before-qualified-remediation.yaml"
+qualified_superseded="$(run_release supersede test-game \
+  --qualified-remediation 'required in-app privacy-policy link missing')"
+jq -e '
+  .changed == true and .classification == "AUTO_PENDING" and
+  .previousVersion == {versionName:"1.2.3",versionCode:7} and
+  .successor.versionName == "1.2.4" and
+  .successor.state == "PROTOTYPE_ACCEPTED"
+' <<<"$qualified_superseded" >/dev/null
+qualified_successor="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '
+  .external.supersededFrom.state == "INTERNAL_DRAFT_PREPARED" and
+  .external.supersededFrom.reason ==
+    "qualified unpublished Draft invalidated for remediation: required in-app privacy-policy link missing"
+' "$qualified_successor" >/dev/null
+[[ "$(sha256sum "$state_file" | awk '{print $1}')" == "$qualified_draft_state_sha" ]] ||
+  fail 'qualified Draft remediation changed historical release evidence'
+rm -r -- "$(dirname "$qualified_successor")"
+mv -- "$fixture/.gf/test-game-pubspec-before-qualified-remediation.yaml" \
+  "$fixture/games/test-game/pubspec.yaml"
+
 recorded_console="$(run_release console-record test-game \
   --evidence "$fixture/$console_evidence_relative")"
 jq -e '.recorded == true and .commitRequired == true' <<<"$recorded_console" >/dev/null
