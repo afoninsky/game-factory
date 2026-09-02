@@ -1,0 +1,143 @@
+{
+  "$schema": "../../../../../../schemas/play-console-readiness-evidence.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-console-readiness-observation",
+  "game": "route-puzzle",
+  "package": "com.polarthread.routeforge",
+  "versionCode": 3,
+  "playAppId": "4973525603919218746",
+  "observedAt": "2026-09-02T09:58:40Z",
+  "source": "owner_assisted_console",
+  "reference": "Owner-provided Play Console captures show Submission 1 Published, ten actioned App content declarations, and IARC Completed; supplementary captures are retained beside this observation.",
+  "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+  "capture": {
+    "kind": "redacted_screenshot",
+    "path": ".gf/releases/route-puzzle/3/evidence/play-console/captures/submission-published-20260902T093358Z.png",
+    "sha256": "be66f7826d08671adda1cfa8352f520d503ac0c79c44571e36588deb3303c485"
+  },
+  "controls": {
+    "privacyPolicy": "https://afoninsky.github.io/game-factory/privacy/",
+    "categoryAndTags": {
+      "categoryId": "GAME_PUZZLE",
+      "tagIds": ["puzzle"]
+    },
+    "contentRating": {
+      "questionnaire": {
+        "path": "publishing/play/content-rating/questionnaires/d391a0d2c5e617871faf5904617d0e74cf70f4d775ee8dd23aa59110017b884b.json",
+        "sha256": "d391a0d2c5e617871faf5904617d0e74cf70f4d775ee8dd23aa59110017b884b",
+        "canonicalAnswersSha256": "4ae1eb15c2e230dbe38a0b231fa9f64c1ebdb3878e32ac6220b3093b647f8b99",
+        "preparedAt": "2026-09-02T06:00:00Z"
+      },
+      "result": {
+        "path": "publishing/play/content-rating/results/e9a2f3939e09f37023ddac37943f8d305ba66a44904613b9fcf965fd6412f6a6.json",
+        "sha256": "e9a2f3939e09f37023ddac37943f8d305ba66a44904613b9fcf965fd6412f6a6",
+        "submittedAt": "2026-09-02T06:07:00Z",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "certificateReference": "Play Console displayed no IARC certificate ID ('-')",
+        "regionalRatings": [
+          {
+            "ratingAuthorityId": "ACB",
+            "ratingAuthorityName": "Australian Classification Board",
+            "territories": ["AU"],
+            "rating": "G",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "CLASSIND",
+            "ratingAuthorityName": "Classificacao Indicativa",
+            "territories": ["BR"],
+            "rating": "L",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "ESRB",
+            "ratingAuthorityName": "Entertainment Software Rating Board",
+            "territories": ["CA", "US"],
+            "rating": "Everyone",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "GRAC",
+            "ratingAuthorityName": "Game Rating and Administration Committee",
+            "territories": ["KR"],
+            "rating": "All",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "RARS",
+            "ratingAuthorityName": "Russian Age Rating System",
+            "territories": ["RU"],
+            "rating": "0+",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "GMEDIA",
+            "ratingAuthorityName": "General Authority of Media Regulation",
+            "territories": ["SA"],
+            "rating": "3",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "PEGI",
+            "ratingAuthorityName": "Pan European Game Information",
+            "territories": ["EU", "GB"],
+            "rating": "3",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "USK",
+            "ratingAuthorityName": "Unterhaltungssoftware Selbstkontrolle",
+            "territories": ["DE"],
+            "rating": "0",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "IARC",
+            "ratingAuthorityName": "International Age Rating Coalition",
+            "territories": ["OTHER_IARC_REGIONS"],
+            "rating": "3+",
+            "descriptors": [],
+            "interactiveElements": []
+          },
+          {
+            "ratingAuthorityId": "IGRS",
+            "ratingAuthorityName": "Indonesia Game Rating System",
+            "territories": ["ID"],
+            "rating": "3+",
+            "descriptors": [],
+            "interactiveElements": []
+          }
+        ],
+        "captures": {
+          "questionnaireSubmission": {
+            "kind": "redacted_screenshot",
+            "path": ".gf/releases/route-puzzle/3/evidence/play-console/captures/content-ratings-completed-20260902T095840Z.png",
+            "sha256": "c1e30f0e940af40cca1174570594a7558a79a3e88a8d9cc374f66a09725b1689",
+            "redacted": true
+          },
+          "ratingResult": {
+            "kind": "redacted_screenshot",
+            "path": ".gf/releases/route-puzzle/3/evidence/play-console/captures/content-ratings-completed-20260902T095840Z.png",
+            "sha256": "c1e30f0e940af40cca1174570594a7558a79a3e88a8d9cc374f66a09725b1689",
+            "redacted": true
+          }
+        }
+      }
+    },
+    "targetAudienceAndChildDirectedContent": {
+      "targetAgeGroups": ["6_8", "9_12", "13_15", "16_17", "18_plus"],
+      "childDirectedContent": true
+    },
+    "ads": { "containsAds": false },
+    "appAccess": { "value": "all_features_without_special_access" },
+    "firstDraftToPublishedTransition": { "complete": true }
+  }
+}
