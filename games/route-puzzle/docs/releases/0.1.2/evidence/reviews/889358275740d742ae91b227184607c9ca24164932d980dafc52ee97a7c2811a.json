@@ -1,0 +1,88 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "candidate-independent-review",
+  "game": "route-puzzle",
+  "versionName": "0.1.2",
+  "versionCode": 3,
+  "reviewedOn": "2026-09-02",
+  "reviewer": {
+    "identity": "codex-agent/route-forge-candidate-review",
+    "role": "independent_agent_reviewer",
+    "independence": "Delegated independent delta reviewer of committed HEAD 14750afd455df16b2aa781aab2592f61dff786b1; I did not implement or edit the candidate, declarations, release state, tooling, evidence, or Git during this review."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "d393efb48fc079aaf5ca723bc7cc7b169192e0edc7896b8515b0bd625834541e",
+    "source": {
+      "gitCommit": "14750afd455df16b2aa781aab2592f61dff786b1",
+      "gitTree": "4ed502f62c4afee3c6975d75910593865289853f",
+      "sourceSha256": "f416e854f3654380181cf0b4605d8569328cefa8316f89083300f8334c36e5e7"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The content-rating answers accurately describe the approved abstract route-building puzzle. Package, audience, free and ad-free posture, gameplay rules, and the qualified version 3 binary are unchanged from the prior reviewed candidate."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "No game, session, lifecycle, or UI source changed. The prior verified pause, restoration, browser-return, replay, reset, and difficulty-replacement behavior remains byte-identical and applicable."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "No player-facing UI source changed. Existing semantic controls, enlarged-text handling, responsive layouts, non-color-only cues, and privacy-policy feedback are byte-identical to the prior reviewed candidate."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The questionnaire, observed result, and store references are complete and content-addressed. Null Console question IDs are schema-permitted because stable IDs were unavailable, not unfinished product placeholders. The Console capture shows a completed IARC result."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "All product and binary inputs are unchanged. The capability inventory remains Flutter and Flame with android.permission.VIBRATE only, no ads, billing, analytics, accounts, location, network collection, or other forbidden SDK or permission scope."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Product fallback paths are unchanged. The release tooling retains exact-edit validation immediately before commit, contract and package allowlists, non-production enforcement, immutable candidate binding, and fail-closed closed-test successor rules."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/route-puzzle/docs/releases/0.1.2/evidence/reviews/4cbd62c8e198f208c02e4b9fc11fb491750e667ba4f0fbecadb9776362444721.json",
+      "sha256": "4cbd62c8e198f208c02e4b9fc11fb491750e667ba4f0fbecadb9776362444721"
+    },
+    {
+      "path": "games/route-puzzle/docs/design/brief.md",
+      "sha256": "43afe79684698b3b26f613ed06ba301f9aa8ea3efe9156d9f080f709225b06ee"
+    },
+    {
+      "path": "games/route-puzzle/docs/privacy/data-contract.md",
+      "sha256": "affdcc248d8bfa739f24b15018b5d0b7522005cbcb5fecf5db58459d59484522"
+    },
+    {
+      "path": "games/route-puzzle/publishing/play/store.json",
+      "sha256": "7820bd1b402f2f371cee0c15d7c1e70d782586e9ba2c051cb3582d9a2f52bb69"
+    },
+    {
+      "path": "games/route-puzzle/publishing/play/content-rating/questionnaires/d391a0d2c5e617871faf5904617d0e74cf70f4d775ee8dd23aa59110017b884b.json",
+      "sha256": "d391a0d2c5e617871faf5904617d0e74cf70f4d775ee8dd23aa59110017b884b"
+    },
+    {
+      "path": "games/route-puzzle/publishing/play/content-rating/results/e9a2f3939e09f37023ddac37943f8d305ba66a44904613b9fcf965fd6412f6a6.json",
+      "sha256": "e9a2f3939e09f37023ddac37943f8d305ba66a44904613b9fcf965fd6412f6a6"
+    },
+    {
+      "path": ".gf/releases/route-puzzle/3/evidence/play-console/captures/content-ratings-completed-20260902T095840Z.png",
+      "sha256": "c1e30f0e940af40cca1174570594a7558a79a3e88a8d9cc374f66a09725b1689"
+    }
+  ]
+}
