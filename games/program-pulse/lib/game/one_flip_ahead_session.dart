@@ -49,6 +49,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _record('network_loaded', <String, Object?>{
       'difficulty': _level.difficultyLabel,
       'seed': _level.seed,
+      'requestedSeed': _level.requestedSeed,
+      'usedFallback': _level.usedFallback,
     });
   }
 
@@ -249,6 +251,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _record('network_loaded', <String, Object?>{
       'difficulty': _level.difficultyLabel,
       'seed': _level.seed,
+      'requestedSeed': _level.requestedSeed,
+      'usedFallback': _level.usedFallback,
     });
     notifyListeners();
   }

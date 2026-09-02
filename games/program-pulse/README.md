@@ -40,9 +40,13 @@ a time. A failure freezes on its causal beat with pulse identities, attempted
 route, and switch states; the scrubber reconstructs earlier immutable beats.
 
 Easy, Normal, and Hard boards are rebuilt from versioned seeds and rejected
-unless bounded solving proves a non-zero minimum program. Normal and Hard also
-retain a deterministic collision witness. Debug evidence stays in memory and
-contains no SDK or network transport.
+unless bounded solving proves a non-zero minimum program. Rejected candidates
+recover to a solver-verified known-good seed. The validator proves pulse, exit,
+switch, beat, command-capacity, persistent-state, and collision relevance; a
+separate policy suite rejects idle, fixed-position, target-blind, timing-blind,
+always-first-switch, and command-spam strategies. Collision, wrong-exit, and
+deadline results each have distinct text and icon identities. Debug evidence
+stays in memory and contains no SDK or network transport.
 
 ## Commands
 

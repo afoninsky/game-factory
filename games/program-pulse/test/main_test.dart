@@ -1,9 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 import 'package:one_flip_ahead/main.dart';
+import 'package:one_flip_ahead/ui/one_flip_ahead_screen.dart';
 
 void main() {
+  test('failure kinds have distinct redundant icons', () {
+    final icons = PulseFailureKind.values.map(oneFlipAheadFailureIcon).toSet();
+
+    expect(icons, hasLength(PulseFailureKind.values.length));
+    expect(
+      oneFlipAheadFailureIcon(PulseFailureKind.collision),
+      Icons.hub_outlined,
+    );
+    expect(
+      oneFlipAheadFailureIcon(PulseFailureKind.wrongExit),
+      Icons.wrong_location_outlined,
+    );
+    expect(
+      oneFlipAheadFailureIcon(PulseFailureKind.deadline),
+      Icons.timer_off_outlined,
+    );
+  });
+
   testWidgets('exposes a playable semantic tutorial surface', (tester) async {
     final semantics = tester.ensureSemantics();
     await _setCompactSurface(tester);
@@ -77,6 +97,7 @@ void main() {
     await _pumpFrames(tester);
     expect(find.text('WRONG EXIT'), findsOneWidget);
     expect(find.textContaining('●2 entered LEFT'), findsOneWidget);
+    expect(find.byIcon(Icons.wrong_location_outlined), findsWidgets);
 
     session.scrubTo(2);
     await tester.pump();

@@ -2,6 +2,21 @@ import 'one_flip_ahead_rules.dart';
 
 enum PulseDifficulty { tutorial, easy, normal, hard }
 
+typedef PulseCandidateGate = bool Function(
+  PulseDifficulty difficulty,
+  int seed,
+  PulsePuzzle puzzle,
+);
+
+enum PulseSimplePolicy {
+  noCommands,
+  alwaysFirstSwitch,
+  fixedPosition,
+  targetBlind,
+  timingBlind,
+  commandSpam,
+}
+
 final class NodePoint {
   const NodePoint(this.x, this.y);
 
@@ -18,6 +33,7 @@ final class NodePoint {
 
 final class OneFlipAheadLevel {
   OneFlipAheadLevel({
+    required this.requestedSeed,
     required this.seed,
     required this.difficulty,
     required this.title,
@@ -32,6 +48,7 @@ final class OneFlipAheadLevel {
        nodeLabels = Map<String, String>.unmodifiable(nodeLabels),
        pulseLabels = Map<String, String>.unmodifiable(pulseLabels);
 
+  final int requestedSeed;
   final int seed;
   final PulseDifficulty difficulty;
   final String title;
@@ -42,6 +59,8 @@ final class OneFlipAheadLevel {
   final Map<String, String> nodeLabels;
   final Map<String, String> pulseLabels;
   final List<FlipCommand>? collisionWitness;
+
+  bool get usedFallback => requestedSeed != seed;
 
   String get difficultyLabel => switch (difficulty) {
     PulseDifficulty.tutorial => 'Tutorial',
@@ -54,17 +73,51 @@ final class OneFlipAheadLevel {
 final class OneFlipAheadPuzzleFactory {
   const OneFlipAheadPuzzleFactory({
     this.solver = const OneFlipAheadSolver(maxExploredPlans: 50000),
+    this.candidateGate,
   });
 
   final OneFlipAheadSolver solver;
+  final PulseCandidateGate? candidateGate;
 
   OneFlipAheadLevel generate(PulseDifficulty difficulty, int seed) {
+    try {
+      return _certify(difficulty, seed, requestedSeed: seed);
+    } on ArgumentError {
+      return _fallback(difficulty, seed);
+    } on StateError {
+      return _fallback(difficulty, seed);
+    }
+  }
+
+  OneFlipAheadLevel _fallback(PulseDifficulty difficulty, int requestedSeed) {
+    final fallbackSeed = switch (difficulty) {
+      PulseDifficulty.tutorial => 101,
+      PulseDifficulty.easy => 200,
+      PulseDifficulty.normal => 300,
+      PulseDifficulty.hard => 400,
+    };
+    if (requestedSeed == fallbackSeed) {
+      throw StateError(
+        'Known-good ${difficulty.name} seed $fallbackSeed was rejected',
+      );
+    }
+    return _certify(difficulty, fallbackSeed, requestedSeed: requestedSeed);
+  }
+
+  OneFlipAheadLevel _certify(
+    PulseDifficulty difficulty,
+    int seed, {
+    required int requestedSeed,
+  }) {
     final draft = switch (difficulty) {
       PulseDifficulty.tutorial => _tutorial(seed),
       PulseDifficulty.easy => _easy(seed),
       PulseDifficulty.normal => _normal(seed),
       PulseDifficulty.hard => _hard(seed),
     };
+    if (!(candidateGate?.call(difficulty, seed, draft.puzzle) ?? true)) {
+      throw StateError('Seed $seed was rejected by a candidate filter');
+    }
     final solution = solver.solve(draft.puzzle);
     if (solution.status != PulseSolveStatus.solved ||
         solution.minimumCommands == null ||
@@ -75,6 +128,7 @@ final class OneFlipAheadPuzzleFactory {
       solution.minimumCommands!,
     );
     final level = OneFlipAheadLevel(
+      requestedSeed: requestedSeed,
       seed: seed,
       difficulty: difficulty,
       title: draft.title,
@@ -86,30 +140,8 @@ final class OneFlipAheadPuzzleFactory {
       pulseLabels: draft.pulseLabels,
       collisionWitness: draft.collisionWitness,
     );
-    _validate(level);
+    const OneFlipAheadLevelValidator().validate(level);
     return level;
-  }
-
-  void _validate(OneFlipAheadLevel level) {
-    const rules = OneFlipAheadRules();
-    if (rules.run(level.puzzle, const <FlipCommand>[]).succeeded) {
-      throw StateError('Generated boards must reject the idle policy');
-    }
-    if (!rules.run(level.puzzle, level.certifiedSolution).succeeded) {
-      throw StateError('Certified plan failed deterministic replay');
-    }
-    final usedSwitches = level.certifiedSolution
-        .map((command) => command.switchId)
-        .toSet();
-    if (usedSwitches.length != level.puzzle.switches.length) {
-      throw StateError('Every displayed switch must affect the certified plan');
-    }
-    final witness = level.collisionWitness;
-    if (witness != null &&
-        rules.run(level.puzzle, witness).failure?.kind !=
-            PulseFailureKind.collision) {
-      throw StateError('Collision-sensitive board lost its collision witness');
-    }
   }
 
   _LevelDraft _tutorial(int seed) {
@@ -164,12 +196,18 @@ final class OneFlipAheadPuzzleFactory {
 
   _LevelDraft _easy(int seed) {
     final bStartsLeft = seed.isEven;
+    final aStartsRight = seed.isOdd;
     final firstExit = bStartsLeft ? 'E2' : 'E1';
     final firstExitLabel = bStartsLeft ? 'LOW' : 'HIGH';
     final puzzle = PulsePuzzle(
       nodes: <PulseNode>[
         const SourceNode('S', next: 'A'),
-        SwitchNode('A', left: 'B', right: 'E3', initialState: SwitchState.left),
+        SwitchNode(
+          'A',
+          left: 'B',
+          right: 'E3',
+          initialState: aStartsRight ? SwitchState.right : SwitchState.left,
+        ),
         SwitchNode(
           'B',
           left: 'E1',
@@ -227,10 +265,16 @@ final class OneFlipAheadPuzzleFactory {
 
   _LevelDraft _sharedMerge(int seed, {required bool hard}) {
     final bStartsLeft = seed.isEven;
-    final firstExit = bStartsLeft ? 'E1' : 'E2';
-    final secondExit = bStartsLeft ? 'E2' : 'E1';
-    final firstLabel = bStartsLeft ? 'NORTH' : 'SOUTH';
-    final secondLabel = bStartsLeft ? 'SOUTH' : 'NORTH';
+    final initialExit = bStartsLeft ? 'E1' : 'E2';
+    final oppositeExit = bStartsLeft ? 'E2' : 'E1';
+    final reverseTargets = seed % 4 >= 2;
+    final firstExit = reverseTargets ? oppositeExit : initialExit;
+    final secondExit = reverseTargets && !hard ? initialExit : oppositeExit;
+    final fourthExit = initialExit;
+    String exitLabel(String exit) => exit == 'E1' ? 'NORTH' : 'SOUTH';
+    final firstLabel = exitLabel(firstExit);
+    final secondLabel = exitLabel(secondExit);
+    final fourthLabel = exitLabel(fourthExit);
     final pulses = <PulseDefinition>[
       PulseDefinition(
         id: 'triangle-1',
@@ -255,7 +299,7 @@ final class OneFlipAheadPuzzleFactory {
           id: 'square-4',
           sourceId: 'S1',
           launchBeat: 4,
-          targetExitId: firstExit,
+          targetExitId: fourthExit,
         ),
     ];
     final puzzle = PulsePuzzle(
@@ -279,19 +323,29 @@ final class OneFlipAheadPuzzleFactory {
       commandBudget: hard ? 4 : 3,
       horizon: hard ? 7 : 5,
     );
-    final bFlipBeat = 5;
+    final bTargets = <(int, String)>[
+      (4, firstExit),
+      (5, secondExit),
+      if (hard) (7, fourthExit),
+    ];
+    var bState = bStartsLeft ? SwitchState.left : SwitchState.right;
+    final bCommands = <FlipCommand>[];
+    for (final (beat, target) in bTargets) {
+      final wanted = target == 'E1' ? SwitchState.left : SwitchState.right;
+      if (wanted != bState) {
+        bCommands.add(FlipCommand(switchId: 'B', beat: beat));
+        bState = wanted;
+      }
+    }
     final collisionWitness = <FlipCommand>[
-      FlipCommand(switchId: 'B', beat: bFlipBeat),
-      if (hard) ...const <FlipCommand>[
-        FlipCommand(switchId: 'A', beat: 5),
-        FlipCommand(switchId: 'B', beat: 7),
-      ],
+      ...bCommands,
+      if (hard) ...const <FlipCommand>[FlipCommand(switchId: 'A', beat: 5)],
     ];
     return _LevelDraft(
       puzzle: puzzle,
       title: hard ? 'Double Reversal' : 'Collision Window',
       objective: hard
-          ? 'Route ▲1 $firstLabel, ●2 $secondLabel, ◆3 EAST, then ■4 $firstLabel.'
+          ? 'Route ▲1 $firstLabel, ●2 $secondLabel, ◆3 EAST, then ■4 $fourthLabel.'
           : 'Route ▲1 $firstLabel, ●2 $secondLabel, and ◆3 EAST.',
       nodePositions: const <String, NodePoint>{
         'S1': NodePoint(.05, .24),
@@ -311,15 +365,193 @@ final class OneFlipAheadPuzzleFactory {
         'T': '',
         'M': 'MERGE',
         'B': 'B',
-        'E1':
-            'NORTH${firstExit == 'E1' ? ' · ▲1${hard ? ' ■4' : ''}' : ' · ●2'}',
-        'E2':
-            'SOUTH${firstExit == 'E2' ? ' · ▲1${hard ? ' ■4' : ''}' : ' · ●2'}',
+        'E1': 'NORTH · ${_targetSymbols(pulses, 'E1')}',
+        'E2': 'SOUTH · ${_targetSymbols(pulses, 'E2')}',
         'E3': 'EAST · ◆3',
       },
       pulseLabels: _pulseLabels,
       collisionWitness: collisionWitness,
     );
+  }
+}
+
+final class OneFlipAheadLevelValidator {
+  const OneFlipAheadLevelValidator({this.rules = const OneFlipAheadRules()});
+
+  final OneFlipAheadRules rules;
+
+  void validate(OneFlipAheadLevel level) {
+    final puzzle = level.puzzle;
+    final idle = rules.run(puzzle, const <FlipCommand>[]);
+    if (idle.succeeded) {
+      throw StateError('Generated boards must reject the idle policy');
+    }
+    final certified = rules.run(puzzle, level.certifiedSolution);
+    if (!certified.succeeded) {
+      throw StateError('Certified plan failed deterministic replay');
+    }
+    if (puzzle.optimalCommandCount != level.certifiedSolution.length) {
+      throw StateError('Certified plan does not match the proven minimum');
+    }
+    if (level.difficulty != PulseDifficulty.tutorial &&
+        level.certifiedSolution.length < 2) {
+      throw StateError('Non-tutorial boards need two decision placements');
+    }
+
+    final usedSwitches = level.certifiedSolution
+        .map((command) => command.switchId)
+        .toSet();
+    final switchIds = puzzle.switches.map((node) => node.id).toSet();
+    if (!usedSwitches.containsAll(switchIds)) {
+      throw StateError('Every displayed switch must affect a minimum plan');
+    }
+
+    final switchDecisionStates = <String, Set<SwitchState>>{};
+    final movedPulses = <String>{};
+    for (final snapshot in certified.snapshots) {
+      for (final move in snapshot.moves) {
+        movedPulses.add(move.pulseId);
+        if (puzzle.nodes[move.from] case SwitchNode(:final id)) {
+          switchDecisionStates
+              .putIfAbsent(id, () => <SwitchState>{})
+              .add(snapshot.switchStates[id]!);
+        }
+      }
+    }
+    if (level.difficulty != PulseDifficulty.tutorial &&
+        !switchDecisionStates.values.any((states) => states.length > 1)) {
+      throw StateError('A shared switch must serve both persistent states');
+    }
+    if (movedPulses.length != puzzle.pulses.length ||
+        certified.snapshots.last.deliveredPulseIds.length !=
+            puzzle.pulses.length) {
+      throw StateError('Every pulse must affect and finish the certified run');
+    }
+    if (certified.snapshots.any((snapshot) => snapshot.moves.isEmpty)) {
+      throw StateError('Every displayed beat must contain a pulse decision');
+    }
+
+    final probeResults = <PulseRunResult>[idle];
+    for (var index = 0; index < level.certifiedSolution.length; index += 1) {
+      final reduced = level.certifiedSolution.toList()..removeAt(index);
+      final result = rules.run(puzzle, reduced);
+      if (result.succeeded) {
+        throw StateError('Every minimum-plan command must be consequential');
+      }
+      probeResults.add(result);
+    }
+    final observedExits = <String>{
+      for (final pulse in puzzle.pulses) pulse.targetExitId,
+      for (final result in probeResults) ?result.failure?.nodeId,
+    };
+    final exitIds = puzzle.nodes.values
+        .whereType<ExitNode>()
+        .map((node) => node.id)
+        .toSet();
+    if (!observedExits.containsAll(exitIds)) {
+      throw StateError(
+        'Every displayed exit must be a target or proven hazard',
+      );
+    }
+
+    if (puzzle.commandBudget > level.certifiedSolution.length &&
+        !_hasLegalExtraCommand(level)) {
+      throw StateError('Spare command capacity must affect grade or outcome');
+    }
+    final witness = level.collisionWitness;
+    if (witness != null &&
+        rules.run(puzzle, witness).failure?.kind !=
+            PulseFailureKind.collision) {
+      throw StateError('Collision-sensitive board lost its collision witness');
+    }
+  }
+
+  bool _hasLegalExtraCommand(OneFlipAheadLevel level) {
+    final puzzle = level.puzzle;
+    for (var beat = 1; beat <= puzzle.horizon; beat += 1) {
+      for (final switchNode in puzzle.switches) {
+        final command = FlipCommand(switchId: switchNode.id, beat: beat);
+        if (level.certifiedSolution.contains(command)) {
+          continue;
+        }
+        final expanded = <FlipCommand>[...level.certifiedSolution, command];
+        final result = rules.run(puzzle, expanded);
+        if (result.commandsRemaining !=
+            puzzle.commandBudget - level.certifiedSolution.length) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+}
+
+final class OneFlipAheadPolicyAudit {
+  const OneFlipAheadPolicyAudit({this.rules = const OneFlipAheadRules()});
+
+  final OneFlipAheadRules rules;
+
+  void validateSuite(Iterable<OneFlipAheadLevel> levels) {
+    final suite = levels.toList(growable: false);
+    if (suite.isEmpty) {
+      throw ArgumentError.value(levels, 'levels', 'Suite cannot be empty');
+    }
+    for (final policy in PulseSimplePolicy.values) {
+      final loses = suite.any(
+        (level) => !rules.run(level.puzzle, planFor(policy, level)).succeeded,
+      );
+      if (!loses) {
+        throw StateError('${policy.name} dominates the validity suite');
+      }
+    }
+  }
+
+  List<FlipCommand> planFor(PulseSimplePolicy policy, OneFlipAheadLevel level) {
+    final puzzle = level.puzzle;
+    final switches = puzzle.switches.toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    return switch (policy) {
+      PulseSimplePolicy.noCommands => const <FlipCommand>[],
+      PulseSimplePolicy.alwaysFirstSwitch => <FlipCommand>[
+        for (
+          var beat = 1;
+          beat <= puzzle.horizon && beat <= puzzle.commandBudget;
+          beat += 1
+        )
+          FlipCommand(switchId: switches.first.id, beat: beat),
+      ],
+      PulseSimplePolicy.fixedPosition => <FlipCommand>[
+        for (final switchNode in switches)
+          FlipCommand(switchId: switchNode.id, beat: 1),
+      ],
+      PulseSimplePolicy.targetBlind => <FlipCommand>[
+        for (final switchNode in switches)
+          FlipCommand(switchId: switchNode.id, beat: puzzle.horizon),
+      ],
+      PulseSimplePolicy.timingBlind => _timingBlind(level),
+      PulseSimplePolicy.commandSpam => <FlipCommand>[
+        for (var beat = 1; beat <= puzzle.horizon; beat += 1)
+          for (final switchNode in switches)
+            if ((beat - 1) * switches.length + switches.indexOf(switchNode) <
+                puzzle.commandBudget)
+              FlipCommand(switchId: switchNode.id, beat: beat),
+      ],
+    };
+  }
+
+  List<FlipCommand> _timingBlind(OneFlipAheadLevel level) {
+    final nextBeat = <String, int>{};
+    return <FlipCommand>[
+      for (final command in level.certifiedSolution)
+        FlipCommand(
+          switchId: command.switchId,
+          beat: nextBeat.update(
+            command.switchId,
+            (beat) => beat + 1,
+            ifAbsent: () => 1,
+          ),
+        ),
+    ];
   }
 }
 
@@ -329,6 +561,11 @@ const Map<String, String> _pulseLabels = <String, String>{
   'diamond-3': '◆3',
   'square-4': '■4',
 };
+
+String _targetSymbols(List<PulseDefinition> pulses, String exitId) => pulses
+    .where((pulse) => pulse.targetExitId == exitId)
+    .map((pulse) => _pulseLabels[pulse.id]!)
+    .join(' ');
 
 final class _LevelDraft {
   const _LevelDraft({

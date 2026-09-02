@@ -14,7 +14,7 @@ void main() {
       PulseDifficulty.hard: 4,
     };
     for (final difficulty in PulseDifficulty.values) {
-      final level = factory.generate(difficulty, 42);
+      final level = factory.generate(difficulty, 40);
 
       expect(
         rules.run(level.puzzle, const <FlipCommand>[]).succeeded,
@@ -55,14 +55,19 @@ void main() {
     final odd = factory.generate(PulseDifficulty.easy, 13);
     final evenB = even.puzzle.nodes['B']! as SwitchNode;
     final oddB = odd.puzzle.nodes['B']! as SwitchNode;
+    final evenA = even.puzzle.nodes['A']! as SwitchNode;
+    final oddA = odd.puzzle.nodes['A']! as SwitchNode;
 
     expect(evenB.initialState, isNot(oddB.initialState));
+    expect(evenA.initialState, isNot(oddA.initialState));
     expect(
       even.puzzle.pulses.first.targetExitId,
       isNot(odd.puzzle.pulses.first.targetExitId),
     );
     expect(rules.run(even.puzzle, even.certifiedSolution).succeeded, isTrue);
     expect(rules.run(odd.puzzle, odd.certifiedSolution).succeeded, isTrue);
+    expect(even.certifiedSolution, hasLength(2));
+    expect(odd.certifiedSolution, hasLength(3));
   });
 
   test('normal and hard retain a deterministic collision witness', () {
@@ -77,6 +82,58 @@ void main() {
       expect(result.failure?.kind, PulseFailureKind.collision);
       expect(result.failure?.beat, 3);
       expect(result.failure?.pulseIds, <String>['circle-2', 'diamond-3']);
+    }
+  });
+
+  test('target variants require different minimum programs', () {
+    final first = factory.generate(PulseDifficulty.normal, 40);
+    final reversed = factory.generate(PulseDifficulty.normal, 42);
+
+    expect(
+      first.puzzle.pulses.map((pulse) => pulse.targetExitId),
+      isNot(reversed.puzzle.pulses.map((pulse) => pulse.targetExitId)),
+    );
+    expect(first.certifiedSolution, hasLength(2));
+    expect(reversed.certifiedSolution, hasLength(3));
+  });
+
+  test('rejected generated candidates recover to a known-good seed', () {
+    final guarded = OneFlipAheadPuzzleFactory(
+      candidateGate: (difficulty, seed, puzzle) => seed != 13,
+    );
+
+    final level = guarded.generate(PulseDifficulty.easy, 13);
+
+    expect(level.requestedSeed, 13);
+    expect(level.seed, 200);
+    expect(level.usedFallback, isTrue);
+    expect(rules.run(level.puzzle, level.certifiedSolution).succeeded, isTrue);
+  });
+
+  test('named state-blind policies all lose on the prototype suite', () {
+    final suite = <OneFlipAheadLevel>[
+      for (final difficulty in PulseDifficulty.values)
+        for (final seed in <int>[40, 41, 42, 43])
+          factory.generate(difficulty, seed),
+    ];
+
+    expect(
+      () => const OneFlipAheadPolicyAudit().validateSuite(suite),
+      returnsNormally,
+    );
+    for (final policy in PulseSimplePolicy.values) {
+      expect(
+        suite.any(
+          (level) => !rules
+              .run(
+                level.puzzle,
+                const OneFlipAheadPolicyAudit().planFor(policy, level),
+              )
+              .succeeded,
+        ),
+        isTrue,
+        reason: policy.name,
+      );
     }
   });
 }

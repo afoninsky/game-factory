@@ -191,7 +191,7 @@ final class _Header extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                '${session.level.title}  /  seed ${session.level.seed}',
+                '${session.level.title}  /  seed ${session.level.seed}${session.level.usedFallback ? ' · safe fallback' : ''}',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ],
@@ -317,6 +317,7 @@ final class _ExecutionStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final snapshot = session.visibleSnapshot;
+    final failure = snapshot?.failure;
     final text = snapshot == null
         ? 'PLAN  ·  commands wait on the timeline'
         : 'BEAT ${snapshot.beat}  ·  ${snapshot.flippedSwitchIds.isEmpty ? 'NO FLIP' : 'FLIP ${snapshot.flippedSwitchIds.join(' + ')}'}  →  MOVE';
@@ -325,7 +326,7 @@ final class _ExecutionStrip extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: snapshot?.failure == null
+        color: failure == null
             ? PulseColors.panel
             : PulseColors.coral.withAlpha(38),
         borderRadius: BorderRadius.circular(12),
@@ -333,12 +334,10 @@ final class _ExecutionStrip extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Icon(
-            snapshot?.failure == null
+            failure == null
                 ? Icons.play_arrow_rounded
-                : Icons.crisis_alert_rounded,
-            color: snapshot?.failure == null
-                ? PulseColors.electric
-                : PulseColors.coral,
+                : oneFlipAheadFailureIcon(failure.kind),
+            color: failure == null ? PulseColors.electric : PulseColors.coral,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -540,7 +539,9 @@ final class _ResultPanel extends StatelessWidget {
           Row(
             children: <Widget>[
               Icon(
-                success ? Icons.check_circle_outline : Icons.error_outline,
+                success
+                    ? Icons.check_circle_outline
+                    : oneFlipAheadFailureIcon(result.failure!.kind),
                 color: success ? PulseColors.electric : PulseColors.coral,
               ),
               const SizedBox(width: 8),
@@ -651,6 +652,12 @@ String _failureTitle(PulseFailure failure) => switch (failure.kind) {
   PulseFailureKind.collision => 'SIGNAL COLLISION',
   PulseFailureKind.wrongExit => 'WRONG EXIT',
   PulseFailureKind.deadline => 'DEADLINE MISSED',
+};
+
+IconData oneFlipAheadFailureIcon(PulseFailureKind kind) => switch (kind) {
+  PulseFailureKind.collision => Icons.hub_outlined,
+  PulseFailureKind.wrongExit => Icons.wrong_location_outlined,
+  PulseFailureKind.deadline => Icons.timer_off_outlined,
 };
 
 String _failureDetail(OneFlipAheadLevel level, PulseFailure failure) {
