@@ -99,7 +99,8 @@
     "appStatus": "published",
     "closedTrack": {
       "name": "alpha",
-      "status": "pending",
+      "status": "completed",
+      "testerGroup": "polar-thread-qa@googlegroups.com",
       "versionCode": 3
     },
     "consoleReadiness": {
@@ -213,13 +214,11 @@
       "versionName": "0.1.1"
     }
   },
-  "externalWait": null,
+  "externalWait": "Closed-test participation, required elapsed time, and Google review are external waits; automation may monitor but cannot manufacture tester evidence.",
   "game": "route-puzzle",
-  "humanAssist": [
-    "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
-  ],
+  "humanAssist": [],
   "schemaVersion": 2,
-  "state": "INTERNAL_QUALIFIED",
+  "state": "CLOSED_TEST_STARTED",
   "versionCode": 3,
   "versionName": "0.1.2"
 }
