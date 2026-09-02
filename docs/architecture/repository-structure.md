@@ -272,12 +272,13 @@ internal upload, and a prepared closed track. It proved the Flutter/Flame,
 Kubernetes, physical-device, signing, and Android Publisher seams, while also
 showing that copied release state and per-mutation human gates do not scale.
 
-The repository now implements the contract-bounded, reproducible delivery seam
-from an accepted prototype to `CLOSED_TEST_STARTED`: one standing contract, a
-clean immutable candidate, early portfolio readiness, one bounded owner device
-review, parallel post-GO lanes, and Google Group tester automation. Initial
-Console-only setup remains declared `HUMAN_ASSIST`, rather than hidden automation.
-The next portfolio proof is to run the seam on another accepted game and remove
-any assistance that gains a safe authenticated agent route. Do not extract a
-broad framework or add production services merely to exercise it; reuse becomes
-production code only after two games demonstrate a stable requirement.
+The repository implements the contract-bounded, reproducible delivery seam from
+an accepted prototype to `CLOSED_TEST_STARTED`: one standing contract, a clean
+immutable candidate, early portfolio readiness, one bounded owner device review,
+parallel post-GO lanes, and Google Group tester automation. The first run used an
+internal-track detour; the required next implementation change is the smaller
+direct `CANDIDATE_QUALIFIED` → Alpha/closed transaction. Internal testing remains
+diagnostic only. Initial Console-only setup stays one bundled `HUMAN_ASSIST`, not
+a browser-automation project. Do not extract a broad framework or add production
+services merely to exercise this seam; reuse becomes production code only after
+two games demonstrate a stable requirement.

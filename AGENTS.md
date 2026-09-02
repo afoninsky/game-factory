@@ -12,6 +12,35 @@
 - When they overlap, avoid copying generic text; record the concrete project
   decision and any intentional adaptation here.
 
+## Product purpose and game-design mandate
+
+- The factory exists to discover and produce a portfolio of small Android games
+  capable of generating durable hobby income. Game design must evaluate
+  commercial fit alongside player experience, not treat monetization as an
+  unrelated step added after implementation.
+- Prefer concepts that are inexpensive for a solo operator and agents to build,
+  test, release, and maintain: simple controls, compact deterministic rules,
+  low original-art and content burden, offline-first operation, and no backend
+  or manually authored content treadmill unless evidence justifies the cost.
+- Design for short, complete sessions with an immediate reason to replay. Short
+  sessions should create frequent natural result boundaries where an optional
+  rewarded offer or a policy-compliant interstitial could fit; never interrupt
+  active play, delay a promised action, or weaken the experience merely to
+  increase ad impressions.
+- Make every game highly replayable through consequential choices, rising
+  mastery, generated or cheaply recombined situations, score or efficiency
+  improvement, and satisfying feedback. Interpret "addictive" as voluntary
+  replay pull, not coercive streak loss, artificial waiting, manipulative
+  variable rewards, or deliberately frustrating monetization.
+- Every proposed game brief must state the expected session length, immediate
+  replay driver, long-term variation/content supply, implementation and
+  maintenance cost, natural monetization boundaries, and why those boundaries
+  do not damage retention or player trust. Reject or simplify a concept that
+  cannot make these claims credibly.
+- Prove the core loop and voluntary replay pull at the prototype gate before
+  integrating monetization. Rewarded ads remain player-initiated; automatic ads
+  remain disabled until retention evidence supports a bounded experiment.
+
 ## Architecture
 
 - Use the pinned Flutter + Flame versions documented in
@@ -109,16 +138,17 @@
   obtain one owner device-feedback disposition of the independently reviewed
   prototype: GO, PIVOT, or KILL. Because the reviewed APK already uses the
   proposed identity, GO can bind that exact package/name, audience, free/paid
-  posture, capability profile, and authorization through internal and closed
-  testing without a migration or third review. Do not split those facts into
-  repeated confirmations.
+  posture, capability profile, and authorization through closed testing without
+  a migration or third review. Do not split those facts into repeated
+  confirmations.
 - Under `AUTO_WITHIN_CONTRACT`, agents own production hardening, independent
   review, release preflight, immutable source snapshot and candidate creation,
-  upload-key provisioning and signing, internal/closed-track mutations, approved
+  upload-key provisioning and signing, direct closed-track mutations, optional
+  internal-track diagnostics, approved
   tester-group assignment, API-supported listing/details/assets and Data Safety
-  submission, evidence-derived declaration drafts, evidence capture, and
-  monitoring. Console-only declarations/attestations, privacy-policy control,
-  and the first Draft→Published control remain `HUMAN_ASSIST` until an
+  submission, evidence-derived declaration drafts, evidence capture, and final
+  live-state readback. Console-only declarations/attestations, privacy-policy
+  control, and the first Draft→Published control remain `HUMAN_ASSIST` until an
   authenticated agent path exists. Validate external
   mutations first and bind every commit to the contract plus exact candidate,
   package, version, track, status, tester group, and artifact SHA-256. A CLI
@@ -132,6 +162,13 @@
   use `./tool/gf release advance <game> --until closed-testing` as the preferred
   resumable path. Snapshot/build/runtime-smoke/plan/apply commands are explicit
   audit and recovery primitives, not owner interaction points.
+- The normal delivery path is `CANDIDATE_QUALIFIED` directly to
+  `CLOSED_TEST_STARTED`: one pre-release full check, one signed AAB and runtime
+  smoke, one Play edit for upload plus the completed Alpha/closed release and
+  exact tester group, then live readback. Internal testing is not a
+  stage or prerequisite; use it only to investigate a concrete Play-delivery
+  problem. Post-activation Play-generated-APK exercise is diagnostic and must
+  not delay tester availability.
 - The closed-testing contract never authorizes production publication, a paid
   service or free/paid change, a different package, wider audience or markets,
   a new SDK/data/permission capability, invented declaration facts, or recruiting
@@ -161,7 +198,8 @@
 - Never publish to production, enable paid services, change price, or broaden
   audience, SDK, data, permission, or package scope without a new exact
   `HUMAN_DECISION`.
-- Internal and closed Play mutations are authorized when the active release
+- Direct closed Play mutations, and internal diagnostics when a concrete
+  delivery problem justifies them, are authorized when the active release
   contract explicitly covers them. Run validate-only first and keep their
   exact machine confirmation and evidence fail-closed. The current CLI rejects
   production. Any future production workflow must begin with a separate exact

@@ -22,9 +22,9 @@ test_sentinel="$temporary/.gf-device-test-sentinel"
 adb_log="$temporary/adb.log"
 source_sha="1111111111111111111111111111111111111111111111111111111111111111"
 debug_certificate="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-expected_package="dev.gamesfactory.prototype.endless_blocks"
-expected_version_name="0.1.0"
-expected_version_code=1
+expected_package="com.polarthread.routeforge"
+expected_version_name="0.1.2"
+expected_version_code=3
 
 fail() {
   echo "FAIL: $*" >&2
@@ -159,7 +159,7 @@ case "${1:-}" in
       pm)
         [[ "${3:-}" == path && "${4:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
         if [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]]; then
-          echo 'package:/data/app/~~gf-test/dev.gamesfactory.prototype.endless_blocks-test/base.apk'
+          echo 'package:/data/app/~~gf-test/com.polarthread.routeforge-test/base.apk'
         fi
         ;;
       rm)
@@ -346,7 +346,7 @@ gf() {
     GF_TEST_VERSION_CODE="$expected_version_code" \
     GF_TEST_DEBUG_CERTIFICATE="$debug_certificate" \
     GF_TEST_INSTALLED_APK="$installed_apk" \
-    GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
+    GF_TEST_SEMANTIC_MARKER='Route Forge game ready' \
     "$repo_root/tool/gf" "$@"
 }
 
@@ -361,13 +361,13 @@ write_host_qualification() {
   receipt_sha="$(sha256sum "$artifact" | awk '{print $1}')"
   receipt_tmp="$(mktemp "$(dirname "$artifact")/.receipt.tmp.XXXXXXXX")"
   jq -n --arg sourceSha256 "$source" --arg artifactSha256 "$receipt_sha" \
-    --arg artifactPath "endless-blocks/$source/android/app-debug.apk" \
+    --arg artifactPath "route-puzzle/$source/android/app-debug.apk" \
     --arg package "$expected_package" --arg versionName "$expected_version_name" \
     --argjson versionCode "$expected_version_code" \
     --arg debugSignerCertificateSha256 "$debug_certificate" '
       {
         schemaVersion:1,kind:"games-factory-debug-apk-host-qualification",
-        producer:"gf-device-host",game:"endless-blocks",sourceSha256:$sourceSha256,
+        producer:"gf-device-host",game:"route-puzzle",sourceSha256:$sourceSha256,
         artifactPath:$artifactPath,artifactSha256:$artifactSha256,
         package:$package,versionName:$versionName,versionCode:$versionCode,
         debugSignerCertificateSha256:$debugSignerCertificateSha256,
@@ -391,7 +391,7 @@ write_artifact() {
 assert_fails 'test-only device overrides require GF_DEVICE_TEST_SENTINEL' \
   env -u GF_DEVICE_TEST_SENTINEL \
   GF_DEVICE_ARTIFACT_ROOT="$artifact_root" \
-  "$repo_root/tool/gf" device install endless-blocks --artifact /tmp/not-used.apk
+  "$repo_root/tool/gf" device install route-puzzle --artifact /tmp/not-used.apk
 assert_no_adb_mutation
 
 ln -s -- "$artifact_root" "$temporary/artifact-root-link"
@@ -401,13 +401,13 @@ assert_fails 'GF_DEVICE_ARTIFACT_ROOT must be a canonical directory' \
   GF_DEVICE_CONFIG="$test_config" \
   GF_DEVICE_ARTIFACT_ROOT="$temporary/artifact-root-link" \
   GF_DEVICE_RUNNER_TOOL="$test_runner" GF_TEST_ADB_LOG="$adb_log" \
-  "$repo_root/tool/gf" device install endless-blocks --artifact /tmp/not-used.apk
+  "$repo_root/tool/gf" device install route-puzzle --artifact /tmp/not-used.apk
 assert_no_adb_mutation
 
 # The supported host build path qualifies the returned bytes without touching ADB.
 : > "$adb_log"
-build_output="$(gf build endless-blocks android)"
-artifact="$artifact_root/endless-blocks/$source_sha/android/app-debug.apk"
+build_output="$(gf build route-puzzle android)"
+artifact="$artifact_root/route-puzzle/$source_sha/android/app-debug.apk"
 receipt="$artifact.receipt.json"
 grep -Fq "artifact: $artifact" <<<"$build_output"
 assert_no_adb_mutation
@@ -417,7 +417,7 @@ jq -e --arg source "$source_sha" --arg sha "$artifact_sha" \
     .kind == "games-factory-debug-apk-host-qualification" and
     .producer == "gf-device-host" and .sourceSha256 == $source and
     .artifactSha256 == $sha and .package == $package and
-    .versionName == "0.1.0" and .versionCode == 1 and
+    .versionName == "0.1.2" and .versionCode == 3 and
     .debugSignerCertificateSha256 == $cert
   ' "$receipt" >/dev/null
 
@@ -425,7 +425,7 @@ jq -e --arg source "$source_sha" --arg sha "$artifact_sha" \
 # reconnect, and install the exact host-qualified artifact.
 install_output="$(ANDROID_SDK_ROOT="$temporary/untrusted-sdk" \
   GF_ADB_SERIAL=caller-selected-device GF_ADB_ENDPOINT=203.0.113.1:1234 \
-  gf device install endless-blocks --artifact "$artifact")"
+  gf device install route-puzzle --artifact "$artifact")"
 grep -Fq 'installed app-debug.apk' <<<"$install_output"
 [[ "$(grep -Ec '(^|[[:space:]])install([[:space:]]|$)' "$adb_log")" == 1 ]] ||
   fail "valid install did not make exactly one ADB install mutation"
@@ -439,7 +439,7 @@ grep -Eq -- '-s gf-test-device install -r -t /tmp/games-factory-device\.[A-Za-z0
   fail "valid install unexpectedly removed app data"
 
 normal_smoke="$(GF_DEVICE_SMOKE_TIMEOUT_SECONDS=2 \
-  gf device smoke endless-blocks --artifact "$artifact")"
+  gf device smoke route-puzzle --artifact "$artifact")"
 grep -Fq 'physical-device smoke passed' <<<"$normal_smoke" ||
   fail "primary UiAutomator smoke path did not pass"
 
@@ -451,7 +451,7 @@ grep -Fq 'physical-device smoke passed' <<<"$normal_smoke" ||
 review_output_file="$temporary/review-output.txt"
 GF_TEST_INSTALL_DELAY_SECONDS=1 GF_DEVICE_SMOKE_TIMEOUT_SECONDS=2 \
   GF_TEST_UIAUTOMATOR_NULL_ROOT=true \
-  gf device review endless-blocks --artifact "$artifact" > "$review_output_file" &
+  gf device review route-puzzle --artifact "$artifact" > "$review_output_file" &
 review_pid=$!
 for _ in $(seq 1 100); do
   grep -Eq '(^|[[:space:]])install([[:space:]]|$)' "$adb_log" && break
@@ -459,7 +459,7 @@ for _ in $(seq 1 100); do
 done
 set +e
 race_output="$(GF_DEVICE_SMOKE_TIMEOUT_SECONDS=2 \
-  gf device smoke endless-blocks --artifact "$artifact" 2>&1)"
+  gf device smoke route-puzzle --artifact "$artifact" 2>&1)"
 race_status=$?
 wait "$review_pid"
 review_status=$?
@@ -482,7 +482,7 @@ grep -Fq -- '-s gf-test-device forward --remove tcp:54321' "$adb_log" ||
   fail "device review unexpectedly removed app data"
 handoff_relative="$(sed -n 's/^handoff-manifest: //p' <<< "$review_output")"
 handoff_sha="$(sed -n 's/^handoff-manifest-sha256: //p' <<< "$review_output")"
-[[ "$handoff_relative" == ".gf/evidence/endless-blocks/device-review/$artifact_sha/manifests/$handoff_sha.json" &&
+[[ "$handoff_relative" == ".gf/evidence/route-puzzle/device-review/$artifact_sha/manifests/$handoff_sha.json" &&
   "$handoff_sha" =~ ^[0-9a-f]{64}$ ]] ||
   fail "device review did not emit a canonical content-addressed handoff"
 handoff="$evidence_root/${handoff_relative#.gf/evidence/}"
@@ -493,15 +493,15 @@ jq -e --arg artifactSha "$artifact_sha" --arg source "$source_sha" \
   --arg package "$expected_package" --arg certificate "$debug_certificate" '
     .["$schema"] == "../../../../../../schemas/device-review-handoff.schema.json" and
     .schemaVersion == 1 and .kind == "games-factory-device-review-handoff" and
-    .game == "endless-blocks" and .device.label == "Test Pixel" and
+    .game == "route-puzzle" and .device.label == "Test Pixel" and
     .device.adbSerial == "gf-test-device" and .device.hardwareSerial == "GFTEST123" and
     .device.productDevice == "lynx" and .device.manufacturer == "Google" and
     .device.model == "Test Pixel" and .device.apiLevel == 36 and
     .device.identityVerified == true and .artifact.sha256 == $artifactSha and
     .artifact.sourceSha256 == $source and .artifact.package == $package and
-    .artifact.versionName == "0.1.0" and .artifact.versionCode == 1 and
+    .artifact.versionName == "0.1.2" and .artifact.versionCode == 3 and
     .artifact.debugSignerCertificateSha256 == $certificate and
-    .foregroundPackage == $package and .semanticMarker == "Signal Loom game ready" and
+    .foregroundPackage == $package and .semanticMarker == "Route Forge game ready" and
     .technicalSmokePassed == true and
     ([.evidence[].kind] | sort) ==
       ["boundedAppLog", "sanitizedUiXml", "screenshotPng"]
@@ -528,7 +528,7 @@ grep -Fq 'semantic-text-redacted="true"' "$ui_evidence" ||
   fail "Flutter semantics fallback evidence was not marked redacted"
 ! grep -Fq 'private tester text' "$ui_evidence" ||
   fail "sanitized UI evidence retained private tester text"
-! grep -Fq 'Signal Loom game ready' "$ui_evidence" ||
+! grep -Fq 'Route Forge game ready' "$ui_evidence" ||
   fail "sanitized Flutter semantics evidence retained the marker text"
 [[ "$(od -An -tx1 -N8 "$screenshot_evidence" | tr -d ' \n')" == 89504e470d0a1a0a ]] ||
   fail "retained screenshot is not a PNG"
@@ -548,7 +548,7 @@ jq -e --arg manifest "$handoff_relative" --arg sha "$handoff_sha" \
     .["$schema"] == "../../schemas/device-review-active-guard.schema.json" and
     .schemaVersion == 1 and
     .kind == "games-factory-active-device-review-handoff" and
-    .game == "endless-blocks" and
+    .game == "route-puzzle" and
     .handoffManifest == {path:$manifest,sha256:$sha} and
     .artifact.sha256 == $artifactSha and .device.hardwareSerial == "GFTEST123"
   ' "$active_guard" >/dev/null || fail "active-handoff guard binding is incomplete"
@@ -556,12 +556,12 @@ jq -e --arg manifest "$handoff_relative" --arg sha "$handoff_sha" \
 for guarded_action in install smoke review; do
   : > "$adb_log"
   assert_fails 'active device-review handoff blocks physical-device mutation' \
-    gf device "$guarded_action" endless-blocks --artifact "$artifact"
+    gf device "$guarded_action" route-puzzle --artifact "$artifact"
   assert_no_adb_mutation
 done
 
 : > "$adb_log"
-verify_output="$(gf device handoff verify endless-blocks \
+verify_output="$(gf device handoff verify route-puzzle \
   --manifest "$handoff_relative" --sha256 "$handoff_sha")"
 jq -e --arg manifest "$handoff_relative" --arg sha "$handoff_sha" \
   '.verified == true and .guardActive == true and
@@ -574,20 +574,20 @@ assert_no_adb_mutation
 wrong_handoff_sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 : > "$adb_log"
 assert_fails 'requested manifest SHA-256' \
-  gf device handoff verify endless-blocks \
+  gf device handoff verify route-puzzle \
     --manifest "$handoff_relative" --sha256 "$wrong_handoff_sha"
 assert_no_adb_mutation
 : > "$adb_log"
 assert_fails 'requested manifest' \
-  gf device handoff verify endless-blocks \
-    --manifest ".gf/evidence/endless-blocks/device-review/$artifact_sha/manifests/$wrong_handoff_sha.json" \
+  gf device handoff verify route-puzzle \
+    --manifest ".gf/evidence/route-puzzle/device-review/$artifact_sha/manifests/$wrong_handoff_sha.json" \
     --sha256 "$wrong_handoff_sha"
 assert_no_adb_mutation
 
 # A guard cannot be discarded while the reviewed bytes are still installed.
 : > "$adb_log"
 assert_fails 'still matches the active handoff' \
-  gf device handoff discard endless-blocks --manifest "$handoff_relative" \
+  gf device handoff discard route-puzzle --manifest "$handoff_relative" \
     --sha256 "$handoff_sha" --reason installed-apk-drift
 [[ -f "$active_guard" ]] || fail "rejected discard cleared the active guard"
 assert_no_adb_mutation
@@ -600,10 +600,10 @@ jq '.payload = "out-of-band replacement"' "$installed_apk" > "$temporary/replace
 mv -f -- "$temporary/replacement.apk" "$installed_apk"
 : > "$adb_log"
 assert_fails 'installed APK bytes do not match' \
-  gf device handoff verify endless-blocks \
+  gf device handoff verify route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha"
 [[ -f "$active_guard" ]] || fail "failed live verification cleared the active guard"
-discard_output="$(gf device handoff discard endless-blocks \
+discard_output="$(gf device handoff discard route-puzzle \
   --manifest "$handoff_relative" --sha256 "$handoff_sha" \
   --reason installed-apk-drift)"
 discard_receipt="$(jq -r .discardReceipt <<<"$discard_output")"
@@ -618,7 +618,7 @@ jq -e --arg manifest "$handoff_relative" --arg sha "$handoff_sha" \
    .observedInstalledArtifact.sha256 != .artifact.sha256 and
    .handoffManifest == {path:$manifest,sha256:$sha}' \
   "$discard_receipt" >/dev/null || fail "discard receipt does not prove APK drift"
-discard_retry="$(gf device handoff discard endless-blocks \
+discard_retry="$(gf device handoff discard route-puzzle \
   --manifest "$handoff_relative" --sha256 "$handoff_sha" \
   --reason installed-apk-drift)"
 jq -e '.discarded == true and .idempotent == true' <<<"$discard_retry" >/dev/null ||
@@ -631,12 +631,12 @@ mv -f -- "$temporary/installed-reviewed.saved" "$installed_apk"
 sleep 1
 review_output="$(GF_DEVICE_SMOKE_TIMEOUT_SECONDS=2 \
   GF_TEST_UIAUTOMATOR_NULL_ROOT=true \
-  gf device review endless-blocks --artifact "$artifact")"
+  gf device review route-puzzle --artifact "$artifact")"
 handoff_relative="$(sed -n 's/^handoff-manifest: //p' <<< "$review_output")"
 handoff_sha="$(sed -n 's/^handoff-manifest-sha256: //p' <<< "$review_output")"
 handoff="$evidence_root/${handoff_relative#.gf/evidence/}"
 [[ -f "$active_guard" ]] || fail "fresh review did not reactivate the handoff guard"
-precommit_verify_output="$(gf device handoff verify endless-blocks \
+precommit_verify_output="$(gf device handoff verify route-puzzle \
   --manifest "$handoff_relative" --sha256 "$handoff_sha")"
 precommit_verification="$(jq -r .verificationReceipt <<<"$precommit_verify_output")"
 precommit_verification_sha="$(jq -r .verificationReceiptSha256 <<<"$precommit_verify_output")"
@@ -650,11 +650,11 @@ contract_json="$(jq -nc --arg package "$expected_package" \
     allowedTracks:["internal","closed"],allowedActions:["closed-test"]}')"
 contract_sha="$(jq -S -c . <<<"$contract_json" | sha256sum | awk '{print $1}')"
 jq -n --arg manifest "$handoff_relative" --arg manifestSha "$handoff_sha" \
-  --arg artifactPath ".gf/artifacts/endless-blocks/$source_sha/android/app-debug.apk" \
+  --arg artifactPath ".gf/artifacts/route-puzzle/$source_sha/android/app-debug.apk" \
   --arg artifactSha "$artifact_sha" --arg sourceSha "$source_sha" \
   --arg package "$expected_package" --arg versionName "$expected_version_name" \
   --argjson versionCode "$expected_version_code" --arg contractSha "$contract_sha" '
-    {schemaVersion:1,kind:"prototype-disposition",game:"endless-blocks",
+    {schemaVersion:1,kind:"prototype-disposition",game:"route-puzzle",
      recordedVersion:$versionName,provenance:"native",outcome:"GO",
      binding:{contractSha256:$contractSha,
        deviceReview:{evidence:[{path:$manifest,sha256:$manifestSha}]},
@@ -663,9 +663,9 @@ jq -n --arg manifest "$handoff_relative" --arg manifestSha "$handoff_sha" \
          versionCode:$versionCode}}}
   ' > "$decision_draft"
 decision_sha="$(sha256sum "$decision_draft" | awk '{print $1}')"
-decision_relative="games/endless-blocks/docs/releases/0.1.0/evidence/decisions/$decision_sha.json"
+decision_relative="games/route-puzzle/docs/releases/0.1.2/evidence/decisions/$decision_sha.json"
 decision="$temporary/$decision_relative"
-state_relative="games/endless-blocks/docs/releases/0.1.0/release-state.json"
+state_relative="games/route-puzzle/docs/releases/0.1.2/release-state.json"
 release_state="$temporary/$state_relative"
 mkdir -p "$(dirname "$decision")"
 cp -- "$decision_draft" "$decision"
@@ -675,7 +675,7 @@ mkdir -p "$(dirname "$release_state")"
 # disposition receipt is present in the committed release state, consume fails
 # closed and leaves both the guard and its live-verification pointer intact.
 jq -S -n --arg package "$expected_package" '
-    {schemaVersion:2,game:"endless-blocks",versionName:"0.1.0",versionCode:1,
+    {schemaVersion:2,game:"route-puzzle",versionName:"0.1.2",versionCode:3,
      state:"PROTOTYPE_READY",automationContract:{active:false,package:$package},
      currentHumanDecision:null,candidate:null,
      evidence:{prototypeDisposition:null,candidateReview:null}}
@@ -684,7 +684,7 @@ git -C "$temporary" add -- "$decision_relative" "$state_relative"
 git -C "$temporary" commit -qm 'test: commit pending prototype disposition'
 : > "$adb_log"
 assert_fails 'release state does not contain the committed active-handoff disposition' \
-  gf device handoff consume endless-blocks \
+  gf device handoff consume route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha" \
     --decision "$decision" --decision-sha256 "$decision_sha" \
     --state "$release_state"
@@ -697,7 +697,7 @@ bad_contract_json="$(jq -nc --arg package "$expected_package" \
     allowedTracks:["production"],allowedActions:["publish-production"]}')"
 jq -S -n --arg decision "$decision_relative" --arg decisionSha "$decision_sha" \
   --argjson contract "$bad_contract_json" '
-    {schemaVersion:2,game:"endless-blocks",versionName:"0.1.0",versionCode:1,
+    {schemaVersion:2,game:"route-puzzle",versionName:"0.1.2",versionCode:3,
      state:"PROTOTYPE_ACCEPTED",currentHumanDecision:null,
      automationContract:$contract,candidate:null,
      evidence:{prototypeDisposition:{path:$decision,sha256:$decisionSha},
@@ -707,7 +707,7 @@ git -C "$temporary" add -- "$state_relative"
 git -C "$temporary" commit -qm 'test: commit mismatched automation contract'
 : > "$adb_log"
 assert_fails 'does not bind the exact committed automation contract' \
-  gf device handoff consume endless-blocks \
+  gf device handoff consume route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha" \
     --decision "$decision" --decision-sha256 "$decision_sha" \
     --state "$release_state"
@@ -716,7 +716,7 @@ assert_no_adb_mutation
 
 jq -S -n --arg decision "$decision_relative" --arg decisionSha "$decision_sha" \
   --argjson contract "$contract_json" '
-    {schemaVersion:2,game:"endless-blocks",versionName:"0.1.0",versionCode:1,
+    {schemaVersion:2,game:"route-puzzle",versionName:"0.1.2",versionCode:3,
      state:"MVP_FROZEN",currentHumanDecision:null,
      automationContract:$contract,candidate:null,
      evidence:{prototypeDisposition:{path:$decision,sha256:$decisionSha},
@@ -726,7 +726,7 @@ git -C "$temporary" add -- "$state_relative"
 git -C "$temporary" commit -qm 'test: commit premature lifecycle state'
 : > "$adb_log"
 assert_fails 'has not committed the exact prototype-accepted release state' \
-  gf device handoff consume endless-blocks \
+  gf device handoff consume route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha" \
     --decision "$decision" --decision-sha256 "$decision_sha" \
     --state "$release_state"
@@ -735,7 +735,7 @@ assert_no_adb_mutation
 
 jq -S -n --arg decision "$decision_relative" --arg decisionSha "$decision_sha" \
   --argjson contract "$contract_json" '
-    {schemaVersion:2,game:"endless-blocks",versionName:"0.1.0",versionCode:1,
+    {schemaVersion:2,game:"route-puzzle",versionName:"0.1.2",versionCode:3,
      state:"PROTOTYPE_ACCEPTED",currentHumanDecision:null,
      automationContract:$contract,candidate:null,
      evidence:{prototypeDisposition:{path:$decision,sha256:$decisionSha},
@@ -749,7 +749,7 @@ git -C "$temporary" commit -qm 'test: commit prototype disposition'
 mv -f -- "$temporary/.git" "$temporary/.git.saved"
 : > "$adb_log"
 assert_fails 'device handoff authority root is not a Git worktree' \
-  gf device handoff consume endless-blocks \
+  gf device handoff consume route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha" \
     --decision "$decision" --decision-sha256 "$decision_sha" \
     --state "$release_state"
@@ -763,7 +763,7 @@ jq '.automationContract.package = "dev.gamesfactory.uncommitted"' \
 mv -f -- "$temporary/uncommitted-release-state.json" "$release_state"
 : > "$adb_log"
 assert_fails 'release state must be tracked and unchanged from HEAD' \
-  gf device handoff consume endless-blocks \
+  gf device handoff consume route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha" \
     --decision "$decision" --decision-sha256 "$decision_sha" \
     --state "$release_state"
@@ -774,7 +774,7 @@ mv -f -- "$temporary/committed-release-state.saved" "$release_state"
 git -C "$temporary" rm --cached -q -- "$decision_relative"
 : > "$adb_log"
 assert_fails 'disposition decision is not tracked exactly once' \
-  gf device handoff consume endless-blocks \
+  gf device handoff consume route-puzzle \
     --manifest "$handoff_relative" --sha256 "$handoff_sha" \
     --decision "$decision" --decision-sha256 "$decision_sha" \
     --state "$release_state"
@@ -789,7 +789,7 @@ cp -- "$installed_apk" "$temporary/pre-consume-installed.saved"
 jq '.payload = "changed after disposition commit"' "$installed_apk" > \
   "$temporary/post-decision.apk"
 mv -f -- "$temporary/post-decision.apk" "$installed_apk"
-consume_output="$(gf device handoff consume endless-blocks \
+consume_output="$(gf device handoff consume route-puzzle \
   --manifest "$handoff_relative" --sha256 "$handoff_sha" \
   --decision "$decision" --decision-sha256 "$decision_sha" \
   --state "$release_state")"
@@ -818,7 +818,7 @@ cp -- "$release_state" "$temporary/post-consume-release-state.saved"
 jq '.state = "CLOSED_TEST_STARTED"' "$release_state" > \
   "$temporary/post-consume-release-state.json"
 mv -f -- "$temporary/post-consume-release-state.json" "$release_state"
-consume_retry="$(gf device handoff consume endless-blocks \
+consume_retry="$(gf device handoff consume route-puzzle \
   --manifest "$handoff_relative" --sha256 "$handoff_sha" \
   --decision "$decision" --decision-sha256 "$decision_sha" \
   --state "$release_state")"
@@ -834,7 +834,7 @@ cp -- "$artifact" "$temporary/review-artifact.saved"
 printf '%s\n' tampered >> "$artifact"
 : > "$adb_log"
 assert_fails 'device artifact checksum failed' \
-  gf device review endless-blocks --artifact "$artifact"
+  gf device review route-puzzle --artifact "$artifact"
 assert_no_review_mutation
 [[ "$(find "$evidence_root" -type f | wc -l | tr -d ' ')" == "$evidence_file_count" ]] ||
   fail "rejected review changed retained evidence"
@@ -843,7 +843,7 @@ mv -f -- "$temporary/review-artifact.saved" "$artifact"
 : > "$adb_log"
 GF_TEST_DEVICE_HARDWARE_SERIAL=wrong-device \
   assert_fails 'connected Android device identity mismatch for ro.serialno' \
-  gf device review endless-blocks --artifact "$artifact"
+  gf device review route-puzzle --artifact "$artifact"
 assert_no_review_mutation
 [[ "$(find "$evidence_root" -type f | wc -l | tr -d ' ')" == "$evidence_file_count" ]] ||
   fail "wrong-device review changed retained evidence"
@@ -853,7 +853,7 @@ assert_no_review_mutation
 : > "$adb_log"
 GF_TEST_SECURE_LOCK=true GF_DEVICE_SMOKE_TIMEOUT_SECONDS=1 \
   assert_fails 'HUMAN_ASSIST: the Pixel keyguard still blocks the prepared build' \
-  gf device review endless-blocks --artifact "$artifact"
+  gf device review route-puzzle --artifact "$artifact"
 grep -Fq 'shell wm dismiss-keyguard' "$adb_log" ||
   fail "secure-lock failure skipped the safe bounded dismiss attempt"
 ! grep -Eq 'uninstall|pm[[:space:]]+clear|locksettings' "$adb_log" ||
@@ -878,8 +878,8 @@ assert_fails 'device-review evidence is not an immutable canonical file' \
   GF_TEST_VERSION_NAME="$expected_version_name" GF_TEST_VERSION_CODE="$expected_version_code" \
   GF_TEST_DEBUG_CERTIFICATE="$debug_certificate" \
   GF_TEST_INSTALLED_APK="$installed_apk" \
-  GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
-  "$repo_root/tool/gf" device review endless-blocks --artifact "$artifact"
+  GF_TEST_SEMANTIC_MARKER='Route Forge game ready' \
+  "$repo_root/tool/gf" device review route-puzzle --artifact "$artifact"
 rm -f -- "$ui_evidence"
 cp -- "$temporary/ui-evidence.saved" "$ui_evidence"
 chmod 0444 "$ui_evidence"
@@ -899,8 +899,8 @@ assert_fails 'device-review evidence is not an immutable canonical file' \
   GF_TEST_VERSION_NAME="$expected_version_name" GF_TEST_VERSION_CODE="$expected_version_code" \
   GF_TEST_DEBUG_CERTIFICATE="$debug_certificate" \
   GF_TEST_INSTALLED_APK="$installed_apk" \
-  GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
-  "$repo_root/tool/gf" device review endless-blocks --artifact "$artifact"
+  GF_TEST_SEMANTIC_MARKER='Route Forge game ready' \
+  "$repo_root/tool/gf" device review route-puzzle --artifact "$artifact"
 rm -f -- "$screenshot_evidence"
 cp -- "$temporary/screenshot-evidence.saved" "$screenshot_evidence"
 chmod 0444 "$screenshot_evidence"
@@ -908,7 +908,7 @@ chmod 0444 "$screenshot_evidence"
 run_rejected_artifact() {
   local expected="$1"
   : > "$adb_log"
-  assert_fails "$expected" gf device install endless-blocks --artifact "$artifact"
+  assert_fails "$expected" gf device install route-puzzle --artifact "$artifact"
   assert_no_adb_mutation
 }
 
@@ -949,7 +949,7 @@ write_artifact "$artifact" "$expected_package" "$expected_version_name" \
   "$expected_version_code" "$debug_certificate"
 
 stale_source="0000000000000000000000000000000000000000000000000000000000000000"
-stale_artifact="$artifact_root/endless-blocks/$stale_source/android/app-debug.apk"
+stale_artifact="$artifact_root/route-puzzle/$stale_source/android/app-debug.apk"
 mkdir -p "$(dirname "$stale_artifact")"
 write_artifact "$stale_artifact" "$expected_package" "$expected_version_name" \
   "$expected_version_code" "$debug_certificate"
@@ -958,7 +958,7 @@ mv -f -- "$artifact.sha256" "$temporary/current-checksum.saved"
 mv -f -- "$receipt" "$temporary/current-receipt.saved"
 artifact="$stale_artifact"
 run_rejected_artifact 'does not match current source'
-artifact="$artifact_root/endless-blocks/$source_sha/android/app-debug.apk"
+artifact="$artifact_root/route-puzzle/$source_sha/android/app-debug.apk"
 mv -f -- "$temporary/current-artifact.saved" "$artifact"
 mv -f -- "$temporary/current-checksum.saved" "$artifact.sha256"
 mv -f -- "$temporary/current-receipt.saved" "$receipt"
@@ -968,14 +968,14 @@ write_artifact "$outside" "$expected_package" "$expected_version_name" \
   "$expected_version_code" "$debug_certificate"
 : > "$adb_log"
 assert_fails 'device artifacts must be under the configured artifact root' \
-  gf device install endless-blocks --artifact "$outside"
+  gf device install route-puzzle --artifact "$outside"
 assert_no_adb_mutation
 
 mv -f -- "$artifact" "$temporary/artifact-target.apk"
 ln -s -- "$temporary/artifact-target.apk" "$artifact"
 : > "$adb_log"
 assert_fails 'device artifact path must be absolute, canonical, and non-symlinked' \
-  gf device install endless-blocks --artifact "$artifact"
+  gf device install route-puzzle --artifact "$artifact"
 assert_no_adb_mutation
 rm -f -- "$artifact"
 mv -f -- "$temporary/artifact-target.apk" "$artifact"
@@ -984,7 +984,7 @@ cp -- "$build_tools/aapt2" "$temporary/aapt2.saved"
 printf '%s\n' '# tampered' >> "$build_tools/aapt2"
 : > "$adb_log"
 assert_fails 'pinned aapt2 checksum does not match' \
-  gf device install endless-blocks --artifact "$artifact"
+  gf device install route-puzzle --artifact "$artifact"
 assert_no_adb_mutation
 mv -f -- "$temporary/aapt2.saved" "$build_tools/aapt2"
 chmod 0700 "$build_tools/aapt2"
@@ -992,34 +992,34 @@ chmod 0700 "$build_tools/aapt2"
 : > "$adb_log"
 GF_TEST_DEVICE_OFFLINE=true \
   assert_fails 'configured agent-managed Android device is offline' \
-  gf device install endless-blocks --artifact "$artifact"
+  gf device install route-puzzle --artifact "$artifact"
 assert_no_adb_mutation
 
 : > "$adb_log"
 GF_TEST_DEVICE_UNAUTHORIZED=true \
   assert_fails 'HUMAN_ASSIST: the configured Android device has lost ADB trust' \
-  gf device install endless-blocks --artifact "$artifact"
+  gf device install route-puzzle --artifact "$artifact"
 assert_no_adb_mutation
 
 : > "$adb_log"
 GF_TEST_STALE_SERIAL=true GF_TEST_ROTATED_MDNS=true \
   GF_TEST_DEVICE_HARDWARE_SERIAL=another-device \
   assert_fails 'connected Android device identity mismatch for ro.serialno' \
-  gf device install endless-blocks --artifact "$artifact"
+  gf device install route-puzzle --artifact "$artifact"
 assert_no_adb_mutation
 
 : > "$adb_log"
 GF_TEST_STALE_SERIAL=true GF_TEST_ROTATED_MDNS=true \
   GF_TEST_DEVICE_PROPERTY_UNAVAILABLE=ro.serialno \
   assert_fails 'connected Android device identity mismatch for ro.serialno: expected GFTEST123, found unavailable' \
-  gf device install endless-blocks --artifact "$artifact"
+  gf device install route-puzzle --artifact "$artifact"
 assert_no_adb_mutation
 
 # A changed mDNS suffix/port remains autonomous, but only after the newly
 # discovered endpoint proves the same pinned hardware identity.
 : > "$adb_log"
 rotated_output="$(GF_TEST_STALE_SERIAL=true GF_TEST_ROTATED_MDNS=true \
-  gf device install endless-blocks --artifact "$artifact")"
+  gf device install route-puzzle --artifact "$artifact")"
 grep -Fq 'installed app-debug.apk' <<<"$rotated_output"
 grep -Fq -- '-s 127.0.0.1:6666 install' "$adb_log" ||
   fail "rotated mDNS endpoint was not used after pinned identity verification"
@@ -1036,7 +1036,7 @@ assert_fails 'automatic uninstall is disabled' \
   GF_DEVICE_RUNNER_TOOL="$test_runner" \
   GF_TEST_ADB_LOG="$adb_log" GF_TEST_SOURCE_SHA="$source_sha" \
   GF_TEST_INSTALLED_APK="$installed_apk" \
-  "$repo_root/tool/gf" device install endless-blocks --artifact "$artifact"
+  "$repo_root/tool/gf" device install route-puzzle --artifact "$artifact"
 [[ "$(grep -Ec '(^|[[:space:]])install([[:space:]]|$)' "$adb_log")" == 1 ]] ||
   fail "incompatible install was attempted more than once"
 ! grep -Eq 'uninstall|pm[[:space:]]+clear' "$adb_log" ||

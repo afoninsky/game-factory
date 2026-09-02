@@ -224,7 +224,7 @@ The explicit audit/recovery path exposes the same immutable boundaries:
 ./tool/gf build <game> android-bundle
 ./tool/gf runtime-smoke-16k run <game> \
   --artifact /absolute/path/to/app-release.aab
-./tool/gf release plan <game> --track internal \
+./tool/gf release plan <game> --track closed \
   --artifact /absolute/path/to/app-release.aab
 ```
 
@@ -235,6 +235,8 @@ plan binds those to the version, retained receipt with upload-certificate
 evidence, release contract, track, and tester group. Routine Kubernetes builds
 may still use a deterministic dirty Git-visible snapshot, but such a transient
 snapshot is never an uploadable release candidate.
+The direct closed plan is the required target interface; the current
+internal-first CLI is a known implementation gap, not a runbook requirement.
 
 ## Host notes
 
@@ -278,11 +280,12 @@ and fatal-log evidence. Evidence is reusable only for the same AAB SHA-256 and
 committed execution-contract SHA, which covers the runtime config, orchestrator,
 and workload jobs/scripts.
 
-After internal upload, `runtime-smoke-16k run-apk <game> --artifact
+After closed activation, `runtime-smoke-16k run-apk <game> --artifact
 <play-generated-apk>` validates the plan-bound download receipt, source AAB,
 package/version, Play app-signing certificate, APK signature/ABI/alignment, and
-then repeats the same semantic runtime proof. That separate evidence is required
-for `INTERNAL_QUALIFIED`; generated-APK metadata alone is not sufficient.
+then repeats the same semantic runtime proof. This is delivery diagnostics, not
+a gate before testers receive the release; generated-APK metadata alone is not
+sufficient when the diagnostic is claimed as a runtime PASS.
 
 Do not preserve ADB private keys in Kubernetes. Remote emulator jobs must use
 ephemeral ADB identity and clean it up with the job. The configured physical
