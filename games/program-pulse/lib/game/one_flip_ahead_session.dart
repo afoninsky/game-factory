@@ -33,6 +33,7 @@ final class PulseDebugEvent {
   final Map<String, Object?> values;
 }
 
+/// Direct control over the next visible kitchen movement.
 final class OneFlipAheadSession extends ChangeNotifier {
   OneFlipAheadSession({
     OneFlipAheadSeedSource? seedSource,
@@ -45,13 +46,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
        _puzzleFactory = puzzleFactory,
        _now = now ?? DateTime.now,
        _level = puzzleFactory.generate(initialDifficulty, initialSeed ?? 101) {
-    _planningStartedAt = _now();
-    _record('network_loaded', <String, Object?>{
-      'difficulty': _level.difficultyLabel,
-      'seed': _level.seed,
-      'requestedSeed': _level.requestedSeed,
-      'usedFallback': _level.usedFallback,
-    });
+    _roundStartedAt = _now();
+    _recordLoaded();
   }
 
   final OneFlipAheadSeedSource _seedSource;
@@ -62,8 +58,10 @@ final class OneFlipAheadSession extends ChangeNotifier {
   final List<PulseDebugEvent> _debugEvents = <PulseDebugEvent>[];
 
   late OneFlipAheadLevel _level;
-  late DateTime _planningStartedAt;
+  late DateTime _roundStartedAt;
+  PulseRunResult? _forecast;
   PulseRunResult? _result;
+  PulseRunResult? _stepResult;
   int _visibleBeat = 0;
   bool _isPlaying = false;
   bool _isPlaybackPaused = false;
@@ -75,95 +73,162 @@ final class OneFlipAheadSession extends ChangeNotifier {
       UnmodifiableListView<PulseDebugEvent>(_debugEvents);
   PulseRunResult? get result => _result;
   int get visibleBeat => _visibleBeat;
+  int get nextBeat => _visibleBeat + 1;
   bool get isPlaying => _isPlaying;
   bool get isPlaybackPaused => _isPlaybackPaused;
-  bool get canEdit => !_isPlaying && !_isPlaybackPaused && _result == null;
+  bool get canAdvance =>
+      !_isPlaying &&
+      !_isPlaybackPaused &&
+      _result == null &&
+      nextBeat <= _level.puzzle.horizon;
+  bool get canRotate => canAdvance && decisionSwitchIds.isNotEmpty;
   int get commandsRemaining => _level.puzzle.commandBudget - _commands.length;
 
   BeatSnapshot? get visibleSnapshot {
-    final result = _result;
-    if (result == null || _visibleBeat == 0) {
-      return null;
+    if (_visibleBeat == 0) return null;
+    return _forecast?.snapshotAt(_visibleBeat);
+  }
+
+  Set<String> get deliveredPulseIds =>
+      visibleSnapshot?.deliveredPulseIds ?? const <String>{};
+
+  Set<String> get activePulseIds {
+    if (_visibleBeat == 0) {
+      return _level.puzzle.pulses
+          .where((pulse) => pulse.launchBeat == 1)
+          .map((pulse) => pulse.id)
+          .toSet();
     }
-    return result.snapshotAt(_visibleBeat);
+    return visibleSnapshot?.pulsePositions.keys.toSet() ?? const <String>{};
+  }
+
+  Set<String> get highlightedTargetExitIds => _level.puzzle.pulses
+      .where((pulse) => activePulseIds.contains(pulse.id))
+      .map((pulse) => pulse.targetExitId)
+      .toSet();
+
+  Set<String> get decisionSwitchIds {
+    // The first tutorial meal demonstrates the unchanged route. The second
+    // meal introduces the turntable only after that cause/effect is visible.
+    if (_level.difficulty == PulseDifficulty.tutorial && _visibleBeat < 2) {
+      return const <String>{};
+    }
+    final snapshot = visibleSnapshot;
+    if (snapshot == null) return const <String>{};
+    return snapshot.pulsePositions.values
+        .where((nodeId) => _level.puzzle.nodes[nodeId] is SwitchNode)
+        .toSet();
+  }
+
+  Map<String, SwitchState> get displayedSwitchStates {
+    final states = <String, SwitchState>{
+      for (final node in _level.puzzle.switches)
+        node.id: visibleSnapshot?.switchStates[node.id] ?? node.initialState,
+    };
+    for (final command in _commands.where((item) => item.beat == nextBeat)) {
+      states[command.switchId] = _opposite(states[command.switchId]!);
+    }
+    return Map<String, SwitchState>.unmodifiable(states);
   }
 
   bool hasCommand(String switchId, int beat) =>
       _commands.contains(FlipCommand(switchId: switchId, beat: beat));
 
-  void toggleCommand(String switchId, int beat) {
-    if (!canEdit) {
-      return;
-    }
-    final command = FlipCommand(switchId: switchId, beat: beat);
+  bool get hasPendingTurn =>
+      _commands.any((command) => command.beat == nextBeat);
+
+  void toggleTurntable(String switchId) {
+    if (!canRotate || !decisionSwitchIds.contains(switchId)) return;
+    final command = FlipCommand(switchId: switchId, beat: nextBeat);
     if (_commands.remove(command)) {
-      _record('command_removed', <String, Object?>{
+      _record('turn_removed', <String, Object?>{
         'switch': switchId,
-        'beat': beat,
+        'beat': nextBeat,
       });
     } else {
       if (_commands.length >= _level.puzzle.commandBudget) {
-        _record('command_rejected_budget', <String, Object?>{
+        _record('turn_rejected_budget', <String, Object?>{
           'switch': switchId,
-          'beat': beat,
+          'beat': nextBeat,
         });
         notifyListeners();
         return;
       }
       _commands.add(command);
       _sortCommands();
-      _record('command_added', <String, Object?>{
+      _record('turn_added', <String, Object?>{
         'switch': switchId,
-        'beat': beat,
+        'beat': nextBeat,
+      });
+    }
+    _refreshForecast();
+    notifyListeners();
+  }
+
+  void setTurntableState(String switchId, SwitchState state) {
+    if (!canRotate || !decisionSwitchIds.contains(switchId)) return;
+    if (displayedSwitchStates[switchId] != state) {
+      toggleTurntable(switchId);
+    }
+  }
+
+  bool startStep() {
+    if (!canAdvance) return false;
+    _refreshForecast();
+    _visibleBeat = nextBeat;
+    _stepResult = _forecast?.resultBeat == _visibleBeat ? _forecast : null;
+    _isPlaying = true;
+    _isPlaybackPaused = false;
+    _record('movement_started', <String, Object?>{
+      'beat': _visibleBeat,
+      'moves': visibleSnapshot?.moves.length ?? 0,
+    });
+    notifyListeners();
+    return true;
+  }
+
+  void completeStep() {
+    if (!_isPlaying) return;
+    _isPlaying = false;
+    _isPlaybackPaused = false;
+    _result = _stepResult;
+    final failure = _result?.failure;
+    _record('movement_finished', <String, Object?>{
+      'beat': _visibleBeat,
+      'succeeded': _result?.succeeded,
+      'reason': failure?.kind.name,
+      'node': failure?.nodeId,
+    });
+    if (_result?.succeeded ?? false) {
+      _record('kitchen_completed', <String, Object?>{
+        'commands': _result!.commandsUsed,
+        'optimal': _result!.optimalProgram,
+        'milliseconds': _now().difference(_roundStartedAt).inMilliseconds,
       });
     }
     notifyListeners();
   }
 
-  void runPlan() {
-    if (_isPlaying || _isPlaybackPaused) {
-      return;
-    }
-    _result = _rules.run(_level.puzzle, _commands);
-    _visibleBeat = 0;
-    _isPlaying = true;
+  void rewindFailure() {
+    final failed = _result;
+    if (failed?.failure == null) return;
+    final failedBeat = failed!.resultBeat;
+    _commands.removeWhere((command) => command.beat >= failedBeat);
+    _visibleBeat = failedBeat - 1;
+    _result = null;
+    _stepResult = null;
+    _isPlaying = false;
     _isPlaybackPaused = false;
-    _record('run_started', <String, Object?>{
-      'plan': _planFingerprint(),
-      'commands': _commands.length,
-      'planningMilliseconds': _now()
-          .difference(_planningStartedAt)
-          .inMilliseconds,
+    _refreshForecast();
+    _record('failure_rewound', <String, Object?>{
+      'failedBeat': failedBeat,
+      'visibleBeat': _visibleBeat,
     });
     notifyListeners();
   }
 
-  bool advancePlayback() {
-    final result = _result;
-    if (!_isPlaying || result == null) {
-      return false;
-    }
-    if (_visibleBeat < result.snapshots.length) {
-      _visibleBeat += 1;
-    }
-    if (_visibleBeat == result.snapshots.length) {
-      _isPlaying = false;
-      _record('run_finished', <String, Object?>{
-        'succeeded': result.succeeded,
-        'reason': result.failure?.kind.name,
-        'beat': result.resultBeat,
-        'commands': result.commandsUsed,
-        'optimal': result.optimalProgram,
-      });
-    }
-    notifyListeners();
-    return _isPlaying;
-  }
-
   void pausePlayback() {
-    if (!_isPlaying) {
-      return;
-    }
+    if (!_isPlaying) return;
     _isPlaying = false;
     _isPlaybackPaused = true;
     _record('playback_paused', <String, Object?>{'beat': _visibleBeat});
@@ -171,9 +236,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
   }
 
   bool resumePlayback() {
-    if (!_isPlaybackPaused || _result == null) {
-      return false;
-    }
+    if (!_isPlaybackPaused || _forecast == null) return false;
     _isPlaybackPaused = false;
     _isPlaying = true;
     _record('playback_resumed', <String, Object?>{'beat': _visibleBeat});
@@ -181,80 +244,51 @@ final class OneFlipAheadSession extends ChangeNotifier {
     return true;
   }
 
-  void scrubTo(int beat) {
-    final result = _result;
-    if (_isPlaying || _isPlaybackPaused || result == null) {
-      return;
-    }
-    final bounded = beat.clamp(1, result.snapshots.length);
-    if (_visibleBeat == bounded) {
-      return;
-    }
-    _visibleBeat = bounded;
-    _record('scrubbed', <String, Object?>{'beat': bounded});
-    notifyListeners();
-  }
-
-  void editPlan() {
-    if (_isPlaying || _isPlaybackPaused || _result == null) {
-      return;
-    }
-    _record('edit_plan', <String, Object?>{
-      'previousResult': _result!.succeeded ? 'success' : 'failure',
-    });
-    _result = null;
-    _visibleBeat = 0;
-    _isPlaybackPaused = false;
-    _planningStartedAt = _now();
-    notifyListeners();
-  }
-
-  void clearPlan() {
-    if (_isPlaying || _isPlaybackPaused) {
-      return;
-    }
-    final removed = _commands.length;
-    _commands.clear();
-    _result = null;
-    _visibleBeat = 0;
-    _isPlaybackPaused = false;
-    _planningStartedAt = _now();
-    _record('plan_cleared', <String, Object?>{'commandsRemoved': removed});
-    notifyListeners();
-  }
-
   void chooseDifficulty(PulseDifficulty difficulty) {
-    if (_isPlaying || _isPlaybackPaused) {
-      return;
-    }
+    if (_isPlaying || _isPlaybackPaused) return;
     _load(difficulty, _seedSource.nextSeed());
   }
 
   void nextNetwork() {
-    if (_isPlaying || _isPlaybackPaused) {
-      return;
-    }
-    final difficulty = _level.difficulty == PulseDifficulty.tutorial
-        ? PulseDifficulty.easy
-        : _level.difficulty;
+    if (_isPlaying || _isPlaybackPaused) return;
+    final difficulty = switch (_level.difficulty) {
+      PulseDifficulty.tutorial => PulseDifficulty.easy,
+      PulseDifficulty.easy => PulseDifficulty.normal,
+      PulseDifficulty.normal || PulseDifficulty.hard => PulseDifficulty.hard,
+    };
     _load(difficulty, _seedSource.nextSeed());
+  }
+
+  void restartKitchen() {
+    if (_isPlaying || _isPlaybackPaused) return;
+    _load(_level.difficulty, _level.seed);
+  }
+
+  void _refreshForecast() {
+    _forecast = _rules.run(_level.puzzle, _commands);
   }
 
   void _load(PulseDifficulty difficulty, int seed) {
     _level = _puzzleFactory.generate(difficulty, seed);
     _commands.clear();
+    _forecast = null;
     _result = null;
+    _stepResult = null;
     _visibleBeat = 0;
     _isPlaying = false;
     _isPlaybackPaused = false;
-    _planningStartedAt = _now();
-    _record('network_loaded', <String, Object?>{
+    _roundStartedAt = _now();
+    _recordLoaded();
+    notifyListeners();
+  }
+
+  void _recordLoaded() {
+    _record('kitchen_loaded', <String, Object?>{
       'difficulty': _level.difficultyLabel,
       'seed': _level.seed,
       'requestedSeed': _level.requestedSeed,
       'usedFallback': _level.usedFallback,
     });
-    notifyListeners();
   }
 
   void _sortCommands() {
@@ -264,9 +298,10 @@ final class OneFlipAheadSession extends ChangeNotifier {
     });
   }
 
-  String _planFingerprint() => _commands
-      .map((command) => '${command.switchId}@${command.beat}')
-      .join('|');
+  SwitchState _opposite(SwitchState state) => switch (state) {
+    SwitchState.left => SwitchState.right,
+    SwitchState.right => SwitchState.left,
+  };
 
   void _record(String type, Map<String, Object?> values) {
     _debugEvents.add(PulseDebugEvent(type: type, at: _now(), values: values));

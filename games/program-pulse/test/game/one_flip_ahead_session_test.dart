@@ -1,92 +1,104 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_puzzles.dart';
+import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 
 void main() {
-  test('session preserves the plan through run, scrub, and edit', () {
+  test('tutorial teaches two moves before exposing direct rotation', () {
     final session = OneFlipAheadSession(
       initialSeed: 101,
       now: () => DateTime.utc(2026, 9, 2, 12),
     );
     addTearDown(session.dispose);
 
-    session.toggleCommand('A', 3);
-    session.runPlan();
-    expect(session.isPlaying, isTrue);
     expect(session.visibleBeat, 0);
-    while (session.advancePlayback()) {}
+    expect(session.decisionSwitchIds, isEmpty);
+    _completeStep(session);
+    expect(session.visibleBeat, 1);
+    expect(session.decisionSwitchIds, isEmpty);
+    expect(session.result, isNull);
+
+    _completeStep(session);
+    expect(session.visibleBeat, 2);
+    expect(session.deliveredPulseIds, contains('triangle-1'));
+    expect(session.decisionSwitchIds, <String>{'A'});
+    expect(session.highlightedTargetExitIds, <String>{'RIGHT'});
+
+    session.toggleTurntable('A');
+    expect(session.hasCommand('A', 3), isTrue);
+    expect(session.displayedSwitchStates['A'], SwitchState.right);
+    _completeStep(session);
 
     expect(session.result?.succeeded, isTrue);
     expect(session.result?.optimalProgram, isTrue);
-    expect(session.visibleBeat, 3);
-    session.scrubTo(1);
-    expect(session.visibleBeat, 1);
-    session.editPlan();
-    expect(session.result, isNull);
-    expect(session.hasCommand('A', 3), isTrue);
     expect(
       session.debugEvents.map((event) => event.type),
       containsAll(<String>[
-        'command_added',
-        'run_started',
-        'run_finished',
-        'scrubbed',
-        'edit_plan',
+        'movement_started',
+        'movement_finished',
+        'turn_added',
+        'kitchen_completed',
       ]),
     );
   });
 
-  test('command budget rejects spam without changing the plan', () {
-    final session = OneFlipAheadSession(
-      initialDifficulty: PulseDifficulty.easy,
-      initialSeed: 22,
-    );
+  test('wrong route rewinds to the causal turntable choice', () {
+    final session = OneFlipAheadSession(initialSeed: 101);
     addTearDown(session.dispose);
 
-    session.toggleCommand('A', 1);
-    session.toggleCommand('A', 2);
-    session.toggleCommand('A', 3);
-    session.toggleCommand('B', 1);
+    _completeStep(session);
+    _completeStep(session);
+    _completeStep(session);
+    expect(session.result?.failure?.kind, PulseFailureKind.wrongExit);
+    expect(session.visibleBeat, 3);
 
-    expect(session.commands, hasLength(3));
-    expect(session.hasCommand('B', 1), isFalse);
-    expect(session.debugEvents.last.type, 'command_rejected_budget');
+    session.rewindFailure();
+    expect(session.result, isNull);
+    expect(session.visibleBeat, 2);
+    expect(session.decisionSwitchIds, <String>{'A'});
+    expect(session.canAdvance, isTrue);
   });
 
-  test('next network leaves tutorial and consumes injected seed', () {
-    final source = _SequenceSeedSource(<int>[700, 701]);
+  test('paused movement freezes direct input and resumes at the same beat', () {
+    final session = OneFlipAheadSession(initialSeed: 101);
+    addTearDown(session.dispose);
+
+    expect(session.startStep(), isTrue);
+    expect(session.visibleBeat, 1);
+    session.pausePlayback();
+    expect(session.isPlaybackPaused, isTrue);
+    expect(session.startStep(), isFalse);
+    expect(session.visibleBeat, 1);
+    expect(session.resumePlayback(), isTrue);
+    session.completeStep();
+
+    expect(session.isPlaying, isFalse);
+    expect(session.visibleBeat, 1);
+    expect(session.result, isNull);
+  });
+
+  test('completed kitchens progress through increasing meal complexity', () {
+    final source = _SequenceSeedSource(<int>[200, 300, 400, 401]);
     final session = OneFlipAheadSession(seedSource: source, initialSeed: 101);
     addTearDown(session.dispose);
 
     session.nextNetwork();
     expect(session.level.difficulty, PulseDifficulty.easy);
-    expect(session.level.seed, 700);
+    expect(session.level.puzzle.pulses, hasLength(2));
     session.nextNetwork();
-    expect(session.level.seed, 701);
+    expect(session.level.difficulty, PulseDifficulty.normal);
+    expect(session.level.puzzle.pulses, hasLength(3));
+    session.nextNetwork();
+    expect(session.level.difficulty, PulseDifficulty.hard);
+    expect(session.level.puzzle.pulses, hasLength(4));
+    session.nextNetwork();
+    expect(session.level.difficulty, PulseDifficulty.hard);
   });
+}
 
-  test('paused playback freezes and resumes at the same beat', () {
-    final session = OneFlipAheadSession(initialSeed: 101);
-    addTearDown(session.dispose);
-    session.toggleCommand('A', 3);
-    session.runPlan();
-    session.advancePlayback();
-    expect(session.visibleBeat, 1);
-
-    session.pausePlayback();
-    expect(session.isPlaybackPaused, isTrue);
-    expect(session.advancePlayback(), isFalse);
-    expect(session.visibleBeat, 1);
-    session.chooseDifficulty(PulseDifficulty.normal);
-    session.clearPlan();
-    expect(session.level.difficulty, PulseDifficulty.tutorial);
-    expect(session.result, isNotNull);
-    expect(session.resumePlayback(), isTrue);
-    while (session.advancePlayback()) {}
-
-    expect(session.result?.succeeded, isTrue);
-    expect(session.visibleBeat, 3);
-  });
+void _completeStep(OneFlipAheadSession session) {
+  expect(session.startStep(), isTrue);
+  session.completeStep();
 }
 
 final class _SequenceSeedSource implements OneFlipAheadSeedSource {

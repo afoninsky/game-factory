@@ -12,7 +12,7 @@ class OneFlipAheadApp extends StatelessWidget {
   const OneFlipAheadApp({
     super.key,
     this.session,
-    this.playbackInterval = const Duration(milliseconds: 620),
+    this.playbackInterval = const Duration(milliseconds: 760),
   });
 
   final OneFlipAheadSession? session;
