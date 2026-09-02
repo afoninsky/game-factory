@@ -111,6 +111,7 @@ case "${1:-}" in
           ro.product.device) echo "${GF_TEST_DEVICE_PRODUCT:-lynx}" ;;
           ro.product.manufacturer) echo "${GF_TEST_DEVICE_MANUFACTURER:-Google}" ;;
           ro.product.model) echo "${GF_TEST_DEVICE_MODEL:-Test Pixel}" ;;
+          ro.build.version.release) echo "${GF_TEST_DEVICE_ANDROID_VERSION:-16}" ;;
           ro.build.version.sdk) echo "${GF_TEST_DEVICE_API_LEVEL:-36}" ;;
           *) echo "unexpected fake adb property: ${3:-}" >&2; exit 1 ;;
         esac
@@ -387,6 +388,40 @@ write_artifact() {
   write_checksum "$artifact"
   write_host_qualification "$artifact"
 }
+
+# Device roles remain explicit: automated actions use default_android while an
+# owner-facing review can select a separately pinned handset and shared tools.
+role_config="$temporary/test-devices-with-review.yaml"
+cp -- "$test_config" "$role_config"
+cat >> "$role_config" <<'EOF'
+review_android:
+  label: Test Review Phone
+  availability: on_demand
+  agent_managed: true
+  transport: wifi
+  manual_wireless_debugging: true
+  adb_serial: gf-test-review-device
+  endpoint_hint: 127.0.0.1:6666
+  hardware_serial: GFTEST123
+  product_device: lynx
+  manufacturer: Google
+  model: Test Pixel
+  api_level: 36
+EOF
+: > "$adb_log"
+role_status="$(PATH="$fake_bin:$PATH" \
+  GF_DEVICE_TEST_SENTINEL="$test_sentinel" \
+  GF_DEVICE_CONFIG="$role_config" \
+  GF_DEVICE_STATE_ROOT="$state_root" \
+  GF_DEVICE_RUNNER_TOOL="$test_runner" \
+  GF_TEST_ADB_LOG="$adb_log" \
+  "$repo_root/tool/gf" device status review)"
+grep -Fq 'device: Test Review Phone' <<<"$role_status" ||
+  fail "review status did not select the configured review handset"
+grep -Fq 'adb-serial: gf-test-review-device' <<<"$role_status" ||
+  fail "review status did not report the configured review ADB identity"
+grep -Fq -- '-s gf-test-review-device get-state' "$adb_log" ||
+  fail "review status contacted the automated device instead of the review handset"
 
 assert_fails 'test-only device overrides require GF_DEVICE_TEST_SENTINEL' \
   env -u GF_DEVICE_TEST_SENTINEL \
