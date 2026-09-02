@@ -65,7 +65,17 @@
     ],
     "testerGroup": "polar-thread-qa@googlegroups.com"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSha256": "6fff7e1e9dc8faa058b8001f56f5916842ac40c7f580c2b5823069e9038bfcef",
+    "gitCommit": "2335940fef40b87bb6352f2e6d54e8e46040089a",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact full-scenario 16-KB runtime PASS are bound by the immutable Draft release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
+    "runtimeEvidence": ".gf/evidence/route-puzzle/runtime-16k/6fff7e1e9dc8faa058b8001f56f5916842ac40c7f580c2b5823069e9038bfcef/3f7a4f62b243103ddc95c1fd923ca999cfa5967d9041d8028aadeb48ec64145d",
+    "runtimeReceiptSha256": "d6377a3da5adc990c7c807a12ea9ec44074496841c32911315838930e73ec2db",
+    "runtimeScenarioSha256": "7ed56f8a0b5ba25c1240c2835e1dbdc75333c75dee7f7c27ad8227d93d58493e",
+    "sourceSha256": "19be4422e14bb5b474dc93f90604b0b00fadd33f9ba2eab2f7cd191959aa6dab"
+  },
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
@@ -102,10 +112,10 @@
     },
     "internalTrack": {
       "name": "internal",
-      "status": "pending",
+      "status": "draft",
       "versionCode": 3
     },
-    "lastVerified": "2026-09-01",
+    "lastVerified": "2026-09-02",
     "playAppId": "4973525603919218746",
     "playAppSigningCertificateSha256": "72:37:72:4A:19:0D:D1:30:2A:35:B5:07:60:CB:A2:04:F5:A8:A2:1E:75:DD:7F:6D:49:D2:C6:5A:DC:16:83:C4",
     "supersededFrom": {
@@ -124,7 +134,7 @@
     "Complete the one-time mandatory Play app setup and first Draft-to-Published Console transition if no authenticated browser agent is available."
   ],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "INTERNAL_DRAFT_PREPARED",
   "versionCode": 3,
   "versionName": "0.1.2"
 }
