@@ -584,6 +584,16 @@ assert_fails "Play listing identity or capability policy conflicts" \
 [[ ! -s "$request_log" ]] ||
   fail "unapproved listing locale reached Google APIs"
 
+wrong_privacy_store="$test_root/wrong-privacy-policy-store.json"
+jq '.privacyPolicyUrl = "https://example.com/unapproved/privacy"' \
+  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$wrong_privacy_store"
+: >"$request_log"
+assert_fails "Play store privacy policy must match the publisher-wide canonical URL" \
+  env GF_PLAY_STORE_MANIFEST="$wrong_privacy_store" \
+  "$repo_root/tool/gf-google" play listing plan route-puzzle
+[[ ! -s "$request_log" ]] ||
+  fail "unapproved privacy-policy URL reached Google APIs"
+
 release_policy_drift="$test_root/release-automation-drift.json"
 jq '.capabilityProfiles.local_only_no_sdk.analytics = true' \
   "$repo_root/config/release-automation.json" >"$release_policy_drift"
@@ -625,7 +635,6 @@ assert_jq "$listing_plan" '
   .repositoryReadiness.repositoryInputsComplete == false and
   (.repositoryReadiness.apiSupportedPendingRepositoryInputs | length) == 3 and
   .repositoryReadiness.consoleOnlyPendingRepositoryInputs == [
-    "privacyPolicyUrl: public HTTPS privacy-policy URL",
     "contentRatingQuestionnaire: exact evidence-backed IARC answers",
     "contentRatingResult: observed IARC regional ratings and certificate"] and
   .repositoryReadiness.consoleOnlyReadiness.privacyPolicy.status == "HUMAN_ASSIST" and
@@ -835,9 +844,11 @@ jq '
   .dataSafetyDeclaration = "data-safety-declaration.json" |
   .contentRatingQuestionnaire = $questionnaire |
   .contentRatingResult = $result |
-  .privacyPolicyUrl = "https://example.com/route-forge/privacy"
+  .privacyPolicyUrl = $privacyPolicy
 ' --arg questionnaire "$content_rating_questionnaire_relative" \
   --arg result "$content_rating_result_relative" \
+  --arg privacyPolicy "$(jq -r .publisherProfile.privacyPolicyUrl \
+    "$repo_root/config/release-automation.json")" \
   "$repo_root/games/route-puzzle/publishing/play/store.json" >"$complete_store"
 : >"$request_log"
 complete_plan="$(GF_PLAY_STORE_MANIFEST="$complete_store" \

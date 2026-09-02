@@ -5,6 +5,7 @@
     "name": "Polar Thread",
     "packagePrefix": "com.polarthread",
     "supportEmail": "play@afoninsky.xyz",
+    "privacyPolicyUrl": "https://afoninsky.github.io/game-factory/privacy/",
     "defaultLanguage": "en-US",
     "defaultCommercialModel": "free",
     "defaultAudiencePolicy": "not_child_directed_unless_explicitly_approved",

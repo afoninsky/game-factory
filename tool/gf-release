@@ -218,6 +218,8 @@ validate_automation_config() {
     (.publisherProfile.defaultAudiencePolicy | test("^[a-z0-9_]+$")) and
     (.publisherProfile.defaultLanguage |
       test("^[a-z]{2,3}(-[A-Z]{2})?$")) and
+    (.publisherProfile.privacyPolicyUrl |
+      test("^https://\\S+$")) and
     (.publisherProfile.defaultTargetAgeGroups | type == "array" and length > 0 and
       length == (unique | length)) and
     all(.publisherProfile.defaultTargetAgeGroups[]; . as $age |
@@ -1054,6 +1056,7 @@ validate_release_state() {
   local game="$1" state_file directory package state_package capability capability_manifest app_name
   local support_email contains_ads expected_ads state release_profile_sha android_profile_sha
   local allowed_direct_dependencies expected_capability_policy store_file store_default_language
+  local store_privacy_policy expected_privacy_policy
   validate_automation_config
   validate_android_capability_policy
   directory="$(game_directory "$game")"
@@ -1205,6 +1208,11 @@ validate_release_state() {
       fail "Play store manifest has no valid default language"
     [[ "$(jq -r '.automationContract.productProfile.defaultLanguage' "$state_file")" == "$store_default_language" ]] ||
       fail "Play store default language does not match the release contract"
+    store_privacy_policy="$(jq -er '.privacyPolicyUrl' "$store_file" 2>/dev/null)" ||
+      fail "Play store manifest has no public privacy policy URL"
+    expected_privacy_policy="$(jq -r '.publisherProfile.privacyPolicyUrl' "$automation_config")"
+    [[ "$store_privacy_policy" == "$expected_privacy_policy" ]] ||
+      fail "Play store privacy policy must match the publisher-wide canonical URL"
   fi
   contains_ads="$(jq -r .automationContract.productProfile.containsAds "$state_file")"
   expected_ads="$(jq -r --arg capability "$capability" '.capabilityProfiles[$capability].ads' \

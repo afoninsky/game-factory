@@ -25,5 +25,5 @@
   "dataSafetyDeclaration": "publishing/play/data-safety-declaration.json",
   "contentRatingQuestionnaire": null,
   "contentRatingResult": null,
-  "privacyPolicyUrl": null
+  "privacyPolicyUrl": "https://afoninsky.github.io/game-factory/privacy/"
 }

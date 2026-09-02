@@ -1231,7 +1231,7 @@ play_store_data_safety_record() {
 
 validate_play_store_manifest() {
   local directory="$1" manifest="$2" default_language default_title app_name
-  local support_email path
+  local support_email privacy_policy_url expected_privacy_policy_url path
   jq empty "$manifest" >/dev/null 2>&1 || fail "invalid Play store JSON: $manifest"
   jq -e '
     type == "object" and
@@ -1300,6 +1300,11 @@ validate_play_store_manifest() {
   support_email="$(game_manifest_value "$directory" play_support_email)"
   [[ "$support_email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] ||
     fail "invalid play_support_email in game.yaml"
+  privacy_policy_url="$(jq -r '.privacyPolicyUrl // empty' "$manifest")"
+  expected_privacy_policy_url="$(jq -r '.publisherProfile.privacyPolicyUrl // empty' \
+    "$release_automation_config")"
+  [[ "$privacy_policy_url" == "$expected_privacy_policy_url" ]] ||
+    fail "Play store privacy policy must match the publisher-wide canonical URL"
   play_store_contract_binding_record "$directory" "$manifest" >/dev/null
 
   while IFS= read -r path; do

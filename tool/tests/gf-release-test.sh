@@ -59,7 +59,8 @@ cp "$repo_root/schemas/play-app-bootstrap-evidence.schema.json" \
   "$fixture/schemas/play-app-bootstrap-evidence.schema.json"
 cp "$repo_root/tool/gf-content-rating" "$fixture/tool/gf-content-rating"
 chmod +x "$fixture/tool/gf-content-rating"
-jq '.publisherProfile.testerGroup = "factory-testers@example.com"' \
+jq '.publisherProfile.testerGroup = "factory-testers@example.com" |
+    .publisherProfile.privacyPolicyUrl = "https://example.com/test-game/privacy"' \
   "$fixture/config/release-automation.json" > "$fixture/config/release-automation.json.tmp"
 mv "$fixture/config/release-automation.json.tmp" "$fixture/config/release-automation.json"
 
