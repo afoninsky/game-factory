@@ -1,7 +1,7 @@
 id: program-pulse
 status: prototype
 engine: flame
-publishing_eligible: false
+publishing_eligible: true
 
 # Working identity derived from the configured publisher namespace. The brief
 # requires market naming research and a matching package replacement after the

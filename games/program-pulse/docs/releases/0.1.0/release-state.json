@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "designDecision": null,
+    "designDecision": {
+      "path": "games/program-pulse/docs/releases/0.1.0/evidence/decisions/e14c4457846a3b5693478e1020355d976366780921cb2a5db677bd8832ca7211.json",
+      "sha256": "e14c4457846a3b5693478e1020355d976366780921cb2a5db677bd8832ca7211"
+    },
     "prototypeDisposition": null,
     "prototypeReview": null
   },
@@ -76,7 +79,7 @@
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_PENDING",
+  "state": "DESIGN_APPROVED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }

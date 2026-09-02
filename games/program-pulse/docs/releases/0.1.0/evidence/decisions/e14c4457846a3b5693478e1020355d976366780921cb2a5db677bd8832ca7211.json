@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "core-design-decision",
+  "game": "program-pulse",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-02",
+  "decisionMaker": {
+    "identity": "Андрей",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "APPROVE",
+  "binding": {
+    "brief": {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "75f10b87eeff8e365682e77f8a1d1e1a70d97f8a2bc0fe785e207b7fc706c265"
+    },
+    "contractSha256": "026d82a0ebe73cec5ef5fcb07aca2dacb8e03f91fe499e31fdca551095b4124b",
+    "source": {
+      "gitCommit": "897521812b0594f52c5168487e36d0aa1013bcbd",
+      "gitTree": "1b7471d77ca8fae257ea01ad51c0f3cd78553b6f",
+      "sourceSha256": "53749db860448df0191c66a6098caecb514939b7596cc27a5865e67847001660"
+    },
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "deviceReview": null
+  },
+  "checks": [
+    {
+      "id": "core_mechanic",
+      "result": "PASS",
+      "detail": "The owner approved the persistent flip timeline: schedule bounded switch flips, execute deterministic simultaneous pulses, diagnose the first collision, wrong exit, or deadline failure, and optimize command count."
+    },
+    {
+      "id": "prototype_scope",
+      "result": "PASS",
+      "detail": "The owner approved the narrow offline prototype scope and the planned post-core market naming search plus matching package replacement before integrated prototype review. The working identity authorizes core implementation only and no Play state."
+    },
+    {
+      "id": "success_pivot_kill",
+      "result": "PASS",
+      "detail": "The owner approved the observable comprehension, causal diagnosis, generated-board completion, voluntary retry or optimization, readability, GO, PIVOT, and KILL criteria in the brief."
+    },
+    {
+      "id": "originality_assets",
+      "result": "PASS",
+      "detail": "The owner approved an original code-drawn signal-network presentation, redundant non-color-only state, and no copied competitor rules, levels, assets, identity, or store presentation."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "75f10b87eeff8e365682e77f8a1d1e1a70d97f8a2bc0fe785e207b7fc706c265"
+    }
+  ]
+}
