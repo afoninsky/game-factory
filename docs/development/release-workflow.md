@@ -59,6 +59,51 @@ layout polish, recovery, and testing-track details—are agent-owned best-effort
 work. Record them and revise from evidence; do not pause merely because they can
 be improved later.
 
+### Market-name gate
+
+Choose the proposed public name only after the design has defined the core
+mechanic, repeated gameplay loop, player verbs, distinguishing decision pattern,
+failure/retry cadence, and original value proposition. During mechanic selection,
+use a neutral candidate label or working slug. Do not name an early idea and then
+force the gameplay to fit that name.
+
+Before `release init` binds the proposed identity and the core-design decision
+receipt makes it implementation-ready, the agent must retain a dated naming
+screen in the game brief or a linked file under `games/<slug>/docs/design/`. The
+screen must:
+
+- derive name candidates from the documented gameplay and player vocabulary;
+- assess whether the chosen name is short, pronounceable, easy to spell and
+  recall, accessible, and distinctive rather than a generic keyword string;
+- search Google Play for every initial target market/locale using the exact
+  title, spacing/hyphenation and close spelling or phonetic variants, plus the
+  main mechanic/category queries players are likely to use;
+- cross-check the exact and close variants on the public web and in the
+  applicable official trademark databases for the intended launch regions;
+- record the markets/locales, queries, relevant results, rejected conflicts,
+  search date, and why the surviving title remains findable and defensible; and
+- reject a title that is already used by, dominated by, or likely to be confused
+  with a prominent game, franchise, publisher, or product in an intended market.
+
+Searchability is a property of the whole truthful listing, not permission to
+stuff the title with keywords. Use a distinctive title and let the short/full
+description, category, tags, and localized listing reinforce the mechanic and
+player intent. Google Play recommends a unique, accessible title that avoids
+common terms, uses listing metadata as discovery signals, and does not imply a
+relationship with another product; its current title limit is 30 characters
+([search guidance](https://support.google.com/googleplay/android-developer/answer/4448378?hl=en-GB),
+[discovery and ranking](https://support.google.com/googleplay/android-developer/answer/9958766?hl=en),
+[store-listing guidance](https://support.google.com/googleplay/android-developer/answer/13393723?hl=en-GB),
+[impersonation policy](https://support.google.com/googleplay/android-developer/answer/9888374?hl=en)).
+The screen is a practical collision check, not legal clearance. If a material
+conflict remains uncertain, choose another name or obtain qualified legal review
+before activation.
+
+This is agent-owned research inside the existing design packet, not an additional
+human gate. The design packet records the screened proposal; prototype GO remains
+the owner decision that approves and activates only the exact name/package shown
+in the reviewed APK.
+
 The second decision activates a tracked `automationContract` in the per-version
 `games/<slug>/docs/releases/<version>/release-state.json`. Portfolio defaults
 live in `config/release-automation.json`; the schema rejects an implicit or
@@ -154,7 +199,7 @@ Use named outcomes instead of translating between unrelated S/G numbers:
 | Outcome | Exit evidence and owner interaction |
 | --- | --- |
 | `DESIGN_PENDING` | Factory readiness and inactive release-state initialization may run, but game-specific implementation and external release work are not authorized. |
-| `DESIGN_APPROVED` | `HUMAN_DECISION`: mechanic, player promise, prototype scope, non-goals, and behavioral success/kill criteria. The proposed package/profile remain inactive until prototype GO. |
+| `DESIGN_APPROVED` | `HUMAN_DECISION`: mechanic, player promise, prototype scope, non-goals, and behavioral success/kill criteria. The design packet also records the exact market-screened public-name proposal derived from that gameplay; the proposed identity/profile remain inactive until prototype GO. |
 | `PROTOTYPE_READY` | Cheap deterministic grey-box proves the rules, meaningful decisions, challenge, failure/retry, and completion path. Do not add persistence, store assets, broad settings, or production integrations merely to reach this outcome. |
 | `PROTOTYPE_ACCEPTED` | Integrated Android prototype passes independent contract/accessibility/lifecycle/fallback review, then one bounded physical-device review of the exact proposed-identity APK ends in `HUMAN_DECISION` GO/PIVOT/KILL. GO approves and activates that exact release contract. |
 | `MVP_FROZEN` | Approved loop is hardened; product, capability, asset, save/lifecycle, layout, and fallback inventories agree; independent review passes before freeze. |
@@ -307,7 +352,7 @@ Start every new game through the machine lifecycle instead of hand-authoring a
 release state:
 
 ```bash
-./tool/gf game create <game> --title "<proposed public name>"
+./tool/gf game create <game> --title "<screened proposed public name>"
 ./tool/gf release init <game>
 ./tool/gf release decision-record <game> \
   --evidence /absolute/path/to/core-design-decision.json
