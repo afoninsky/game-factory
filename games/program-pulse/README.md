@@ -33,13 +33,21 @@ grading, deterministic replay, invalid plans/graphs, and solver outcomes.
 
 ## Playable prototype
 
-The first screen teaches command-before-movement with a one-switch tutorial.
-Tap a switch cell on the beat timeline to add or remove a flip, then run the
-program. Playback highlights the executed flips and traversed edges one beat at
-a time. A failure freezes on its causal beat with pulse identities, attempted
-route, and switch states; the scrubber reconstructs earlier immutable beats.
+The presentation uses a physical serving kitchen rather than software or graph
+vocabulary. Select a bell, then tap a round in-world turntable to schedule a
+`TURN` before every meal advances on its conveyor. Playback shows the bell,
+rotation, and meal movement in order. Destinations are round dining tables with
+chairs and named place settings. A failure freezes on its causal bell with the
+meal, wrong table or collision, and turntable states; the scrubber reconstructs
+earlier immutable beats.
 
-Easy, Normal, and Hard boards are rebuilt from versioned seeds and rejected
+Generated kitchens draw a seed-stable subset from 12 visually distinct foods:
+pizza, ramen, sushi, cake, burger and fries, grilled fish, tacos, roast chicken,
+croissant, waffles, kebabs, and sundae. Tutorial and Starter use two unique
+foods, Rush uses three, and Chef uses four. Selection is without replacement;
+replaying the same seed preserves the menu while a new kitchen reshuffles it.
+
+Starter, Rush, and Chef boards are rebuilt from versioned seeds and rejected
 unless bounded solving proves a non-zero minimum program. Rejected candidates
 recover to a solver-verified known-good seed. The validator proves pulse, exit,
 switch, beat, command-capacity, persistent-state, and collision relevance; a

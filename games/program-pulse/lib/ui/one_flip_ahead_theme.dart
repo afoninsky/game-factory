@@ -1,77 +1,77 @@
 import 'package:flutter/material.dart';
 
-abstract final class PulseColors {
-  static const Color ink = Color(0xFF07111F);
-  static const Color deep = Color(0xFF0C1B2D);
-  static const Color panel = Color(0xFF11263B);
-  static const Color rail = Color(0xFF29445A);
-  static const Color mist = Color(0xFF9DB2C2);
-  static const Color paper = Color(0xFFF4F0E6);
-  static const Color electric = Color(0xFF55E6D7);
-  static const Color amber = Color(0xFFFFC857);
-  static const Color coral = Color(0xFFFF6B6B);
-  static const Color violet = Color(0xFF9D8CFF);
+abstract final class KitchenColors {
+  static const Color ink = Color(0xFF392B32);
+  static const Color cream = Color(0xFFFFF5DC);
+  static const Color paper = Color(0xFFFFFDF4);
+  static const Color tomato = Color(0xFFE85745);
+  static const Color tomatoDark = Color(0xFFA93434);
+  static const Color mint = Color(0xFF5FB7A5);
+  static const Color mintDark = Color(0xFF267A72);
+  static const Color mustard = Color(0xFFF2BB47);
+  static const Color wood = Color(0xFFA65B3C);
+  static const Color woodDark = Color(0xFF6C4034);
+  static const Color belt = Color(0xFF9CAEB2);
+  static const Color beltDark = Color(0xFF465C68);
+  static const Color tile = Color(0xFFF2C886);
+  static const Color muted = Color(0xFF765E61);
 }
 
 ThemeData buildOneFlipAheadTheme() {
-  const scheme = ColorScheme.dark(
-    primary: PulseColors.electric,
-    secondary: PulseColors.amber,
-    error: PulseColors.coral,
-    surface: PulseColors.panel,
-    onSurface: PulseColors.paper,
+  const scheme = ColorScheme.light(
+    primary: KitchenColors.tomato,
+    onPrimary: Colors.white,
+    secondary: KitchenColors.mintDark,
+    onSecondary: Colors.white,
+    error: KitchenColors.tomatoDark,
+    surface: KitchenColors.paper,
+    onSurface: KitchenColors.ink,
   );
   final base = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     colorScheme: scheme,
-    scaffoldBackgroundColor: PulseColors.ink,
+    scaffoldBackgroundColor: KitchenColors.cream,
   );
   return base.copyWith(
     textTheme: base.textTheme.copyWith(
       headlineMedium: const TextStyle(
-        color: PulseColors.paper,
-        fontFamily: 'monospace',
-        fontWeight: FontWeight.w800,
-        fontSize: 24,
-        letterSpacing: -1,
+        color: KitchenColors.ink,
+        fontWeight: FontWeight.w900,
+        fontSize: 25,
+        letterSpacing: -1.1,
       ),
       titleMedium: const TextStyle(
-        color: PulseColors.paper,
-        fontWeight: FontWeight.w700,
+        color: KitchenColors.ink,
+        fontWeight: FontWeight.w800,
       ),
       bodyLarge: const TextStyle(
-        color: PulseColors.paper,
+        color: KitchenColors.ink,
         fontSize: 16,
-        height: 1.32,
+        height: 1.3,
       ),
       bodyMedium: const TextStyle(
-        color: PulseColors.mist,
+        color: KitchenColors.muted,
         fontSize: 14,
-        height: 1.32,
+        height: 1.3,
       ),
-      labelLarge: const TextStyle(
-        fontFamily: 'monospace',
-        fontWeight: FontWeight.w800,
-        letterSpacing: .4,
-      ),
+      labelLarge: const TextStyle(fontWeight: FontWeight.w900),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(52, 52),
-        backgroundColor: PulseColors.electric,
-        foregroundColor: PulseColors.ink,
-        textStyle: const TextStyle(
-          fontFamily: 'monospace',
-          fontWeight: FontWeight.w800,
-        ),
+        backgroundColor: KitchenColors.tomato,
+        foregroundColor: Colors.white,
+        textStyle: const TextStyle(fontWeight: FontWeight.w900),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(52, 48),
-        foregroundColor: PulseColors.paper,
-        side: const BorderSide(color: PulseColors.rail),
+        foregroundColor: KitchenColors.woodDark,
+        side: const BorderSide(color: KitchenColors.wood, width: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
   );

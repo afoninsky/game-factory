@@ -1,0 +1,128 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import '../game/one_flip_ahead_puzzles.dart';
+
+enum KitchenDish {
+  pizza,
+  ramen,
+  sushi,
+  cake,
+  burger,
+  fish,
+  tacos,
+  roastChicken,
+  croissant,
+  waffles,
+  kebabs,
+  sundae,
+}
+
+final class KitchenMenu {
+  KitchenMenu._(this._byPulseId);
+
+  factory KitchenMenu.forLevel(OneFlipAheadLevel level) => KitchenMenu.forSeed(
+    level.seed,
+    level.puzzle.pulses.map((pulse) => pulse.id).toList(growable: false),
+  );
+
+  factory KitchenMenu.forSeed(int seed, List<String> pulseIds) {
+    final pool = KitchenDish.values.toList(growable: true);
+    if (pulseIds.length > pool.length) {
+      throw ArgumentError.value(
+        pulseIds.length,
+        'pulseIds',
+        'Cannot select more unique meals than the roster contains',
+      );
+    }
+    var state = (seed ^ 0x6D2B79F5) & 0x7FFFFFFF;
+    for (var index = pool.length - 1; index > 0; index -= 1) {
+      state = (state * 1103515245 + 12345) & 0x7FFFFFFF;
+      final swapIndex = state % (index + 1);
+      final value = pool[index];
+      pool[index] = pool[swapIndex];
+      pool[swapIndex] = value;
+    }
+    return KitchenMenu._(<String, KitchenDish>{
+      for (var index = 0; index < pulseIds.length; index += 1)
+        pulseIds[index]: pool[index],
+    });
+  }
+
+  final Map<String, KitchenDish> _byPulseId;
+
+  KitchenDish dishFor(String pulseId) => _byPulseId[pulseId]!;
+
+  Iterable<KitchenDish> get dishes => _byPulseId.values;
+}
+
+extension KitchenDishPresentation on KitchenDish {
+  String get label => switch (this) {
+    KitchenDish.pizza => 'Pizza',
+    KitchenDish.ramen => 'Ramen',
+    KitchenDish.sushi => 'Sushi',
+    KitchenDish.cake => 'Cake',
+    KitchenDish.burger => 'Burger',
+    KitchenDish.fish => 'Grilled fish',
+    KitchenDish.tacos => 'Tacos',
+    KitchenDish.roastChicken => 'Roast chicken',
+    KitchenDish.croissant => 'Croissant',
+    KitchenDish.waffles => 'Waffles',
+    KitchenDish.kebabs => 'Kebabs',
+    KitchenDish.sundae => 'Sundae',
+  };
+
+  String get assetPath => switch (index ~/ 4) {
+    0 => 'assets/images/food-dishes-v1.png',
+    1 => 'assets/images/food-dishes-v2.png',
+    _ => 'assets/images/food-dishes-v3.png',
+  };
+
+  Alignment get sheetAlignment => switch (index % 4) {
+    0 => Alignment.topLeft,
+    1 => Alignment.topRight,
+    2 => Alignment.bottomLeft,
+    _ => Alignment.bottomRight,
+  };
+
+  ui.Rect sourceRect(ui.Image sheet) {
+    final halfWidth = sheet.width / 2;
+    final halfHeight = sheet.height / 2;
+    return ui.Rect.fromLTWH(
+      index.isOdd ? halfWidth : 0,
+      index % 4 >= 2 ? halfHeight : 0,
+      halfWidth,
+      halfHeight,
+    );
+  }
+}
+
+final class KitchenFoodSprite extends StatelessWidget {
+  const KitchenFoodSprite({required this.dish, required this.size, super.key});
+
+  final KitchenDish dish;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: ClipRect(
+        child: Align(
+          alignment: dish.sheetAlignment,
+          widthFactor: .5,
+          heightFactor: .5,
+          child: Image.asset(
+            dish.assetPath,
+            width: size * 2,
+            height: size * 2,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: dish.label,
+          ),
+        ),
+      ),
+    );
+  }
+}

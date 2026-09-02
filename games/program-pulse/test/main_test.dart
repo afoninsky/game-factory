@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 import 'package:one_flip_ahead/main.dart';
+import 'package:one_flip_ahead/ui/kitchen_food.dart';
 import 'package:one_flip_ahead/ui/one_flip_ahead_screen.dart';
 
 void main() {
@@ -12,11 +13,11 @@ void main() {
     expect(icons, hasLength(PulseFailureKind.values.length));
     expect(
       oneFlipAheadFailureIcon(PulseFailureKind.collision),
-      Icons.hub_outlined,
+      Icons.breakfast_dining_outlined,
     );
     expect(
       oneFlipAheadFailureIcon(PulseFailureKind.wrongExit),
-      Icons.wrong_location_outlined,
+      Icons.table_restaurant_outlined,
     );
     expect(
       oneFlipAheadFailureIcon(PulseFailureKind.deadline),
@@ -40,9 +41,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('ONE FLIP AHEAD'), findsOneWidget);
-    expect(find.textContaining('Send ▲1 LEFT'), findsOneWidget);
+    expect(find.textContaining('2 meals'), findsOneWidget);
     expect(find.byKey(const Key('one-flip-ahead-board')), findsOneWidget);
-    expect(find.byKey(const Key('flip-A-3')), findsOneWidget);
+    expect(find.byKey(const Key('bell-3')), findsOneWidget);
+    expect(find.byKey(const Key('turntable-A')), findsOneWidget);
     expect(find.byKey(const Key('run-plan')), findsOneWidget);
     expect(tester.takeException(), isNull);
     semantics.dispose();
@@ -62,23 +64,27 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    await tester.tap(find.byKey(const Key('flip-A-3')));
+    await tester.tap(find.byKey(const Key('bell-3')));
     await tester.pump();
-    expect(find.text('1/2 COMMANDS LEFT'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('turntable-A')));
+    await tester.pump();
+    expect(find.text('1/2 TURNS LEFT'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('run-plan')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('run-plan')));
     await _pumpFrames(tester);
 
-    expect(find.text('OPTIMAL PROGRAM'), findsOneWidget);
-    expect(find.textContaining('1 commands used'), findsOneWidget);
+    expect(find.text('PERFECT SERVICE'), findsOneWidget);
+    expect(find.textContaining('1 TURN used'), findsOneWidget);
     expect(find.byKey(const Key('beat-scrubber')), findsOneWidget);
-    expect(find.text('NEXT NETWORK'), findsOneWidget);
+    expect(find.text('STARTER KITCHEN'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('new-network')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('new-network')));
     await _pumpFrames(tester);
-    expect(find.text('EASY'), findsOneWidget);
-    expect(find.textContaining('Crossed Intent'), findsOneWidget);
+    expect(find.text('STARTER'), findsOneWidget);
+    expect(find.textContaining('Starter kitchen'), findsOneWidget);
     expect(find.byKey(const Key('result-panel')), findsNothing);
   });
 
@@ -92,16 +98,21 @@ void main() {
       OneFlipAheadApp(session: session, playbackInterval: Duration.zero),
     );
     await _pumpFrames(tester);
+    final secondMeal = KitchenMenu.forLevel(session.level)
+        .dishFor('circle-2')
+        .label;
 
+    await tester.ensureVisible(find.byKey(const Key('run-plan')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('run-plan')));
     await _pumpFrames(tester);
-    expect(find.text('WRONG EXIT'), findsOneWidget);
-    expect(find.textContaining('●2 entered LEFT'), findsOneWidget);
-    expect(find.byIcon(Icons.wrong_location_outlined), findsWidgets);
+    expect(find.text('WRONG TABLE'), findsOneWidget);
+    expect(find.textContaining('$secondMeal reached Table 1'), findsOneWidget);
+    expect(find.byIcon(Icons.table_restaurant_outlined), findsWidgets);
 
     session.scrubTo(2);
     await tester.pump();
-    expect(find.textContaining('BEAT 2'), findsOneWidget);
+    expect(find.textContaining('BELL 2'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('edit-plan')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('edit-plan')));
@@ -143,7 +154,10 @@ void main() {
     addTearDown(session.dispose);
     await tester.pumpWidget(OneFlipAheadApp(session: session));
     await _pumpFrames(tester);
-    await tester.tap(find.byKey(const Key('flip-A-3')));
+    await tester.tap(find.byKey(const Key('bell-3')));
+    await tester.tap(find.byKey(const Key('turntable-A')));
+    await tester.ensureVisible(find.byKey(const Key('run-plan')));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('run-plan')));
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -159,7 +173,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 650));
     await tester.pump(const Duration(milliseconds: 650));
     await tester.pump(const Duration(milliseconds: 650));
-    expect(find.text('OPTIMAL PROGRAM'), findsOneWidget);
+    expect(find.text('PERFECT SERVICE'), findsOneWidget);
   });
 }
 
