@@ -130,12 +130,20 @@ case "${1:-}" in
         esac
         ;;
       dumpsys)
-        [[ "${3:-}" == activity && "${4:-}" == activities ]] || exit 2
-        if [[ "${GF_TEST_SECURE_LOCK:-false}" == true ]]; then
-          echo 'topResumedActivity=ActivityRecord{test u0 com.android.systemui/.keyguard.KeyguardActivity t1}'
-        else
-          echo "topResumedActivity=ActivityRecord{test u0 ${GF_TEST_PACKAGE:?}/.MainActivity t1}"
-        fi
+        case "${3:-}" in
+          activity)
+            [[ "${4:-}" == activities ]] || exit 2
+            if [[ "${GF_TEST_SECURE_LOCK:-false}" == true ]]; then
+              echo 'topResumedActivity=ActivityRecord{test u0 com.android.systemui/.keyguard.KeyguardActivity t1}'
+            else
+              echo "topResumedActivity=ActivityRecord{test u0 ${GF_TEST_PACKAGE:?}/.MainActivity t1}"
+            fi
+            ;;
+          display)
+            echo 'DisplayDeviceInfo{uniqueId="local:4630946324137792660", state ON}'
+            ;;
+          *) exit 2 ;;
+        esac
         ;;
       pidof)
         [[ "${3:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
@@ -567,6 +575,8 @@ grep -Fq 'semantic-text-redacted="true"' "$ui_evidence" ||
   fail "sanitized Flutter semantics evidence retained the marker text"
 [[ "$(od -An -tx1 -N8 "$screenshot_evidence" | tr -d ' \n')" == 89504e470d0a1a0a ]] ||
   fail "retained screenshot is not a PNG"
+grep -Fq -- 'exec-out screencap -p -d 4630946324137792660' "$adb_log" ||
+  fail "device review did not select the active display for screenshot capture"
 [[ "$(stat -c %s "$log_evidence")" -le 262144 ]] ||
   fail "retained application log is not bounded"
 

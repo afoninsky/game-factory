@@ -1680,7 +1680,7 @@ device_runtime_smoke() {
   local directory application_id expected pid logs actionable_logs
   local dump_path window_xml foreground marker_found timeout deadline
   local raw_xml bounded_log log_bytes wake_timeout dump_output dump_status
-  local semantic_source flutter_semantics node_id node_count
+  local semantic_source flutter_semantics node_id node_count display_state active_display_id
   directory="$(game_dir "$game")"
   application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
   expected="$(sed -n 's/^debug_smoke_semantics: //p' "$directory/game.yaml")"
@@ -1800,7 +1800,16 @@ device_runtime_smoke() {
       fail "sanitized physical-device UI evidence is empty or unsafe"
     ! grep -Fq "$expected" "$capture_directory/ui.xml" ||
       fail "sanitized physical-device UI evidence retained the semantic text"
-    "$adb" -s "$serial" exec-out screencap -p > "$capture_directory/screenshot.png"
+    display_state="$("$adb" -s "$serial" shell dumpsys display 2>/dev/null | tr -d '\r' || true)"
+    active_display_id="$(sed -n \
+      's/.*uniqueId="local:\([0-9][0-9]*\)".*state ON.*/\1/p' \
+      <<<"$display_state" | head -1)"
+    if [[ "$active_display_id" =~ ^[0-9]+$ ]]; then
+      "$adb" -s "$serial" exec-out screencap -p -d "$active_display_id" > \
+        "$capture_directory/screenshot.png"
+    else
+      "$adb" -s "$serial" exec-out screencap -p > "$capture_directory/screenshot.png"
+    fi
     [[ "$(od -An -tx1 -N8 "$capture_directory/screenshot.png" | tr -d ' \n')" == 89504e470d0a1a0a ]] ||
       fail "physical-device screenshot is not a PNG"
   fi
