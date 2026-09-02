@@ -327,6 +327,22 @@ SH
 
 test_runtime_apk_output_assignment
 
+test_apk_package_badging_parser() (
+  local helper_root="$test_root/apk-package-parser"
+  local extracted="$helper_root/apk-package-parser.sh"
+  local badging parsed
+  mkdir -p "$helper_root"
+  sed -n '/^apk_package_from_badging_line()/,/^}/p' \
+    "$fixture/tool/gf-runtime-16k" > "$extracted"
+  source "$extracted"
+  badging="package: name='com.example.testgame' versionCode='7' versionName='1.2.3' platformBuildVersionName='16' compileSdkVersionCodename='16'"
+  parsed="$(apk_package_from_badging_line "$badging")"
+  [[ "$parsed" == com.example.testgame ]] ||
+    fail "APK package parser captured a trailing badging field: $parsed"
+)
+
+test_apk_package_badging_parser
+
 test_runtime_pod_output_assignment() (
   local helper_root="$test_root/runtime-pod-helper"
   local extracted="$helper_root/runtime-pod.sh"

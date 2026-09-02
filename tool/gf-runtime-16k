@@ -566,6 +566,11 @@ normalize_certificate_sha256() {
   printf '%s\n' "$normalized"
 }
 
+apk_package_from_badging_line() {
+  local package_line="$1"
+  sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" <<<"$package_line"
+}
+
 validate_play_apk() {
   local game="$1" requested="$2" directory artifact relative sidecar receipt
   local recorded_hash recorded_path actual_hash package marker eligible
@@ -619,7 +624,7 @@ validate_play_apk() {
       fail "host apksigner library does not match the runtime contract"
     badging="$("$aapt2" dump badging "$artifact")"
     package_line="$(grep -m1 '^package:' <<<"$badging")"
-    package_value="$(sed -n "s/.*name='\\([^']*\\)'.*/\\1/p" <<<"$package_line")"
+    package_value="$(apk_package_from_badging_line "$package_line")"
     version_name="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<<"$package_line")"
     version_code="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" <<<"$package_line")"
     signature="$("$apksigner" verify --verbose --print-certs "$artifact")"
