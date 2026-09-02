@@ -96,11 +96,80 @@
     }
   },
   "external": {
-    "appStatus": "draft",
+    "appStatus": "published",
     "closedTrack": {
       "name": "alpha",
       "status": "pending",
       "versionCode": 3
+    },
+    "consoleReadiness": {
+      "ads": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "appAccess": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+      "capture": {
+        "kind": "redacted_screenshot",
+        "path": ".gf/releases/route-puzzle/3/evidence/play-console/captures/submission-published-20260902T093358Z.png",
+        "sha256": "be66f7826d08671adda1cfa8352f520d503ac0c79c44571e36588deb3303c485"
+      },
+      "categoryAndTags": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "contentRating": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+      "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+      "firstDraftToPublishedTransition": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "observedAt": "2026-09-02T09:58:40Z",
+      "privacyPolicy": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "source": "owner_assisted_console",
+      "status": "complete",
+      "targetAudienceAndChildDirectedContent": {
+        "approvedInputSha256": "5ff52b910a14f13e3f3f548709b7b6ffbc72b36fb5ecd52e4cceb82fe0d849b2",
+        "evidence": "games/route-puzzle/docs/releases/0.1.2/evidence/play-console/4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586.json",
+        "evidenceSha256": "4722d36864ff2009efe8e12e19249c9ca094315adb2f14c15f2e725ad6c94586",
+        "observedAt": "2026-09-02T09:58:40Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      }
     },
     "contractMigration": {
       "currentContractSha256": "d393efb48fc079aaf5ca723bc7cc7b169192e0edc7896b8515b0bd625834541e",
