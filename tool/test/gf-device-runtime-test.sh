@@ -880,12 +880,12 @@ assert_fails 'device-review evidence is not an immutable canonical file' \
   GF_TEST_INSTALLED_APK="$installed_apk" \
   GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
   "$repo_root/tool/gf" device review endless-blocks --artifact "$artifact"
-rm -- "$ui_evidence"
+rm -f -- "$ui_evidence"
 cp -- "$temporary/ui-evidence.saved" "$ui_evidence"
 chmod 0444 "$ui_evidence"
 
 cp -- "$screenshot_evidence" "$temporary/screenshot-evidence.saved"
-rm -- "$screenshot_evidence"
+rm -f -- "$screenshot_evidence"
 ln -s -- "$temporary/screenshot-evidence.saved" "$screenshot_evidence"
 : > "$adb_log"
 assert_fails 'device-review evidence is not an immutable canonical file' \
@@ -901,7 +901,7 @@ assert_fails 'device-review evidence is not an immutable canonical file' \
   GF_TEST_INSTALLED_APK="$installed_apk" \
   GF_TEST_SEMANTIC_MARKER='Signal Loom game ready' \
   "$repo_root/tool/gf" device review endless-blocks --artifact "$artifact"
-rm -- "$screenshot_evidence"
+rm -f -- "$screenshot_evidence"
 cp -- "$temporary/screenshot-evidence.saved" "$screenshot_evidence"
 chmod 0444 "$screenshot_evidence"
 

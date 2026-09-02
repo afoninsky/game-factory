@@ -51,6 +51,10 @@ grep -Fq 'new_runtime_job_name smoke' "$repo_root/tool/gf-runtime-16k" ||
   fail "runtime smoke Job is not run-bound"
 grep -Fq 'configure_signer_job production' "$repo_root/tool/gf-signer" ||
   fail "signer Job is not request-bound"
+if grep -Eq '^rm -- "\$(ui_evidence|screenshot_evidence)"$' \
+  "$repo_root/tool/test/gf-device-runtime-test.sh"; then
+  fail "immutable-evidence tests can block on an interactive rm prompt"
+fi
 
 fixture="$test_root/repository"
 linked="$test_root/alpha-worktree"
