@@ -166,7 +166,8 @@ case "${1:-}" in
           "${GF_TEST_PACKAGE:?}" "${GF_TEST_SEMANTIC_MARKER:?}"
         ;;
       pm)
-        [[ "${3:-}" == path && "${4:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
+        [[ "${3:-}" == path && "${4:-}" == --user && "${5:-}" == 0 &&
+          "${6:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
         if [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]]; then
           echo 'package:/data/app/~~gf-test/com.polarthread.routeforge-test/base.apk'
         fi

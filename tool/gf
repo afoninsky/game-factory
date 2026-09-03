@@ -2356,7 +2356,10 @@ device_verify_live_handoff_locked() {
   serial="$(default_device_serial)"
   verify_device_identity "$adb" "$serial"
   package="$(jq -r .artifact.package "$verified_handoff")"
-  paths_output="$($adb -s "$serial" shell pm path "$package" 2>/dev/null | tr -d '\r')" ||
+  # Scope package lookup to Android's owner user. Some OEM builds keep a
+  # parallel-space profile running and reject an otherwise unscoped lookup
+  # when PackageManager tries to cross that profile boundary.
+  paths_output="$($adb -s "$serial" shell pm path --user 0 "$package" 2>/dev/null | tr -d '\r')" ||
     fail "could not locate the reviewed package on the configured Android device"
   [[ -n "$paths_output" ]] ||
     fail "reviewed package is not installed on the configured Android device"
@@ -3027,7 +3030,9 @@ device_handoff_discard() {
   verify_device_identity "$adb" "$serial"
   package="$(jq -r .artifact.package "$handoff")"
   set +e
-  paths_output="$($adb -s "$serial" shell pm path "$package" 2>/dev/null | tr -d '\r')"
+  # See device_verify_live_handoff_locked: an explicit owner-user lookup
+  # avoids false failures caused by OEM parallel-space profiles.
+  paths_output="$($adb -s "$serial" shell pm path --user 0 "$package" 2>/dev/null | tr -d '\r')"
   pm_status=$?
   set -e
   ((pm_status == 0)) ||
