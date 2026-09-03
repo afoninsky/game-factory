@@ -3035,6 +3035,18 @@ device_handoff_discard() {
   paths_output="$($adb -s "$serial" shell pm path --user 0 "$package" 2>/dev/null | tr -d '\r')"
   pm_status=$?
   set -e
+  if ((pm_status != 0)) && [[ -z "$paths_output" ]]; then
+    # HONOR returns status 1 for a missing package. Confirm absence with the
+    # owner-user package list before treating that response as drift.
+    local package_list list_status
+    set +e
+    package_list="$($adb -s "$serial" shell pm list packages --user 0 "$package" 2>/dev/null | tr -d '\r')"
+    list_status=$?
+    set -e
+    if ((list_status == 0)) && [[ -z "$package_list" ]]; then
+      pm_status=0
+    fi
+  fi
   ((pm_status == 0)) ||
     fail "could not establish installed-APK drift on the configured Android device"
   if [[ -n "$paths_output" ]]; then

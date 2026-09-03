@@ -166,11 +166,22 @@ case "${1:-}" in
           "${GF_TEST_PACKAGE:?}" "${GF_TEST_SEMANTIC_MARKER:?}"
         ;;
       pm)
-        [[ "${3:-}" == path && "${4:-}" == --user && "${5:-}" == 0 &&
-          "${6:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
-        if [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]]; then
-          echo 'package:/data/app/~~gf-test/com.polarthread.routeforge-test/base.apk'
-        fi
+        case "${3:-}" in
+          path)
+            [[ "${4:-}" == --user && "${5:-}" == 0 &&
+              "${6:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
+            [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]] || exit 1
+            echo 'package:/data/app/~~gf-test/com.polarthread.routeforge-test/base.apk'
+            ;;
+          list)
+            [[ "${4:-}" == packages && "${5:-}" == --user && "${6:-}" == 0 &&
+              "${7:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
+            if [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]]; then
+              echo "package:${GF_TEST_PACKAGE:?}"
+            fi
+            ;;
+          *) exit 2 ;;
+        esac
         ;;
       rm)
         [[ "${3:-}" == -f && -n "${4:-}" ]] || exit 2
