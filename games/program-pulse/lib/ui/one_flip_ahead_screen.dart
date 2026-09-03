@@ -227,7 +227,10 @@ final class _StartScreen extends StatelessWidget {
                               padding: EdgeInsets.zero,
                               foregroundColor: KitchenColors.paper,
                             ),
-                            child: const Icon(Icons.tune_rounded),
+                            child: const Icon(
+                              Icons.tune_rounded,
+                              semanticLabel: 'Settings',
+                            ),
                           ),
                         ),
                       ],

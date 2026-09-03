@@ -48,6 +48,7 @@ void main() {
       find.bySemanticsLabel(RegExp('One Flip Ahead game ready')),
       findsOneWidget,
     );
+    expect(find.bySemanticsLabel('Settings'), findsOneWidget);
     expect(find.byType(Scrollable), findsNothing);
     expect(find.byKey(const Key('one-flip-ahead-board')), findsNothing);
     expect(tester.takeException(), isNull);
