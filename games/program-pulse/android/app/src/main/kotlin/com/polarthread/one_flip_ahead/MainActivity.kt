@@ -53,6 +53,7 @@ class MainActivity : FlutterActivity() {
                 "ui" to pool.load(this, R.raw.kitchen_ui, 1),
                 "prep" to pool.load(this, R.raw.kitchen_prep, 1),
                 "rotate" to pool.load(this, R.raw.kitchen_rotate, 1),
+                "bell" to pool.load(this, R.raw.kitchen_bell, 1),
                 "move" to pool.load(this, R.raw.kitchen_move, 1),
                 "delivery" to pool.load(this, R.raw.kitchen_delivery, 1),
                 "failure" to pool.load(this, R.raw.kitchen_failure, 1),
@@ -81,6 +82,21 @@ class MainActivity : FlutterActivity() {
             "savePreferences" -> {
                 savePreferences(call.arguments as? Map<*, *>)
                 result.success(null)
+            }
+            "recordScore" -> {
+                val arguments = call.arguments as? Map<*, *>
+                val score = (arguments?.get("score") as? Number)?.toInt()
+                val mode =
+                    (arguments?.get("mode") as? String)
+                        ?.takeIf { it in setOf("arcade", "step") }
+                val difficulty =
+                    (arguments?.get("difficulty") as? String)
+                        ?.takeIf { it in setOf("easy", "normal", "hard") }
+                if (score == null || score < 0 || mode == null || difficulty == null) {
+                    result.error("invalid_score", "Score scope is invalid", null)
+                } else {
+                    result.success(recordScore(score, mode, difficulty))
+                }
             }
             "startMusic" -> {
                 val arguments = call.arguments as? Map<*, *>
@@ -138,6 +154,7 @@ class MainActivity : FlutterActivity() {
             "soundEnabled" to preferences.getBoolean("soundEnabled", true),
             "hapticsEnabled" to preferences.getBoolean("hapticsEnabled", true),
             "difficulty" to preferences.getString("difficulty", "easy")!!,
+            "mode" to preferences.getString("mode", "arcade")!!,
         )
     }
 
@@ -149,7 +166,34 @@ class MainActivity : FlutterActivity() {
             .putBoolean("soundEnabled", values["soundEnabled"] as? Boolean ?: true)
             .putBoolean("hapticsEnabled", values["hapticsEnabled"] as? Boolean ?: true)
             .putString("difficulty", values["difficulty"] as? String ?: "easy")
+            .putString("mode", values["mode"] as? String ?: "arcade")
             .apply()
+    }
+
+    private fun recordScore(
+        score: Int,
+        mode: String,
+        difficulty: String,
+    ): List<Int> {
+        val preferences = getSharedPreferences("one_flip_ahead", Context.MODE_PRIVATE)
+        val key = "topScores_${mode}_$difficulty"
+        val stored =
+            preferences.getString(key, null)
+                ?: if (mode == "arcade" && difficulty == "easy") {
+                    preferences.getString("topScores", "")
+                } else {
+                    ""
+                }
+        val scores =
+            (stored
+                ?.split(',')
+                ?.mapNotNull(String::toIntOrNull)
+                ?.filter { it >= 0 }
+                .orEmpty() + score)
+                .sortedDescending()
+                .take(5)
+        preferences.edit().putString(key, scores.joinToString(",")).apply()
+        return scores
     }
 
     private fun startMusicIfReady() {

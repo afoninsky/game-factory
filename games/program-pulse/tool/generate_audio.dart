@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 const _sampleRate = 22050;
-const _secondsPerMusicBeat = .5; // 120 BPM: every service window is 2–4 beats.
+const _secondsPerMusicBeat = .5; // 120 BPM: every Arcade window is beat-aligned.
 
 void main() {
   final output = Directory('android/app/src/main/res/raw')
@@ -13,6 +13,7 @@ void main() {
   _writeTone(output, 'kitchen_ui', .08, 520, 690, .32);
   _writeTone(output, 'kitchen_prep', .055, 880, 1040, .25);
   _writeTone(output, 'kitchen_rotate', .10, 420, 730, .38);
+  _writeChord(output, 'kitchen_bell', <double>[1046.50, 1318.51], .22);
   _writeMovement(output);
   _writeChord(output, 'kitchen_delivery', <double>[523.25, 659.25], .30);
   _writeChord(output, 'kitchen_failure', <double>[246.94, 174.61], .38);

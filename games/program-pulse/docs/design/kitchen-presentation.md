@@ -1,6 +1,6 @@
 # Turntable Kitchen presentation candidate
 
-Status: timed Service Beat pivot approved for the next owner device review.
+Status: Arcade and Step presentation approved for the next owner device review.
 This companion records the approved presentation change without modifying or
 replacing the byte-stable mechanic brief.
 
@@ -15,8 +15,9 @@ than from hidden behavior or imprecise controls.
 
 For players who want a compact routing challenge, the kitchen asks them to turn
 the physical device under the next meal before a visible musical pulse closes.
-Every pulse advances all meals automatically, so route reading becomes an
-arcade rhythm without hiding the deterministic result order.
+Arcade advances every meal automatically on the musical pulse. Step lets the
+player prepare the same turntables without time pressure and ring an in-world
+service bell to commit the same deterministic simultaneous movement.
 
 ## Presentation contract
 
@@ -27,25 +28,53 @@ arcade rhythm without hiding the deterministic result order.
   numbered tables, and other visible product text are absent.
 - Destinations render as dining tables with chairs, tabletop depth, and a faded
   copy of the expected dish. Food is never framed in an abstract square.
+- A vertical delivery conveyor on the left shows every meal still waiting in
+  the current kitchen, ordered downward toward a lit stainless prep pass. The
+  route canvas starts to its right; there is no decorative left border.
 - Only a turntable currently holding a meal becomes interactive. Tap rotates it;
   a vertical swipe points it toward the upper or lower branch. One final state
   per switch/beat is used, and raw taps never score.
 - A persistent closing ring and 120 BPM audio subdivisions announce the next
   automatic move. The movement is animated and rules advance from the logical
   service clock, never from audio availability or render-frame count.
-- A wrong table or collision sends the failed meal through a visible return
-  chute, breaks one plate, resets the streak, and restores only the causal
+- A wrong table or collision moves the failed meal directly to a recognizable
+  trash bin in the bottom-right corner, without a pipe or teleport. Outside the
+  tutorial it breaks one plate, resets the streak, and restores only the causal
   decision beat. One failure can break at most one plate.
 - Relaxed starts with five plates; Rush and Chef start with three. Empty plates
   are the single game-over condition. Failure grants one extended recovery
   window rather than increasing speed.
 - The tutorial uses pulsing destinations, branch highlighting, and a moving hand
-  cue rather than explanatory text. Its first two service windows are slower;
-  the first meal demonstrates delivery before the second asks for a turn.
+  cue rather than explanatory text. Its six-second decision window lets the
+  first meal demonstrate delivery before the second asks for a turn. A tutorial
+  miss replays that decision without consuming a plate.
 - The kitchen canvas is edge-to-edge and has no bottom control or scrolling.
   Only pause, score, service ring, and plate state overlay the world.
-- The start screen owns Play, Difficulty, and Settings. Music, sounds, and
-  haptics are independent persistent local switches.
+- The start screen owns exactly three equal, centered text buttons: Play,
+  Difficulty, and Settings. Music, sounds, and haptics are independent
+  persistent local switches.
+- Difficulty also owns the persistent Arcade/Step selector. A missing saved
+  mode migrates to Arcade for existing players.
+- In Step, every currently actionable turntable has a persistent illuminated
+  ring. A recognizable service bell sits inside the lower kitchen canvas and
+  pulses only while a step can be accepted. One bell edge locks every gameplay
+  input, animates every active dish by one segment, resolves the shared rules,
+  and then unlocks the next decision. There is no countdown or prep tick.
+- Shift Over identifies mode and difficulty, then shows the descending local
+  top five for that exact pair. Arcade and Step scores never share a board. No
+  account or network is involved.
+
+## Service timing
+
+Every duration stays on the fixed 120 BPM musical grid. The final half-second
+of each decision window is therefore both an audible and visible warning.
+
+| Stage | Decision | Movement | Failed-meal travel |
+| --- | ---: | ---: | ---: |
+| Tutorial | 6.0 s | 1.0 s | 1.5 s |
+| Relaxed | 4.0 s | 1.0 s | 1.5 s |
+| Rush | 2.5 s | 1.0 s | 1.5 s |
+| Chef | 1.5 s | 1.0 s | 1.5 s |
 
 ## Complexity and interest curve
 
@@ -54,7 +83,7 @@ arcade rhythm without hiding the deterministic result order.
 | Tutorial | 2 random meals | Slow automatic pulse; turn-before-move | Immediate comprehension |
 | Relaxed | 2 random meals | Generous service window and five plates | Confident practice |
 | Rush | 3 random meals | Quicker pulse, shared paths and collisions | Focused pressure |
-| Chef | 4 random meals | One-second cycle and persistent state | Controlled mastery peak |
+| Chef | 4 random meals | Short decision window and persistent state | Controlled mastery peak |
 
 Food identities vary between generated kitchens for visual novelty. A repeated
 seed uses the exact same meal assignment, so failure review and replay never
@@ -65,8 +94,17 @@ meals are sampled without replacement.
 
 Selected now: automatic Service Beat play. Successful deliveries add causal
 score and streak value; a clear moves directly to another generated kitchen at
-the chosen difficulty. Idle play eventually breaks every plate, while repeated
-touches have no scoring value and risk leaving the switch in the wrong state.
+the chosen difficulty. Outside the forgiving tutorial, idle play eventually
+breaks every plate, while repeated touches have no scoring value and risk
+leaving the switch in the wrong state.
+
+Step is the untimed companion to Arcade, not a second ruleset. Delivery and
+streak points still come only from unique completed meal opportunities. A
+non-tutorial kitchen clear adds up to 200 efficiency points, reduced by 50 for
+each accepted switch change beyond the proven minimum and 25 for each accepted
+step beyond the certified completion length. The bonus floors at zero. Waiting,
+rejected bell presses, and raw switch input never score; reversible switch spam
+only reduces efficiency.
 
 Deferred: café decoration and cosmetic unlocks. They add art, persistence, and
 reward-economy cost before the puzzle loop is proven.
@@ -82,6 +120,9 @@ They weaken timing clarity or the existing trust contract.
   change percussion gain without restarting the musical grid.
 - Prep ticks divide the visible service window; the movement sound lands on the
   same logical boundary that commits the deterministic rules beat.
+- Step keeps the base layer relaxed and suppresses prep ticks. Rotation, an
+  in-key physical bell strike, movement, delivery, failure, and success remain
+  reactive on the same musical palette.
 - Delivery, failure, and success stingers temporarily duck the music, then
   restore the current intensity. Repeated prep cues use restrained pitch
   variants rather than identical machine-gun playback.
@@ -95,12 +136,14 @@ They weaken timing clarity or the existing trust contract.
 
 - Preserve the plain-Dart rules, solver, generator, seeds, result ordering, and
   release identity while presenting one deterministic beat at a time.
-- Verify the tutorial advances without a button, exposes one in-world turntable
-  before the causal beat, accepts tap and swipe, and succeeds after the turn.
+- Verify the Arcade tutorial advances without a button; verify Step remains
+  still until the bell, cues the bell before the turntable, accepts tap and
+  swipe, locks input during movement, and preserves forgiving retries.
 - Verify later kitchens expose two, three, and four visually distinct meals and
   that menu selection is repeatable for the same seed.
 - Verify 320×568, Pixel 7a, and Honor-sized surfaces without scrolling or
   overflow; lifecycle pause/resume; persisted settings; beat/music alignment;
-  wrong-route return recovery; and fresh generated kitchens.
+  direct wrong-route trash recovery; mode/difficulty-scoped top-five scores;
+  efficiency score invariants; and fresh generated kitchens.
 - Device review must still determine human comprehension, game feel, and replay
   desire; tests and renders cannot prove them.

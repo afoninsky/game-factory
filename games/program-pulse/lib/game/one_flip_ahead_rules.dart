@@ -354,7 +354,7 @@ final class OneFlipAheadRules {
     return _run(puzzle, commands, enforceCommandBudget: true);
   }
 
-  /// Runs the same deterministic rules for the live arcade presentation.
+  /// Runs the same deterministic rules for both live presentation modes.
   ///
   /// The puzzle command budget remains solver and efficiency metadata. Live
   /// play accepts one final orientation per switch and beat so an invisible

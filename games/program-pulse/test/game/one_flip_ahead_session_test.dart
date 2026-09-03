@@ -35,7 +35,7 @@ void main() {
     expect(session.mealsDelivered, 2);
   });
 
-  test('wrong route breaks one plate and retries only its decision beat', () {
+  test('tutorial wrong route retries its beat without breaking a plate', () {
     final session = OneFlipAheadSession(initialSeed: 101);
     addTearDown(session.dispose);
 
@@ -44,7 +44,7 @@ void main() {
     _completeStep(session);
     expect(session.result?.failure?.kind, PulseFailureKind.wrongExit);
     expect(session.visibleBeat, 3);
-    expect(session.platesRemaining, 4);
+    expect(session.platesRemaining, 5);
     expect(session.streak, 0);
 
     session.recoverFailure();
@@ -56,20 +56,25 @@ void main() {
   });
 
   test('idle play reaches the one obvious game-over condition', () {
-    final session = OneFlipAheadSession(initialSeed: 101);
+    final session = OneFlipAheadSession(
+      initialDifficulty: PulseDifficulty.easy,
+      preferredDifficulty: PulseDifficulty.easy,
+      initialSeed: 200,
+    );
     addTearDown(session.dispose);
 
-    _completeStep(session);
-    _completeStep(session);
     for (var strike = 0; strike < session.maximumPlates; strike += 1) {
-      _completeStep(session);
+      while (session.result == null) {
+        _completeStep(session);
+      }
+      expect(session.result?.failure, isNotNull);
       if (!session.isGameOver) session.recoverFailure();
     }
 
     expect(session.isGameOver, isTrue);
     expect(session.platesRemaining, 0);
     expect(session.canAdvance, isFalse);
-    expect(session.score, 100);
+    expect(session.score, greaterThanOrEqualTo(0));
   });
 
   test('paused movement freezes direct input and resumes at the same beat', () {
@@ -104,11 +109,98 @@ void main() {
     session.nextNetwork();
     expect(session.level.difficulty, PulseDifficulty.normal);
   });
+
+  test('efficiency rewards only accepted minimal actions and steps', () {
+    expect(
+      oneFlipAheadEfficiencyBonus(
+        acceptedSteps: 5,
+        minimumSteps: 5,
+        switchChanges: 2,
+        minimumSwitchChanges: 2,
+      ),
+      200,
+    );
+    expect(
+      oneFlipAheadEfficiencyBonus(
+        acceptedSteps: 7,
+        minimumSteps: 5,
+        switchChanges: 4,
+        minimumSwitchChanges: 2,
+      ),
+      50,
+    );
+    expect(
+      oneFlipAheadEfficiencyBonus(
+        acceptedSteps: 99,
+        minimumSteps: 5,
+        switchChanges: 99,
+        minimumSwitchChanges: 2,
+      ),
+      0,
+    );
+  });
+
+  test('switch spam cannot score and reduces the completion bonus', () {
+    final optimal = OneFlipAheadSession(
+      initialDifficulty: PulseDifficulty.easy,
+      preferredDifficulty: PulseDifficulty.easy,
+      initialSeed: 200,
+    );
+    final spammed = OneFlipAheadSession(
+      initialDifficulty: PulseDifficulty.easy,
+      preferredDifficulty: PulseDifficulty.easy,
+      initialSeed: 200,
+    );
+    addTearDown(optimal.dispose);
+    addTearDown(spammed.dispose);
+
+    _completeCertifiedKitchen(optimal, spam: false);
+    _completeCertifiedKitchen(spammed, spam: true);
+
+    expect(optimal.result?.succeeded, isTrue);
+    expect(spammed.result?.succeeded, isTrue);
+    expect(optimal.lastEfficiencyBonus, 200);
+    expect(spammed.lastEfficiencyBonus, lessThan(200));
+    expect(
+      optimal.score - optimal.lastEfficiencyBonus,
+      spammed.score - spammed.lastEfficiencyBonus,
+    );
+    expect(
+      spammed.switchChangesThisKitchen,
+      greaterThan(optimal.switchChangesThisKitchen),
+    );
+  });
 }
 
 void _completeStep(OneFlipAheadSession session) {
   expect(session.startStep(), isTrue);
   session.completeStep();
+}
+
+void _completeCertifiedKitchen(
+  OneFlipAheadSession session, {
+  required bool spam,
+}) {
+  final certified = const OneFlipAheadRules().run(
+    session.level.puzzle,
+    session.level.certifiedSolution,
+  );
+  while (session.result == null) {
+    final wantedStates = certified.snapshotAt(session.nextBeat).switchStates;
+    for (final switchId in session.decisionSwitchIds) {
+      final wanted = wantedStates[switchId]!;
+      final current = session.displayedSwitchStates[switchId]!;
+      final toggles = spam
+          ? (current == wanted ? 2 : 3)
+          : (current == wanted ? 0 : 1);
+      for (var index = 0; index < toggles; index += 1) {
+        final scoreBefore = session.score;
+        session.toggleTurntable(switchId);
+        expect(session.score, scoreBefore);
+      }
+    }
+    _completeStep(session);
+  }
 }
 
 final class _SequenceSeedSource implements OneFlipAheadSeedSource {

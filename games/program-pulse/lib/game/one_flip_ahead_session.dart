@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -33,7 +34,7 @@ final class PulseDebugEvent {
   final Map<String, Object?> values;
 }
 
-/// Deterministic state for one automatic-service shift.
+/// Deterministic state shared by automatic and bell-driven service.
 final class OneFlipAheadSession extends ChangeNotifier {
   OneFlipAheadSession({
     OneFlipAheadSeedSource? seedSource,
@@ -49,6 +50,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
        _preferredDifficulty = _playableDifficulty(preferredDifficulty),
        _level = puzzleFactory.generate(initialDifficulty, initialSeed ?? 101),
        _platesRemaining = _plateCount(preferredDifficulty) {
+    _minimumSteps = _certifiedMinimumSteps();
     _roundStartedAt = _now();
     _recordLoaded();
   }
@@ -76,6 +78,10 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int _kitchensCleared = 0;
   int _deliveredBeforeStep = 0;
   int _lastDeliveryCount = 0;
+  int _stepsThisKitchen = 0;
+  int _switchChangesThisKitchen = 0;
+  int _lastEfficiencyBonus = 0;
+  late int _minimumSteps;
 
   OneFlipAheadLevel get level => _level;
   UnmodifiableListView<FlipCommand> get commands =>
@@ -95,6 +101,9 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int get mealsDelivered => _mealsDelivered;
   int get kitchensCleared => _kitchensCleared;
   int get lastDeliveryCount => _lastDeliveryCount;
+  int get stepsThisKitchen => _stepsThisKitchen;
+  int get switchChangesThisKitchen => _switchChangesThisKitchen;
+  int get lastEfficiencyBonus => _lastEfficiencyBonus;
   bool get isGameOver => _platesRemaining == 0;
   bool get canAdvance =>
       !_isPlaying &&
@@ -173,6 +182,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
         'beat': nextBeat,
       });
     }
+    _switchChangesThisKitchen += 1;
     _refreshForecast();
     notifyListeners();
   }
@@ -191,6 +201,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _lastDeliveryCount = 0;
     _visibleBeat = nextBeat;
     _stepResult = _forecast?.resultBeat == _visibleBeat ? _forecast : null;
+    _stepsThisKitchen += 1;
     _isPlaying = true;
     _isPlaybackPaused = false;
     _record('movement_started', <String, Object?>{
@@ -206,6 +217,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _isPlaying = false;
     _isPlaybackPaused = false;
     _result = _stepResult;
+    _lastEfficiencyBonus = 0;
     _lastDeliveryCount =
         (visibleSnapshot?.deliveredPulseIds.length ?? 0) - _deliveredBeforeStep;
     if (_lastDeliveryCount > 0) {
@@ -228,19 +240,32 @@ final class OneFlipAheadSession extends ChangeNotifier {
       'node': failure?.nodeId,
     });
     if (failure != null) {
-      _platesRemaining = (_platesRemaining - 1).clamp(0, maximumPlates).toInt();
       _streak = 0;
-      _record('plate_broken', <String, Object?>{
-        'remaining': _platesRemaining,
-        'reason': failure.kind.name,
-      });
+      if (_level.difficulty == PulseDifficulty.tutorial) {
+        _record('tutorial_retry', <String, Object?>{
+          'reason': failure.kind.name,
+        });
+      } else {
+        _platesRemaining = (_platesRemaining - 1)
+            .clamp(0, maximumPlates)
+            .toInt();
+        _record('plate_broken', <String, Object?>{
+          'remaining': _platesRemaining,
+          'reason': failure.kind.name,
+        });
+      }
     } else if (_result?.succeeded ?? false) {
       if (_level.difficulty != PulseDifficulty.tutorial) {
         _kitchensCleared += 1;
+        _lastEfficiencyBonus = _calculateEfficiencyBonus();
+        _score += _lastEfficiencyBonus;
       }
       _record('kitchen_completed', <String, Object?>{
         'commands': _result!.commandsUsed,
         'optimal': _result!.optimalProgram,
+        'steps': _stepsThisKitchen,
+        'switchChanges': _switchChangesThisKitchen,
+        'efficiencyBonus': _lastEfficiencyBonus,
         'milliseconds': _now().difference(_roundStartedAt).inMilliseconds,
       });
     }
@@ -248,7 +273,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
   }
 
   /// Restores only the failed decision beat after its meal leaves via the
-  /// return chute. Earlier deliveries and shift progress remain intact.
+  /// trash animation. Earlier deliveries and shift progress remain intact.
   void recoverFailure() {
     final failed = _result;
     if (failed?.failure == null || isGameOver) return;
@@ -316,6 +341,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
 
   void _load(PulseDifficulty difficulty, int seed) {
     _level = _puzzleFactory.generate(difficulty, seed);
+    _minimumSteps = _certifiedMinimumSteps();
     _commands.clear();
     _forecast = null;
     _result = null;
@@ -324,6 +350,9 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _isPlaying = false;
     _isPlaybackPaused = false;
     _lastDeliveryCount = 0;
+    _stepsThisKitchen = 0;
+    _switchChangesThisKitchen = 0;
+    _lastEfficiencyBonus = 0;
     _roundStartedAt = _now();
     _recordLoaded();
     notifyListeners();
@@ -352,6 +381,21 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _mealsDelivered = 0;
     _kitchensCleared = 0;
     _lastDeliveryCount = 0;
+    _stepsThisKitchen = 0;
+    _switchChangesThisKitchen = 0;
+    _lastEfficiencyBonus = 0;
+  }
+
+  int _certifiedMinimumSteps() =>
+      _rules.run(_level.puzzle, _level.certifiedSolution).resultBeat;
+
+  int _calculateEfficiencyBonus() {
+    return oneFlipAheadEfficiencyBonus(
+      acceptedSteps: _stepsThisKitchen,
+      minimumSteps: _minimumSteps,
+      switchChanges: _switchChangesThisKitchen,
+      minimumSwitchChanges: _level.certifiedSolution.length,
+    );
   }
 
   SwitchState _opposite(SwitchState state) => switch (state) {
@@ -371,3 +415,18 @@ int _plateCount(PulseDifficulty difficulty) => switch (difficulty) {
   PulseDifficulty.tutorial || PulseDifficulty.easy => 5,
   PulseDifficulty.normal || PulseDifficulty.hard => 3,
 };
+
+int oneFlipAheadEfficiencyBonus({
+  required int acceptedSteps,
+  required int minimumSteps,
+  required int switchChanges,
+  required int minimumSwitchChanges,
+}) {
+  const maximumBonus = 200;
+  final unnecessaryChanges = math.max(0, switchChanges - minimumSwitchChanges);
+  final unnecessarySteps = math.max(0, acceptedSteps - minimumSteps);
+  return math.max(
+    0,
+    maximumBonus - unnecessaryChanges * 50 - unnecessarySteps * 25,
+  );
+}
