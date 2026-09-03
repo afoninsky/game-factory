@@ -34,12 +34,19 @@ grading, deterministic replay, invalid plans/graphs, and solver outcomes.
 ## Playable prototype
 
 The presentation uses a physical serving kitchen rather than software or graph
-vocabulary. Select a bell, then tap a round in-world turntable to schedule a
-`TURN` before every meal advances on its conveyor. Playback shows the bell,
-rotation, and meal movement in order. Destinations are round dining tables with
-chairs and named place settings. A failure freezes on its causal bell with the
-meal, wrong table or collision, and turntable states; the scrubber reconstructs
-earlier immutable beats.
+vocabulary. A closing service ring and synchronized 120 BPM score announce each
+automatic movement. Tap a round in-world turntable to rotate it, or swipe toward
+the intended table, before every meal glides one conveyor segment. Destinations
+are round dining tables with chairs and food artwork rather than product names.
+A wrong table or collision breaks one visible plate, sends the meal through a
+return chute, and restores only the failed decision beat.
+
+The kitchen is an edge-to-edge canvas with no bottom advance button. The start
+screen exposes Play, Difficulty, and Settings; music, sounds, and haptics are
+independent persistent local controls. Original generated base/percussion stems
+stay on one musical grid while difficulty and streak change intensity. Rules
+remain driven by the deterministic service scheduler, so muting music cannot
+change gameplay.
 
 Generated kitchens draw a seed-stable subset from 12 visually distinct foods:
 pizza, ramen, sushi, cake, burger and fries, grilled fish, tacos, roast chicken,
@@ -53,7 +60,7 @@ recover to a solver-verified known-good seed. The validator proves pulse, exit,
 switch, beat, command-capacity, persistent-state, and collision relevance; a
 separate policy suite rejects idle, fixed-position, target-blind, timing-blind,
 always-first-switch, and command-spam strategies. Collision, wrong-exit, and
-deadline results each have distinct text and icon identities. Debug evidence
+deadline results retain distinct visual and semantic identities. Debug evidence
 stays in memory and contains no SDK or network transport.
 
 ## Commands

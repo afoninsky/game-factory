@@ -33,7 +33,7 @@ final class PulseDebugEvent {
   final Map<String, Object?> values;
 }
 
-/// Direct control over the next visible kitchen movement.
+/// Deterministic state for one automatic-service shift.
 final class OneFlipAheadSession extends ChangeNotifier {
   OneFlipAheadSession({
     OneFlipAheadSeedSource? seedSource,
@@ -41,11 +41,14 @@ final class OneFlipAheadSession extends ChangeNotifier {
     this._rules = const OneFlipAheadRules(),
     OneFlipAheadNow? now,
     PulseDifficulty initialDifficulty = PulseDifficulty.tutorial,
+    PulseDifficulty preferredDifficulty = PulseDifficulty.easy,
     int? initialSeed,
   }) : _seedSource = seedSource ?? IncrementingSeedSource(),
        _puzzleFactory = puzzleFactory,
        _now = now ?? DateTime.now,
-       _level = puzzleFactory.generate(initialDifficulty, initialSeed ?? 101) {
+       _preferredDifficulty = _playableDifficulty(preferredDifficulty),
+       _level = puzzleFactory.generate(initialDifficulty, initialSeed ?? 101),
+       _platesRemaining = _plateCount(preferredDifficulty) {
     _roundStartedAt = _now();
     _recordLoaded();
   }
@@ -65,6 +68,14 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int _visibleBeat = 0;
   bool _isPlaying = false;
   bool _isPlaybackPaused = false;
+  PulseDifficulty _preferredDifficulty;
+  int _platesRemaining;
+  int _score = 0;
+  int _streak = 0;
+  int _mealsDelivered = 0;
+  int _kitchensCleared = 0;
+  int _deliveredBeforeStep = 0;
+  int _lastDeliveryCount = 0;
 
   OneFlipAheadLevel get level => _level;
   UnmodifiableListView<FlipCommand> get commands =>
@@ -76,13 +87,22 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int get nextBeat => _visibleBeat + 1;
   bool get isPlaying => _isPlaying;
   bool get isPlaybackPaused => _isPlaybackPaused;
+  PulseDifficulty get preferredDifficulty => _preferredDifficulty;
+  int get platesRemaining => _platesRemaining;
+  int get maximumPlates => _plateCount(_preferredDifficulty);
+  int get score => _score;
+  int get streak => _streak;
+  int get mealsDelivered => _mealsDelivered;
+  int get kitchensCleared => _kitchensCleared;
+  int get lastDeliveryCount => _lastDeliveryCount;
+  bool get isGameOver => _platesRemaining == 0;
   bool get canAdvance =>
       !_isPlaying &&
       !_isPlaybackPaused &&
+      !isGameOver &&
       _result == null &&
       nextBeat <= _level.puzzle.horizon;
   bool get canRotate => canAdvance && decisionSwitchIds.isNotEmpty;
-  int get commandsRemaining => _level.puzzle.commandBudget - _commands.length;
 
   BeatSnapshot? get visibleSnapshot {
     if (_visibleBeat == 0) return null;
@@ -146,14 +166,6 @@ final class OneFlipAheadSession extends ChangeNotifier {
         'beat': nextBeat,
       });
     } else {
-      if (_commands.length >= _level.puzzle.commandBudget) {
-        _record('turn_rejected_budget', <String, Object?>{
-          'switch': switchId,
-          'beat': nextBeat,
-        });
-        notifyListeners();
-        return;
-      }
       _commands.add(command);
       _sortCommands();
       _record('turn_added', <String, Object?>{
@@ -175,6 +187,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
   bool startStep() {
     if (!canAdvance) return false;
     _refreshForecast();
+    _deliveredBeforeStep = deliveredPulseIds.length;
+    _lastDeliveryCount = 0;
     _visibleBeat = nextBeat;
     _stepResult = _forecast?.resultBeat == _visibleBeat ? _forecast : null;
     _isPlaying = true;
@@ -192,6 +206,20 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _isPlaying = false;
     _isPlaybackPaused = false;
     _result = _stepResult;
+    _lastDeliveryCount =
+        (visibleSnapshot?.deliveredPulseIds.length ?? 0) - _deliveredBeforeStep;
+    if (_lastDeliveryCount > 0) {
+      for (var index = 0; index < _lastDeliveryCount; index += 1) {
+        _score += 100 + _streak * 25;
+        _streak += 1;
+        _mealsDelivered += 1;
+      }
+      _record('meals_delivered', <String, Object?>{
+        'count': _lastDeliveryCount,
+        'score': _score,
+        'streak': _streak,
+      });
+    }
     final failure = _result?.failure;
     _record('movement_finished', <String, Object?>{
       'beat': _visibleBeat,
@@ -199,7 +227,17 @@ final class OneFlipAheadSession extends ChangeNotifier {
       'reason': failure?.kind.name,
       'node': failure?.nodeId,
     });
-    if (_result?.succeeded ?? false) {
+    if (failure != null) {
+      _platesRemaining = (_platesRemaining - 1).clamp(0, maximumPlates).toInt();
+      _streak = 0;
+      _record('plate_broken', <String, Object?>{
+        'remaining': _platesRemaining,
+        'reason': failure.kind.name,
+      });
+    } else if (_result?.succeeded ?? false) {
+      if (_level.difficulty != PulseDifficulty.tutorial) {
+        _kitchensCleared += 1;
+      }
       _record('kitchen_completed', <String, Object?>{
         'commands': _result!.commandsUsed,
         'optimal': _result!.optimalProgram,
@@ -209,9 +247,11 @@ final class OneFlipAheadSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  void rewindFailure() {
+  /// Restores only the failed decision beat after its meal leaves via the
+  /// return chute. Earlier deliveries and shift progress remain intact.
+  void recoverFailure() {
     final failed = _result;
-    if (failed?.failure == null) return;
+    if (failed?.failure == null || isGameOver) return;
     final failedBeat = failed!.resultBeat;
     _commands.removeWhere((command) => command.beat >= failedBeat);
     _visibleBeat = failedBeat - 1;
@@ -220,7 +260,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _isPlaying = false;
     _isPlaybackPaused = false;
     _refreshForecast();
-    _record('failure_rewound', <String, Object?>{
+    _record('failure_recovered', <String, Object?>{
       'failedBeat': failedBeat,
       'visibleBeat': _visibleBeat,
     });
@@ -246,26 +286,32 @@ final class OneFlipAheadSession extends ChangeNotifier {
 
   void chooseDifficulty(PulseDifficulty difficulty) {
     if (_isPlaying || _isPlaybackPaused) return;
-    _load(difficulty, _seedSource.nextSeed());
+    _preferredDifficulty = _playableDifficulty(difficulty);
+    _resetShift();
+    _load(_preferredDifficulty, _seedSource.nextSeed());
   }
 
   void nextNetwork() {
     if (_isPlaying || _isPlaybackPaused) return;
     final difficulty = switch (_level.difficulty) {
-      PulseDifficulty.tutorial => PulseDifficulty.easy,
-      PulseDifficulty.easy => PulseDifficulty.normal,
-      PulseDifficulty.normal || PulseDifficulty.hard => PulseDifficulty.hard,
+      PulseDifficulty.tutorial => _preferredDifficulty,
+      PulseDifficulty.easy ||
+      PulseDifficulty.normal ||
+      PulseDifficulty.hard => _preferredDifficulty,
     };
     _load(difficulty, _seedSource.nextSeed());
   }
 
-  void restartKitchen() {
-    if (_isPlaying || _isPlaybackPaused) return;
-    _load(_level.difficulty, _level.seed);
+  void restartShift({bool includeTutorial = false}) {
+    _resetShift();
+    _load(
+      includeTutorial ? PulseDifficulty.tutorial : _preferredDifficulty,
+      includeTutorial ? 101 : _seedSource.nextSeed(),
+    );
   }
 
   void _refreshForecast() {
-    _forecast = _rules.run(_level.puzzle, _commands);
+    _forecast = _rules.runLive(_level.puzzle, _commands);
   }
 
   void _load(PulseDifficulty difficulty, int seed) {
@@ -277,6 +323,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _visibleBeat = 0;
     _isPlaying = false;
     _isPlaybackPaused = false;
+    _lastDeliveryCount = 0;
     _roundStartedAt = _now();
     _recordLoaded();
     notifyListeners();
@@ -298,6 +345,15 @@ final class OneFlipAheadSession extends ChangeNotifier {
     });
   }
 
+  void _resetShift() {
+    _platesRemaining = maximumPlates;
+    _score = 0;
+    _streak = 0;
+    _mealsDelivered = 0;
+    _kitchensCleared = 0;
+    _lastDeliveryCount = 0;
+  }
+
   SwitchState _opposite(SwitchState state) => switch (state) {
     SwitchState.left => SwitchState.right,
     SwitchState.right => SwitchState.left,
@@ -307,3 +363,11 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _debugEvents.add(PulseDebugEvent(type: type, at: _now(), values: values));
   }
 }
+
+PulseDifficulty _playableDifficulty(PulseDifficulty difficulty) =>
+    difficulty == PulseDifficulty.tutorial ? PulseDifficulty.easy : difficulty;
+
+int _plateCount(PulseDifficulty difficulty) => switch (difficulty) {
+  PulseDifficulty.tutorial || PulseDifficulty.easy => 5,
+  PulseDifficulty.normal || PulseDifficulty.hard => 3,
+};

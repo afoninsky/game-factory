@@ -4,7 +4,7 @@ import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 
 void main() {
-  test('tutorial teaches two moves before exposing direct rotation', () {
+  test('tutorial teaches movement before exposing a timed rotation', () {
     final session = OneFlipAheadSession(
       initialSeed: 101,
       now: () => DateTime.utc(2026, 9, 2, 12),
@@ -16,13 +16,13 @@ void main() {
     _completeStep(session);
     expect(session.visibleBeat, 1);
     expect(session.decisionSwitchIds, isEmpty);
-    expect(session.result, isNull);
 
     _completeStep(session);
     expect(session.visibleBeat, 2);
     expect(session.deliveredPulseIds, contains('triangle-1'));
     expect(session.decisionSwitchIds, <String>{'A'});
-    expect(session.highlightedTargetExitIds, <String>{'RIGHT'});
+    expect(session.score, 100);
+    expect(session.streak, 1);
 
     session.toggleTurntable('A');
     expect(session.hasCommand('A', 3), isTrue);
@@ -31,18 +31,11 @@ void main() {
 
     expect(session.result?.succeeded, isTrue);
     expect(session.result?.optimalProgram, isTrue);
-    expect(
-      session.debugEvents.map((event) => event.type),
-      containsAll(<String>[
-        'movement_started',
-        'movement_finished',
-        'turn_added',
-        'kitchen_completed',
-      ]),
-    );
+    expect(session.score, 225);
+    expect(session.mealsDelivered, 2);
   });
 
-  test('wrong route rewinds to the causal turntable choice', () {
+  test('wrong route breaks one plate and retries only its decision beat', () {
     final session = OneFlipAheadSession(initialSeed: 101);
     addTearDown(session.dispose);
 
@@ -51,12 +44,32 @@ void main() {
     _completeStep(session);
     expect(session.result?.failure?.kind, PulseFailureKind.wrongExit);
     expect(session.visibleBeat, 3);
+    expect(session.platesRemaining, 4);
+    expect(session.streak, 0);
 
-    session.rewindFailure();
+    session.recoverFailure();
     expect(session.result, isNull);
     expect(session.visibleBeat, 2);
     expect(session.decisionSwitchIds, <String>{'A'});
+    expect(session.score, 100);
     expect(session.canAdvance, isTrue);
+  });
+
+  test('idle play reaches the one obvious game-over condition', () {
+    final session = OneFlipAheadSession(initialSeed: 101);
+    addTearDown(session.dispose);
+
+    _completeStep(session);
+    _completeStep(session);
+    for (var strike = 0; strike < session.maximumPlates; strike += 1) {
+      _completeStep(session);
+      if (!session.isGameOver) session.recoverFailure();
+    }
+
+    expect(session.isGameOver, isTrue);
+    expect(session.platesRemaining, 0);
+    expect(session.canAdvance, isFalse);
+    expect(session.score, 100);
   });
 
   test('paused movement freezes direct input and resumes at the same beat', () {
@@ -68,7 +81,6 @@ void main() {
     session.pausePlayback();
     expect(session.isPlaybackPaused, isTrue);
     expect(session.startStep(), isFalse);
-    expect(session.visibleBeat, 1);
     expect(session.resumePlayback(), isTrue);
     session.completeStep();
 
@@ -77,22 +89,20 @@ void main() {
     expect(session.result, isNull);
   });
 
-  test('completed kitchens progress through increasing meal complexity', () {
-    final source = _SequenceSeedSource(<int>[200, 300, 400, 401]);
-    final session = OneFlipAheadSession(seedSource: source, initialSeed: 101);
+  test('selected difficulty persists after the tutorial kitchen', () {
+    final source = _SequenceSeedSource(<int>[300, 301]);
+    final session = OneFlipAheadSession(
+      seedSource: source,
+      initialSeed: 101,
+      preferredDifficulty: PulseDifficulty.normal,
+    );
     addTearDown(session.dispose);
 
     session.nextNetwork();
-    expect(session.level.difficulty, PulseDifficulty.easy);
-    expect(session.level.puzzle.pulses, hasLength(2));
+    expect(session.level.difficulty, PulseDifficulty.normal);
+    expect(session.maximumPlates, 3);
     session.nextNetwork();
     expect(session.level.difficulty, PulseDifficulty.normal);
-    expect(session.level.puzzle.pulses, hasLength(3));
-    session.nextNetwork();
-    expect(session.level.difficulty, PulseDifficulty.hard);
-    expect(session.level.puzzle.pulses, hasLength(4));
-    session.nextNetwork();
-    expect(session.level.difficulty, PulseDifficulty.hard);
   });
 }
 

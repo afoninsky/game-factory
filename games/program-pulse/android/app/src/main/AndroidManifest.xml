@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:label="One Flip Ahead"
-        android:name="${applicationName}">
+        android:name="${applicationName}"
+        android:appCategory="game">
         <activity
             android:name=".MainActivity"
             android:exported="true"

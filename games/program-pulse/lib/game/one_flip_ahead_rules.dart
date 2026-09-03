@@ -351,8 +351,25 @@ final class OneFlipAheadRules {
   const OneFlipAheadRules();
 
   PulseRunResult run(PulsePuzzle puzzle, Iterable<FlipCommand> commands) {
+    return _run(puzzle, commands, enforceCommandBudget: true);
+  }
+
+  /// Runs the same deterministic rules for the live arcade presentation.
+  ///
+  /// The puzzle command budget remains solver and efficiency metadata. Live
+  /// play accepts one final orientation per switch and beat so an invisible
+  /// depleted planning budget can never reject a direct touch.
+  PulseRunResult runLive(PulsePuzzle puzzle, Iterable<FlipCommand> commands) {
+    return _run(puzzle, commands, enforceCommandBudget: false);
+  }
+
+  PulseRunResult _run(
+    PulsePuzzle puzzle,
+    Iterable<FlipCommand> commands, {
+    required bool enforceCommandBudget,
+  }) {
     final plan = List<FlipCommand>.unmodifiable(commands);
-    _validatePlan(puzzle, plan);
+    _validatePlan(puzzle, plan, enforceCommandBudget: enforceCommandBudget);
     final byBeat = <int, List<FlipCommand>>{};
     for (final command in plan) {
       byBeat.putIfAbsent(command.beat, () => <FlipCommand>[]).add(command);
@@ -483,8 +500,12 @@ final class OneFlipAheadRules {
     throw StateError('A finite run must produce a result');
   }
 
-  void _validatePlan(PulsePuzzle puzzle, List<FlipCommand> commands) {
-    if (commands.length > puzzle.commandBudget) {
+  void _validatePlan(
+    PulsePuzzle puzzle,
+    List<FlipCommand> commands, {
+    required bool enforceCommandBudget,
+  }) {
+    if (enforceCommandBudget && commands.length > puzzle.commandBudget) {
       throw ArgumentError('Plan exceeds the command budget');
     }
     final placements = <String>{};

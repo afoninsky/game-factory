@@ -25,8 +25,12 @@ final class OneFlipAheadGame extends FlameGame {
   double _phase = 0;
   double _movementElapsed = 0;
   double _movementDuration = .76;
+  double _returnElapsed = 0;
+  double _returnDuration = .52;
+  double _serviceProgress = 0;
   bool _movementActive = false;
   bool _movementReversed = false;
+  bool _returnActive = false;
   bool _visualsPaused = false;
 
   double get movementProgress {
@@ -35,6 +39,12 @@ final class OneFlipAheadGame extends FlameGame {
   }
 
   bool get movementActive => _movementActive;
+
+  bool get returnActive => _returnActive;
+
+  void setServiceProgress(double progress) {
+    _serviceProgress = progress.clamp(0, 1);
+  }
 
   @override
   Color backgroundColor() => KitchenColors.tile;
@@ -61,6 +71,19 @@ final class OneFlipAheadGame extends FlameGame {
     _movementActive = false;
   }
 
+  void beginFailureReturn({required Duration duration}) {
+    _returnDuration = math.max(duration.inMicroseconds / 1000000, .001);
+    _returnElapsed = 0;
+    _returnActive = true;
+    _movementActive = false;
+    _visualsPaused = false;
+  }
+
+  void completeFailureReturn() {
+    _returnElapsed = _returnDuration;
+    _returnActive = false;
+  }
+
   void pauseVisuals() => _visualsPaused = true;
 
   void resumeVisuals() => _visualsPaused = false;
@@ -69,6 +92,9 @@ final class OneFlipAheadGame extends FlameGame {
     _movementActive = false;
     _movementReversed = false;
     _movementElapsed = 0;
+    _returnActive = false;
+    _returnElapsed = 0;
+    _serviceProgress = 0;
     _turnAnimations.clear();
     _visualsPaused = false;
   }
@@ -85,6 +111,9 @@ final class OneFlipAheadGame extends FlameGame {
     _phase = (_phase + dt * 1.35) % 1;
     if (_movementActive) {
       _movementElapsed = math.min(_movementDuration, _movementElapsed + dt);
+    }
+    if (_returnActive) {
+      _returnElapsed = math.min(_returnDuration, _returnElapsed + dt);
     }
     for (final animation in _turnAnimations.values) {
       animation.elapsed = math.min(animation.duration, animation.elapsed + dt);
@@ -108,6 +137,7 @@ final class OneFlipAheadGame extends FlameGame {
     };
 
     _drawKitchenBackground(canvas);
+    _drawReturnChute(canvas);
     for (final node in level.puzzle.nodes.values) {
       for (final target in _outgoing(node)) {
         final selected =
@@ -174,6 +204,35 @@ final class OneFlipAheadGame extends FlameGame {
         Paint()..color = KitchenColors.mustard,
       );
     }
+  }
+
+  void _drawReturnChute(Canvas canvas) {
+    final center = Offset(30 * _scale, size.y - 48 * _scale);
+    final shadow = Rect.fromCenter(
+      center: center.translate(0, 5 * _scale),
+      width: 48 * _scale,
+      height: 33 * _scale,
+    );
+    canvas
+      ..drawRRect(
+        RRect.fromRectAndRadius(shadow, Radius.circular(9 * _scale)),
+        Paint()..color = KitchenColors.woodDark,
+      )
+      ..drawRRect(
+        RRect.fromRectAndRadius(
+          shadow.translate(0, -5 * _scale),
+          Radius.circular(9 * _scale),
+        ),
+        Paint()..color = KitchenColors.tomatoDark,
+      )
+      ..drawLine(
+        center.translate(-11 * _scale, -8 * _scale),
+        center.translate(11 * _scale, -8 * _scale),
+        Paint()
+          ..color = Colors.white
+          ..strokeWidth = 3 * _scale
+          ..strokeCap = StrokeCap.round,
+      );
   }
 
   void _drawConveyor(
@@ -319,11 +378,16 @@ final class OneFlipAheadGame extends FlameGame {
         }
         final isDecision = session.decisionSwitchIds.contains(node.id);
         if (isDecision) {
-          final pulse = (math.sin(_phase * math.pi * 2) + 1) / 2;
+          final pulse = Curves.easeIn.transform(_serviceProgress);
           canvas.drawCircle(
             center,
-            (38 + pulse * 6) * _scale,
-            Paint()..color = KitchenColors.mustard.withAlpha(78),
+            (38 + pulse * 9) * _scale,
+            Paint()
+              ..color = Color.lerp(
+                KitchenColors.mint,
+                KitchenColors.tomato,
+                pulse,
+              )!.withAlpha(82),
           );
         }
         canvas
@@ -486,6 +550,27 @@ final class OneFlipAheadGame extends FlameGame {
     KitchenMenu menu,
     BeatSnapshot? snapshot,
   ) {
+    if (_returnActive && snapshot != null) {
+      final failureIds = snapshot.failure?.pulseIds.toSet() ?? const <String>{};
+      final progress = Curves.easeInBack.transform(
+        (_returnElapsed / _returnDuration).clamp(0, 1),
+      );
+      final chute = Offset(30 * _scale, size.y - 61 * _scale);
+      for (final entry in snapshot.pulsePositions.entries) {
+        final start = layout.point(entry.value).translate(0, -31 * _scale);
+        final failed = failureIds.contains(entry.key);
+        final center = failed ? Offset.lerp(start, chute, progress)! : start;
+        _drawDish(
+          canvas,
+          menu.dishFor(entry.key),
+          center,
+          51 * _scale * (failed ? 1 - progress * .45 : 1),
+          opacity: failed ? 1 - progress * .45 : 1,
+        );
+      }
+      return;
+    }
+
     if (_movementActive && snapshot != null) {
       final raw = Curves.easeInOutCubic.transform(movementProgress);
       final progress = _movementReversed ? 1 - raw : raw;

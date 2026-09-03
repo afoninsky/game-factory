@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
@@ -7,174 +8,689 @@ import '../game/one_flip_ahead_game.dart';
 import '../game/one_flip_ahead_puzzles.dart';
 import '../game/one_flip_ahead_rules.dart';
 import '../game/one_flip_ahead_session.dart';
+import '../platform/one_flip_ahead_platform.dart';
 import 'one_flip_ahead_theme.dart';
 
 final class OneFlipAheadScreen extends StatefulWidget {
   const OneFlipAheadScreen({
     super.key,
     this.session,
-    this.playbackInterval = const Duration(milliseconds: 760),
+    this.cycleInterval,
+    this.platform = const SystemOneFlipAheadPlatform(),
   });
 
   final OneFlipAheadSession? session;
-  final Duration playbackInterval;
+  final Duration? cycleInterval;
+  final OneFlipAheadPlatform platform;
 
   @override
   State<OneFlipAheadScreen> createState() => _OneFlipAheadScreenState();
 }
 
-enum _MotionPhase { idle, moving, failureHold, reversing }
-
-final class _OneFlipAheadScreenState extends State<OneFlipAheadScreen>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
-  late final OneFlipAheadSession _session;
-  late final OneFlipAheadGame _game;
-  late final bool _ownsSession;
-  late final AnimationController _cueController;
-
-  Timer? _phaseTimer;
-  _MotionPhase _phase = _MotionPhase.idle;
-  Duration _phaseRemaining = Duration.zero;
-  DateTime? _phaseStartedAt;
-  bool _motionPaused = false;
-
-  Duration get _stepDuration => widget.playbackInterval;
-  Duration get _failureHold => widget.playbackInterval == Duration.zero
-      ? Duration.zero
-      : const Duration(milliseconds: 520);
+final class _OneFlipAheadScreenState extends State<OneFlipAheadScreen> {
+  OneFlipAheadPreferences _preferences = const OneFlipAheadPreferences();
+  OneFlipAheadSession? _activeSession;
+  bool _usedInjectedSession = false;
 
   @override
   void initState() {
     super.initState();
-    _ownsSession = widget.session == null;
-    _session = widget.session ?? OneFlipAheadSession();
-    _game = OneFlipAheadGame(session: _session);
-    _cueController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 720),
-    )..repeat(reverse: true);
-    _session.addListener(_rebuild);
-    WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadPreferences());
   }
 
   @override
   void dispose() {
-    _phaseTimer?.cancel();
+    if (_activeSession != widget.session) {
+      _activeSession?.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _loadPreferences() async {
+    final preferences = await widget.platform.loadPreferences();
+    if (mounted) setState(() => _preferences = preferences);
+  }
+
+  void _savePreferences(OneFlipAheadPreferences preferences) {
+    setState(() => _preferences = preferences);
+    unawaited(widget.platform.savePreferences(preferences));
+  }
+
+  void _play() {
+    final injected = widget.session;
+    final session = injected != null && !_usedInjectedSession
+        ? injected
+        : OneFlipAheadSession(
+            preferredDifficulty: _preferences.difficulty,
+            initialDifficulty: PulseDifficulty.tutorial,
+            initialSeed: 101,
+          );
+    _usedInjectedSession = injected != null;
+    setState(() => _activeSession = session);
+    widget.platform.play(
+      KitchenFeedbackEvent.ui,
+      soundEnabled: _preferences.soundEnabled,
+      hapticsEnabled: false,
+    );
+  }
+
+  void _home() {
+    final session = _activeSession;
+    setState(() => _activeSession = null);
+    if (session != null && session != widget.session) session.dispose();
+  }
+
+  Future<void> _showDifficulty() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: KitchenColors.paper,
+      showDragHandle: true,
+      builder: (context) => _DifficultySheet(
+        selected: _preferences.difficulty,
+        onSelected: (difficulty) {
+          _savePreferences(_preferences.copyWith(difficulty: difficulty));
+          Navigator.pop(context);
+        },
+      ),
+    );
+  }
+
+  Future<void> _showSettings() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: KitchenColors.paper,
+      showDragHandle: true,
+      builder: (context) => _SettingsSheet(
+        preferences: _preferences,
+        onChanged: _savePreferences,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = _activeSession;
+    return Semantics(
+      container: true,
+      label: session == null
+          ? 'One Flip Ahead start screen'
+          : 'One Flip Ahead game ready',
+      child: session == null
+          ? _StartScreen(
+              preferences: _preferences,
+              onPlay: _play,
+              onDifficulty: _showDifficulty,
+              onSettings: _showSettings,
+            )
+          : _TimedKitchen(
+              key: ObjectKey(session),
+              session: session,
+              preferences: _preferences,
+              platform: widget.platform,
+              cycleInterval: widget.cycleInterval,
+              onSettings: _showSettings,
+              onHome: _home,
+            ),
+    );
+  }
+}
+
+final class _StartScreen extends StatelessWidget {
+  const _StartScreen({
+    required this.preferences,
+    required this.onPlay,
+    required this.onDifficulty,
+    required this.onSettings,
+  });
+
+  final OneFlipAheadPreferences preferences;
+  final VoidCallback onPlay;
+  final VoidCallback onDifficulty;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: <Widget>[
+          const Positioned.fill(child: CustomPaint(painter: _MenuPainter())),
+          SafeArea(
+            minimum: const EdgeInsets.fromLTRB(24, 14, 24, 20),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight < 610;
+                return Column(
+                  children: <Widget>[
+                    const Spacer(),
+                    _PlateMark(compact: compact),
+                    SizedBox(height: compact ? 10 : 18),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'ONE FLIP AHEAD',
+                        key: const Key('game-title'),
+                        style: Theme.of(context).textTheme.headlineLarge
+                            ?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -1.8,
+                              color: KitchenColors.ink,
+                            ),
+                      ),
+                    ),
+                    SizedBox(height: compact ? 5 : 8),
+                    Text(
+                      'Turn the kitchen. Catch the beat.',
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: KitchenColors.woodDark,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: compact ? 58 : 66,
+                      child: FilledButton.icon(
+                        key: const Key('play-button'),
+                        onPressed: onPlay,
+                        icon: const Icon(Icons.play_arrow_rounded, size: 30),
+                        label: const Text('PLAY'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: SizedBox(
+                            height: 54,
+                            child: OutlinedButton.icon(
+                              key: const Key('difficulty-button'),
+                              onPressed: onDifficulty,
+                              icon: const Icon(Icons.local_fire_department),
+                              label: Text(
+                                difficultyName(preferences.difficulty),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SizedBox(
+                          width: 62,
+                          height: 54,
+                          child: OutlinedButton(
+                            key: const Key('settings-button'),
+                            onPressed: onSettings,
+                            style: OutlinedButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: const Icon(Icons.tune_rounded),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+final class _PlateMark extends StatelessWidget {
+  const _PlateMark({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final extent = compact ? 98.0 : 126.0;
+    return SizedBox.square(
+      dimension: extent,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: KitchenColors.paper,
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Color(0x356C4034),
+              blurRadius: 18,
+              offset: Offset(0, 9),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: KitchenColors.mint, width: 7),
+            ),
+            child: const Icon(
+              Icons.sync_rounded,
+              size: 56,
+              color: KitchenColors.tomato,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _MenuPainter extends CustomPainter {
+  const _MenuPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = KitchenColors.tile);
+    final tile = Paint()
+      ..color = Colors.white.withAlpha(55)
+      ..strokeWidth = 1.2;
+    for (var x = 0.0; x < size.width; x += 44) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), tile);
+    }
+    for (var y = 0.0; y < size.height; y += 44) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), tile);
+    }
+    const stripeWidth = 54.0;
+    for (var x = -stripeWidth; x < size.width + stripeWidth; x += stripeWidth) {
+      canvas.drawRect(
+        Rect.fromLTWH(x, 0, stripeWidth, 34),
+        Paint()
+          ..color = ((x / stripeWidth).round()).isEven
+              ? KitchenColors.tomato
+              : KitchenColors.paper,
+      );
+    }
+    final counter = Rect.fromLTWH(0, size.height - 112, size.width, 112);
+    canvas.drawRect(counter, Paint()..color = KitchenColors.woodDark);
+    canvas.drawRect(
+      Rect.fromLTWH(0, counter.top, size.width, 13),
+      Paint()..color = KitchenColors.mustard,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MenuPainter oldDelegate) => false;
+}
+
+enum _RunPhase { decision, moving, returning, celebrating, gameOver }
+
+final class _TimedKitchen extends StatefulWidget {
+  const _TimedKitchen({
+    required this.session,
+    required this.preferences,
+    required this.platform,
+    required this.onSettings,
+    required this.onHome,
+    this.cycleInterval,
+    super.key,
+  });
+
+  final OneFlipAheadSession session;
+  final OneFlipAheadPreferences preferences;
+  final OneFlipAheadPlatform platform;
+  final Duration? cycleInterval;
+  final Future<void> Function() onSettings;
+  final VoidCallback onHome;
+
+  @override
+  State<_TimedKitchen> createState() => _TimedKitchenState();
+}
+
+final class _TimedKitchenState extends State<_TimedKitchen>
+    with WidgetsBindingObserver, TickerProviderStateMixin {
+  late final OneFlipAheadGame _game;
+  late final AnimationController _serviceController;
+  late final AnimationController _cueController;
+  Timer? _phaseTimer;
+  final List<Timer> _prepTimers = <Timer>[];
+  final Stopwatch _phaseStopwatch = Stopwatch();
+  _RunPhase _phase = _RunPhase.decision;
+  Duration _phaseDuration = Duration.zero;
+  Duration _pausedRemaining = Duration.zero;
+  bool _paused = false;
+
+  _BeatTiming get _timing => _BeatTiming.forDifficulty(
+    widget.session.level.difficulty,
+    overrideCycle: widget.cycleInterval,
+  );
+
+  bool get _acceptsInput => !_paused && _phase == _RunPhase.decision;
+
+  @override
+  void initState() {
+    super.initState();
+    _game = OneFlipAheadGame(session: widget.session);
+    _serviceController = AnimationController(vsync: this)
+      ..addListener(() {
+        _game.setServiceProgress(_serviceController.value);
+      });
+    _cueController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 720),
+    )..repeat(reverse: true);
+    widget.session.addListener(_rebuild);
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _startService();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _TimedKitchen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preferences.musicEnabled != widget.preferences.musicEnabled) {
+      unawaited(
+        widget.platform.setMusic(
+          enabled: widget.preferences.musicEnabled && !_paused,
+          intensity: _musicIntensity,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelTimers();
+    unawaited(widget.platform.stopMusic());
+    _serviceController.dispose();
     _cueController.dispose();
     WidgetsBinding.instance.removeObserver(this);
-    _session.removeListener(_rebuild);
-    if (_ownsSession) _session.dispose();
+    widget.session.removeListener(_rebuild);
     super.dispose();
+  }
+
+  double get _musicIntensity {
+    final base = switch (widget.session.preferredDifficulty) {
+      PulseDifficulty.tutorial || PulseDifficulty.easy => .12,
+      PulseDifficulty.normal => .45,
+      PulseDifficulty.hard => .72,
+    };
+    return math.min(1, base + widget.session.streak * .045);
   }
 
   void _rebuild() {
     if (mounted) setState(() {});
   }
 
-  void _advance() {
-    if (_motionPaused) {
-      _resumeMotion();
-      return;
-    }
-    if (_phase != _MotionPhase.idle) return;
-    if (_session.result?.succeeded ?? false) {
-      _session.nextNetwork();
-      _game.resetVisuals();
-      return;
-    }
-    if (!_session.startStep()) return;
-    _game.beginMovement(duration: _stepDuration);
-    _beginPhase(_MotionPhase.moving, _stepDuration);
+  void _startService() {
+    unawaited(
+      widget.platform.startMusic(
+        enabled: widget.preferences.musicEnabled,
+        intensity: _musicIntensity,
+      ),
+    );
+    _beginDecision();
   }
 
-  void _beginPhase(_MotionPhase phase, Duration duration) {
-    _phaseTimer?.cancel();
-    _phase = phase;
-    _phaseRemaining = duration;
-    _phaseStartedAt = DateTime.now();
-    _phaseTimer = Timer(duration, _completePhase);
+  void _beginDecision({Duration? duration}) {
+    if (!mounted || _paused || widget.session.isGameOver) return;
+    _phase = _RunPhase.decision;
+    final decisionDuration = duration ?? _timing.decision;
+    _serviceController.duration = decisionDuration;
+    _serviceController.forward(from: 0);
+    _schedulePrepCues(decisionDuration);
+    _schedulePhase(decisionDuration);
     if (mounted) setState(() {});
+  }
+
+  void _schedulePrepCues(Duration duration) {
+    for (final timer in _prepTimers) {
+      timer.cancel();
+    }
+    _prepTimers.clear();
+    const spacing = Duration(milliseconds: 500);
+    var offset = Duration.zero;
+    var variation = 0;
+    while (offset < duration) {
+      final cueVariation = variation;
+      if (offset == Duration.zero) {
+        _play(
+          KitchenFeedbackEvent.prep,
+          haptics: false,
+          variation: cueVariation,
+        );
+      } else {
+        _prepTimers.add(
+          Timer(offset, () {
+            if (_acceptsInput) {
+              _play(
+                KitchenFeedbackEvent.prep,
+                haptics: false,
+                variation: cueVariation,
+              );
+            }
+          }),
+        );
+      }
+      offset += spacing;
+      variation += 1;
+    }
+  }
+
+  void _schedulePhase(Duration duration) {
+    _phaseTimer?.cancel();
+    _phaseDuration = duration;
+    _phaseStopwatch
+      ..reset()
+      ..start();
+    _phaseTimer = Timer(duration, _completePhase);
   }
 
   void _completePhase() {
     _phaseTimer = null;
-    _phaseStartedAt = null;
+    _phaseStopwatch
+      ..stop()
+      ..reset();
     switch (_phase) {
-      case _MotionPhase.idle:
+      case _RunPhase.decision:
+        _commitMovement();
+      case _RunPhase.moving:
+        _finishMovement();
+      case _RunPhase.returning:
+        _finishReturn();
+      case _RunPhase.celebrating:
+        _nextKitchen();
+      case _RunPhase.gameOver:
         return;
-      case _MotionPhase.moving:
-        _game.completeMovement();
-        _session.completeStep();
-        if (_session.result?.failure != null) {
-          _beginPhase(_MotionPhase.failureHold, _failureHold);
-        } else {
-          _phase = _MotionPhase.idle;
-          if (mounted) setState(() {});
-        }
-      case _MotionPhase.failureHold:
-        _game.beginMovement(duration: _stepDuration, reversed: true);
-        _beginPhase(_MotionPhase.reversing, _stepDuration);
-      case _MotionPhase.reversing:
-        _game.completeMovement();
-        _session.rewindFailure();
-        _phase = _MotionPhase.idle;
-        if (mounted) setState(() {});
     }
   }
 
+  void _commitMovement() {
+    for (final timer in _prepTimers) {
+      timer.cancel();
+    }
+    _prepTimers.clear();
+    _serviceController.stop();
+    _serviceController.value = 1;
+    if (!widget.session.startStep()) return;
+    _phase = _RunPhase.moving;
+    _play(KitchenFeedbackEvent.move, haptics: false);
+    _game.beginMovement(duration: _timing.movement);
+    _schedulePhase(_timing.movement);
+    if (mounted) setState(() {});
+  }
+
+  void _finishMovement() {
+    _game.completeMovement();
+    widget.session.completeStep();
+    if (widget.session.result?.failure != null) {
+      _phase = _RunPhase.returning;
+      _play(KitchenFeedbackEvent.failure);
+      _game.beginFailureReturn(duration: _timing.failureReturn);
+      _schedulePhase(_timing.failureReturn);
+      if (mounted) setState(() {});
+      return;
+    }
+    if (widget.session.result?.succeeded ?? false) {
+      _phase = _RunPhase.celebrating;
+      _play(KitchenFeedbackEvent.success);
+      unawaited(
+        widget.platform.setMusic(
+          enabled: widget.preferences.musicEnabled,
+          intensity: math.min(1, _musicIntensity + .18),
+        ),
+      );
+      _schedulePhase(_timing.successHold);
+      if (mounted) setState(() {});
+      return;
+    }
+    if (widget.session.lastDeliveryCount > 0) {
+      _play(KitchenFeedbackEvent.delivery);
+    }
+    unawaited(
+      widget.platform.setMusic(
+        enabled: widget.preferences.musicEnabled,
+        intensity: _musicIntensity,
+      ),
+    );
+    _beginDecision();
+  }
+
+  void _finishReturn() {
+    _game.completeFailureReturn();
+    if (widget.session.isGameOver) {
+      _phase = _RunPhase.gameOver;
+      unawaited(widget.platform.stopMusic());
+      if (mounted) setState(() {});
+      return;
+    }
+    widget.session.recoverFailure();
+    _beginDecision(duration: _timing.recoveryDecision);
+  }
+
+  void _nextKitchen() {
+    widget.session.nextNetwork();
+    _game.resetVisuals();
+    unawaited(
+      widget.platform.startMusic(
+        enabled: widget.preferences.musicEnabled,
+        intensity: _musicIntensity,
+      ),
+    );
+    _beginDecision();
+  }
+
   void _rotate(String switchId) {
-    if (_motionPaused || _phase != _MotionPhase.idle) return;
-    final before = _session.displayedSwitchStates[switchId];
+    if (!_acceptsInput) return;
+    final before = widget.session.displayedSwitchStates[switchId];
     if (before == null) return;
-    _session.toggleTurntable(switchId);
-    final after = _session.displayedSwitchStates[switchId];
-    if (after != null) _game.animateTurntable(switchId, before, after);
+    widget.session.toggleTurntable(switchId);
+    final after = widget.session.displayedSwitchStates[switchId];
+    if (after != null && after != before) {
+      _game.animateTurntable(switchId, before, after);
+      _play(KitchenFeedbackEvent.rotate);
+    }
   }
 
   void _swipe(String switchId, double verticalVelocity) {
-    if (_motionPaused || _phase != _MotionPhase.idle) return;
-    final node = _session.level.puzzle.nodes[switchId];
-    if (node is! SwitchNode || verticalVelocity.abs() < 40) return;
-    final leftY = _session.level.nodePositions[node.left]!.y;
-    final rightY = _session.level.nodePositions[node.right]!.y;
+    if (!_acceptsInput || verticalVelocity.abs() < 40) return;
+    final node = widget.session.level.puzzle.nodes[switchId];
+    if (node is! SwitchNode) return;
+    final leftY = widget.session.level.nodePositions[node.left]!.y;
+    final rightY = widget.session.level.nodePositions[node.right]!.y;
     final wantsUpper = verticalVelocity < 0;
     final wanted = wantsUpper == (leftY < rightY)
         ? SwitchState.left
         : SwitchState.right;
-    final before = _session.displayedSwitchStates[switchId];
-    _session.setTurntableState(switchId, wanted);
-    final after = _session.displayedSwitchStates[switchId];
-    if (before != null && after != null) {
+    final before = widget.session.displayedSwitchStates[switchId];
+    widget.session.setTurntableState(switchId, wanted);
+    final after = widget.session.displayedSwitchStates[switchId];
+    if (before != null && after != null && before != after) {
       _game.animateTurntable(switchId, before, after);
+      _play(KitchenFeedbackEvent.rotate);
     }
   }
 
-  void _pauseMotion() {
-    if (_phase == _MotionPhase.idle || _motionPaused) return;
-    final started = _phaseStartedAt;
-    if (started != null) {
-      final elapsed = DateTime.now().difference(started);
-      _phaseRemaining = elapsed >= _phaseRemaining
-          ? Duration.zero
-          : _phaseRemaining - elapsed;
-    }
+  void _play(
+    KitchenFeedbackEvent event, {
+    bool haptics = true,
+    int variation = 0,
+  }) {
+    widget.platform.play(
+      event,
+      soundEnabled: widget.preferences.soundEnabled,
+      hapticsEnabled: haptics && widget.preferences.hapticsEnabled,
+      variation: variation,
+    );
+  }
+
+  void _pause() {
+    if (_paused || _phase == _RunPhase.gameOver) return;
+    final elapsed = _phaseStopwatch.elapsed;
+    _pausedRemaining = elapsed >= _phaseDuration
+        ? Duration.zero
+        : _phaseDuration - elapsed;
     _phaseTimer?.cancel();
     _phaseTimer = null;
-    _phaseStartedAt = null;
-    _motionPaused = true;
+    _phaseStopwatch.stop();
+    for (final timer in _prepTimers) {
+      timer.cancel();
+    }
+    _prepTimers.clear();
+    _serviceController.stop();
+    _cueController.stop();
     _game.pauseVisuals();
-    _session.pausePlayback();
+    widget.session.pausePlayback();
+    _paused = true;
+    unawaited(widget.platform.pauseMusic());
     if (mounted) setState(() {});
   }
 
-  void _resumeMotion() {
-    if (!_motionPaused) return;
-    _motionPaused = false;
-    _session.resumePlayback();
+  void _resume() {
+    if (!_paused) return;
+    _paused = false;
     _game.resumeVisuals();
-    _phaseStartedAt = DateTime.now();
-    _phaseTimer = Timer(_phaseRemaining, _completePhase);
+    widget.session.resumePlayback();
+    _cueController.repeat(reverse: true);
+    if (_phase == _RunPhase.decision) {
+      _serviceController.forward();
+      _schedulePrepCues(_pausedRemaining);
+    }
+    unawaited(
+      widget.platform.setMusic(
+        enabled: widget.preferences.musicEnabled,
+        intensity: _musicIntensity,
+      ),
+    );
+    _schedulePhase(_pausedRemaining);
     if (mounted) setState(() {});
+  }
+
+  void _restart() {
+    _cancelTimers();
+    _paused = false;
+    widget.session.restartShift();
+    _game.resetVisuals();
+    _cueController.repeat(reverse: true);
+    unawaited(
+      widget.platform.startMusic(
+        enabled: widget.preferences.musicEnabled,
+        intensity: _musicIntensity,
+      ),
+    );
+    _beginDecision();
+  }
+
+  void _goHome() {
+    _cancelTimers();
+    unawaited(widget.platform.stopMusic());
+    widget.onHome();
+  }
+
+  void _cancelTimers() {
+    _phaseTimer?.cancel();
+    _phaseTimer = null;
+    for (final timer in _prepTimers) {
+      timer.cancel();
+    }
+    _prepTimers.clear();
   }
 
   @override
@@ -183,159 +699,297 @@ final class _OneFlipAheadScreenState extends State<OneFlipAheadScreen>
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
-      _pauseMotion();
+      _pause();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Semantics(
-        container: true,
-        label: 'One Flip Ahead game ready',
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final landscape = constraints.maxWidth > constraints.maxHeight;
-              final board = _Board(
-                session: _session,
-                game: _game,
-                cueAnimation: _cueController,
-                motionPaused: _motionPaused,
-                onTurntable: _rotate,
-                onSwipe: _swipe,
-              );
-              final control = _AdvanceControl(
-                session: _session,
-                phase: _phase,
-                paused: _motionPaused,
-                cueAnimation: _cueController,
-                onPressed: _advance,
-              );
-              if (landscape) {
-                return Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(child: board),
-                      const SizedBox(width: 8),
-                      SizedBox(width: 96, child: control),
-                    ],
-                  ),
-                );
-              }
-              return Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  children: <Widget>[
-                    Expanded(child: board),
-                    const SizedBox(height: 8),
-                    SizedBox(height: 88, child: control),
-                  ],
+      extendBody: true,
+      body: Stack(
+        key: const Key('one-flip-ahead-surface'),
+        children: <Widget>[
+          Positioned.fill(
+            child: Semantics(
+              image: true,
+              label: _boardSemantics(widget.session),
+              child: ExcludeSemantics(
+                child: GameWidget<OneFlipAheadGame>(
+                  key: const Key('one-flip-ahead-board'),
+                  game: _game,
                 ),
-              );
-            },
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final size = Size(constraints.maxWidth, constraints.maxHeight);
+                return Stack(
+                  children: <Widget>[
+                    for (final switchId in widget.session.decisionSwitchIds)
+                      _TurntableTarget(
+                        key: Key('turntable-$switchId'),
+                        center: oneFlipAheadNodeOffset(
+                          turntablePosition(widget.session.level, switchId),
+                          size,
+                        ),
+                        id: switchId,
+                        selected: widget.session.hasCommand(
+                          switchId,
+                          widget.session.nextBeat,
+                        ),
+                        enabled: _acceptsInput,
+                        progress: _serviceController,
+                        onTap: () => _rotate(switchId),
+                        onSwipe: (velocity) => _swipe(switchId, velocity),
+                      ),
+                    if (_showTutorialCue)
+                      for (final switchId
+                          in widget.session.decisionSwitchIds.take(1))
+                        _TurntableCue(
+                          center: oneFlipAheadNodeOffset(
+                            turntablePosition(widget.session.level, switchId),
+                            size,
+                          ),
+                          animation: _cueController,
+                        ),
+                  ],
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            minimum: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: _GameHud(
+                session: widget.session,
+                progress: _serviceController,
+                paused: _paused,
+                onPause: _pause,
+              ),
+            ),
+          ),
+          if (_paused)
+            Positioned.fill(
+              child: _PauseOverlay(
+                onResume: _resume,
+                onRestart: _restart,
+                onSettings: widget.onSettings,
+                onHome: _goHome,
+              ),
+            ),
+          if (_phase == _RunPhase.gameOver)
+            Positioned.fill(
+              child: _GameOverOverlay(
+                score: widget.session.score,
+                meals: widget.session.mealsDelivered,
+                onAgain: _restart,
+                onHome: _goHome,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  bool get _showTutorialCue =>
+      _acceptsInput &&
+      widget.session.level.difficulty == PulseDifficulty.tutorial &&
+      widget.session.decisionSwitchIds.isNotEmpty &&
+      !widget.session.hasPendingTurn;
+}
+
+final class _BeatTiming {
+  const _BeatTiming({required this.decision, required this.movement});
+
+  final Duration decision;
+  final Duration movement;
+
+  Duration get failureReturn => const Duration(milliseconds: 500);
+  Duration get successHold => const Duration(milliseconds: 1000);
+  Duration get recoveryDecision => decision + const Duration(milliseconds: 500);
+
+  static _BeatTiming forDifficulty(
+    PulseDifficulty difficulty, {
+    Duration? overrideCycle,
+  }) {
+    if (overrideCycle case final cycle?) {
+      final total = math.max(20, cycle.inMilliseconds);
+      final movement = math.max(8, (total * .35).round());
+      return _BeatTiming(
+        decision: Duration(milliseconds: total - movement),
+        movement: Duration(milliseconds: movement),
+      );
+    }
+    return switch (difficulty) {
+      PulseDifficulty.tutorial => const _BeatTiming(
+        decision: Duration(milliseconds: 2000),
+        movement: Duration(milliseconds: 500),
+      ),
+      PulseDifficulty.easy => const _BeatTiming(
+        decision: Duration(milliseconds: 1500),
+        movement: Duration(milliseconds: 500),
+      ),
+      PulseDifficulty.normal => const _BeatTiming(
+        decision: Duration(milliseconds: 1000),
+        movement: Duration(milliseconds: 500),
+      ),
+      PulseDifficulty.hard => const _BeatTiming(
+        decision: Duration(milliseconds: 500),
+        movement: Duration(milliseconds: 500),
+      ),
+    };
+  }
+}
+
+final class _GameHud extends StatelessWidget {
+  const _GameHud({
+    required this.session,
+    required this.progress,
+    required this.paused,
+    required this.onPause,
+  });
+
+  final OneFlipAheadSession session;
+  final Animation<double> progress;
+  final bool paused;
+  final VoidCallback onPause;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _HudButton(
+          key: const Key('pause-button'),
+          label: 'Pause kitchen',
+          onTap: onPause,
+        ),
+        const Spacer(),
+        Semantics(
+          label: '${session.score} points',
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: _hudDecoration,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                child: Text(
+                  '${session.score}',
+                  key: const Key('score'),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: KitchenColors.ink,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+        const SizedBox(width: 8),
+        AnimatedBuilder(
+          animation: progress,
+          builder: (context, _) => Semantics(
+            label: paused ? 'Service beat paused' : 'Next movement approaching',
+            child: SizedBox.square(
+              dimension: 48,
+              child: DecoratedBox(
+                decoration: _hudDecoration,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: CircularProgressIndicator(
+                    key: const Key('service-beat'),
+                    value: progress.value,
+                    strokeWidth: 5,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: KitchenColors.mint.withAlpha(95),
+                    color: Color.lerp(
+                      KitchenColors.mintDark,
+                      KitchenColors.tomato,
+                      progress.value,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          label:
+              '${session.platesRemaining} of ${session.maximumPlates} plates remaining',
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: _hudDecoration,
+              child: SizedBox(
+                height: 48,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (
+                        var index = 0;
+                        index < session.maximumPlates;
+                        index += 1
+                      )
+                        Icon(
+                          index < session.platesRemaining
+                              ? Icons.dinner_dining_rounded
+                              : Icons.heart_broken_rounded,
+                          size: session.maximumPlates > 3 ? 17 : 22,
+                          color: index < session.platesRemaining
+                              ? KitchenColors.tomato
+                              : KitchenColors.beltDark.withAlpha(100),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-final class _Board extends StatelessWidget {
-  const _Board({
-    required this.session,
-    required this.game,
-    required this.cueAnimation,
-    required this.motionPaused,
-    required this.onTurntable,
-    required this.onSwipe,
-  });
+const BoxDecoration _hudDecoration = BoxDecoration(
+  color: Color(0xEDFFFDF4),
+  borderRadius: BorderRadius.all(Radius.circular(99)),
+  boxShadow: <BoxShadow>[
+    BoxShadow(color: Color(0x286C4034), blurRadius: 8, offset: Offset(0, 3)),
+  ],
+);
 
-  final OneFlipAheadSession session;
-  final OneFlipAheadGame game;
-  final Animation<double> cueAnimation;
-  final bool motionPaused;
-  final ValueChanged<String> onTurntable;
-  final void Function(String switchId, double verticalVelocity) onSwipe;
+final class _HudButton extends StatelessWidget {
+  const _HudButton({required this.label, required this.onTap, super.key});
+
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: KitchenColors.tile,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: KitchenColors.woodDark, width: 3),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x376A4034),
-            blurRadius: 14,
-            offset: Offset(0, 6),
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 28,
+          child: const SizedBox.square(
+            dimension: 48,
+            child: DecoratedBox(
+              decoration: _hudDecoration,
+              child: Icon(Icons.pause_rounded, color: KitchenColors.ink),
+            ),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final boardSize = Size(constraints.maxWidth, constraints.maxHeight);
-            final decisionIds = session.decisionSwitchIds;
-            final tutorialDecision =
-                session.level.difficulty == PulseDifficulty.tutorial &&
-                decisionIds.isNotEmpty &&
-                !session.hasPendingTurn &&
-                !motionPaused;
-            return Stack(
-              key: const Key('one-flip-ahead-surface'),
-              children: <Widget>[
-                Positioned.fill(
-                  child: Semantics(
-                    label: _boardSemantics(session),
-                    image: true,
-                    child: ExcludeSemantics(
-                      child: GameWidget<OneFlipAheadGame>(
-                        key: const Key('one-flip-ahead-board'),
-                        game: game,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 9,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(child: _ProgressDots(session: session)),
-                ),
-                if (session.level.difficulty != PulseDifficulty.tutorial)
-                  Positioned(
-                    top: 8,
-                    right: 9,
-                    child: IgnorePointer(child: _TurnBudget(session: session)),
-                  ),
-                for (final switchId in decisionIds)
-                  _TurntableTarget(
-                    key: Key('turntable-$switchId'),
-                    center: oneFlipAheadNodeOffset(
-                      turntablePosition(session.level, switchId),
-                      boardSize,
-                    ),
-                    id: switchId,
-                    selected: session.hasCommand(switchId, session.nextBeat),
-                    onTap: () => onTurntable(switchId),
-                    onSwipe: (velocity) => onSwipe(switchId, velocity),
-                  ),
-                if (tutorialDecision)
-                  for (final switchId in decisionIds.take(1))
-                    _TurntableCue(
-                      center: oneFlipAheadNodeOffset(
-                        turntablePosition(session.level, switchId),
-                        boardSize,
-                      ),
-                      animation: cueAnimation,
-                    ),
-              ],
-            );
-          },
         ),
       ),
     );
@@ -347,6 +1001,8 @@ final class _TurntableTarget extends StatelessWidget {
     required this.center,
     required this.id,
     required this.selected,
+    required this.enabled,
+    required this.progress,
     required this.onTap,
     required this.onSwipe,
     super.key,
@@ -355,33 +1011,43 @@ final class _TurntableTarget extends StatelessWidget {
   final Offset center;
   final String id;
   final bool selected;
+  final bool enabled;
+  final Animation<double> progress;
   final VoidCallback onTap;
   final ValueChanged<double> onSwipe;
 
   @override
   Widget build(BuildContext context) {
     return Positioned(
-      left: center.dx - 46,
-      top: center.dy - 46,
-      width: 92,
-      height: 92,
+      left: center.dx - 48,
+      top: center.dy - 48,
+      width: 96,
+      height: 96,
       child: Semantics(
         button: true,
+        enabled: enabled,
         selected: selected,
         label: 'Turntable. Tap to rotate, or swipe toward a table.',
-        onTap: onTap,
+        onTap: enabled ? onTap : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          onVerticalDragEnd: (details) => onSwipe(details.primaryVelocity ?? 0),
-          child: Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: KitchenColors.mustard.withAlpha(190),
-                  width: selected ? 4 : 2,
+          onTap: enabled ? onTap : null,
+          onVerticalDragEnd: enabled
+              ? (details) => onSwipe(details.primaryVelocity ?? 0)
+              : null,
+          child: AnimatedBuilder(
+            animation: progress,
+            builder: (context, _) => Padding(
+              padding: const EdgeInsets.all(3),
+              child: CircularProgressIndicator(
+                value: progress.value,
+                strokeWidth: selected ? 6 : 4,
+                strokeCap: StrokeCap.round,
+                backgroundColor: Colors.white.withAlpha(70),
+                color: Color.lerp(
+                  KitchenColors.mintDark,
+                  KitchenColors.tomato,
+                  progress.value,
                 ),
               ),
             ),
@@ -402,20 +1068,20 @@ final class _TurntableCue extends StatelessWidget {
   Widget build(BuildContext context) {
     return Positioned(
       left: center.dx - 8,
-      top: center.dy + 18,
+      top: center.dy + 19,
       child: IgnorePointer(
         child: AnimatedBuilder(
           animation: animation,
           builder: (context, child) => Transform.translate(
-            offset: Offset(0, 8 * animation.value),
+            offset: Offset(0, 9 * animation.value),
             child: child,
           ),
           child: const Icon(
             Icons.touch_app_rounded,
             key: Key('turntable-cue'),
             color: KitchenColors.ink,
-            size: 42,
-            shadows: <Shadow>[Shadow(color: Colors.white, blurRadius: 8)],
+            size: 43,
+            shadows: <Shadow>[Shadow(color: Colors.white, blurRadius: 9)],
           ),
         ),
       ),
@@ -423,74 +1089,79 @@ final class _TurntableCue extends StatelessWidget {
   }
 }
 
-final class _ProgressDots extends StatelessWidget {
-  const _ProgressDots({required this.session});
+final class _PauseOverlay extends StatelessWidget {
+  const _PauseOverlay({
+    required this.onResume,
+    required this.onRestart,
+    required this.onSettings,
+    required this.onHome,
+  });
 
-  final OneFlipAheadSession session;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label:
-          '${session.deliveredPulseIds.length} of ${session.level.puzzle.pulses.length} meals delivered',
-      child: ExcludeSemantics(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            for (final pulse in session.level.puzzle.pulses)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 10,
-                height: 10,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: session.deliveredPulseIds.contains(pulse.id)
-                      ? KitchenColors.mintDark
-                      : KitchenColors.paper.withAlpha(205),
-                  border: Border.all(color: KitchenColors.woodDark, width: 1.5),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-final class _TurnBudget extends StatelessWidget {
-  const _TurnBudget({required this.session});
-
-  final OneFlipAheadSession session;
+  final VoidCallback onResume;
+  final VoidCallback onRestart;
+  final Future<void> Function() onSettings;
+  final VoidCallback onHome;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label:
-          '${session.commandsRemaining} of ${session.level.puzzle.commandBudget} turns remaining',
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: KitchenColors.paper.withAlpha(220),
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-            child: Row(
+    return ColoredBox(
+      color: KitchenColors.ink.withAlpha(205),
+      child: SafeArea(
+        minimum: const EdgeInsets.all(28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                for (
-                  var index = 0;
-                  index < session.level.puzzle.commandBudget;
-                  index += 1
-                )
-                  Icon(
-                    Icons.rotate_right_rounded,
-                    size: 15,
-                    color: index < session.commandsRemaining
-                        ? KitchenColors.tomatoDark
-                        : KitchenColors.belt.withAlpha(100),
+                Text(
+                  'KITCHEN PAUSED',
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('resume-button'),
+                    onPressed: onResume,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('RESUME'),
                   ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const Key('restart-button'),
+                        onPressed: onRestart,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white70),
+                        ),
+                        child: const Text('RESTART'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onSettings,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white70),
+                        ),
+                        child: const Text('SETTINGS'),
+                      ),
+                    ),
+                  ],
+                ),
+                TextButton(
+                  key: const Key('home-button'),
+                  onPressed: onHome,
+                  style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                  child: const Text('HOME'),
+                ),
               ],
             ),
           ),
@@ -500,115 +1171,163 @@ final class _TurnBudget extends StatelessWidget {
   }
 }
 
-final class _AdvanceControl extends StatelessWidget {
-  const _AdvanceControl({
-    required this.session,
-    required this.phase,
-    required this.paused,
-    required this.cueAnimation,
-    required this.onPressed,
+final class _GameOverOverlay extends StatelessWidget {
+  const _GameOverOverlay({
+    required this.score,
+    required this.meals,
+    required this.onAgain,
+    required this.onHome,
   });
 
-  final OneFlipAheadSession session;
-  final _MotionPhase phase;
-  final bool paused;
-  final Animation<double> cueAnimation;
-  final VoidCallback onPressed;
+  final int score;
+  final int meals;
+  final VoidCallback onAgain;
+  final VoidCallback onHome;
 
   @override
   Widget build(BuildContext context) {
-    final success = session.result?.succeeded ?? false;
-    final failed = session.result?.failure != null;
-    final enabled = paused || phase == _MotionPhase.idle;
-    final showCue =
-        session.level.difficulty == PulseDifficulty.tutorial &&
-        enabled &&
-        !failed &&
-        (!session.decisionSwitchIds.isNotEmpty || session.hasPendingTurn);
-    final color = success
-        ? KitchenColors.mintDark
-        : failed
-        ? KitchenColors.tomatoDark
-        : KitchenColors.tomato;
-    final icon = switch ((paused, phase, success, failed)) {
-      (true, _, _, _) => Icons.play_arrow_rounded,
-      (_, _, true, _) => Icons.arrow_forward_rounded,
-      (_, _MotionPhase.failureHold, _, true) => Icons.close_rounded,
-      (_, _MotionPhase.reversing, _, _) => Icons.undo_rounded,
-      (_, _MotionPhase.moving, _, _) => Icons.more_horiz_rounded,
-      _ => Icons.play_arrow_rounded,
-    };
-    final semantics = paused
-        ? 'Resume moving meals'
-        : success
-        ? 'Open the next kitchen'
-        : phase == _MotionPhase.idle
-        ? 'Move meals one step'
-        : 'Meals are moving';
-
-    return Center(
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: <Widget>[
-          Semantics(
-            button: true,
-            enabled: enabled,
-            label: semantics,
-            child: Material(
-              color: Colors.transparent,
-              child: InkResponse(
-                key: const Key('advance-button'),
-                onTap: enabled ? onPressed : null,
-                radius: 46,
-                customBorder: const CircleBorder(),
-                splashColor: KitchenColors.mustard.withAlpha(130),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: enabled ? color : color.withAlpha(150),
-                    border: Border.all(color: KitchenColors.woodDark, width: 4),
-                    boxShadow: const <BoxShadow>[
-                      BoxShadow(
-                        color: Color(0x4D6C4034),
-                        blurRadius: 0,
-                        offset: Offset(0, 6),
-                      ),
-                    ],
+    return ColoredBox(
+      color: KitchenColors.ink.withAlpha(222),
+      child: SafeArea(
+        minimum: const EdgeInsets.all(28),
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: KitchenColors.paper,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(26),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Icon(
+                    Icons.dinner_dining_rounded,
+                    size: 58,
+                    color: KitchenColors.tomato,
                   ),
-                  child: Icon(
-                    icon,
-                    key: success ? const Key('next-kitchen') : null,
-                    color: Colors.white,
-                    size: 45,
+                  const SizedBox(height: 10),
+                  Text(
+                    'SHIFT OVER',
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Text('$score points · $meals dishes'),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: 230,
+                    child: FilledButton(
+                      key: const Key('again-button'),
+                      onPressed: onAgain,
+                      child: const Text('PLAY AGAIN'),
+                    ),
+                  ),
+                  TextButton(onPressed: onHome, child: const Text('HOME')),
+                ],
               ),
             ),
           ),
-          if (showCue)
-            Positioned(
-              left: 62,
-              top: 30,
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: cueAnimation,
-                  builder: (context, child) => Transform.translate(
-                    offset: Offset(-8 * cueAnimation.value, 0),
-                    child: child,
-                  ),
-                  child: const Icon(
-                    Icons.touch_app_rounded,
-                    key: Key('advance-cue'),
-                    color: KitchenColors.ink,
-                    size: 38,
-                  ),
-                ),
-              ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _DifficultySheet extends StatelessWidget {
+  const _DifficultySheet({required this.selected, required this.onSelected});
+
+  final PulseDifficulty selected;
+  final ValueChanged<PulseDifficulty> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: RadioGroup<PulseDifficulty>(
+        groupValue: selected,
+        onChanged: (value) {
+          if (value != null) onSelected(value);
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              'DIFFICULTY',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
+            const SizedBox(height: 10),
+            for (final difficulty in <PulseDifficulty>[
+              PulseDifficulty.easy,
+              PulseDifficulty.normal,
+              PulseDifficulty.hard,
+            ])
+              RadioListTile<PulseDifficulty>(
+                key: Key('difficulty-${difficulty.name}'),
+                value: difficulty,
+                title: Text(difficultyName(difficulty)),
+                subtitle: Text(difficultyDescription(difficulty)),
+                contentPadding: EdgeInsets.zero,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final class _SettingsSheet extends StatefulWidget {
+  const _SettingsSheet({required this.preferences, required this.onChanged});
+
+  final OneFlipAheadPreferences preferences;
+  final ValueChanged<OneFlipAheadPreferences> onChanged;
+
+  @override
+  State<_SettingsSheet> createState() => _SettingsSheetState();
+}
+
+final class _SettingsSheetState extends State<_SettingsSheet> {
+  late OneFlipAheadPreferences _preferences = widget.preferences;
+
+  void _set(OneFlipAheadPreferences value) {
+    setState(() => _preferences = value);
+    widget.onChanged(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('SETTINGS', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            key: const Key('music-setting'),
+            value: _preferences.musicEnabled,
+            onChanged: (value) =>
+                _set(_preferences.copyWith(musicEnabled: value)),
+            secondary: const Icon(Icons.music_note_rounded),
+            title: const Text('Music'),
+          ),
+          SwitchListTile(
+            key: const Key('sound-setting'),
+            value: _preferences.soundEnabled,
+            onChanged: (value) =>
+                _set(_preferences.copyWith(soundEnabled: value)),
+            secondary: const Icon(Icons.volume_up_rounded),
+            title: const Text('Sounds'),
+          ),
+          SwitchListTile(
+            key: const Key('haptics-setting'),
+            value: _preferences.hapticsEnabled,
+            onChanged: (value) =>
+                _set(_preferences.copyWith(hapticsEnabled: value)),
+            secondary: const Icon(Icons.vibration_rounded),
+            title: const Text('Haptics'),
+          ),
         ],
       ),
     );
@@ -618,25 +1337,41 @@ final class _AdvanceControl extends StatelessWidget {
 NodePoint turntablePosition(OneFlipAheadLevel level, String id) =>
     level.nodePositions[id]!;
 
+String difficultyName(PulseDifficulty difficulty) => switch (difficulty) {
+  PulseDifficulty.tutorial || PulseDifficulty.easy => 'RELAXED',
+  PulseDifficulty.normal => 'RUSH',
+  PulseDifficulty.hard => 'CHEF',
+};
+
+String difficultyDescription(PulseDifficulty difficulty) =>
+    switch (difficulty) {
+      PulseDifficulty.tutorial ||
+      PulseDifficulty.easy => 'A generous beat and five plates.',
+      PulseDifficulty.normal => 'A quicker beat and three plates.',
+      PulseDifficulty.hard => 'Fast decisions and four active dishes.',
+    };
+
 String _boardSemantics(OneFlipAheadSession session) {
   final delivered = session.deliveredPulseIds.length;
   final total = session.level.puzzle.pulses.length;
+  if (session.isGameOver) return 'Shift over. Every plate is broken.';
   if (session.result?.succeeded ?? false) {
     return 'Kitchen complete. All $total meals reached their matching tables.';
   }
   if (session.result?.failure case final failure?) {
     return switch (failure.kind) {
       PulseFailureKind.collision =>
-        'Meals collided. They will return so the turntable can be changed.',
-      PulseFailureKind.wrongExit => 'A meal reached the wrong table. It will return so the turntable can be changed.',
+        'Meals collided and are moving to the return chute.',
+      PulseFailureKind.wrongExit =>
+        'A meal reached the wrong table and is moving to the return chute.',
       PulseFailureKind.deadline =>
-        'A meal ran out of steps. It will return so the route can be changed.',
+        'A meal ran out of route and is moving to the return chute.',
     };
   }
   if (session.decisionSwitchIds.isNotEmpty) {
-    return '$delivered of $total meals delivered. The next meal is at a turntable. Tap it or swipe toward its matching table.';
+    return '$delivered of $total meals delivered. Tap the glowing turntable or swipe it toward the matching table before the ring closes.';
   }
-  return '$delivered of $total meals delivered. Move the meals one step.';
+  return '$delivered of $total meals delivered. The next movement happens when the ring closes.';
 }
 
 IconData oneFlipAheadFailureIcon(PulseFailureKind kind) => switch (kind) {

@@ -163,6 +163,16 @@ void main() {
       );
     });
 
+    test('live play never hides direct input behind the solver budget', () {
+      final result = rules.runLive(_sequencePuzzle(), const <FlipCommand>[
+        FlipCommand(switchId: 'switch', beat: 1),
+        FlipCommand(switchId: 'switch', beat: 2),
+        FlipCommand(switchId: 'switch', beat: 3),
+      ]);
+
+      expect(result.commandsUsed, 3);
+    });
+
     test('returns immutable scrub snapshots', () {
       final result = rules.run(_sequencePuzzle(), const <FlipCommand>[
         FlipCommand(switchId: 'switch', beat: 3),
