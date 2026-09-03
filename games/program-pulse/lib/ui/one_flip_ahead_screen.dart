@@ -112,9 +112,7 @@ final class _OneFlipAheadScreenState extends State<OneFlipAheadScreen> {
     final session = _activeSession;
     return Semantics(
       container: true,
-      label: session == null
-          ? 'One Flip Ahead start screen'
-          : 'One Flip Ahead game ready',
+      label: 'One Flip Ahead game ready',
       child: session == null
           ? _StartScreen(
               preferences: _preferences,

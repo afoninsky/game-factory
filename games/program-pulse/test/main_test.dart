@@ -29,6 +29,10 @@ void main() {
     expect(find.byKey(const Key('play-button')), findsOneWidget);
     expect(find.byKey(const Key('difficulty-button')), findsOneWidget);
     expect(find.byKey(const Key('settings-button')), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('One Flip Ahead game ready')),
+      findsOneWidget,
+    );
     expect(find.byType(Scrollable), findsNothing);
     expect(find.byKey(const Key('one-flip-ahead-board')), findsNothing);
     expect(tester.takeException(), isNull);
