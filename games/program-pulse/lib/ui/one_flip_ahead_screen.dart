@@ -206,6 +206,9 @@ final class _StartScreen extends StatelessWidget {
                             child: OutlinedButton.icon(
                               key: const Key('difficulty-button'),
                               onPressed: onDifficulty,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: KitchenColors.paper,
+                              ),
                               icon: const Icon(Icons.local_fire_department),
                               label: Text(
                                 difficultyName(preferences.difficulty),
@@ -222,6 +225,7 @@ final class _StartScreen extends StatelessWidget {
                             onPressed: onSettings,
                             style: OutlinedButton.styleFrom(
                               padding: EdgeInsets.zero,
+                              foregroundColor: KitchenColors.paper,
                             ),
                             child: const Icon(Icons.tune_rounded),
                           ),

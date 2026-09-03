@@ -8,6 +8,7 @@ import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 import 'package:one_flip_ahead/main.dart';
 import 'package:one_flip_ahead/platform/one_flip_ahead_platform.dart';
 import 'package:one_flip_ahead/ui/one_flip_ahead_screen.dart';
+import 'package:one_flip_ahead/ui/one_flip_ahead_theme.dart';
 
 void main() {
   test('failure kinds retain distinct accessible icons', () {
@@ -29,6 +30,20 @@ void main() {
     expect(find.byKey(const Key('play-button')), findsOneWidget);
     expect(find.byKey(const Key('difficulty-button')), findsOneWidget);
     expect(find.byKey(const Key('settings-button')), findsOneWidget);
+    final difficultyButton = tester.widget<OutlinedButton>(
+      find.byKey(const Key('difficulty-button')),
+    );
+    final settingsButton = tester.widget<OutlinedButton>(
+      find.byKey(const Key('settings-button')),
+    );
+    expect(
+      difficultyButton.style?.foregroundColor?.resolve(<WidgetState>{}),
+      KitchenColors.paper,
+    );
+    expect(
+      settingsButton.style?.foregroundColor?.resolve(<WidgetState>{}),
+      KitchenColors.paper,
+    );
     expect(
       find.bySemanticsLabel(RegExp('One Flip Ahead game ready')),
       findsOneWidget,
