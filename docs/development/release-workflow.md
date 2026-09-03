@@ -263,6 +263,58 @@ relevant reuse and restores the fail-closed check. Documentation-only
 release-state/evidence commits do not invalidate an exact product-source review
 when its content-bound inputs are unchanged.
 
+### Post-confirmation fast path
+
+An owner GO starts an execution path, not another investigation round. Before
+presenting the APK, the agent must already have a current independent prototype
+PASS, a clean source commit, and a device handoff for that exact source. This
+front-loads review so a late audit cannot invalidate the APK after the owner has
+tested it.
+
+After the owner confirms GO, use this order without inserting unrelated work:
+
+1. Freeze product source. The first operation is `release decision-record` for
+   the exact handoff. Commit the receipt/state change and immediately replay the
+   same command to consume the handoff guard.
+2. Run one closed-test doctor/status read. If it reports `HUMAN_ASSIST`, send the
+   owner one bundled request immediately, with exact Console values and actions.
+   Do not place audits, polish, optional diagnostics, or another full check in
+   front of that request.
+3. While the owner completes Console-only access, run only independent
+   `AUTO_PENDING` lanes whose results will still be valid afterward: store-input
+   preparation, runner/KVM readiness, and non-secret signer preparation.
+4. Record Play bootstrap evidence and provision signing as soon as the Console
+   app exists. Make the required scoped evidence commit before qualification.
+5. Freeze the final candidate source, obtain the one mandatory independent
+   candidate assessment, and run `verify --profile candidate --review` once.
+   That command owns the only full source check on the post-GO path.
+6. Run `release advance <game> --until closed-testing`. Reuse its snapshot,
+   signing, build, runtime, listing, and Play receipts on retry. Deliver directly
+   to Alpha/closed, perform live readback, and stop at `CLOSED_TEST_STARTED`.
+
+Skip these by default after GO: a second prototype audit or device review;
+cosmetic investigation; balance work; broad soak testing; optional web/Linux
+builds; repeated doctor calls with unchanged inputs; repeated full checks;
+internal-track staging; and post-activation Play-generated-APK exercise. Run
+one only when a concrete failure invalidates evidence that it can replace or
+when the owner explicitly expands scope.
+
+Do not bypass the small mandatory integrity boundary: exact-source prototype
+review and handoff before GO; committed GO receipt and handoff consumption;
+active contract and exact package/version/tester group; isolated upload-key
+signing; one candidate review/full check; signed-build provenance; pre-upload
+16-KB runtime qualification; validate-before-commit Play mutation; live closed-
+track readback; and the production-publication refusal. These guards prevent a
+different binary, signer, package, audience, or track from being released under
+the owner's confirmation. Fast delivery comes from executing each guard once
+and reusing its receipt, not from removing it.
+
+If a real release blocker is discovered after GO but before the GO receipt is
+recorded, do not modify the reviewed source behind the active handoff. Report
+the exact invalidated proof and take only the documented recovery path. Treat
+that situation as a sequencing defect to prevent on the next release, not as a
+reason to run the rest of the pipeline speculatively.
+
 ### Critical-path orchestration
 
 | Window | Run concurrently | Join or serialized dependency |
