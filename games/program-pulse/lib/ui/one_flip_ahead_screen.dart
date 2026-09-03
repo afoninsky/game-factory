@@ -775,6 +775,9 @@ final class _TimedKitchenState extends State<_TimedKitchen>
 
   @override
   Widget build(BuildContext context) {
+    final failureKind = _phase == _RunPhase.returning
+        ? widget.session.result?.failure?.kind
+        : null;
     return Scaffold(
       extendBody: true,
       body: Stack(
@@ -783,7 +786,10 @@ final class _TimedKitchenState extends State<_TimedKitchen>
           Positioned.fill(
             child: Semantics(
               image: true,
-              label: _boardSemantics(widget.session, widget.preferences.mode),
+              label: oneFlipAheadBoardSemantics(
+                widget.session,
+                widget.preferences.mode,
+              ),
               child: ExcludeSemantics(
                 child: GameWidget<OneFlipAheadGame>(
                   key: const Key('one-flip-ahead-board'),
@@ -819,6 +825,10 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                           size,
                         ),
                         id: switchId,
+                        semanticLabel: oneFlipAheadTurntableSemantics(
+                          widget.session,
+                          switchId,
+                        ),
                         selected: widget.session.hasCommand(
                           switchId,
                           widget.session.nextBeat,
@@ -881,6 +891,13 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                 bonus: widget.session.lastEfficiencyBonus,
               ),
             ),
+          if (failureKind != null)
+            Positioned(
+              top: 72,
+              left: 10,
+              right: 10,
+              child: _FailureToast(kind: failureKind),
+            ),
           if (_paused)
             Positioned.fill(
               child: _PauseOverlay(
@@ -938,6 +955,76 @@ final class _EfficiencyToast extends StatelessWidget {
                 '+$bonus EFFICIENCY',
                 style: Theme.of(context).textTheme.labelLarge
                     ?.copyWith(color: KitchenColors.mintDark),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _FailureToast extends StatelessWidget {
+  const _FailureToast({required this.kind});
+
+  final PulseFailureKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = oneFlipAheadFailureTitle(kind);
+    final detail = oneFlipAheadFailureDetail(kind);
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: '$title. $detail',
+      child: Center(
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 310),
+            child: DecoratedBox(
+              key: Key('failure-${kind.name}'),
+              decoration: _hudDecoration,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      oneFlipAheadFailureIcon(kind),
+                      key: Key('failure-icon-${kind.name}'),
+                      color: KitchenColors.tomato,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            title.toUpperCase(),
+                            key: Key('failure-title-${kind.name}'),
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(
+                                  color: KitchenColors.ink,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                          ),
+                          Text(
+                            detail,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: KitchenColors.woodDark),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1108,6 +1195,7 @@ final class _TurntableTarget extends StatelessWidget {
   const _TurntableTarget({
     required this.center,
     required this.id,
+    required this.semanticLabel,
     required this.selected,
     required this.enabled,
     required this.progress,
@@ -1120,6 +1208,7 @@ final class _TurntableTarget extends StatelessWidget {
 
   final Offset center;
   final String id;
+  final String semanticLabel;
   final bool selected;
   final bool enabled;
   final Animation<double> progress;
@@ -1139,7 +1228,7 @@ final class _TurntableTarget extends StatelessWidget {
         button: true,
         enabled: enabled,
         selected: selected,
-        label: 'Turntable. Tap to rotate, or swipe toward a table.',
+        label: semanticLabel,
         onTap: enabled ? onTap : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -1555,7 +1644,11 @@ final class _GameOverOverlay extends StatelessWidget {
                           child: const Text('PLAY AGAIN'),
                         ),
                       ),
-                      TextButton(onPressed: onHome, child: const Text('HOME')),
+                      TextButton(
+                        key: const Key('game-over-home-button'),
+                        onPressed: onHome,
+                        child: const Text('HOME'),
+                      ),
                     ],
                   ),
                 ),
@@ -1966,7 +2059,10 @@ String oneFlipAheadModeDescription(OneFlipAheadMode mode) => switch (mode) {
     'Prepare the turntables, then ring the service bell to move.',
 };
 
-String _boardSemantics(OneFlipAheadSession session, OneFlipAheadMode mode) {
+String oneFlipAheadBoardSemantics(
+  OneFlipAheadSession session,
+  OneFlipAheadMode mode,
+) {
   final delivered = session.deliveredPulseIds.length;
   final total = session.level.puzzle.pulses.length;
   final waiting = oneFlipAheadQueuedPulseIds(session).length;
@@ -1975,29 +2071,103 @@ String _boardSemantics(OneFlipAheadSession session, OneFlipAheadMode mode) {
     return 'Kitchen complete. All $total meals reached their matching tables.';
   }
   if (session.result?.failure case final failure?) {
-    return switch (failure.kind) {
-      PulseFailureKind.collision =>
-        'Meals collided and are moving to the trash bin.',
-      PulseFailureKind.wrongExit =>
-        'A meal reached the wrong table and is moving to the trash bin.',
-      PulseFailureKind.deadline =>
-        'A meal ran out of route and is moving to the trash bin.',
-    };
+    return '${oneFlipAheadFailureTitle(failure.kind)}. '
+        '${oneFlipAheadFailureDetail(failure.kind)}';
   }
+  final routes = _activeMealRouteSemantics(session);
   if (session.decisionSwitchIds.isNotEmpty) {
     if (mode == OneFlipAheadMode.step) {
-      return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. Tap or swipe every glowing turntable, then tap the open kitchen floor or ring the service bell.';
+      return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap or swipe every glowing turntable, then tap the open kitchen floor or ring the service bell.';
     }
-    return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. Tap the glowing turntable or swipe it toward the matching table before the ring closes.';
+    return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap the glowing turntable or swipe it toward the matching table before the ring closes.';
   }
   if (mode == OneFlipAheadMode.step) {
-    return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. Tap the open kitchen floor or ring the service bell to move every active dish one segment.';
+    return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap the open kitchen floor or ring the service bell to move every active dish one segment.';
   }
-  return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. The next movement happens when the ring closes.';
+  return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes The next movement happens when the ring closes.';
+}
+
+String oneFlipAheadTurntableSemantics(
+  OneFlipAheadSession session,
+  String switchId,
+) {
+  final node = session.level.puzzle.nodes[switchId];
+  final state = session.displayedSwitchStates[switchId];
+  if (node is! SwitchNode || state == null) {
+    return 'Turntable $switchId. Tap to rotate, or swipe toward a table.';
+  }
+  final selectedTarget = state == SwitchState.left ? node.left : node.right;
+  final otherTarget = state == SwitchState.left ? node.right : node.left;
+  final selectedY = session.level.nodePositions[selectedTarget]!.y;
+  final otherY = session.level.nodePositions[otherTarget]!.y;
+  final direction = selectedY < otherY ? 'upper' : 'lower';
+  PulseDefinition? pulse;
+  for (final candidate in session.level.puzzle.pulses) {
+    if (session.activePulseIds.contains(candidate.id) &&
+        session.visibleSnapshot?.pulsePositions[candidate.id] == switchId) {
+      pulse = candidate;
+      break;
+    }
+  }
+  final meal = pulse == null
+      ? ''
+      : ' It holds ${KitchenMenu.forLevel(session.level).dishFor(pulse.id).label}, which needs the ${_tablePositionLabel(session.level, pulse.targetExitId)}.';
+  return 'Turntable $switchId points to the $direction route.$meal Tap to rotate, or swipe toward a table.';
+}
+
+String _activeMealRouteSemantics(OneFlipAheadSession session) {
+  final menu = KitchenMenu.forLevel(session.level);
+  final active = session.level.puzzle.pulses
+      .where((pulse) => session.activePulseIds.contains(pulse.id))
+      .map(
+        (pulse) =>
+            '${menu.dishFor(pulse.id).label} needs the ${_tablePositionLabel(session.level, pulse.targetExitId)}',
+      )
+      .toList(growable: false);
+  if (active.isEmpty) return '';
+  return 'Active ${active.length == 1 ? 'dish' : 'dishes'}: ${active.join('; ')}.';
+}
+
+String _tablePositionLabel(OneFlipAheadLevel level, String exitId) {
+  final exits = level.puzzle.nodes.values.whereType<ExitNode>().toList()
+    ..sort(
+      (a, b) =>
+          level.nodePositions[a.id]!.y.compareTo(level.nodePositions[b.id]!.y),
+    );
+  final index = exits.indexWhere((exit) => exit.id == exitId);
+  if (index < 0) return 'matching table';
+  final positions = switch (exits.length) {
+    1 => const <String>['only table'],
+    2 => const <String>['upper table', 'lower table'],
+    3 => const <String>['top table', 'middle table', 'bottom table'],
+    4 => const <String>[
+      'top table',
+      'upper-middle table',
+      'lower-middle table',
+      'bottom table',
+    ],
+    _ => <String>[
+      for (var position = 1; position <= exits.length; position += 1)
+        'table $position from the top',
+    ],
+  };
+  return positions[index];
 }
 
 IconData oneFlipAheadFailureIcon(PulseFailureKind kind) => switch (kind) {
   PulseFailureKind.collision => Icons.breakfast_dining_outlined,
   PulseFailureKind.wrongExit => Icons.table_restaurant_outlined,
   PulseFailureKind.deadline => Icons.timer_off_outlined,
+};
+
+String oneFlipAheadFailureTitle(PulseFailureKind kind) => switch (kind) {
+  PulseFailureKind.collision => 'Dish collision',
+  PulseFailureKind.wrongExit => 'Wrong table',
+  PulseFailureKind.deadline => 'Route ended',
+};
+
+String oneFlipAheadFailureDetail(PulseFailureKind kind) => switch (kind) {
+  PulseFailureKind.collision => 'Meals collided and are going to the trash.',
+  PulseFailureKind.wrongExit => 'A meal reached a different table.',
+  PulseFailureKind.deadline => 'A meal ran out of conveyor route.',
 };

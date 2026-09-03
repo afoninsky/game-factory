@@ -106,20 +106,27 @@ final class KitchenFoodSprite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: ClipRect(
-        child: Align(
-          alignment: dish.sheetAlignment,
-          widthFactor: .5,
-          heightFactor: .5,
-          child: Image.asset(
-            dish.assetPath,
-            width: size * 2,
-            height: size * 2,
-            fit: BoxFit.fill,
-            filterQuality: FilterQuality.medium,
-            semanticLabel: dish.label,
+    return Semantics(
+      container: true,
+      image: true,
+      label: dish.label,
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: dish.sheetAlignment,
+            minWidth: size * 2,
+            maxWidth: size * 2,
+            minHeight: size * 2,
+            maxHeight: size * 2,
+            child: Image.asset(
+              dish.assetPath,
+              width: size * 2,
+              height: size * 2,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
+              excludeFromSemantics: true,
+            ),
           ),
         ),
       ),

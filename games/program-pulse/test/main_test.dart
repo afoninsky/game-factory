@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_cadence.dart';
@@ -12,13 +13,33 @@ import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 import 'package:one_flip_ahead/main.dart';
 import 'package:one_flip_ahead/platform/one_flip_ahead_platform.dart';
+import 'package:one_flip_ahead/ui/kitchen_food.dart';
 import 'package:one_flip_ahead/ui/one_flip_ahead_screen.dart';
 
 void main() {
   test('failure kinds retain distinct accessible icons', () {
     final icons = PulseFailureKind.values.map(oneFlipAheadFailureIcon).toSet();
+    final titles = PulseFailureKind.values
+        .map(oneFlipAheadFailureTitle)
+        .toSet();
+    final details = PulseFailureKind.values
+        .map(oneFlipAheadFailureDetail)
+        .toSet();
 
     expect(icons, hasLength(PulseFailureKind.values.length));
+    expect(titles, hasLength(PulseFailureKind.values.length));
+    expect(details, hasLength(PulseFailureKind.values.length));
+  });
+
+  testWidgets('food sprite renders only the selected sheet quadrant', (
+    tester,
+  ) async {
+    await _setSurface(tester, const Size(160, 160));
+
+    final burger = await _renderFoodSprite(tester, KitchenDish.burger);
+    final fish = await _renderFoodSprite(tester, KitchenDish.fish);
+
+    expect(burger, isNot(orderedEquals(fish)));
   });
 
   test('difficulty cadence stays aligned to the relaxed 120 BPM grid', () {
@@ -405,11 +426,30 @@ void main() {
     }
     expect(find.byKey(const Key('turntable-A')), findsOneWidget);
     expect(find.byKey(const Key('turntable-cue')), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(r'Active dish: .* needs the .*table')),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        RegExp(
+          r'Turntable A points to the (upper|lower) route.*holds .*needs the .*table',
+        ),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('service-bell')));
     await tester.pump(const Duration(milliseconds: 40));
     expect(session.result?.failure?.kind, PulseFailureKind.wrongExit);
     expect(session.platesRemaining, 5);
+    expect(find.byKey(const Key('failure-wrongExit')), findsOneWidget);
+    expect(find.byKey(const Key('failure-icon-wrongExit')), findsOneWidget);
+    expect(find.text('WRONG TABLE'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Wrong table. A meal reached a different table.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tutorial failure returns to the trash without losing a plate', (
@@ -597,6 +637,10 @@ void main() {
     expect(find.text('STEP · EASY'), findsOneWidget);
     expect(find.text('9999'), findsNothing);
     expect(find.byKey(const Key('top-scores')), findsOneWidget);
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('again-button'),
+      Key('game-over-home-button'),
+    ]);
     expect(tester.takeException(), isNull);
   });
 
@@ -612,13 +656,45 @@ void main() {
     await tester.pumpWidget(OneFlipAheadApp(platform: platform));
     await _pumpFrames(tester);
     expect(find.byType(Scrollable), findsNothing);
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('play-button'),
+      Key('difficulty-button'),
+      Key('settings-button'),
+    ]);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('play-button')));
+    await tester.pump();
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('menu-back-button'),
+      Key('mode-arcade'),
+      Key('mode-step'),
+    ]);
+    await tester.tap(find.byKey(const Key('menu-back-button')));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('settings-button')));
+    await tester.pump();
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('menu-back-button'),
+      Key('music-setting'),
+      Key('sound-setting'),
+      Key('haptics-setting'),
+    ]);
+    await tester.tap(find.byKey(const Key('menu-back-button')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const Key('difficulty-button')));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const Key('difficulty-screen')), findsOneWidget);
     expect(find.byKey(const Key('mode-step')), findsNothing);
     expect(find.text('MEDIUM'), findsOneWidget);
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('menu-back-button'),
+      Key('difficulty-easy'),
+      Key('difficulty-normal'),
+      Key('difficulty-hard'),
+    ]);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const Key('menu-back-button')));
     await tester.pump(const Duration(milliseconds: 200));
@@ -628,6 +704,24 @@ void main() {
     expect(find.byKey(const Key('service-bell')), findsOneWidget);
     expect(find.byKey(const Key('service-beat')), findsNothing);
     expect(find.byType(Scrollable), findsNothing);
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('pause-button'),
+      Key('service-bell'),
+    ]);
+    await tester.tap(find.byKey(const Key('pause-button')));
+    await tester.pump();
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('resume-button'),
+      Key('restart-button'),
+      Key('home-button'),
+    ]);
+    await tester.tap(find.byKey(const Key('home-button')));
+    await tester.pump();
+    await _startGame(tester, OneFlipAheadMode.arcade);
+    _expectControlsInsideViewport(tester, const <Key>[
+      Key('pause-button'),
+      Key('service-beat'),
+    ]);
     expect(tester.takeException(), isNull);
   });
 
@@ -719,6 +813,58 @@ Future<void> _pumpFrames(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 16));
   await tester.pump(const Duration(milliseconds: 32));
+}
+
+Future<Uint8List> _renderFoodSprite(
+  WidgetTester tester,
+  KitchenDish dish,
+) async {
+  const boundaryKey = Key('food-sprite-boundary');
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Center(
+        child: RepaintBoundary(
+          key: boundaryKey,
+          child: KitchenFoodSprite(dish: dish, size: 96),
+        ),
+      ),
+    ),
+  );
+  await _pumpFrames(tester);
+  final spriteContext = tester.element(find.byType(KitchenFoodSprite));
+  await tester.runAsync(
+    () => precacheImage(AssetImage(dish.assetPath), spriteContext),
+  );
+  await tester.pump();
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(boundaryKey),
+  );
+  final bytes = await tester.runAsync(() async {
+    final image = await boundary.toImage();
+    final data = await image.toByteData();
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  return bytes!;
+}
+
+void _expectControlsInsideViewport(WidgetTester tester, List<Key> keys) {
+  final viewport = Offset.zero & tester.view.physicalSize;
+  for (final key in keys) {
+    final finder = find.byKey(key);
+    expect(finder, findsOneWidget, reason: '$key must be present');
+    final rect = tester.getRect(finder);
+    expect(
+      viewport.contains(rect.topLeft) && viewport.contains(rect.bottomRight),
+      isTrue,
+      reason: '$key must fit inside $viewport, got $rect',
+    );
+    expect(
+      finder.hitTestable(),
+      findsOneWidget,
+      reason: '$key must be tappable',
+    );
+  }
 }
 
 void _reduceToOnePlate(OneFlipAheadSession session) {
