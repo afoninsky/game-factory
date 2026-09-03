@@ -40,20 +40,26 @@ the intended table, before every meal glides one conveyor segment. Destinations
 are round dining tables with chairs and food artwork rather than product names.
 A left-side delivery conveyor shows every upcoming meal and feeds recognizable
 stainless prep passes. A wrong table or collision sends the meal directly to a
-bottom-right trash bin and restores only the failed decision beat. Tutorial
+bottom-left trash bin beneath the delivery feed and restores only the failed
+decision beat. Tutorial
 errors replay without consuming a plate; later shifts break one visible plate.
 
 The kitchen is an edge-to-edge canvas with no bottom navigation or decorative
 side border. The start screen exposes exactly three centered text buttons:
-Play, Difficulty, and Settings. Difficulty also selects Arcade or Step and the
-choice persists locally; missing older data defaults to Arcade. Music, sounds,
-and haptics are independent persistent local controls.
+Play, Difficulty, and Settings, beneath a burger mark. Play opens a full-screen
+Arcade/Step choice and immediately starts the selected mode. Difficulty is a
+full-screen game menu with only Easy, Medium, and Hard; Settings uses the same
+game-native menu language. Choices persist locally and missing older mode data
+defaults to Arcade. Music, sounds, and haptics are independent persistent local
+controls.
 
-Arcade advances automatically: Tutorial, Relaxed, Rush, and Chef allow 6.0,
+Arcade advances automatically: Tutorial, Easy, Medium, and Hard allow 6.0,
 4.0, 2.5, and 1.5 seconds to decide, followed by one second of movement. Step
 removes the countdown and prep ticks. It illuminates every actionable
-turntable, then accepts one edge-triggered in-world service-bell tap to lock
-input and move all active dishes simultaneously by one segment. Both modes use
+turntable, then accepts one edge-triggered tap on either the animated in-world
+service bell or open kitchen floor to lock input and move all active dishes
+simultaneously by one segment. Protected space around turntables prevents floor
+taps from stealing an intended adjustment. Both modes use
 the same session, rule engine, snapshots, kitchens, queue, animation, recovery,
 and settings. Original generated base/percussion stems stay on one musical grid;
 Step keeps them relaxed and adds reactive switch, bell, movement, delivery, and
@@ -69,11 +75,11 @@ network service, SDK, permission, dependency, or data collection.
 
 Generated kitchens draw a seed-stable subset from 12 visually distinct foods:
 pizza, ramen, sushi, cake, burger and fries, grilled fish, tacos, roast chicken,
-croissant, waffles, kebabs, and sundae. Tutorial and Starter use two unique
-foods, Rush uses three, and Chef uses four. Selection is without replacement;
+croissant, waffles, kebabs, and sundae. Tutorial and Easy use two unique foods,
+Medium uses three, and Hard uses four. Selection is without replacement;
 replaying the same seed preserves the menu while a new kitchen reshuffles it.
 
-Starter, Rush, and Chef boards are rebuilt from versioned seeds and rejected
+Easy, Medium, and Hard boards are rebuilt from versioned seeds and rejected
 unless bounded solving proves a non-zero minimum program. Rejected candidates
 recover to a solver-verified known-good seed. The validator proves pulse, exit,
 switch, beat, command-capacity, persistent-state, and collision relevance; a

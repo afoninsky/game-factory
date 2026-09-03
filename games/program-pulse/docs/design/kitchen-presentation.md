@@ -38,28 +38,34 @@ service bell to commit the same deterministic simultaneous movement.
   automatic move. The movement is animated and rules advance from the logical
   service clock, never from audio availability or render-frame count.
 - A wrong table or collision moves the failed meal directly to a recognizable
-  trash bin in the bottom-right corner, without a pipe or teleport. Outside the
+  trash bin in the bottom-left corner beneath the delivery feed, without a pipe
+  or teleport. Outside the
   tutorial it breaks one plate, resets the streak, and restores only the causal
   decision beat. One failure can break at most one plate.
-- Relaxed starts with five plates; Rush and Chef start with three. Empty plates
+- Easy starts with five plates; Medium and Hard start with three. Empty plates
   are the single game-over condition. Failure grants one extended recovery
   window rather than increasing speed.
-- The tutorial uses pulsing destinations, branch highlighting, and a moving hand
-  cue rather than explanatory text. Its six-second decision window lets the
+- The tutorial uses pulsing destinations and branch highlighting rather than
+  explanatory text. Arcade may cue a turntable; Step uses only illuminated
+  turntables and its animated bell. Its six-second Arcade decision window lets the
   first meal demonstrate delivery before the second asks for a turn. A tutorial
   miss replays that decision without consuming a plate.
 - The kitchen canvas is edge-to-edge and has no bottom control or scrolling.
   Only pause, score, service ring, and plate state overlay the world.
 - The start screen owns exactly three equal, centered text buttons: Play,
-  Difficulty, and Settings. Music, sounds, and haptics are independent
-  persistent local switches.
-- Difficulty also owns the persistent Arcade/Step selector. A missing saved
-  mode migrates to Arcade for existing players.
+  Difficulty, and Settings, plus a burger mark. Play opens an in-game full-screen
+  Arcade/Step choice and starts immediately after selection. Difficulty is a
+  separate full-screen menu containing only Easy, Medium, and Hard. Settings is
+  also full-screen; no submenu uses a platform bottom sheet. Music, sounds, and
+  haptics remain independent persistent local switches. A missing saved mode
+  migrates to Arcade for existing players.
 - In Step, every currently actionable turntable has a persistent illuminated
-  ring. A recognizable service bell sits inside the lower kitchen canvas and
-  pulses only while a step can be accepted. One bell edge locks every gameplay
-  input, animates every active dish by one segment, resolves the shared rules,
-  and then unlocks the next decision. There is no countdown or prep tick.
+  ring. A recognizable service bell sits in the bottom-right of the kitchen
+  canvas and pulses only while a step can be accepted. One tap on the bell or
+  open kitchen floor locks every gameplay input, animates every active dish by
+  one segment, resolves the shared rules, and then unlocks the next decision.
+  Protected space around actionable turntables absorbs near misses. There is no
+  countdown, pointer, or prep tick.
 - Shift Over identifies mode and difficulty, then shows the descending local
   top five for that exact pair. Arcade and Step scores never share a board. No
   account or network is involved.
@@ -72,18 +78,18 @@ of each decision window is therefore both an audible and visible warning.
 | Stage | Decision | Movement | Failed-meal travel |
 | --- | ---: | ---: | ---: |
 | Tutorial | 6.0 s | 1.0 s | 1.5 s |
-| Relaxed | 4.0 s | 1.0 s | 1.5 s |
-| Rush | 2.5 s | 1.0 s | 1.5 s |
-| Chef | 1.5 s | 1.0 s | 1.5 s |
+| Easy | 4.0 s | 1.0 s | 1.5 s |
+| Medium | 2.5 s | 1.0 s | 1.5 s |
+| Hard | 1.5 s | 1.0 s | 1.5 s |
 
 ## Complexity and interest curve
 
 | Stage | Meals | Puzzle emphasis | Intended feeling |
 | --- | ---: | --- | --- |
 | Tutorial | 2 random meals | Slow automatic pulse; turn-before-move | Immediate comprehension |
-| Relaxed | 2 random meals | Generous service window and five plates | Confident practice |
-| Rush | 3 random meals | Quicker pulse, shared paths and collisions | Focused pressure |
-| Chef | 4 random meals | Short decision window and persistent state | Controlled mastery peak |
+| Easy | 2 random meals | Generous service window and five plates | Confident practice |
+| Medium | 3 random meals | Quicker pulse, shared paths and collisions | Focused pressure |
+| Hard | 4 random meals | Short decision window and persistent state | Controlled mastery peak |
 
 Food identities vary between generated kitchens for visual novelty. A repeated
 seed uses the exact same meal assignment, so failure review and replay never
@@ -137,8 +143,9 @@ They weaken timing clarity or the existing trust contract.
 - Preserve the plain-Dart rules, solver, generator, seeds, result ordering, and
   release identity while presenting one deterministic beat at a time.
 - Verify the Arcade tutorial advances without a button; verify Step remains
-  still until the bell, cues the bell before the turntable, accepts tap and
-  swipe, locks input during movement, and preserves forgiving retries.
+  still until the bell or open-floor action, has no pointer, accepts turntable
+  tap and swipe, protects their surrounding space, locks input during movement,
+  and preserves forgiving retries.
 - Verify later kitchens expose two, three, and four visually distinct meals and
   that menu selection is repeatable for the same seed.
 - Verify 320×568, Pixel 7a, and Honor-sized surfaces without scrolling or

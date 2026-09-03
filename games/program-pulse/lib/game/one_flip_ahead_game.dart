@@ -12,6 +12,11 @@ import 'one_flip_ahead_session.dart';
 
 const double _verticalInset = 34;
 
+Offset oneFlipAheadTrashMouth(Size size) {
+  final scale = math.min(size.width / 353, size.height / 620).clamp(.76, 1.12);
+  return Offset(31 * scale, size.height - 74 * scale);
+}
+
 /// The visual kitchen. Rules and timing remain owned by [OneFlipAheadSession].
 final class OneFlipAheadGame extends FlameGame {
   OneFlipAheadGame({required this.session});
@@ -248,7 +253,7 @@ final class OneFlipAheadGame extends FlameGame {
     }
   }
 
-  Offset get _trashMouth => Offset(size.x - 31 * _scale, size.y - 74 * _scale);
+  Offset get _trashMouth => oneFlipAheadTrashMouth(Size(size.x, size.y));
 
   void _drawTrashBin(Canvas canvas) {
     final mouth = _trashMouth;
