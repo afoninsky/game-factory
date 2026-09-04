@@ -533,6 +533,37 @@ api_request_capture_status() {
   captured_api_response_status="$status"
 }
 
+api_request_or_empty_missing_listing_images() {
+  local token="$1" url="$2" output_file status curl_status body
+  output_file="$(umask 077; mktemp "${TMPDIR:-/tmp}/gf-google-images.XXXXXXXX")"
+  set +e
+  status="$({
+    curl --silent --show-error \
+      --connect-timeout 15 --max-time 600 \
+      --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") \
+      --output "$output_file" --write-out '%{http_code}' \
+      -X GET "$url"
+  })"
+  curl_status=$?
+  set -e
+  body="$(<"$output_file")"
+  rm -f -- "$output_file"
+  ((curl_status == 0)) || fail "Google API request failed: GET $url"
+  if [[ "$status" =~ ^2[0-9]{2}$ ]]; then
+    printf '%s' "$body"
+    return
+  fi
+  if [[ "$status" == 404 ]] && jq -e '
+      .error.code == 404 and .error.status == "NOT_FOUND" and
+      (.error.message | type == "string" and startswith("Listing for language"))
+    ' <<<"$body" >/dev/null 2>&1; then
+    printf '%s' '{"images":[]}'
+    return
+  fi
+  [[ -z "$body" ]] || printf '%s\n' "$body" >&2
+  fail "Google API request returned HTTP $status: GET $url"
+}
+
 auth_status() {
   local token email
   token="$(google_access_token)"
@@ -1859,7 +1890,7 @@ play_store_current_assets() {
   while IFS= read -r wanted; do
     language="$(jq -r .language <<<"$wanted")"
     image_type="$(jq -r .imageType <<<"$wanted")"
-    response="$(api_request "$token" GET \
+    response="$(api_request_or_empty_missing_listing_images "$token" \
       "$play_api/applications/$package/edits/$edit_id/listings/$language/$image_type")"
     record="$(jq -cnS --arg language "$language" --arg imageType "$image_type" \
       --argjson response "$response" '

@@ -335,11 +335,27 @@ if [[ "$url" == */listings/*/icon || "$url" == */listings/*/icon\?uploadType=med
   "$url" == */listings/*/featureGraphic || "$url" == */listings/*/featureGraphic\?uploadType=media ||
   "$url" == */listings/*/phoneScreenshots || "$url" == */listings/*/phoneScreenshots\?uploadType=media ]]; then
   if [[ "$method" == GET ]]; then
+    if [[ "${GF_TEST_MISSING_LISTING_IMAGES:-0}" == 1 ]]; then
+      payload='{"error":{"code":404,"message":"Listing for language '\''en-US'\'' not found.","status":"NOT_FOUND"}}'
+      if [[ -n "$output_file" ]]; then
+        printf '%s\n' "$payload" >"$output_file"
+        [[ -z "$write_out" ]] || printf '%s' 404
+      else
+        printf '%s\n' "$payload"
+      fi
+      exit
+    fi
     case "${url%%\?*}" in
-      */icon) cat "$GF_TEST_ICON_IMAGES_FIXTURE" ;;
-      */featureGraphic) cat "$GF_TEST_FEATURE_IMAGES_FIXTURE" ;;
-      */phoneScreenshots) cat "$GF_TEST_SCREENSHOT_IMAGES_FIXTURE" ;;
+      */icon) payload="$(<"$GF_TEST_ICON_IMAGES_FIXTURE")" ;;
+      */featureGraphic) payload="$(<"$GF_TEST_FEATURE_IMAGES_FIXTURE")" ;;
+      */phoneScreenshots) payload="$(<"$GF_TEST_SCREENSHOT_IMAGES_FIXTURE")" ;;
     esac
+    if [[ -n "$output_file" ]]; then
+      printf '%s\n' "$payload" >"$output_file"
+      [[ -z "$write_out" ]] || printf '%s' 200
+    else
+      printf '%s\n' "$payload"
+    fi
   elif [[ "$method" == POST ]]; then
     image_file="${data#@}"
     sha256="$(sha256sum "$image_file" | awk '{print $1}')"
@@ -620,6 +636,17 @@ assert_fails "Play listing identity or capability policy conflicts" \
   "$repo_root/tool/gf-google" play listing plan route-puzzle
 [[ ! -s "$request_log" ]] ||
   fail "Android capability-profile drift reached Google APIs"
+
+: >"$request_log"
+missing_listing_plan="$(GF_TEST_MISSING_LISTING_IMAGES=1 \
+  run_google play listing plan route-puzzle)"
+assert_jq "$missing_listing_plan" '
+  .changed == true and
+  (.assetChanges | length) == 1 and
+  .assetChanges[0].currentSha256 == [] and
+  .assetChanges[0].changed == true and
+  .temporaryEditDeleted == true
+' "missing first-app listing assets were not treated as an empty current state"
 
 : >"$request_log"
 listing_plan="$(run_google play listing plan route-puzzle)"
