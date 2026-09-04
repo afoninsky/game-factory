@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../game/shardsway_game.dart';
 import '../game/shardsway_rules.dart';
+import '../platform/privacy_policy_launcher.dart';
 import 'shardsway_theme.dart';
 
 final class ShardswayScreen extends StatefulWidget {
@@ -165,12 +166,25 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
     });
   }
 
+  Future<void> _openPrivacyPolicy() async {
+    final opened = await const PrivacyPolicyLauncher().open();
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the privacy policy.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = _session;
     final game = _game;
     if (session == null || game == null) {
-      return _StartScreen(bestScore: _bestScore.value, onBegin: _startRun);
+      return _StartScreen(
+        bestScore: _bestScore.value,
+        onBegin: _startRun,
+        onPrivacy: _openPrivacyPolicy,
+      );
     }
     game.reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Semantics(
@@ -250,10 +264,15 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
 }
 
 final class _StartScreen extends StatelessWidget {
-  const _StartScreen({required this.bestScore, required this.onBegin});
+  const _StartScreen({
+    required this.bestScore,
+    required this.onBegin,
+    required this.onPrivacy,
+  });
 
   final int bestScore;
   final VoidCallback onBegin;
+  final VoidCallback onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +284,18 @@ final class _StartScreen extends StatelessWidget {
           fit: StackFit.expand,
           children: <Widget>[
             const CustomPaint(painter: _StartBackdropPainter()),
+            SafeArea(
+              minimum: const EdgeInsets.all(8),
+              child: Align(
+                alignment: Alignment.topRight,
+                child: TextButton.icon(
+                  key: const Key('privacy-policy-link'),
+                  onPressed: onPrivacy,
+                  icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                  label: const Text('PRIVACY'),
+                ),
+              ),
+            ),
             SafeArea(
               minimum: const EdgeInsets.fromLTRB(24, 14, 24, 22),
               child: LayoutBuilder(

@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../../../../schemas/play-content-rating-questionnaire.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-iarc-questionnaire-declaration",
+  "game": "casual-skill-test",
+  "package": "com.polarthread.casual_skill_test",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "contractSha256": "7bfdee243c6310ec8eef10efe31e75d1f9ba48fb4424d06b94a03e5af5c14d52",
+  "preparedAt": "2026-09-04T19:10:21Z",
+  "questionnaire": {
+    "authority": "IARC",
+    "surface": "Google Play Console",
+    "locale": "en-US",
+    "revisionReference": "Semantic answer sheet prepared for the agent-operated Google Play Console submission on 4 September 2026."
+  },
+  "supportEmail": "play@afoninsky.xyz",
+  "answers": [
+    {
+      "questionId": "category",
+      "consoleQuestionId": null,
+      "prompt": "Questionnaire category",
+      "answer": {"kind": "single_choice", "selected": {"optionId": null, "label": "Game"}},
+      "basis": {"repositoryEvidence": [], "factualBasis": "Shardsway is an interactive casual puzzle game."}
+    },
+    {
+      "questionId": "violence",
+      "consoleQuestionId": null,
+      "prompt": "Violence, fighting, weapons, injury, blood, or gore",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "Abstract shards can touch a geometric core; there is no combat, weapon, injury, blood, or gore."}
+    },
+    {
+      "questionId": "fear-horror",
+      "consoleQuestionId": null,
+      "prompt": "Fear, horror, or disturbing content",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The geometric presentation has no horror, threats, or disturbing content."}
+    },
+    {
+      "questionId": "sexual-content",
+      "consoleQuestionId": null,
+      "prompt": "Sexual content, nudity, or sexual themes",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "No sexual content, nudity, or sexual themes are present."}
+    },
+    {
+      "questionId": "language-humor",
+      "consoleQuestionId": null,
+      "prompt": "Profanity, crude humor, or offensive language",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "Player-facing text consists only of neutral controls, scores, and retry guidance."}
+    },
+    {
+      "questionId": "substances",
+      "consoleQuestionId": null,
+      "prompt": "Alcohol, tobacco, drugs, or controlled substances",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The abstract puzzle contains no substances or related references."}
+    },
+    {
+      "questionId": "gambling",
+      "consoleQuestionId": null,
+      "prompt": "Gambling, simulated gambling, betting, or casino content",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "There is no gambling, betting, wagering, or casino content."}
+    },
+    {
+      "questionId": "loot-boxes",
+      "consoleQuestionId": null,
+      "prompt": "Chance-based purchases or loot boxes",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The free app has no purchases, billing integration, or loot boxes."}
+    },
+    {
+      "questionId": "user-generated-content",
+      "consoleQuestionId": null,
+      "prompt": "User-generated content",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "Players cannot upload, publish, or exchange content."}
+    },
+    {
+      "questionId": "user-communication",
+      "consoleQuestionId": null,
+      "prompt": "Users communicating or interacting with each other",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The game has no account, chat, multiplayer, social, or communication feature."}
+    },
+    {
+      "questionId": "precise-location",
+      "consoleQuestionId": null,
+      "prompt": "Sharing the user's precise location",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The app requests no location permission and does not collect or share location data."}
+    },
+    {
+      "questionId": "unrestricted-internet",
+      "consoleQuestionId": null,
+      "prompt": "Unrestricted web or internet access",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "Gameplay is offline; the only external-browser action opens the fixed HTTPS privacy-policy page."}
+    },
+    {
+      "questionId": "digital-purchases",
+      "consoleQuestionId": null,
+      "prompt": "Digital purchases",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The app is free and contains no billing dependency or purchase flow."}
+    },
+    {
+      "questionId": "ads",
+      "consoleQuestionId": null,
+      "prompt": "Advertising content",
+      "answer": {"kind": "boolean", "value": false, "displayedValue": "No"},
+      "basis": {"repositoryEvidence": [], "factualBasis": "The app has no advertising, ad SDK, advertising identifier use, or tracking."}
+    }
+  ]
+}
