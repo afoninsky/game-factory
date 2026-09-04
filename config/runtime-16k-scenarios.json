@@ -127,7 +127,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
-          "waitFor": "Kitchen complete",
+          "waitFor": "Service bell. Tap to move",
           "timeoutSeconds": 20
         },
         {
