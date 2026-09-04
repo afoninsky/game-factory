@@ -94,12 +94,81 @@
     }
   },
   "external": {
-    "appStatus": "draft",
+    "appStatus": "published",
     "closedTrack": {
       "name": "alpha",
       "status": "draft",
       "testerGroup": "polar-thread-qa@googlegroups.com",
       "versionCode": 2
+    },
+    "consoleReadiness": {
+      "ads": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "appAccess": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/program-pulse/2/evidence/play-console/captures/publishing-overview-20260904T102344Z.json",
+        "sha256": "2371ea864c6b12addd37f451b3a2cefcd7f324f8b55409bd1185948df8d4a4b0"
+      },
+      "categoryAndTags": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "contentRating": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+      "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+      "firstDraftToPublishedTransition": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "observedAt": "2026-09-04T10:23:44Z",
+      "privacyPolicy": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      },
+      "source": "owner_assisted_console",
+      "status": "complete",
+      "targetAudienceAndChildDirectedContent": {
+        "approvedInputSha256": "02caa6bceb6533ae269a894cb3c2b1e8dc55b28eceffbc8b89416764de164cbc",
+        "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-console/7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f.json",
+        "evidenceSha256": "7bbdd7c7501caaf04cdc6f495f7f4dfc3090ec20b8df535eccd6abbf25ddf26f",
+        "observedAt": "2026-09-04T10:23:44Z",
+        "source": "owner_assisted_console",
+        "status": "complete"
+      }
     },
     "internalTrack": {
       "name": "internal",
