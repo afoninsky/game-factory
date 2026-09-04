@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-disposition",
+  "game": "casual-skill-test",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-04",
+  "decisionMaker": {
+    "identity": "Andrei",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "GO",
+  "binding": {
+    "brief": {
+      "path": "games/casual-skill-test/docs/design/brief.md",
+      "sha256": "8da70055a85bb166cef6248305c9c13df3c0ae606eab4bf8ef1d11921e7b7b5e"
+    },
+    "contractSha256": "7bfdee243c6310ec8eef10efe31e75d1f9ba48fb4424d06b94a03e5af5c14d52",
+    "source": {
+      "gitCommit": "5c109c8d7afe4395ffdd2aecba3063f8c87f0f23",
+      "gitTree": "19befbf1dc56365188942f4c816998e3a1a2671a",
+      "sourceSha256": "792a5a26e10cba97138bd510080a7089de3edfd426abe806c6a2a56db9a3c101"
+    },
+    "prototypeReview": {
+      "path": "games/casual-skill-test/docs/releases/0.1.0/evidence/reviews/e2f38e3f50f34eb80f472b8941f8feeb44e371525132462965f8fd2b83d71300.json",
+      "sha256": "e2f38e3f50f34eb80f472b8941f8feeb44e371525132462965f8fd2b83d71300"
+    },
+    "reviewedArtifact": {
+      "kind": "debug-apk",
+      "path": ".gf/artifacts/casual-skill-test/13b4d7e4393586772b9757d81a51e5dbfb31c0e589324656c46caedf3f0b402f/android/app-debug.apk",
+      "sha256": "caa559e01895b8f41123a3db328f4ecfe6b7642a869f8a659b05ab530d987593",
+      "sourceSha256": "13b4d7e4393586772b9757d81a51e5dbfb31c0e589324656c46caedf3f0b402f",
+      "package": "com.polarthread.casual_skill_test",
+      "versionName": "0.1.0",
+      "versionCode": 1
+    },
+    "deviceReview": {
+      "deviceId": "39151JEHN14458",
+      "deviceLabel": "Pixel 7a (Google lynx)",
+      "evidence": [
+        {
+          "path": ".gf/evidence/casual-skill-test/device-review/caa559e01895b8f41123a3db328f4ecfe6b7642a869f8a659b05ab530d987593/manifests/e4369d63438ca6b748d4520752ef1d8d3fc9fab26a1e1fc7ca6079aefca4eec1.json",
+          "sha256": "e4369d63438ca6b748d4520752ef1d8d3fc9fab26a1e1fc7ca6079aefca4eec1"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "device_review",
+      "result": "PASS",
+      "detail": "Andrei reviewed the exact host-qualified Shardsway 0.1.0 debug APK on the configured Pixel 7a and returned GO."
+    },
+    {
+      "id": "core_loop",
+      "result": "PASS",
+      "detail": "The reviewed press, hold, collect, release, and retry loop is accepted for this closed-testing experiment."
+    },
+    {
+      "id": "retry_motivation",
+      "result": "PASS",
+      "detail": "The score-chasing and immediate retry experience shown on the device is accepted."
+    },
+    {
+      "id": "product_identity",
+      "result": "PASS",
+      "detail": "Shardsway and package com.polarthread.casual_skill_test are approved as the permanent closed-test identity."
+    },
+    {
+      "id": "audience",
+      "result": "PASS",
+      "detail": "The approved 18+ audience and all Play-supported markets where legal and compliant are accepted."
+    },
+    {
+      "id": "commercial_model",
+      "result": "PASS",
+      "detail": "The free posture with no ads, purchases, subscriptions, or paid services is accepted."
+    },
+    {
+      "id": "capability_scope",
+      "result": "PASS",
+      "detail": "The local-only, no-SDK, no-data, no-account, no-network capability profile is accepted."
+    },
+    {
+      "id": "closed_test_authority",
+      "result": "PASS",
+      "detail": "Andrei authorizes autonomous delivery of this exact identity through Google Play Alpha closed testing for polar-thread-qa@googlegroups.com, excluding production."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/casual-skill-test/docs/design/brief.md",
+      "sha256": "8da70055a85bb166cef6248305c9c13df3c0ae606eab4bf8ef1d11921e7b7b5e"
+    }
+  ]
+}
