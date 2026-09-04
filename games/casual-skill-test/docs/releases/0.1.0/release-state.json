@@ -97,7 +97,7 @@
     "appStatus": "published",
     "closedTrack": {
       "name": "alpha",
-      "status": "draft",
+      "status": "completed",
       "testerGroup": "polar-thread-qa@googlegroups.com",
       "versionCode": 1
     },
@@ -201,11 +201,11 @@
     },
     "playDeveloperId": "8373220965977847401"
   },
-  "externalWait": null,
+  "externalWait": "Closed-test participation, required elapsed time, and Google review are external waits; automation may monitor but cannot manufacture tester evidence.",
   "game": "casual-skill-test",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "CLOSED_TEST_PREPARED",
+  "state": "CLOSED_TEST_STARTED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
