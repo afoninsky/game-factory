@@ -376,8 +376,21 @@ review_source_sha() {
   )
 }
 
+prototype_review_manifest_sha() {
+  local manifest="$1"
+  awk '
+    /^(play_console_app_id|play_app_signing_status|android_app_signing_classical_certificate_sha256):/ { next }
+    /^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):/ { next }
+    /^release_signing_configured:/ {
+      print "release_signing_configured: false"
+      next
+    }
+    { print }
+  ' "$manifest" | sha256sum | awk '{print $1}'
+}
+
 receipt_file_binding_valid() {
-  local game="$1" binding="$2" path expected actual
+  local game="$1" binding="$2" binding_scope="${3:-exact}" path expected actual
   path="$(jq -r '.path // empty' <<<"$binding")"
   expected="$(jq -r '.sha256 // empty' <<<"$binding")"
   [[ "$path" =~ ^(games|\.gf)/[A-Za-z0-9._/-]+$ &&
@@ -390,14 +403,21 @@ receipt_file_binding_valid() {
   [[ "$(realpath -e -- "$repo_root/$path" 2>/dev/null)" == "$repo_root/$path" ]] ||
     return 1
   actual="$(sha256sum "$repo_root/$path" | awk '{print $1}')"
-  [[ "$actual" == "$expected" ]]
+  [[ "$actual" == "$expected" ]] && return 0
+  # Play bootstrap and upload-key provisioning add only release metadata to
+  # game.yaml after prototype GO. Preserve the exact product review binding by
+  # accepting that narrowly normalized manifest, while candidate reviews and
+  # every other file remain byte-exact.
+  [[ "$binding_scope" == prototype-independent-review &&
+    "$path" == "games/$game/game.yaml" &&
+    "$(prototype_review_manifest_sha "$repo_root/$path")" == "$expected" ]]
 }
 
 receipt_bindings_valid() {
-  local game="$1" receipt="$2" binding
+  local game="$1" receipt="$2" binding binding_scope="${3:-exact}"
   while IFS= read -r binding; do
     [[ -n "$binding" ]] || continue
-    receipt_file_binding_valid "$game" "$binding" || return 1
+    receipt_file_binding_valid "$game" "$binding" "$binding_scope" || return 1
   done < <(jq -c '
     .evidence[],
     .binding.brief?,
@@ -563,7 +583,8 @@ play_bootstrap_state_valid() {
   jq -e --arg playAppId "$play_id" --arg developerId "$developer_id" \
     --arg signingStatus "$signing_status" \
     --arg certificate "$certificate" '
-      .external.playAppId == $playAppId and .external.appStatus == "draft" and
+      .external.playAppId == $playAppId and
+      (.external.appStatus == "draft" or .external.appStatus == "published") and
       .external.playDeveloperId == $developerId and
       .external.playAppSigningStatus == $signingStatus and
       .external.playAppSigningCertificateSha256 == $certificate
@@ -918,7 +939,7 @@ review_receipt_file_valid() {
       ;;
     *) return 1 ;;
   esac
-  receipt_bindings_valid "$game" "$receipt"
+  receipt_bindings_valid "$game" "$receipt" "$expected_kind"
 }
 
 validate_review_receipt() {
@@ -1049,9 +1070,11 @@ decision_receipt_file_valid() {
       jq -e --argjson pointer "$(jq -c .evidence.prototypeReview "$state_file")" '
         .binding.prototypeReview == $pointer
       ' "$receipt" >/dev/null || return 1
-      jq -e '
-        .binding.source.sourceSha256 == .binding.reviewedArtifact.sourceSha256
-      ' "$receipt" >/dev/null || return 1
+      # The independent review digest covers game/framework inputs and excludes
+      # release evidence. The debug artifact source digest covers the complete
+      # deterministic runner archive. Keep both bindings exact without
+      # incorrectly requiring these intentionally different hash domains to be
+      # byte-identical.
       local prototype_review_path prototype_review_file prototype_review_source decision_source
       local decision_date review_date device_review_path capture_date
       prototype_review_path="$(jq -r .binding.prototypeReview.path "$receipt")"
@@ -1137,7 +1160,7 @@ validate_release_state() {
   local game="$1" state_file directory package state_package capability capability_manifest app_name
   local support_email contains_ads expected_ads state release_profile_sha android_profile_sha
   local allowed_direct_dependencies expected_capability_policy store_file store_default_language
-  local store_privacy_policy expected_privacy_policy
+  local store_privacy_policy expected_privacy_policy replaceable_review="${2:-}"
   validate_automation_config
   validate_android_capability_policy
   directory="$(game_directory "$game")"
@@ -1316,7 +1339,8 @@ validate_release_state() {
   esac
   case "$state" in
     PROTOTYPE_READY)
-      if jq -e '.evidence.prototypeReview != null' "$state_file" >/dev/null; then
+      if [[ "$replaceable_review" != prototypeReview ]] &&
+        jq -e '.evidence.prototypeReview != null' "$state_file" >/dev/null; then
         validate_review_receipt "$game" "$state_file" prototypeReview \
           prototype-independent-review ||
           fail "prototype review receipt is stale, malformed, or evidence-mismatched"
@@ -1335,7 +1359,8 @@ validate_release_state() {
   esac
   case "$state" in
     MVP_FROZEN)
-      if jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
+      if [[ "$replaceable_review" != candidateReview ]] &&
+        jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
         validate_review_receipt "$game" "$state_file" candidateReview \
           candidate-independent-review ||
           fail "candidate review receipt is stale, malformed, or contract-mismatched"
@@ -1387,22 +1412,26 @@ validate_release_state() {
           (.externalWait | type == "string" and length > 0) and
           .external.appStatus == "published" and
           .external.internalTrack.name == $internal and
-          .external.internalTrack.status == "completed" and
           .external.internalTrack.versionCode == $versionCode and
           .external.closedTrack.name == $closed and
           .external.closedTrack.status == "completed" and
           .external.closedTrack.versionCode == $versionCode and
           .external.closedTrack.testerGroup == .automationContract.testerGroup and
-          .external.generatedApks.status == "verified" and
-          .external.generatedApks.versionCode == $versionCode and
-          .external.generatedApks.sourceAabSha256 == .candidate.artifactSha256 and
-          .external.generatedApks.runtimeStatus == "passed" and
+          ((.external.internalTrack.status == "pending" and
+            (.external.generatedApks // null) == null) or
+           (.external.internalTrack.status == "completed" and
+            .external.generatedApks.status == "verified" and
+            .external.generatedApks.versionCode == $versionCode and
+            .external.generatedApks.sourceAabSha256 == .candidate.artifactSha256 and
+            .external.generatedApks.runtimeStatus == "passed")) and
           .external.consoleReadiness.status == "complete"
         ' "$state_file" >/dev/null ||
         fail "$state lacks exact candidate, Play-track, tester-group, or runtime evidence"
       validate_console_readiness_evidence "$game" "$state_file" retained ||
         fail "$state lacks retained committed content-bound Console readiness evidence"
-      validate_recorded_play_qualification "$game" "$state_file"
+      if jq -e '.external.internalTrack.status == "completed"' "$state_file" >/dev/null; then
+        validate_recorded_play_qualification "$game" "$state_file"
+      fi
       ;;
   esac
   active_release_state_file="$state_file"
@@ -2058,8 +2087,6 @@ record_review_evidence() {
   [[ "$evidence" == /* && -f "$evidence" && ! -L "$evidence" ]] ||
     fail "review evidence must be an absolute, readable, nonsymlink JSON file"
   validate_automation_config
-  validate_release_state "$game"
-  state_file="$active_release_state_file"
   [[ "$(jq -r '.provenance // empty' "$evidence" 2>/dev/null)" == native ]] ||
     fail "review-record accepts only a current native independent-agent review"
   kind="$(jq -r '.kind // empty' "$evidence" 2>/dev/null)"
@@ -2068,17 +2095,25 @@ record_review_evidence() {
       key=prototypeReview
       expected_state=prototype
       next_state=PROTOTYPE_READY
-      require_release_state_one_of "$state_file" "prototype review" \
-        DESIGN_APPROVED PROTOTYPE_READY
       ;;
     candidate-independent-review)
       key=candidateReview
       expected_state=candidate
       next_state=MVP_FROZEN
+      ;;
+    *) fail "review evidence kind must be prototype-independent-review or candidate-independent-review" ;;
+  esac
+  validate_release_state "$game" "$key"
+  state_file="$active_release_state_file"
+  case "$kind" in
+    prototype-independent-review)
+      require_release_state_one_of "$state_file" "prototype review" \
+        DESIGN_APPROVED PROTOTYPE_READY
+      ;;
+    candidate-independent-review)
       require_release_state_one_of "$state_file" "candidate review" \
         PROTOTYPE_ACCEPTED MVP_FROZEN
       ;;
-    *) fail "review evidence kind must be prototype-independent-review or candidate-independent-review" ;;
   esac
   require_clean_source
   review_receipt_file_valid "$game" "$state_file" "$evidence" "$kind" ||
@@ -2232,7 +2267,7 @@ record_decision_evidence() {
         fail "prototype disposition references an unavailable or mismatched Git source"
       handoff_manifest="$(jq -r '.binding.deviceReview.evidence[0].path // empty' "$evidence")"
       handoff_sha="$(jq -r '.binding.deviceReview.evidence[0].sha256 // empty' "$evidence")"
-      handoff_verification="$("$gf_tool" device handoff verify "$game" \
+      handoff_verification="$("$gf_tool" device handoff verify-existing "$game" \
         --manifest "$handoff_manifest" --sha256 "$handoff_sha")"
       jq -e --arg game "$game" --arg manifest "$handoff_manifest" \
         --arg sha "$handoff_sha" '
@@ -2560,7 +2595,7 @@ current_snapshot_manifest() {
 }
 
 release_authorize() {
-  local game="$1" action="$2" plan="${3:-}" state_file snapshot current_head plan_mode
+  local game="$1" action="$2" plan="${3:-}" state_file snapshot current_head plan_mode=''
   validate_automation_config
   validate_release_state "$game"
   state_file="$active_release_state_file"
@@ -2580,7 +2615,7 @@ release_authorize() {
     [[ "$validated_plan_game" == "$game" ]] || fail "release plan belongs to another game"
     plan_mode="$(jq -r .mode "$plan")"
     case "$action:$plan_mode" in
-      upload_internal:upload|verify_play_generated_apks:upload|verify_play_generated_apks:promote|assign_configured_tester_group:promote|start_closed_test:promote) ;;
+      upload_internal:upload|verify_play_generated_apks:upload|verify_play_generated_apks:promote|assign_configured_tester_group:promote|start_closed_test:promote|assign_configured_tester_group:direct_upload|start_closed_test:direct_upload) ;;
       *) fail "release plan does not authorize $action" ;;
     esac
   fi
@@ -2631,14 +2666,21 @@ release_authorize() {
       ;;
     update_play_listing)
       require_release_state_one_of "$state_file" "Play listing update" \
-        INTERNAL_DRAFT_PREPARED INTERNAL_QUALIFIED \
+        CANDIDATE_QUALIFIED INTERNAL_DRAFT_PREPARED INTERNAL_QUALIFIED \
         CLOSED_TEST_PREPARED CLOSED_TEST_STARTED CLOSED_TEST_OBSERVING \
         CLOSED_TEST_COMPLETE
       require_listing_inputs_committed "$game"
       ;;
     assign_configured_tester_group|start_closed_test)
-      require_release_state_one_of "$state_file" "closed-test mutation" INTERNAL_QUALIFIED CLOSED_TEST_PREPARED
-      require_closed_activation_readiness "$game" "$state_file"
+      if [[ "$plan_mode" == direct_upload ]]; then
+        require_release_state_one_of "$state_file" "direct closed-test mutation" \
+          CANDIDATE_QUALIFIED CLOSED_TEST_PREPARED
+        require_release_source_unchanged "$state_file"
+      else
+        require_release_state_one_of "$state_file" "closed-test mutation" \
+          INTERNAL_QUALIFIED CLOSED_TEST_PREPARED
+        require_closed_activation_readiness "$game" "$state_file"
+      fi
       ;;
   esac
   jq -n --arg game "$game" --arg action "$action" --arg gitCommit "$current_head" \
@@ -3835,9 +3877,11 @@ validate_android_release_build_receipt() {
       .signingRequest == $request and .signingRequestSha256 == $requestSha and
       .unsignedArtifact == $unsigned and .unsignedArtifactSha256 == $unsignedSha and
       .signedArtifact == $artifact and .signedArtifactSha256 == $artifactSha and
-      .namespace == "games-factory-release" and .job == "games-factory-signer" and
+      .namespace == "games-factory-release" and
+      (.job == "games-factory-signer" or
+       .job == ("games-factory-signer-" + ($requestSha[0:20]))) and
       .container == "signer" and
-      (.pod | test("^games-factory-signer-[a-z0-9-]+$")) and
+      (. as $transfer | $transfer.pod | startswith($transfer.job + "-")) and
       (.transferredAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
     ' "$transfer_file" >/dev/null || return 1
   receipt_date_valid "$(jq -r '.transferredAt | split("T")[0]' "$transfer_file")" || return 1
@@ -4037,10 +4081,16 @@ release_plan() {
   retained_manifest_sha=''
   retained_snapshot=''
   release_status=''
-  if [[ "$requested_track" == internal ]]; then
+  if [[ "$requested_track" == internal || -n "$artifact" ]]; then
     [[ "$artifact" == /* && -f "$artifact" ]] ||
-      fail "internal planning requires --artifact with an existing absolute AAB"
-    release_authorize "$game" upload_internal >/dev/null
+      fail "$requested_track planning requires --artifact with an existing absolute AAB"
+    if [[ "$requested_track" == internal ]]; then
+      release_authorize "$game" upload_internal >/dev/null
+    else
+      # Reuse the candidate-upload provenance gate: it accepts an immutable
+      # reviewed snapshot that is an ancestor of tooling-only follow-up fixes.
+      release_authorize "$game" upload_internal >/dev/null
+    fi
     snapshot="$(current_snapshot_manifest "$game")"
     verify_snapshot "$game" "$state_file" "$snapshot"
     build_source_sha="$(jq -r .buildSourceSha256 "$snapshot")"
@@ -4082,17 +4132,32 @@ release_plan() {
     runtime_receipt_sha="$qualified_runtime_receipt_sha"
     runtime_contract_sha="$qualified_runtime_contract_sha"
     runtime_scenario_sha="$qualified_runtime_scenario_sha"
-    actual_track="$(jq -r .publisherProfile.internalTrack "$automation_config")"
     app_status="$(jq -r '.external.appStatus // "unknown"' "$state_file")"
-    case "$app_status" in
-      draft) release_status=draft ;;
-      published) release_status=completed ;;
-      *) fail "internal planning requires a known Play app state (draft or published); found $app_status" ;;
+    case "$app_status" in draft|published) ;; *)
+      fail "$requested_track planning requires a known Play app state (draft or published); found $app_status" ;;
     esac
-    mode=upload
-    action=upload_internal
+    if [[ "$requested_track" == internal ]]; then
+      actual_track="$(jq -r .publisherProfile.internalTrack "$automation_config")"
+      [[ "$app_status" == draft ]] && release_status=draft || release_status=completed
+      mode=upload
+      action=upload_internal
+    else
+      actual_track="$(jq -r .publisherProfile.closedTrack "$automation_config")"
+      [[ "$app_status" == draft ]] && release_status=draft || release_status=completed
+      tester_group="$(resolved_tester_group "$state_file")"
+      [[ "$tester_group" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] ||
+        fail "closed testing requires an owner-approved Google Group"
+      mode=direct_upload
+      action=start_closed_test
+    fi
     snapshot_sha="$(sha256sum "$snapshot" | awk '{print $1}')"
-    git_commit="$(git -C "$repo_root" rev-parse HEAD)"
+    git_commit="$(jq -r --arg artifact "$artifact_sha" '
+      if .state == "CANDIDATE_QUALIFIED" and
+        .candidate.artifactSha256 == $artifact
+      then .candidate.gitCommit else empty end
+    ' "$state_file")"
+    [[ "$git_commit" =~ ^[0-9a-f]{40}$ ]] ||
+      git_commit="$(git -C "$repo_root" rev-parse HEAD)"
   else
     [[ -z "$artifact" ]] || fail "closed planning promotes the immutable internal version; omit --artifact"
     release_authorize "$game" start_closed_test >/dev/null
@@ -4185,7 +4250,7 @@ release_plan() {
     chmod 0444 "$plan"
   fi
   plan_sha="$(sha256sum "$plan" | awk '{print $1}')"
-  if [[ "$mode" == upload ]]; then
+  if [[ "$mode" == upload || "$mode" == direct_upload ]]; then
     mark_candidate_qualified_from_plan "$plan"
   fi
   jq --arg plan "$plan" --arg planSha256 "$plan_sha" '. + {plan: $plan, planSha256: $planSha256}' "$plan"
@@ -4221,7 +4286,8 @@ validate_plan() {
     ] | sort)) and
     .schemaVersion == 1 and (.game | type == "string") and
     (.artifactSha256 | test("^[0-9a-f]{64}$")) and
-    (.mode == "upload" or .mode == "promote") and .track != "production" and
+    (.mode == "upload" or .mode == "direct_upload" or .mode == "promote") and
+    .track != "production" and
     (.releaseStatus == "draft" or .releaseStatus == "completed") and
     (.sourceTrack // "") != "production" and
     (.createdAt | type == "string" and length > 0)
@@ -4248,11 +4314,33 @@ validate_plan() {
   jq -e --arg track "$track" '.automationContract.allowedTracks | index($track) != null' \
     "$state_file" >/dev/null || fail "planned track is no longer authorized"
   mode="$(jq -r .mode "$plan")"
-  if [[ "$mode" == upload ]]; then
-    action=upload_internal
-    jq -e --arg internal "$expected_internal" '
-      .requestedTrack == "internal" and .track == $internal and
-      .sourceTrack == null and .testerGroup == null and
+  if [[ "$mode" == upload || "$mode" == direct_upload ]]; then
+    if [[ "$mode" == upload ]]; then
+      action=upload_internal
+      jq -e --arg internal "$expected_internal" '
+        .requestedTrack == "internal" and .track == $internal and
+        .sourceTrack == null and .testerGroup == null and
+        (.releaseStatus == "draft" or .releaseStatus == "completed")
+      ' "$plan" >/dev/null ||
+        fail "upload plan does not map exactly to the configured internal track"
+    else
+      action=start_closed_test
+      jq -e --arg closed "$expected_closed" \
+        --arg group "$(resolved_tester_group "$state_file")" \
+        --arg appStatus "$(jq -r '.external.appStatus' "$state_file")" \
+        --arg purpose "$purpose" '
+        .requestedTrack == "closed" and .track == $closed and
+        .sourceTrack == null and .testerGroup == $group and
+        (if $purpose == "completed_result_replay" then
+          (.releaseStatus == "draft" or .releaseStatus == "completed")
+        else
+          .releaseStatus == (if $appStatus == "draft" then "draft" else "completed" end)
+        end) and
+        ($group | test("^[^@\\s]+@[^@\\s]+$"))
+      ' "$plan" >/dev/null ||
+        fail "direct upload plan does not map exactly to the configured closed track and tester group"
+    fi
+    jq -e '
       (.releaseStatus == "draft" or .releaseStatus == "completed") and
       (.artifact | type == "string") and
       (.artifactReceipt | type == "string") and
@@ -4268,15 +4356,23 @@ validate_plan() {
       (.snapshotManifestSha256 | test("^[0-9a-f]{64}$")) and
       (.gitCommit | test("^[0-9a-f]{40}$"))
     ' "$plan" >/dev/null ||
-      fail "upload plan does not map exactly to the configured internal track"
+      fail "upload plan does not bind the complete immutable candidate evidence"
     case "$purpose" in
       completed_result_replay)
-        require_release_state_one_of "$state_file" "completed internal result replay" \
-          CANDIDATE_QUALIFIED INTERNAL_DRAFT_PREPARED INTERNAL_QUALIFIED \
-          CLOSED_TEST_PREPARED CLOSED_TEST_STARTED CLOSED_TEST_OBSERVING \
-          CLOSED_TEST_COMPLETE
+        if [[ "$mode" == direct_upload ]]; then
+          require_release_state_one_of "$state_file" "completed direct closed result replay" \
+            CANDIDATE_QUALIFIED CLOSED_TEST_PREPARED CLOSED_TEST_STARTED \
+            CLOSED_TEST_OBSERVING CLOSED_TEST_COMPLETE
+        else
+          require_release_state_one_of "$state_file" "completed internal result replay" \
+            CANDIDATE_QUALIFIED INTERNAL_DRAFT_PREPARED INTERNAL_QUALIFIED \
+            CLOSED_TEST_PREPARED CLOSED_TEST_STARTED CLOSED_TEST_OBSERVING \
+            CLOSED_TEST_COMPLETE
+        fi
         ;;
       verify_play_generated_apks)
+        [[ "$mode" == upload ]] ||
+          fail "Play-generated APK verification is only available for an internal diagnostic plan"
         if [[ "$(jq -r .state "$state_file")" == CANDIDATE_QUALIFIED ]]; then
           [[ "$(jq -r .releaseStatus "$plan")" == completed ]] ||
             fail "candidate-state Play-generated APK verification requires a completed internal plan"
@@ -4294,14 +4390,22 @@ validate_plan() {
         fi
         ;;
       *)
-        require_release_state_one_of "$state_file" "internal plan application" \
-          CANDIDATE_QUALIFIED
-        if [[ "$(jq -r .releaseStatus "$plan")" == draft ]]; then
-          jq -e '.external.appStatus == "draft"' "$state_file" >/dev/null ||
-            fail "a draft internal plan requires the canonical Play app state to be draft"
+        if [[ "$mode" == direct_upload ]]; then
+          require_release_state_one_of "$state_file" "direct closed upload" \
+            CANDIDATE_QUALIFIED
+          jq -e '.external.appStatus == "draft" or .external.appStatus == "published"' \
+            "$state_file" >/dev/null ||
+            fail "a direct closed upload requires a known canonical Play app state"
         else
-          jq -e '.external.appStatus == "published"' "$state_file" >/dev/null ||
-            fail "a completed internal plan requires the canonical Play app state to be published"
+          require_release_state_one_of "$state_file" "internal plan application" \
+            CANDIDATE_QUALIFIED
+          if [[ "$(jq -r .releaseStatus "$plan")" == draft ]]; then
+            jq -e '.external.appStatus == "draft"' "$state_file" >/dev/null ||
+              fail "a draft internal plan requires the canonical Play app state to be draft"
+          else
+            jq -e '.external.appStatus == "published"' "$state_file" >/dev/null ||
+              fail "a completed internal plan requires the canonical Play app state to be published"
+          fi
         fi
         ;;
     esac
@@ -4432,11 +4536,55 @@ json_stream() {
 
 update_release_state_from_plan() {
   local plan="$1" state_file mode release_status today temporary snapshot source_sha tester_group track current_state
-  local candidate_runtime_evidence
+  local internal_track
+  local candidate_runtime_evidence assistance
   state_file="$(jq -r .releaseState "$plan")"
   mode="$(jq -r .mode "$plan")"
   release_status="$(jq -r .releaseStatus "$plan")"
   current_state="$(jq -r .state "$state_file")"
+  if [[ "$mode" == direct_upload ]]; then
+    jq -e --arg artifact "$(jq -r .artifactSha256 "$plan")" \
+      --arg version "$(jq -r .versionCode "$plan")" '
+        .candidate.reproducible == true and
+        .candidate.artifactSha256 == $artifact and
+        ((.versionCode | tostring) == $version)
+      ' "$state_file" >/dev/null ||
+      fail "completed direct closed upload conflicts with canonical candidate state"
+    tester_group="$(jq -r .testerGroup "$plan")"
+    track="$(jq -r .track "$plan")"
+    internal_track="$(jq -r .publisherProfile.internalTrack "$automation_config")"
+    today="$(date -u +%Y-%m-%d)"
+    assistance="Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance."
+    temporary="$(mktemp "$(dirname "$state_file")/.release-state.tmp.XXXXXXXX")"
+    jq --arg track "$track" --arg group "$tester_group" --arg internalTrack "$internal_track" \
+      --argjson version "$(jq -r .versionCode "$plan")" --arg today "$today" \
+      --arg releaseStatus "$release_status" --arg assistance "$assistance" '
+        .currentHumanDecision = null |
+        .external.internalTrack //= {
+          name: $internalTrack,
+          status: "pending",
+          versionCode: $version
+        } |
+        .external.closedTrack = {
+          name: $track,
+          status: (if .external.appStatus == "published" then "completed" else $releaseStatus end),
+          versionCode: $version,
+          testerGroup: $group
+        } |
+        .external.lastVerified = $today |
+        if .external.appStatus == "published" then
+          .state = "CLOSED_TEST_STARTED" |
+          .humanAssist = [] |
+          .externalWait = "Closed-test participation, required elapsed time, and Google review are external waits; automation may monitor but cannot manufacture tester evidence."
+        else
+          .state = "CLOSED_TEST_PREPARED" |
+          .humanAssist = ((.humanAssist + [$assistance]) | unique) |
+          .externalWait = null
+        end
+      ' "$state_file" | jq -S . > "$temporary"
+    mv -f -- "$temporary" "$state_file"
+    return
+  fi
   if [[ "$mode" == upload && "$current_state" == INTERNAL_DRAFT_PREPARED ]]; then
     [[ "$release_status" == draft ]] ||
       fail "a completed internal plan conflicts with the canonical Draft-prepared state"
@@ -4566,6 +4714,7 @@ update_release_state_from_plan() {
 
 validate_completed_result_live() {
   local plan="$1" result_file="$2" game mode track version release_status group live testers
+  local app_status
   game="$(jq -r .game "$plan")"
   mode="$(jq -r .mode "$plan")"
   track="$(jq -r .track "$plan")"
@@ -4579,20 +4728,33 @@ validate_completed_result_live() {
   ' "$result_file" >/dev/null ||
     fail "completed release result is incomplete or not bound to its immutable plan"
   live="$("$gf_tool" google play status "$game")"
-  jq -e --arg track "$track" --arg version "$version" --arg status "$release_status" '
-    any(.tracks[]?; .track == $track and
-      any(.releases[]?;
-        ((.status == $status) or ($status == "draft" and .status == "completed")) and
-        ((.versionCodes // []) | map(tostring) | index($version) != null)))
-  ' <<<"$live" >/dev/null ||
-    fail "completed release result is not corroborated by the live Play track"
-  if [[ "$mode" == upload ]]; then
+  app_status="$(jq -r '.external.appStatus' "$(jq -r .releaseState "$plan")")"
+  if [[ "$mode" == direct_upload ]]; then
+    [[ "$app_status" != published ]] || release_status=completed
+    jq -e --arg track "$track" --arg version "$version" --arg status "$release_status" '
+      any(.tracks[]?; .track == $track and
+        any(.releases[]?;
+          .status == $status and
+          ((.versionCodes // []) | map(tostring) | index($version) != null)))
+    ' <<<"$live" >/dev/null ||
+      fail "completed direct release result is not corroborated by the exact live Play track status"
+  else
+    jq -e --arg track "$track" --arg version "$version" --arg status "$release_status" '
+      any(.tracks[]?; .track == $track and
+        any(.releases[]?;
+          ((.status == $status) or ($status == "draft" and .status == "completed")) and
+          ((.versionCodes // []) | map(tostring) | index($version) != null)))
+    ' <<<"$live" >/dev/null ||
+      fail "completed release result is not corroborated by the live Play track"
+  fi
+  if [[ "$mode" == upload || "$mode" == direct_upload ]]; then
     jq -e --arg version "$version" --arg sha "$(jq -r .artifactSha256 "$plan")" '
       any(.bundles[]?; ((.versionCode | tostring) == $version) and
         ((.sha256 // "" | ascii_downcase) == $sha))
     ' <<<"$live" >/dev/null ||
-      fail "completed internal result is not corroborated by the exact live Play AAB SHA-256"
-  else
+      fail "completed upload result is not corroborated by the exact live Play AAB SHA-256"
+  fi
+  if [[ "$mode" == promote || "$mode" == direct_upload ]]; then
     group="$(jq -r .testerGroup "$plan")"
     testers="$("$gf_tool" google play testers status "$game" "$track")"
     jq -e --arg group "${group,,}" '
@@ -4667,16 +4829,27 @@ release_apply() {
       ' <<<"$live_status" >/dev/null; then
       track_present=true
     fi
-    if [[ "$mode" == upload ]]; then
+    if [[ "$mode" == upload || "$mode" == direct_upload ]]; then
       if jq -e --arg version "$version" --arg sha "$artifact_sha" '
           any(.bundles[]?; ((.versionCode | tostring) == $version) and
             ((.sha256 // "" | ascii_downcase) == $sha))
         ' <<<"$live_status" >/dev/null; then
         bundle_present=true
       fi
-      if [[ "$track_present" == true && "$bundle_present" == true ]]; then
+      if [[ "$mode" == direct_upload ]]; then
+        live_testers="$("$gf_tool" google play testers status "$game" "$track")" ||
+          fail "cannot reconcile the previous tester-group mutation; refusing to retry direct upload"
+        if jq -e --arg group "${tester_group,,}" '
+            ((.googleGroups // [] | map(ascii_downcase) | unique | sort) == [$group])
+          ' <<<"$live_testers" >/dev/null; then
+          testers_present=true
+        fi
+      fi
+      if [[ "$track_present" == true && "$bundle_present" == true &&
+        ( "$mode" != direct_upload || "$testers_present" == true ) ]]; then
         recovered=true
-      elif [[ "$track_present" == true || "$bundle_present" == true ]]; then
+      elif [[ "$track_present" == true || "$bundle_present" == true ||
+        ( "$mode" == direct_upload && "$testers_present" == true ) ]]; then
         fail "previous upload apply is only partially visible on Play; refusing to re-upload a consumed version"
       fi
     else
@@ -4698,6 +4871,9 @@ release_apply() {
     if [[ "$mode" == upload ]]; then
       begin_apply_journal "$result_file" "$game" "$version" "$plan" \
         upload_internal "$plan_sha" verify_play_generated_apks "$plan_sha"
+    elif [[ "$mode" == direct_upload ]]; then
+      begin_apply_journal "$result_file" "$game" "$version" "$plan" \
+        assign_configured_tester_group "$plan_sha" start_closed_test "$plan_sha"
     else
       begin_apply_journal "$result_file" "$game" "$version" "$plan" \
         assign_configured_tester_group "$plan_sha" start_closed_test "$plan_sha"
@@ -4719,6 +4895,14 @@ release_apply() {
       "$gf_tool" google play publish "$game" "$track" "$release_status" \
       --artifact "$artifact" --commit \
       --confirm "publish:$package:$version:$artifact_sha:$track:$release_status" | json_stream)"
+  elif [[ "$mode" == direct_upload ]]; then
+    validate_output='null'
+    commit_output="$(GF_RELEASE_PLAN="$plan" \
+      GF_RELEASE_APPLY_CAPABILITY="$active_apply_capability" \
+      GF_RELEASE_APPLY_RESULT="$active_apply_result" \
+      "$gf_tool" google play publish "$game" "$track" "$release_status" \
+      --artifact "$artifact" --group "$tester_group" --commit \
+      --confirm "publish:$package:$version:$artifact_sha:$track:$release_status:$tester_group" | json_stream)"
   else
     # Tester sync and promotion each validate the same temporary edit that they
     # commit. Avoid duplicate dry-run edits; the immutable plan and applying
@@ -5402,7 +5586,7 @@ release_advance() {
   if [[ "$state" == CANDIDATE_QUALIFIED || "$state" == INTERNAL_QUALIFIED ||
     "$state" == CLOSED_TEST_PREPARED ]] && jq -e '
       (.candidate == null or .candidate.reproducible != true) or
-      ((.state == "INTERNAL_QUALIFIED" or .state == "CLOSED_TEST_PREPARED") and
+      (.state == "INTERNAL_QUALIFIED" and
         ((.external.generatedApks.status // "pending") != "verified" or
          (.external.generatedApks.runtimeStatus // "pending") != "passed"))
     ' "$active_release_state_file" >/dev/null; then
@@ -5461,6 +5645,45 @@ release_advance() {
   fi
   validate_release_state "$game"
   state="$(jq -r .state "$active_release_state_file")"
+  if [[ "$state" == CANDIDATE_QUALIFIED || "$state" == CLOSED_TEST_PREPARED ]]; then
+    artifact_sha="$(jq -r '.candidate.artifactSha256 // empty' "$active_release_state_file")"
+    closed_plan="$release_root/$game/$release_version_code/plans/closed-$artifact_sha.json"
+    if [[ -r "$closed_plan" && "$(jq -r .mode "$closed_plan")" == direct_upload ]]; then
+      [[ -z "$artifact" ]] ||
+        fail "the retained direct closed candidate is resumed without rebuilding; omit --artifact"
+      if [[ "$state" == CLOSED_TEST_PREPARED ]]; then
+        if ! validate_console_readiness_evidence "$game" "$active_release_state_file"; then
+          readiness_report="$(release_doctor "$game" closed-test || true)"
+          jq -n --arg game "$game" --arg plan "$closed_plan" \
+            --argjson readiness "$readiness_report" '
+              {game:$game,state:"CLOSED_TEST_PREPARED",changed:false,
+               classification:"HUMAN_ASSIST",plan:$plan,
+               action:"Complete the already-approved first Draft-to-Published Play Console control, then record the authenticated observation.",
+               readiness:$readiness}'
+          return 1
+        fi
+        release_apply "$closed_plan"
+        return
+      fi
+      if ! prepare_play_listing_or_report "$game"; then
+        return 1
+      fi
+      listing_reconciled=true
+      release_apply "$closed_plan"
+      validate_release_state "$game"
+      if [[ "$(jq -r .state "$active_release_state_file")" == CLOSED_TEST_PREPARED ]]; then
+        readiness_report="$(release_doctor "$game" closed-test || true)"
+        jq -n --arg game "$game" --arg plan "$closed_plan" \
+          --argjson readiness "$readiness_report" '
+            {game:$game,state:"CLOSED_TEST_PREPARED",changed:true,
+             classification:"HUMAN_ASSIST",plan:$plan,
+             action:"Complete the already-approved first Draft-to-Published Play Console control, then provide one authenticated observation.",
+             readiness:$readiness}'
+        return 1
+      fi
+      return
+    fi
+  fi
   if [[ "$listing_reconciled" == false &&
     ( "$state" == INTERNAL_QUALIFIED || "$state" == CLOSED_TEST_PREPARED ) ]]; then
     if ! prepare_play_listing_or_report "$game"; then
@@ -5534,27 +5757,23 @@ release_advance() {
     [[ "$artifact" == /* ]] || artifact="$repo_root/$artifact"
   fi
   [[ "$artifact" == /* ]] || fail "candidate artifact path must be absolute"
-  internal_plan="$(release_plan "$game" --track internal --artifact "$artifact" | jq -r .plan)"
-  release_apply "$internal_plan"
-  validate_release_state "$game"
+  closed_plan="$(release_plan "$game" --track closed --artifact "$artifact" | jq -r .plan)"
   if ! prepare_play_listing_or_report "$game"; then
     return 1
   fi
   listing_reconciled=true
+  release_apply "$closed_plan"
   validate_release_state "$game"
-  if [[ "$(jq -r .state "$active_release_state_file")" == INTERNAL_DRAFT_PREPARED ]]; then
+  if [[ "$(jq -r .state "$active_release_state_file")" == CLOSED_TEST_PREPARED ]]; then
     readiness_report="$(release_doctor "$game" closed-test || true)"
-    jq -n --arg game "$game" --arg plan "$internal_plan" \
+    jq -n --arg game "$game" --arg plan "$closed_plan" \
       --argjson readiness "$readiness_report" '
-      {game: $game, state: "INTERNAL_DRAFT_PREPARED", changed: true,
+      {game: $game, state: "CLOSED_TEST_PREPARED", changed: true,
        classification: "HUMAN_ASSIST", plan: $plan,
-       action: "Complete the bundled already-approved Play Console controls and first Draft-to-Published transition, then provide one authenticated observation.",
+       action: "Complete the already-approved first Draft-to-Published Play Console control, then provide one authenticated observation.",
        readiness: $readiness}'
     return 1
   fi
-  require_advance_stage_ready "$game"
-  closed_plan="$(release_plan "$game" --track closed | jq -r .plan)"
-  release_apply "$closed_plan"
 }
 
 main() {

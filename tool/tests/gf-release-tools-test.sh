@@ -335,11 +335,27 @@ if [[ "$url" == */listings/*/icon || "$url" == */listings/*/icon\?uploadType=med
   "$url" == */listings/*/featureGraphic || "$url" == */listings/*/featureGraphic\?uploadType=media ||
   "$url" == */listings/*/phoneScreenshots || "$url" == */listings/*/phoneScreenshots\?uploadType=media ]]; then
   if [[ "$method" == GET ]]; then
+    if [[ "${GF_TEST_MISSING_LISTING_IMAGES:-0}" == 1 ]]; then
+      payload='{"error":{"code":404,"message":"Listing for language '\''en-US'\'' not found.","status":"NOT_FOUND"}}'
+      if [[ -n "$output_file" ]]; then
+        printf '%s\n' "$payload" >"$output_file"
+        [[ -z "$write_out" ]] || printf '%s' 404
+      else
+        printf '%s\n' "$payload"
+      fi
+      exit
+    fi
     case "${url%%\?*}" in
-      */icon) cat "$GF_TEST_ICON_IMAGES_FIXTURE" ;;
-      */featureGraphic) cat "$GF_TEST_FEATURE_IMAGES_FIXTURE" ;;
-      */phoneScreenshots) cat "$GF_TEST_SCREENSHOT_IMAGES_FIXTURE" ;;
+      */icon) payload="$(<"$GF_TEST_ICON_IMAGES_FIXTURE")" ;;
+      */featureGraphic) payload="$(<"$GF_TEST_FEATURE_IMAGES_FIXTURE")" ;;
+      */phoneScreenshots) payload="$(<"$GF_TEST_SCREENSHOT_IMAGES_FIXTURE")" ;;
     esac
+    if [[ -n "$output_file" ]]; then
+      printf '%s\n' "$payload" >"$output_file"
+      [[ -z "$write_out" ]] || printf '%s' 200
+    else
+      printf '%s\n' "$payload"
+    fi
   elif [[ "$method" == POST ]]; then
     image_file="${data#@}"
     sha256="$(sha256sum "$image_file" | awk '{print $1}')"
@@ -620,6 +636,17 @@ assert_fails "Play listing identity or capability policy conflicts" \
   "$repo_root/tool/gf-google" play listing plan route-puzzle
 [[ ! -s "$request_log" ]] ||
   fail "Android capability-profile drift reached Google APIs"
+
+: >"$request_log"
+missing_listing_plan="$(GF_TEST_MISSING_LISTING_IMAGES=1 \
+  run_google play listing plan route-puzzle)"
+assert_jq "$missing_listing_plan" '
+  .changed == true and
+  (.assetChanges | length) == 1 and
+  .assetChanges[0].currentSha256 == [] and
+  .assetChanges[0].changed == true and
+  .temporaryEditDeleted == true
+' "missing first-app listing assets were not treated as an empty current state"
 
 : >"$request_log"
 listing_plan="$(run_google play listing plan route-puzzle)"
@@ -1428,6 +1455,43 @@ grep -Fq "\"name\":\"$route_version_name\"" "$request_log" ||
 grep -Eq '^authorize route-puzzle upload_internal --plan /' "$authority_log" ||
   fail "artifact publish bypassed a validated release plan"
 
+# Direct closed delivery uploads the AAB, exact-replaces the approved tester
+# group, updates Alpha, validates, and commits one Play edit.
+jq '.requestedTrack = "closed" | .mode = "direct_upload" |
+  .sourceTrack = null | .track = "alpha" | .releaseStatus = "completed" |
+  .testerGroup = "factory-testers@example.com"' \
+  "$test_root/release-plan.json" >"$test_root/release-plan-direct.json"
+mv -f -- "$test_root/release-plan-direct.json" "$test_root/release-plan.json"
+release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
+prepare_apply_capability direct-closed-apply "$GF_RELEASE_PLAN" \
+  assign_configured_tester_group "$release_plan_sha" \
+  start_closed_test "$release_plan_sha"
+: >"$request_log"
+: >"$authority_log"
+direct_release="$(run_google play publish route-puzzle alpha completed \
+  --artifact "$artifact" --group factory-testers@example.com --commit \
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:alpha:completed:factory-testers@example.com")"
+assert_jq "$direct_release" '
+  .validated == true and .committed == true and .track == "alpha" and
+  .testerGroup == "factory-testers@example.com" and .editId == "edit-test"
+' "direct closed publish did not commit the exact track and tester group"
+[[ "$(grep -c 'edit-test:commit' "$request_log")" == 1 ]] ||
+  fail "direct closed publish did not commit exactly one Play edit"
+grep -Fq '/testers/alpha' "$request_log" ||
+  fail "direct closed publish did not update Alpha testers in the same edit"
+grep -Fq '/tracks/alpha' "$request_log" ||
+  fail "direct closed publish did not update Alpha in the same edit"
+grep -Eq '^authorize route-puzzle (assign_configured_tester_group|start_closed_test) --plan /' \
+  "$authority_log" || fail "direct closed publish bypassed plan-bound authority"
+
+jq '.requestedTrack = "internal" | .mode = "upload" |
+  del(.sourceTrack, .testerGroup, .releaseStatus) | .track = "internal"' \
+  "$test_root/release-plan.json" >"$test_root/release-plan-upload.json"
+mv -f -- "$test_root/release-plan-upload.json" "$test_root/release-plan.json"
+release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
+prepare_apply_capability publish-direnv "$GF_RELEASE_PLAN" \
+  upload_internal "$release_plan_sha"
+
 # The normal host path may acquire the 1Password token through direnv.  The
 # apply authority must survive only that controlled re-exec, then disappear
 # from every credential-adjacent, hashing, authority, and network child.
@@ -1441,6 +1505,8 @@ direnv_committed_release="$(env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_TOKEN 
 assert_jq "$direnv_committed_release" \
   '.validated == true and .committed == true and .editId == "edit-test"' \
   'direnv re-exec did not preserve the exact journaled publish authority'
+grep -Fq 'direct_upload) release_action=start_closed_test' "$repo_root/tool/gf" ||
+  fail 'release-check maps a direct closed plan to legacy internal-upload authority'
 [[ "$(wc -l <"$GF_TEST_DIRENV_LOG" | tr -d ' ')" == 1 ]] ||
   fail 'journaled publish did not use exactly one controlled direnv re-exec'
 grep -Fq 'edit-test:commit' "$request_log" ||

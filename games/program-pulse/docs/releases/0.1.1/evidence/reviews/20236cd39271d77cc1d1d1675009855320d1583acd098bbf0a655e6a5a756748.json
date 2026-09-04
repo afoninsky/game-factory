@@ -1,0 +1,171 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "reviewedOn": "2026-09-03",
+  "reviewer": {
+    "identity": "Codex /root/program_pulse_release_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Independent read-only reviewer; did not author commit bd4f4a8 or modify production code, tests, tracked release evidence, or Git."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    "contractSha256": null,
+    "source": {
+      "gitCommit": "b30f9be53c2757fc45fdaff2c41d70f87c96ad2c",
+      "gitTree": "469626c7429ff78ade76a7710dacc5a61285f12e",
+      "sourceSha256": "88b3502d5146cbf6e31c2451207092bfcb32a1cd069c51e4d5afbb4a438697d4"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The approved deterministic core and Arcade/Step kitchen presentation trace to implementation and distinguishing tests: shared command-before-movement rules, collision priority, seeded tutorial/Easy/Medium/Hard content, score and plate boundaries, timed Arcade, untimed Step, direct controls, distinct failure feedback, per-mode score scopes, and deterministic replay/fallback behavior are covered. The repaired sprite crop now renders one selected food rather than its full sheet, and all failure kinds have distinct visible icons, titles, and details."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Home/start, mode and difficulty selection, active decision, movement, delivery, failure recovery, game over, restart, next kitchen, pause/resume, and app-background boundaries establish the documented state. Timers and animations stop or resume deliberately, Step never acquires an automatic movement after pause, late preference loads do not replace an active or freshly chosen mode, local score scopes persist by mode and difficulty, and tests directly exercise the high-risk boundaries."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Core decisions no longer depend on the excluded Flame canvas: the dynamic board semantic label names each active dish and its vertically identified target table, while actionable turntables state current upper/lower direction and the held dish/target. Failure events are live regions with distinct icon, title, and detail families. Controls retain semantic labels and large targets, and the 320x568 at 1.4x probe now verifies presence, viewport bounds, and hit-testability across start, mode, settings, difficulty, Step HUD/bell, Arcade HUD, pause, and game-over surfaces."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "No unfinished template copy, example identity, TODO placeholder, unavailable control, or production-facing fake surface remains in the approved scope. One Flip Ahead, com.polarthread.one_flip_ahead, all menus, both play modes, all food sheets, results, local score boards, and asset provenance are concrete; the retained old prototype review receipt is process history rather than a product surface."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The local_only_no_sdk profile is intact. The current capability inventory hash is 0c7c474b8d704a6e9f1386a5d8c341eeb62cba4b79f8f0ab0ef5b4a144829b12: direct dependencies are Flutter and Flame, the release manifest declares only VIBRATE, and there are no forbidden dependency or source matches. Preferences, score boards, synthesized audio, and haptics stay local behind the platform adapter; debug/profile INTERNET permission is limited to standard Flutter tooling manifests."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Generated candidates that fail certification deterministically retry a difficulty-specific known-good seed, are re-solved and fully validated, and fail closed if the known-good candidate is rejected. Requested seed, effective seed, and fallback use are retained in the in-memory evidence log. Platform-channel absence or failure degrades local feedback/preferences/score display without blocking deterministic play, and focused tests distinguish rejected-candidate recovery and same-seed reconstruction."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/README.md",
+      "sha256": "2306a07c2a7f22eb2148d1e0b154fa30480b7255ebf71f2b048d9fa635d044af"
+    },
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    {
+      "path": "games/program-pulse/docs/design/kitchen-presentation.md",
+      "sha256": "433008a690bfe9bda8f7d9c1d66ae4208d66e9761879c19126b8af732a79f5ad"
+    },
+    {
+      "path": "games/program-pulse/docs/assets/provenance.md",
+      "sha256": "19fbc9c8decaba3b76ee24ada48c924b553ff58f2028694f8c08b1f1f937f348"
+    },
+    {
+      "path": "games/program-pulse/game.yaml",
+      "sha256": "b6b54355475442839025978766bbf08fd41eb82d309c01df6445d7e5f6993851"
+    },
+    {
+      "path": "games/program-pulse/pubspec.yaml",
+      "sha256": "0360e09bba739818f371f28f603b6451fd7963ea3160133dded35cf749a27ce4"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+      "sha256": "cf31bec707c913efee5bbdb015fb04e37fcbb146d93d42e8d984a00a437d1a6d"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/kotlin/com/polarthread/one_flip_ahead/MainActivity.kt",
+      "sha256": "493921b846d67dbde5a7c26676b1bd62b6cffed607b60db72f1c6b72687fb662"
+    },
+    {
+      "path": "games/program-pulse/assets/images/food-dishes-v1.png",
+      "sha256": "0a73f0579d5b4c2418b0544c9907fa8f2ef235a590b5b7bf5ff67b94aa7cd5b2"
+    },
+    {
+      "path": "games/program-pulse/assets/images/food-dishes-v2.png",
+      "sha256": "4b339182ecbf38e778245e53e03c6d3057d3da43a2a2c45c2f19ed46bd6d5250"
+    },
+    {
+      "path": "games/program-pulse/assets/images/food-dishes-v3.png",
+      "sha256": "deb058c5128e469c4e3a80e5706687557f647552f937bdba3c980a98ff37f85a"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_cadence.dart",
+      "sha256": "7214ba8df44d9d1312e39bb28227ec1fa128a0e5e0964249adc25539abe0e2b6"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart",
+      "sha256": "1b092b4e921800c0a9d028fbe1c3c22338b1ecefe390e9a4b322513c0c11b5c1"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_mode.dart",
+      "sha256": "9d933e732f7b3d3e0016930c8d43d384ca0e5278bcfb758a97d58c2766d5b421"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+      "sha256": "a746e039679c0a2f1cfaaf8792ce9d51d6ef1735610f11d9ec8031efc2b3908e"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart",
+      "sha256": "6a9a61a264eff001a42723511a01f18bdfcccc0ef578a4a56a39d72789901153"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart",
+      "sha256": "2cfc0094a07ce2b40cdff1bcbfd773fc4b991f67f04a8244ee9d3e507cc3106a"
+    },
+    {
+      "path": "games/program-pulse/lib/main.dart",
+      "sha256": "9380ecfe9363156c822608880d62e470224102f5990b7e8e569b05fe6fa5ff42"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart",
+      "sha256": "2571533477d245fe77d2923233acddb65c69fbe0ea90b2fd1f7909a54e651d45"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/kitchen_food.dart",
+      "sha256": "c97f7e27d2b4a160ee0d903a3ad9365f3329da2596d64ae0a492594c86bc72f8"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+      "sha256": "8f5316cc3ca20eba58ea004f19e9e0944274fa38aba62a8563cb9dea894528e5"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/one_flip_ahead_theme.dart",
+      "sha256": "0dec87365e7678c49a59c3400f709ece61c7e72ee6260a3ff4981eecc83755f2"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart",
+      "sha256": "fbbac5c1c775cd0c2e65eea56b54827f56ec1fb89023027da59ec6f52477b822"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_rules_test.dart",
+      "sha256": "2afb550bba6e454a9811d631d5fd8f7e69d17da247716ba9e0ad5e5f076c9d62"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+      "sha256": "76be9971ac4dc9e5504753a941c677203a31b89c458be42abced3d359e1f4a7f"
+    },
+    {
+      "path": "games/program-pulse/test/main_test.dart",
+      "sha256": "2731362a070b45f0749c6e1ea0f9e7cb788f2db1b2e384d0400e86e16371e953"
+    },
+    {
+      "path": "games/program-pulse/test/ui/kitchen_food_test.dart",
+      "sha256": "ec465aec091e94a38e7fa1ee2c84464a09eb5860f6ec41cc77fa004441356cd3"
+    }
+  ]
+}

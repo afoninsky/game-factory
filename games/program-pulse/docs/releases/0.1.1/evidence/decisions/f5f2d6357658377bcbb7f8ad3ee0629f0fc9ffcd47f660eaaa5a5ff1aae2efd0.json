@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-disposition",
+  "game": "program-pulse",
+  "recordedVersion": "0.1.1",
+  "decidedOn": "2026-09-04",
+  "decisionMaker": {
+    "identity": "Андрей",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "GO",
+  "binding": {
+    "brief": {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "b30f9be53c2757fc45fdaff2c41d70f87c96ad2c",
+      "gitTree": "469626c7429ff78ade76a7710dacc5a61285f12e",
+      "sourceSha256": "88b3502d5146cbf6e31c2451207092bfcb32a1cd069c51e4d5afbb4a438697d4"
+    },
+    "prototypeReview": {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/reviews/20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748.json",
+      "sha256": "20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748"
+    },
+    "reviewedArtifact": {
+      "kind": "debug-apk",
+      "path": ".gf/artifacts/program-pulse/0f0773316f9f2adf532146cf7f5354a027d3e1410ea77f91509f65184166cec9/android/app-debug.apk",
+      "sha256": "9e34614d820c4fa7cd14e8a10eee57d4096cada87021cd54958061dfc462031d",
+      "sourceSha256": "0f0773316f9f2adf532146cf7f5354a027d3e1410ea77f91509f65184166cec9",
+      "package": "com.polarthread.one_flip_ahead",
+      "versionName": "0.1.1",
+      "versionCode": 2
+    },
+    "deviceReview": {
+      "deviceId": "AWRT025910000565",
+      "deviceLabel": "Honor V5 (HONOR MBH-N49)",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/device-review/9e34614d820c4fa7cd14e8a10eee57d4096cada87021cd54958061dfc462031d/manifests/c9d1b2d9af5980a9dc942250ec7cde20c0ba4f81e9fd99f53026e0d2d50dc4b5.json",
+          "sha256": "c9d1b2d9af5980a9dc942250ec7cde20c0ba4f81e9fd99f53026e0d2d50dc4b5"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "device_review",
+      "result": "PASS",
+      "detail": "The owner reviewed the corrected build on the Honor V5 and explicitly returned GO."
+    },
+    {
+      "id": "core_loop",
+      "result": "PASS",
+      "detail": "GO accepts the core one-flip planning loop presented by the corrected prototype."
+    },
+    {
+      "id": "retry_motivation",
+      "result": "PASS",
+      "detail": "GO accepts the short-session score and mastery replay driver."
+    },
+    {
+      "id": "product_identity",
+      "result": "PASS",
+      "detail": "The owner explicitly approved One Flip Ahead and com.polarthread.one_flip_ahead."
+    },
+    {
+      "id": "audience",
+      "result": "PASS",
+      "detail": "The owner approved the recorded adult 18+ audience and market posture."
+    },
+    {
+      "id": "commercial_model",
+      "result": "PASS",
+      "detail": "The owner approved the free, ad-free, purchase-free commercial posture."
+    },
+    {
+      "id": "capability_scope",
+      "result": "PASS",
+      "detail": "The owner approved the local-only capability profile with no new SDK, data, or permission scope."
+    },
+    {
+      "id": "closed_test_authority",
+      "result": "PASS",
+      "detail": "The owner authorized delivery through CLOSED_TEST_STARTED for polar-thread-qa@googlegroups.com and did not authorize production."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/reviews/20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748.json",
+      "sha256": "20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/device-review/9e34614d820c4fa7cd14e8a10eee57d4096cada87021cd54958061dfc462031d/manifests/c9d1b2d9af5980a9dc942250ec7cde20c0ba4f81e9fd99f53026e0d2d50dc4b5.json",
+      "sha256": "c9d1b2d9af5980a9dc942250ec7cde20c0ba4f81e9fd99f53026e0d2d50dc4b5"
+    }
+  ]
+}

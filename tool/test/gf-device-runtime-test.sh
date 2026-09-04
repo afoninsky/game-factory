@@ -111,6 +111,7 @@ case "${1:-}" in
           ro.product.device) echo "${GF_TEST_DEVICE_PRODUCT:-lynx}" ;;
           ro.product.manufacturer) echo "${GF_TEST_DEVICE_MANUFACTURER:-Google}" ;;
           ro.product.model) echo "${GF_TEST_DEVICE_MODEL:-Test Pixel}" ;;
+          ro.build.version.release) echo "${GF_TEST_DEVICE_ANDROID_VERSION:-16}" ;;
           ro.build.version.sdk) echo "${GF_TEST_DEVICE_API_LEVEL:-36}" ;;
           *) echo "unexpected fake adb property: ${3:-}" >&2; exit 1 ;;
         esac
@@ -129,12 +130,20 @@ case "${1:-}" in
         esac
         ;;
       dumpsys)
-        [[ "${3:-}" == activity && "${4:-}" == activities ]] || exit 2
-        if [[ "${GF_TEST_SECURE_LOCK:-false}" == true ]]; then
-          echo 'topResumedActivity=ActivityRecord{test u0 com.android.systemui/.keyguard.KeyguardActivity t1}'
-        else
-          echo "topResumedActivity=ActivityRecord{test u0 ${GF_TEST_PACKAGE:?}/.MainActivity t1}"
-        fi
+        case "${3:-}" in
+          activity)
+            [[ "${4:-}" == activities ]] || exit 2
+            if [[ "${GF_TEST_SECURE_LOCK:-false}" == true ]]; then
+              echo 'topResumedActivity=ActivityRecord{test u0 com.android.systemui/.keyguard.KeyguardActivity t1}'
+            else
+              echo "topResumedActivity=ActivityRecord{test u0 ${GF_TEST_PACKAGE:?}/.MainActivity t1}"
+            fi
+            ;;
+          display)
+            echo 'DisplayDeviceInfo{uniqueId="local:4630946324137792660", state ON}'
+            ;;
+          *) exit 2 ;;
+        esac
         ;;
       pidof)
         [[ "${3:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
@@ -157,10 +166,22 @@ case "${1:-}" in
           "${GF_TEST_PACKAGE:?}" "${GF_TEST_SEMANTIC_MARKER:?}"
         ;;
       pm)
-        [[ "${3:-}" == path && "${4:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
-        if [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]]; then
-          echo 'package:/data/app/~~gf-test/com.polarthread.routeforge-test/base.apk'
-        fi
+        case "${3:-}" in
+          path)
+            [[ "${4:-}" == --user && "${5:-}" == 0 &&
+              "${6:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
+            [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]] || exit 1
+            echo 'package:/data/app/~~gf-test/com.polarthread.routeforge-test/base.apk'
+            ;;
+          list)
+            [[ "${4:-}" == packages && "${5:-}" == --user && "${6:-}" == 0 &&
+              "${7:-}" == "${GF_TEST_PACKAGE:?}" ]] || exit 2
+            if [[ "${GF_TEST_PACKAGE_MISSING:-false}" != true ]]; then
+              echo "package:${GF_TEST_PACKAGE:?}"
+            fi
+            ;;
+          *) exit 2 ;;
+        esac
         ;;
       rm)
         [[ "${3:-}" == -f && -n "${4:-}" ]] || exit 2
@@ -388,6 +409,40 @@ write_artifact() {
   write_host_qualification "$artifact"
 }
 
+# Device roles remain explicit: automated actions use default_android while an
+# owner-facing review can select a separately pinned handset and shared tools.
+role_config="$temporary/test-devices-with-review.yaml"
+cp -- "$test_config" "$role_config"
+cat >> "$role_config" <<'EOF'
+review_android:
+  label: Test Review Phone
+  availability: on_demand
+  agent_managed: true
+  transport: wifi
+  manual_wireless_debugging: true
+  adb_serial: gf-test-review-device
+  endpoint_hint: 127.0.0.1:6666
+  hardware_serial: GFTEST123
+  product_device: lynx
+  manufacturer: Google
+  model: Test Pixel
+  api_level: 36
+EOF
+: > "$adb_log"
+role_status="$(PATH="$fake_bin:$PATH" \
+  GF_DEVICE_TEST_SENTINEL="$test_sentinel" \
+  GF_DEVICE_CONFIG="$role_config" \
+  GF_DEVICE_STATE_ROOT="$state_root" \
+  GF_DEVICE_RUNNER_TOOL="$test_runner" \
+  GF_TEST_ADB_LOG="$adb_log" \
+  "$repo_root/tool/gf" device status review)"
+grep -Fq 'device: Test Review Phone' <<<"$role_status" ||
+  fail "review status did not select the configured review handset"
+grep -Fq 'adb-serial: gf-test-review-device' <<<"$role_status" ||
+  fail "review status did not report the configured review ADB identity"
+grep -Fq -- '-s gf-test-review-device get-state' "$adb_log" ||
+  fail "review status contacted the automated device instead of the review handset"
+
 assert_fails 'test-only device overrides require GF_DEVICE_TEST_SENTINEL' \
   env -u GF_DEVICE_TEST_SENTINEL \
   GF_DEVICE_ARTIFACT_ROOT="$artifact_root" \
@@ -532,6 +587,8 @@ grep -Fq 'semantic-text-redacted="true"' "$ui_evidence" ||
   fail "sanitized Flutter semantics evidence retained the marker text"
 [[ "$(od -An -tx1 -N8 "$screenshot_evidence" | tr -d ' \n')" == 89504e470d0a1a0a ]] ||
   fail "retained screenshot is not a PNG"
+grep -Fq -- 'exec-out screencap -p -d 4630946324137792660' "$adb_log" ||
+  fail "device review did not select the active display for screenshot capture"
 [[ "$(stat -c %s "$log_evidence")" -le 262144 ]] ||
   fail "retained application log is not bounded"
 
@@ -643,6 +700,15 @@ precommit_verification_sha="$(jq -r .verificationReceiptSha256 <<<"$precommit_ve
 [[ -f "$precommit_verification" && "$(stat -c %a "$precommit_verification")" == 444 &&
   "$(sha256sum "$precommit_verification" | awk '{print $1}')" == "$precommit_verification_sha" ]] ||
   fail "precommit live verification receipt is missing or mutable"
+: > "$adb_log"
+existing_verify_output="$(gf device handoff verify-existing route-puzzle \
+  --manifest "$handoff_relative" --sha256 "$handoff_sha")"
+jq -e --arg receipt "$precommit_verification" --arg sha "$precommit_verification_sha" '
+  .verified == true and .reused == true and .guardActive == true and
+  .verificationReceipt == $receipt and .verificationReceiptSha256 == $sha
+' <<<"$existing_verify_output" >/dev/null ||
+  fail "existing handoff verification was not reused exactly"
+assert_no_adb_mutation
 
 decision_draft="$temporary/disposition-draft.json"
 contract_json="$(jq -nc --arg package "$expected_package" \

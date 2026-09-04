@@ -8,6 +8,7 @@ release_tool="$repo_root/tool/gf-release"
 game_tool="$repo_root/tool/gf-game"
 verify_tool="$repo_root/tool/gf-verify"
 device_config="$repo_root/config/test-devices.yaml"
+device_config_section="default_android"
 device_artifact_root="$repo_root/.gf/artifacts"
 device_evidence_root="$repo_root/.gf/evidence"
 device_state_root=""
@@ -135,6 +136,7 @@ Usage:
   ./tool/gf signer <apply|doctor|test|credential-doctor|provision|adopt|prepare-request|sign> ...
   ./tool/gf device <status|install|review|smoke> <game> [--artifact <apk>]
   ./tool/gf device handoff verify <game> --manifest <relative-json> --sha256 <sha256>
+  ./tool/gf device handoff verify-existing <game> --manifest <relative-json> --sha256 <sha256>
   ./tool/gf device handoff consume <game> --manifest <relative-json> --sha256 <sha256> --decision <absolute-json> --decision-sha256 <sha256> --state <absolute-json>
   ./tool/gf device handoff discard <game> --manifest <relative-json> --sha256 <sha256> --reason installed-apk-drift
   ./tool/gf runtime-smoke-16k <preflight|bootstrap>
@@ -374,14 +376,20 @@ capability_source_inventory() {
 
 release_check() {
   local directory="$1" package app_id configured fingerprint key game capability_inventory
-  local release_plan="${GF_RELEASE_PLAN:-}"
+  local release_plan="${GF_RELEASE_PLAN:-}" release_plan_mode release_action
   game="$(basename "$directory")"
   if [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]]; then
     [[ -x "$release_tool" ]] || fail "missing executable release helper: $release_tool"
     if [[ -n "$release_plan" ]]; then
       [[ "$release_plan" == /* && -r "$release_plan" ]] ||
         fail "GF_RELEASE_PLAN must name an absolute readable release plan"
-      "$release_tool" authorize "$game" upload_internal --plan "$release_plan" >/dev/null
+      release_plan_mode="$(jq -r '.mode // empty' "$release_plan")"
+      case "$release_plan_mode" in
+        upload|"") release_action=upload_internal ;;
+        direct_upload) release_action=start_closed_test ;;
+        *) fail "release-check does not support release plan mode: $release_plan_mode" ;;
+      esac
+      "$release_tool" authorize "$game" "$release_action" --plan "$release_plan" >/dev/null
     else
       "$release_tool" authorize "$game" build_sign_and_qualify_candidate >/dev/null
     fi
@@ -774,20 +782,63 @@ dispatch_remote() {
   exec "$runner_tool" exec "$@"
 }
 
-device_config_value() {
-  local key="$1"
+device_config_value_for_section() {
+  local section="$1" key="$2"
   [[ -f "$device_config" ]] || fail "missing device configuration: $device_config"
-  sed -n "s/^[[:space:]]*${key}:[[:space:]]*//p" "$device_config" | head -1
+  awk -v section="$section" -v key="$key" '
+    $0 == section ":" { active = 1; next }
+    /^[^[:space:]#][^:]*:[[:space:]]*$/ { if (active) exit; active = 0 }
+    active {
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      if (index(line, key ":") == 1) {
+        sub("^" key ":[[:space:]]*", "", line)
+        print line
+        exit
+      }
+    }
+  ' "$device_config"
+}
+
+device_config_value() {
+  device_config_value_for_section "$device_config_section" "$1"
+}
+
+device_tool_config_value() {
+  device_config_value_for_section default_android "$1"
+}
+
+select_device_config_section() {
+  local requested="$1"
+  if grep -Eq "^${requested}:[[:space:]]*$" "$device_config"; then
+    device_config_section="$requested"
+  elif [[ "$requested" == review_android ]]; then
+    device_config_section=default_android
+  else
+    fail "configured Android device profile is missing: $requested"
+  fi
 }
 
 validate_device_configuration() {
   local serial endpoint platform_revision hardware_serial product_device
   local manufacturer model api_level endpoint_port
-  [[ "$(device_config_value availability)" == always_on &&
-    "$(device_config_value agent_managed)" == true &&
-    "$(device_config_value transport)" == wifi &&
-    "$(device_config_value manual_wireless_debugging)" == false ]] ||
-    fail "the default Android device must remain always-on and agent-managed"
+  case "$device_config_section" in
+    default_android)
+      [[ "$(device_config_value availability)" == always_on &&
+        "$(device_config_value agent_managed)" == true &&
+        "$(device_config_value transport)" == wifi &&
+        "$(device_config_value manual_wireless_debugging)" == false ]] ||
+        fail "the default Android device must remain always-on and agent-managed"
+      ;;
+    review_android)
+      [[ "$(device_config_value availability)" == on_demand &&
+        "$(device_config_value agent_managed)" == true &&
+        "$(device_config_value transport)" == wifi &&
+        "$(device_config_value manual_wireless_debugging)" == true ]] ||
+        fail "the review Android device must remain on-demand and agent-managed"
+      ;;
+    *) fail "unsupported Android device profile: $device_config_section" ;;
+  esac
   serial="$(device_config_value adb_serial)"
   endpoint="$(device_config_value endpoint_hint)"
   endpoint_port="${endpoint##*:}"
@@ -796,7 +847,7 @@ validate_device_configuration() {
   manufacturer="$(device_config_value manufacturer)"
   model="$(device_config_value model)"
   api_level="$(device_config_value api_level)"
-  platform_revision="$(device_config_value platform_tools_revision)"
+  platform_revision="$(device_tool_config_value platform_tools_revision)"
   [[ "$serial" =~ ^[A-Za-z0-9._:-]+$ ]] ||
     fail "configured Android device identity is invalid"
   [[ "$endpoint" =~ ^[A-Za-z0-9.-]+:[1-9][0-9]{0,4}$ &&
@@ -816,7 +867,7 @@ device_pinned_android_tool() {
   local tool_name="$1" output_name="$2" sdk_root revision path hash_key
   local expected_hash actual_hash jar expected_jar_hash actual_jar_hash
   validate_device_configuration
-  sdk_root="$(device_config_value android_sdk_root)"
+  sdk_root="$(device_tool_config_value android_sdk_root)"
   [[ "$sdk_root" == /* && ! -L "$sdk_root" && -d "$sdk_root" &&
     "$(realpath -e -- "$sdk_root")" == "$sdk_root" ]] ||
     fail "configured Android SDK root is not a canonical directory"
@@ -826,7 +877,7 @@ device_pinned_android_tool() {
       hash_key=adb_sha256
       ;;
     aapt2|apksigner)
-      revision="$(device_config_value build_tools_revision)"
+      revision="$(device_tool_config_value build_tools_revision)"
       [[ "$revision" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
         fail "configured Android build-tools revision is invalid"
       path="$sdk_root/build-tools/$revision/$tool_name"
@@ -837,7 +888,7 @@ device_pinned_android_tool() {
   [[ ! -L "$path" && -f "$path" && -x "$path" &&
     "$(realpath -e -- "$path")" == "$path" ]] ||
     fail "pinned $tool_name is unavailable at $path"
-  expected_hash="$(device_config_value "$hash_key")"
+  expected_hash="$(device_tool_config_value "$hash_key")"
   [[ "$expected_hash" =~ ^[0-9a-f]{64}$ ]] ||
     fail "configured $tool_name SHA-256 is invalid"
   actual_hash="$(sha256sum "$path" | awk '{print $1}')"
@@ -848,7 +899,7 @@ device_pinned_android_tool() {
     [[ ! -L "$jar" && -f "$jar" &&
       "$(realpath -e -- "$jar")" == "$jar" ]] ||
       fail "pinned apksigner library is unavailable at $jar"
-    expected_jar_hash="$(device_config_value apksigner_jar_sha256)"
+    expected_jar_hash="$(device_tool_config_value apksigner_jar_sha256)"
     [[ "$expected_jar_hash" =~ ^[0-9a-f]{64}$ ]] ||
       fail "configured apksigner library SHA-256 is invalid"
     actual_jar_hash="$(sha256sum "$jar" | awk '{print $1}')"
@@ -907,7 +958,7 @@ default_device_serial() {
       ($1 == serial || $1 == endpoint) { print $2; exit }
     ')"
     if [[ "$state" == "unauthorized" || "$listed_state" == "unauthorized" ]]; then
-      fail "HUMAN_ASSIST: the configured Android device has lost ADB trust; authorize the retained NAS key on the Pixel, then retry"
+      fail "HUMAN_ASSIST: the configured Android device has lost ADB trust; authorize the retained NAS key on the device, then retry"
     fi
   fi
   [[ "$state" == "device" ]] ||
@@ -920,7 +971,7 @@ device_status() {
   local adb serial
   adb="$(adb_command)"
   serial="$(default_device_serial)"
-  printf 'default-device: %s\n' "$(device_config_value label)"
+  printf 'device: %s\n' "$(device_config_value label)"
   printf 'adb-serial: %s\n' "$serial"
   printf 'state: %s\n' "$($adb -s "$serial" get-state)"
   printf 'manufacturer: %s\n' "$($adb -s "$serial" shell getprop ro.product.manufacturer | tr -d '\r')"
@@ -983,7 +1034,7 @@ device_artifact_fields() {
     fail "game version must contain a version name and positive Android version code"
   device_expected_version_name="${BASH_REMATCH[1]}"
   device_expected_version_code="${BASH_REMATCH[2]}"
-  expected_certificate="$(device_config_value debug_signer_certificate_sha256)"
+  expected_certificate="$(device_tool_config_value debug_signer_certificate_sha256)"
   [[ "$expected_certificate" =~ ^[0-9a-f]{64}$ ]] ||
     fail "configured debug signer certificate SHA-256 is invalid"
 
@@ -1071,7 +1122,7 @@ write_device_artifact_qualification() {
   device_artifact_fields "$game" "$artifact"
   receipt="$artifact.receipt.json"
   receipt_artifact_path="$game/$device_artifact_source_sha/android/app-debug.apk"
-  revision="$(device_config_value build_tools_revision)"
+  revision="$(device_tool_config_value build_tools_revision)"
   qualified_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   temporary="$(mktemp "$(dirname "$receipt")/.receipt.tmp.XXXXXXXX")"
   jq -n --arg game "$game" --arg sourceSha256 "$device_artifact_source_sha" \
@@ -1121,7 +1172,7 @@ validate_device_artifact() {
     "$(stat -c %s -- "$receipt")" -le 16384 ]] ||
     fail "device artifact host qualification is missing or unsafe: $receipt"
   receipt_artifact_path="$game/$device_artifact_source_sha/android/app-debug.apk"
-  revision="$(device_config_value build_tools_revision)"
+  revision="$(device_tool_config_value build_tools_revision)"
   jq -e --arg game "$game" --arg sourceSha256 "$device_artifact_source_sha" \
     --arg artifactPath "$receipt_artifact_path" \
     --arg artifactSha256 "$device_artifact_actual_hash" \
@@ -1636,7 +1687,7 @@ device_runtime_smoke() {
   local directory application_id expected pid logs actionable_logs
   local dump_path window_xml foreground marker_found timeout deadline
   local raw_xml bounded_log log_bytes wake_timeout dump_output dump_status
-  local semantic_source flutter_semantics node_id node_count
+  local semantic_source flutter_semantics node_id node_count display_state active_display_id
   directory="$(game_dir "$game")"
   application_id="$(sed -n 's/^android_application_id: //p' "$directory/game.yaml")"
   expected="$(sed -n 's/^debug_smoke_semantics: //p' "$directory/game.yaml")"
@@ -1756,7 +1807,16 @@ device_runtime_smoke() {
       fail "sanitized physical-device UI evidence is empty or unsafe"
     ! grep -Fq "$expected" "$capture_directory/ui.xml" ||
       fail "sanitized physical-device UI evidence retained the semantic text"
-    "$adb" -s "$serial" exec-out screencap -p > "$capture_directory/screenshot.png"
+    display_state="$("$adb" -s "$serial" shell dumpsys display 2>/dev/null | tr -d '\r' || true)"
+    active_display_id="$(sed -n \
+      's/.*uniqueId="local:\([0-9][0-9]*\)".*state ON.*/\1/p' \
+      <<<"$display_state" | head -1)"
+    if [[ "$active_display_id" =~ ^[0-9]+$ ]]; then
+      "$adb" -s "$serial" exec-out screencap -p -d "$active_display_id" > \
+        "$capture_directory/screenshot.png"
+    else
+      "$adb" -s "$serial" exec-out screencap -p > "$capture_directory/screenshot.png"
+    fi
     [[ "$(od -An -tx1 -N8 "$capture_directory/screenshot.png" | tr -d ' \n')" == 89504e470d0a1a0a ]] ||
       fail "physical-device screenshot is not a PNG"
   fi
@@ -2218,7 +2278,7 @@ device_load_handoff_context() {
   validate_device_review_handoff "$manifest_actual" "$game" "$artifact_relative" \
     "$artifact_sha" "$serial"
   [[ "$device_inspected_certificate" == \
-    "$(device_config_value debug_signer_certificate_sha256)" ]] ||
+    "$(device_tool_config_value debug_signer_certificate_sha256)" ]] ||
     fail "device-review handoff signer no longer matches the pinned debug signer"
   device_handoff_artifact_actual_path "$game" "$artifact_relative" "$source_sha" \
     artifact_actual
@@ -2303,7 +2363,10 @@ device_verify_live_handoff_locked() {
   serial="$(default_device_serial)"
   verify_device_identity "$adb" "$serial"
   package="$(jq -r .artifact.package "$verified_handoff")"
-  paths_output="$($adb -s "$serial" shell pm path "$package" 2>/dev/null | tr -d '\r')" ||
+  # Scope package lookup to Android's owner user. Some OEM builds keep a
+  # parallel-space profile running and reject an otherwise unscoped lookup
+  # when PackageManager tries to cross that profile boundary.
+  paths_output="$($adb -s "$serial" shell pm path --user 0 "$package" 2>/dev/null | tr -d '\r')" ||
     fail "could not locate the reviewed package on the configured Android device"
   [[ -n "$paths_output" ]] ||
     fail "reviewed package is not installed on the configured Android device"
@@ -2476,6 +2539,29 @@ device_handoff_verify() {
     --arg verificationReceipt "$verification_receipt" \
     --arg verificationSha "$verification_sha" '
       {verified:true,game:$game,handoffManifest:$manifest,
+       handoffManifestSha256:$manifestSha,artifactSha256:$artifactSha,
+       deviceHardwareSerial:$hardwareSerial,guardActive:true,
+       verificationReceipt:$verificationReceipt,
+       verificationReceiptSha256:$verificationSha}
+    '
+  cleanup_device_resources
+}
+
+device_handoff_verify_existing() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" handoff
+  local verification_receipt verification_sha
+  acquire_device_lock
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_load_active_verification "$game" "$manifest_relative" "$manifest_sha" "$handoff"
+  verification_sha="$device_active_verification_sha"
+  verification_receipt="$device_state_root/verifications/$manifest_sha/$verification_sha.json"
+  jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" \
+    --arg artifactSha "$(jq -r .artifact.sha256 "$handoff")" \
+    --arg hardwareSerial "$(jq -r .device.hardwareSerial "$handoff")" \
+    --arg verificationReceipt "$verification_receipt" \
+    --arg verificationSha "$verification_sha" '
+      {verified:true,reused:true,game:$game,handoffManifest:$manifest,
        handoffManifestSha256:$manifestSha,artifactSha256:$artifactSha,
        deviceHardwareSerial:$hardwareSerial,guardActive:true,
        verificationReceipt:$verificationReceipt,
@@ -2974,9 +3060,23 @@ device_handoff_discard() {
   verify_device_identity "$adb" "$serial"
   package="$(jq -r .artifact.package "$handoff")"
   set +e
-  paths_output="$($adb -s "$serial" shell pm path "$package" 2>/dev/null | tr -d '\r')"
+  # See device_verify_live_handoff_locked: an explicit owner-user lookup
+  # avoids false failures caused by OEM parallel-space profiles.
+  paths_output="$($adb -s "$serial" shell pm path --user 0 "$package" 2>/dev/null | tr -d '\r')"
   pm_status=$?
   set -e
+  if ((pm_status != 0)) && [[ -z "$paths_output" ]]; then
+    # HONOR returns status 1 for a missing package. Confirm absence with the
+    # owner-user package list before treating that response as drift.
+    local package_list list_status
+    set +e
+    package_list="$($adb -s "$serial" shell pm list packages --user 0 "$package" 2>/dev/null | tr -d '\r')"
+    list_status=$?
+    set -e
+    if ((list_status == 0)) && [[ -z "$package_list" ]]; then
+      pm_status=0
+    fi
+  fi
   ((pm_status == 0)) ||
     fail "could not establish installed-APK drift on the configured Android device"
   if [[ -n "$paths_output" ]]; then
@@ -3143,8 +3243,9 @@ parse_device_handoff_args() {
   local output_reason="$8"
   shift 8
   local game="" manifest="" sha="" decision="" decision_sha="" state="" reason=""
-  [[ "$action" == verify || "$action" == consume || "$action" == discard ]] ||
-    fail "device handoff requires verify, consume, or discard"
+  [[ "$action" == verify || "$action" == verify-existing ||
+    "$action" == consume || "$action" == discard ]] ||
+    fail "device handoff requires verify, verify-existing, consume, or discard"
   (($# > 0)) || fail "device handoff $action requires a game"
   game="$1"
   shift
@@ -3315,6 +3416,7 @@ case "$command_name" in
     selected_game=""
     selected_artifact=""
     parse_device_action_args selected_game selected_artifact "${@:2}"
+    select_device_config_section review_android
     device_run "$selected_game" "$selected_artifact"
     ;;
   runner)
@@ -3347,7 +3449,12 @@ case "$command_name" in
       fail "device requires status, install, review, smoke, or handoff"
     case "$2" in
       status)
-        [[ $# -eq 2 ]] || fail "device status takes no game argument"
+        [[ $# -le 3 ]] || fail "device status accepts only an optional debug or review role"
+        case "${3:-debug}" in
+          debug) select_device_config_section default_android ;;
+          review) select_device_config_section review_android ;;
+          *) fail "device status role must be debug or review" ;;
+        esac
         device_status
         ;;
       install|review|smoke)
@@ -3355,14 +3462,23 @@ case "$command_name" in
         selected_artifact=""
         parse_device_action_args selected_game selected_artifact "${@:3}"
         case "$2" in
-          install) device_install "$selected_game" "$selected_artifact" ;;
-          review) device_run "$selected_game" "$selected_artifact" ;;
-          smoke) device_smoke "$selected_game" "$selected_artifact" ;;
+          install)
+            select_device_config_section default_android
+            device_install "$selected_game" "$selected_artifact"
+            ;;
+          review)
+            select_device_config_section review_android
+            device_run "$selected_game" "$selected_artifact"
+            ;;
+          smoke)
+            select_device_config_section default_android
+            device_smoke "$selected_game" "$selected_artifact"
+            ;;
         esac
         ;;
       handoff)
         [[ $# -ge 5 ]] ||
-          fail "device handoff requires verify, consume, or discard, a game, and exact binding options"
+          fail "device handoff requires verify, verify-existing, consume, or discard, a game, and exact binding options"
         selected_game=""
         selected_manifest=""
         selected_manifest_sha=""
@@ -3370,12 +3486,17 @@ case "$command_name" in
         selected_decision_sha=""
         selected_state=""
         selected_reason=""
+        select_device_config_section review_android
         parse_device_handoff_args "$3" selected_game selected_manifest \
           selected_manifest_sha selected_decision selected_decision_sha \
           selected_state selected_reason "${@:4}"
         case "$3" in
           verify)
             device_handoff_verify "$selected_game" "$selected_manifest" \
+              "$selected_manifest_sha"
+            ;;
+          verify-existing)
+            device_handoff_verify_existing "$selected_game" "$selected_manifest" \
               "$selected_manifest_sha"
             ;;
           consume)

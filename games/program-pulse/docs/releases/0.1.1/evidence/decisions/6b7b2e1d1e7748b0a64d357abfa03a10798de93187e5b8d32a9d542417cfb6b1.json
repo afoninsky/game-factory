@@ -1,0 +1,57 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "core-design-decision",
+  "game": "program-pulse",
+  "recordedVersion": "0.1.1",
+  "decidedOn": "2026-09-02",
+  "decisionMaker": {
+    "identity": "Андрей",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "APPROVE",
+  "binding": {
+    "brief": {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    "contractSha256": "fe91c6bb774fce08dc21ab3d8a53e3cb4a1880aa61168a8f29c4821a11bed151",
+    "source": {
+      "gitCommit": "a37dbef0eba8377956d96cfb7d56c3baaf8fe257",
+      "gitTree": "359c7b8d28e6dde92a45e683dfcf63d6719339a0",
+      "sourceSha256": "c24fd206a8d3eb300306a91732d55cc64d680bb6fbe5061d056251498ecc357d"
+    },
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "deviceReview": null
+  },
+  "checks": [
+    {
+      "id": "core_mechanic",
+      "result": "PASS",
+      "detail": "The owner reconfirmed the persistent flip timeline mechanic and deterministic run, failure diagnosis, retry, scrub, and command-optimization loop in the unchanged prototype brief."
+    },
+    {
+      "id": "prototype_scope",
+      "result": "PASS",
+      "detail": "The owner approved the permanent public name One Flip Ahead, Android package com.polarthread.one_flip_ahead, and unchanged adult, free, ad-free, local-only prototype scope. This decision authorizes integrated prototype implementation but creates no Play state or active release contract."
+    },
+    {
+      "id": "success_pivot_kill",
+      "result": "PASS",
+      "detail": "The owner reconfirmed the observable comprehension, causal diagnosis, generated-board completion, voluntary retry or optimization, readability, GO, PIVOT, and KILL criteria in the brief."
+    },
+    {
+      "id": "originality_assets",
+      "result": "PASS",
+      "detail": "The owner approved the One Flip Ahead identity and original code-drawn signal-network presentation with redundant non-color-only state and no copied competitor rules, levels, assets, or store presentation."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    }
+  ]
+}

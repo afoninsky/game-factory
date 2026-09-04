@@ -689,6 +689,12 @@ grep -Fq -- '-skip-adb-auth -accel on' \
 grep -Fq -- '-sysdir "$system_image"' \
   "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
   fail "runtime emulator does not bind the verified system-image directory"
+grep -Fq 'shell cmd package path android' \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime smoke does not wait for the Android package manager"
+grep -Fq 'Broken pipe|Can.t find service: package' \
+  "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
+  fail "runtime smoke does not retry transient package-service startup failures"
 grep -Fq 'touch "$output_root/ready"' \
   "$repo_root/tools/k8s/runtime-16k/smoke.sh" ||
   fail "runtime Pod does not signal evidence readiness"

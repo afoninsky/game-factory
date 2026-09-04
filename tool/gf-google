@@ -203,8 +203,8 @@ Usage:
   ./tool/gf google play publish <game> <testing-track> <draft|completed> \
     [--artifact <aab>] --validate-only
   ./tool/gf google play publish <game> <testing-track> <draft|completed> \
-    [--artifact <aab>] --commit \
-    --confirm publish:<package>:<version-code>:<artifact-sha256>:<track>:<status>
+    [--artifact <aab>] [--group <google-group-email>] --commit \
+    --confirm publish:<package>:<version-code>:<artifact-sha256>:<track>:<status>[:<group>]
 
 Credentials are read at runtime from the 1Password reference committed in
 config/google-publishing.conf. OP_SERVICE_ACCOUNT_TOKEN must be supplied by
@@ -531,6 +531,37 @@ api_request_capture_status() {
     return 1
   fi
   captured_api_response_status="$status"
+}
+
+api_request_or_empty_missing_listing_images() {
+  local token="$1" url="$2" output_file status curl_status body
+  output_file="$(umask 077; mktemp "${TMPDIR:-/tmp}/gf-google-images.XXXXXXXX")"
+  set +e
+  status="$({
+    curl --silent --show-error \
+      --connect-timeout 15 --max-time 600 \
+      --config <(printf 'header = "Authorization: Bearer %s"\n' "$token") \
+      --output "$output_file" --write-out '%{http_code}' \
+      -X GET "$url"
+  })"
+  curl_status=$?
+  set -e
+  body="$(<"$output_file")"
+  rm -f -- "$output_file"
+  ((curl_status == 0)) || fail "Google API request failed: GET $url"
+  if [[ "$status" =~ ^2[0-9]{2}$ ]]; then
+    printf '%s' "$body"
+    return
+  fi
+  if [[ "$status" == 404 ]] && jq -e '
+      .error.code == 404 and .error.status == "NOT_FOUND" and
+      (.error.message | type == "string" and startswith("Listing for language"))
+    ' <<<"$body" >/dev/null 2>&1; then
+    printf '%s' '{"images":[]}'
+    return
+  fi
+  [[ -z "$body" ]] || printf '%s\n' "$body" >&2
+  fail "Google API request returned HTTP $status: GET $url"
 }
 
 auth_status() {
@@ -1859,7 +1890,7 @@ play_store_current_assets() {
   while IFS= read -r wanted; do
     language="$(jq -r .language <<<"$wanted")"
     image_type="$(jq -r .imageType <<<"$wanted")"
-    response="$(api_request "$token" GET \
+    response="$(api_request_or_empty_missing_listing_images "$token" \
       "$play_api/applications/$package/edits/$edit_id/listings/$language/$image_type")"
     record="$(jq -cnS --arg language "$language" --arg imageType "$image_type" \
       --argjson response "$response" '
@@ -2536,10 +2567,10 @@ play_publish() {
   (($# >= 3)) || fail "play publish requires a game, track, and status"
   local game="$1" track="$2" release_status="$3"
   shift 3
-  local artifact="" mode="" confirmation="" directory package
+  local artifact="" mode="" confirmation="" tester_group="" directory package
   local bundle_summary bundle_package bundle_version_name version_name version_code manifest_version_code
-  local artifact_sha256 expected token edit_id upload
-  local uploaded_code uploaded_sha256 track_body validation result release_plan plan_sha
+  local artifact_sha256 expected token edit_id upload tester_body authority_action
+  local uploaded_code uploaded_sha256 track_body validation result release_plan plan_sha plan_mode
 
   valid_play_track "$track" || fail "invalid Play track: $track"
   [[ "$track" != "production" ]] ||
@@ -2553,6 +2584,12 @@ play_publish() {
       --artifact)
         (($# >= 2)) || fail "--artifact requires an AAB path"
         artifact="$2"
+        shift 2
+        ;;
+      --group)
+        (($# >= 2)) || fail "--group requires a Google Group email"
+        [[ -z "$tester_group" ]] || fail "--group may be specified only once"
+        tester_group="$2"
         shift 2
         ;;
       --validate-only|--commit)
@@ -2572,7 +2609,25 @@ play_publish() {
   directory="$(game_directory "$game")"
   package="$(publishable_package "$directory")"
   IFS=$'\t' read -r version_name manifest_version_code < <(game_version_fields "$directory")
-  require_release_plan_authority "$game" upload_internal
+  release_plan="${GF_RELEASE_PLAN:-}"
+  plan_mode="$(jq -r '.mode // empty' "$release_plan" 2>/dev/null || true)"
+  if [[ "$plan_mode" == direct_upload ]]; then
+    authority_action=start_closed_test
+    [[ "$tester_group" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] ||
+      fail "direct closed publishing requires one Google Group"
+    jq -e --arg track "$track" --arg status "$release_status" --arg group "$tester_group" '
+        .requestedTrack == "closed" and .mode == "direct_upload" and
+        .track == $track and .releaseStatus == $status and
+        .testerGroup == $group and .sourceTrack == null
+      ' "$release_plan" >/dev/null ||
+      fail "direct closed publishing does not match the immutable release plan"
+    require_release_plan_authority "$game" assign_configured_tester_group
+  else
+    authority_action=upload_internal
+    [[ -z "$tester_group" ]] ||
+      fail "--group is available only for an immutable direct closed upload plan"
+  fi
+  require_release_plan_authority "$game" "$authority_action"
   "$gf_command" release-check "$game" >/dev/null
   if [[ -z "$artifact" ]]; then
     artifact="$("$gf_k8s_command" latest "$game" android-bundle)"
@@ -2593,12 +2648,16 @@ play_publish() {
   [[ "$artifact_sha256" =~ ^[0-9a-f]{64}$ ]] || fail "cannot hash release bundle"
 
   expected="publish:$package:$version_code:$artifact_sha256:$track:$release_status"
+  [[ -z "$tester_group" ]] || expected="$expected:$tester_group"
   if [[ "$mode" == "--commit" ]]; then
     [[ "$confirmation" == "$expected" ]] ||
       fail "commit confirmation mismatch; expected --confirm $expected"
-    release_plan="${GF_RELEASE_PLAN:-}"
     plan_sha="$(sha256sum "$release_plan" | awk '{print $1}')"
-    require_release_apply_capability "$game" upload_internal "$plan_sha" "$release_plan"
+    require_release_apply_capability "$game" "$authority_action" "$plan_sha" "$release_plan"
+    if [[ -n "$tester_group" ]]; then
+      require_release_apply_capability "$game" assign_configured_tester_group \
+        "$plan_sha" "$release_plan"
+    fi
   else
     [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
   fi
@@ -2618,6 +2677,12 @@ play_publish() {
   [[ "$uploaded_sha256" == "$artifact_sha256" ]] ||
     fail "Play reported AAB SHA-256 $uploaded_sha256 instead of the exact candidate $artifact_sha256"
 
+  if [[ -n "$tester_group" ]]; then
+    tester_body="$(jq -cn --arg group "$tester_group" '{googleGroups:[$group]}')"
+    api_request "$token" PUT \
+      "$play_api/applications/$package/edits/$edit_id/testers/$track" \
+      -H 'Content-Type: application/json' --data-binary "$tester_body" >/dev/null
+  fi
   track_body="$(jq -cn \
     --arg track "$track" --arg name "$version_name" --arg version "$version_code" \
     --arg status "$release_status" \
@@ -2646,8 +2711,12 @@ play_publish() {
   fi
 
   verify_artifact_sha256 "$artifact" "$artifact_sha256"
-  require_release_plan_authority "$game" upload_internal
-  require_release_apply_capability "$game" upload_internal "$plan_sha" "$release_plan"
+  require_release_plan_authority "$game" "$authority_action"
+  require_release_apply_capability "$game" "$authority_action" "$plan_sha" "$release_plan"
+  if [[ -n "$tester_group" ]]; then
+    require_release_apply_capability "$game" assign_configured_tester_group \
+      "$plan_sha" "$release_plan"
+  fi
   verify_artifact_sha256 "$artifact" "$artifact_sha256"
   result="$(api_request "$token" POST \
     "$play_api/applications/$package/edits/$edit_id:commit" \
@@ -2659,10 +2728,12 @@ play_publish() {
     --arg playArtifactSha256 "$uploaded_sha256" \
     --arg editId "$(jq -r '.id // empty' <<<"$result")" \
     --arg expiry "$(jq -r '.expiryTimeSeconds // empty' <<<"$result")" \
+    --arg testerGroup "$tester_group" \
     '{validated: true, committed: true, package: $package,
       versionCode: ($versionCode | tonumber), track: $track, status: $status,
       artifactSha256: $artifactSha256,
       playArtifactSha256: $playArtifactSha256,
+      testerGroup: (if ($testerGroup | length) > 0 then $testerGroup else null end),
       editId: $editId, editExpiryTimeSeconds: $expiry}'
 }
 

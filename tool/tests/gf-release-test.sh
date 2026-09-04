@@ -625,8 +625,15 @@ validate_release_apply_capability() {
 if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == publish ]] &&
   has_argument --commit "$@"; then
   apply_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
-  validate_release_apply_capability upload_internal "$apply_plan_sha" \
-    '["upload_internal","verify_play_generated_apks"]' plan
+  if [[ "$(jq -r .mode "$GF_RELEASE_PLAN")" == direct_upload ]]; then
+    validate_release_apply_capability assign_configured_tester_group "$apply_plan_sha" \
+      '["assign_configured_tester_group","start_closed_test"]' plan
+    validate_release_apply_capability start_closed_test "$apply_plan_sha" \
+      '["assign_configured_tester_group","start_closed_test"]' plan
+  else
+    validate_release_apply_capability upload_internal "$apply_plan_sha" \
+      '["upload_internal","verify_play_generated_apks"]' plan
+  fi
 fi
 if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == testers &&
   "${4:-}" == sync ]] && has_argument --commit "$@"; then
@@ -668,7 +675,8 @@ if [[ "${1:-}" == runtime-smoke-16k && "${2:-}" == validate-evidence ]]; then
   jq -c . "$3/receipt.json"
   exit
 fi
-if [[ "${1:-}" == device && "${2:-}" == handoff && "${3:-}" == verify ]]; then
+if [[ "${1:-}" == device && "${2:-}" == handoff &&
+  ("${3:-}" == verify || "${3:-}" == verify-existing) ]]; then
   manifest=''
   manifest_sha=''
   shift 4
@@ -1120,9 +1128,12 @@ prototype_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
 prototype_source="$(fixture_review_digest init-game)"
 [[ "$prototype_source" != "$init_source" ]] || fail 'prototype source digest did not evolve'
 init_review="$fixture/.gf/init-game-prototype-review.json"
+init_manifest_relative='games/init-game/game.yaml'
+init_manifest_sha="$(sha256sum "$fixture/$init_manifest_relative" | awk '{print $1}')"
 jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
   --arg source "$prototype_source" --arg brief "$init_brief_relative" \
-  --arg briefSha "$init_brief_sha" '
+  --arg briefSha "$init_brief_sha" --arg manifest "$init_manifest_relative" \
+  --arg manifestSha "$init_manifest_sha" '
     {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
      schemaVersion:1,kind:"prototype-independent-review",game:"init-game",
      versionName:"0.1.0",versionCode:1,reviewedOn:"2026-09-01",
@@ -1133,14 +1144,40 @@ jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},artifact:null},
      checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
        map({id:.,result:"PASS",detail:(. + " passed")}),
-     evidence:[{path:$brief,sha256:$briefSha}]}
+     evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha}]}
   ' > "$init_review"
 review_result="$(run_release review-record init-game --evidence "$init_review")"
 jq -e '.state == "PROTOTYPE_READY" and .recorded == true' <<<"$review_result" >/dev/null
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: retain evolved prototype review'
 
-init_artifact_relative=".gf/artifacts/init-game/$prototype_source/android/app-debug.apk"
+# Product evolution makes the retained review stale. Recording its exact
+# replacement must validate the rest of release state without requiring the
+# stale pointer itself to pass first.
+printf '%s\n' '// Release-review remediation.' >> \
+  "$fixture/games/init-game/lib/prototype.dart"
+git -C "$fixture" add games/init-game/lib/prototype.dart
+git -C "$fixture" commit -qm 'test: remediate independently reviewed prototype'
+prototype_commit="$(git -C "$fixture" rev-parse HEAD)"
+prototype_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
+prototype_source="$(fixture_review_digest init-game)"
+replacement_review="$fixture/.gf/init-game-replacement-prototype-review.json"
+jq --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
+  --arg source "$prototype_source" \
+  '.binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source}' \
+  "$init_review" > "$replacement_review"
+replacement_result="$(run_release review-record init-game \
+  --evidence "$replacement_review")"
+jq -e '.state == "PROTOTYPE_READY" and .recorded == true' \
+  <<<"$replacement_result" >/dev/null
+replacement_sha="$(sha256sum "$replacement_review" | awk '{print $1}')"
+jq -e --arg sha "$replacement_sha" '.evidence.prototypeReview.sha256 == $sha' \
+  "$fixture/games/init-game/docs/releases/0.1.0/release-state.json" >/dev/null
+git -C "$fixture" add games/init-game
+git -C "$fixture" commit -qm 'test: retain replacement prototype review'
+
+prototype_build_source="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+init_artifact_relative=".gf/artifacts/init-game/$prototype_build_source/android/app-debug.apk"
 init_artifact="$fixture/$init_artifact_relative"
 mkdir -p "$(dirname "$init_artifact")"
 printf 'native init-game prototype APK fixture\n' > "$init_artifact"
@@ -1148,7 +1185,7 @@ init_artifact_sha="$(sha256sum "$init_artifact" | awk '{print $1}')"
 printf '%s  %s\n' "$init_artifact_sha" "$init_artifact_relative" > \
   "$init_artifact.sha256"
 captured_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-jq -n --arg source "$prototype_source" --arg sha "$init_artifact_sha" \
+jq -n --arg source "$prototype_build_source" --arg sha "$init_artifact_sha" \
   --arg qualifiedAt "$captured_at" '
     {schemaVersion:1,kind:"games-factory-debug-apk-host-qualification",producer:"gf-device-host",
      game:"init-game",sourceSha256:$source,
@@ -1167,7 +1204,7 @@ init_png_sha="$(sha256sum "$init_device_root/files/screenshot.png" | awk '{print
 init_log_sha="$(sha256sum "$init_device_root/files/app.log" | awk '{print $1}')"
 init_handoff_tmp="$init_device_root/manifests/pending.json"
 jq -n --arg capturedAt "$captured_at" --arg artifact "$init_artifact_relative" \
-  --arg artifactSha "$init_artifact_sha" --arg source "$prototype_source" \
+  --arg artifactSha "$init_artifact_sha" --arg source "$prototype_build_source" \
   --arg xml ".gf/evidence/init-game/device-review/$init_artifact_sha/files/ui.xml" \
   --arg xmlSha "$init_ui_sha" \
   --arg png ".gf/evidence/init-game/device-review/$init_artifact_sha/files/screenshot.png" \
@@ -1206,6 +1243,7 @@ jq -n --arg decidedOn "$(date -u +%Y-%m-%d)" \
   --arg briefSha "$init_brief_sha" --arg review "$(jq -r .evidence.prototypeReview.path "$init_state")" \
   --arg reviewSha "$(jq -r .evidence.prototypeReview.sha256 "$init_state")" \
   --arg artifact "$init_artifact_relative" --arg artifactSha "$init_artifact_sha" \
+  --arg reviewedSource "$prototype_build_source" \
   --arg handoff "$init_handoff_relative" --arg handoffSha "$init_handoff_sha" \
   --arg contract "$init_active_contract_sha" '
     {"$schema":"../../../../../../../schemas/release-decision-receipt.schema.json",
@@ -1217,7 +1255,7 @@ jq -n --arg decidedOn "$(date -u +%Y-%m-%d)" \
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},
        prototypeReview:{path:$review,sha256:$reviewSha},
        reviewedArtifact:{kind:"debug-apk",path:$artifact,sha256:$artifactSha,
-         sourceSha256:$source,package:"com.polarthread.initgame",versionName:"0.1.0",
+         sourceSha256:$reviewedSource,package:"com.polarthread.initgame",versionName:"0.1.0",
          versionCode:1},
        deviceReview:{deviceId:"fixture-device",deviceLabel:"Fixture Android device",
          evidence:[{path:$handoff,sha256:$handoffSha}]}},
@@ -1230,7 +1268,7 @@ disposition_result="$(run_release decision-record init-game --evidence "$init_di
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .outcome == "GO" and .recorded == true and
   .deviceHandoffGuardActive == true' \
   <<<"$disposition_result" >/dev/null
-[[ "$(grep -c '^device handoff verify init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+[[ "$(grep -c '^device handoff verify-existing init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'prototype disposition did not verify the exact active device handoff once'
 if grep -q '^device handoff consume init-game ' "$fixture/.gf/gf-calls.log"; then
   fail 'prototype disposition cleared its device guard before the decision was committed'
@@ -1244,14 +1282,12 @@ git -C "$fixture" commit -qm 'test: retain native owner prototype GO'
 replayed_disposition="$(run_release decision-record init-game --evidence "$init_disposition")"
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .changed == false and
   .recoveredDeviceHandoff == true' <<<"$replayed_disposition" >/dev/null
-[[ "$(grep -c '^device handoff verify init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+[[ "$(grep -c '^device handoff verify-existing init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'committed disposition replay redundantly re-read the physical device'
 [[ "$(grep -c '^device handoff consume init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'committed disposition replay did not consume the handoff exactly once'
 printf '%s\n' '// Post-GO implementation evolution remains inside the approved contract.' >> \
   "$fixture/games/init-game/lib/prototype.dart"
-sed -i 's/^debug_smoke_semantics: Init Game ready$/debug_smoke_semantics: Init Game evolved/' \
-  "$fixture/games/init-game/game.yaml"
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: evolve implementation after prototype GO'
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .automationContract.active == true' \
@@ -1414,6 +1450,15 @@ bootstrap_committed_replay="$(run_release play-bootstrap-record init-game \
   --evidence "$bootstrap_evidence")"
 jq -e '.recorded == true and .changed == false and .commitRequired == false' \
   <<<"$bootstrap_committed_replay" >/dev/null
+cp -- "$init_state" "$fixture/.gf/init-state.before-publication.json"
+jq '.external.appStatus = "published"' "$init_state" > "$init_state.tmp"
+mv -f -- "$init_state.tmp" "$init_state"
+jq -e '
+  .external.appStatus == "published" and
+  .external.playBootstrap.appStatus == "draft"
+' <<<"$(run_release status init-game --json)" >/dev/null ||
+  fail 'historical Draft bootstrap evidence did not survive app publication'
+mv -f -- "$fixture/.gf/init-state.before-publication.json" "$init_state"
 chmod 0644 "$bootstrap_receipt"
 run_release status init-game --json >/dev/null ||
   fail 'safe 0644 Git-checkout mode invalidated committed Play bootstrap evidence'
@@ -1426,6 +1471,12 @@ ln -- "$bootstrap_receipt" "$bootstrap_receipt_hardlink"
 assert_fails 'release state contains invalid, drifting, or unavailable Play app bootstrap evidence' \
   run_release status init-game --json
 unlink -- "$bootstrap_receipt_hardlink"
+sed -i 's/^debug_smoke_semantics: Init Game ready$/debug_smoke_semantics: Init Game tampered/' \
+  "$fixture/games/init-game/game.yaml"
+assert_fails 'accepted prototype lacks a current independent agent-review receipt' \
+  run_release status init-game --json
+sed -i 's/^debug_smoke_semantics: Init Game tampered$/debug_smoke_semantics: Init Game ready/' \
+  "$fixture/games/init-game/game.yaml"
 jq -e '.authorized == true and
   .action == "provision_and_back_up_upload_key"' \
   <<<"$(run_release authorize init-game provision_and_back_up_upload_key)" >/dev/null
@@ -1748,14 +1799,15 @@ mv -f -- "$request_tmp" "$request"
 transfer="$artifact.signer-transfer.json"
 jq -n --arg request "$request" --arg requestSha "$request_sha" \
   --arg unsigned "$unsigned" --arg unsignedSha "$unsigned_sha" \
-  --arg artifact "$artifact" --arg artifactSha "$artifact_sha" --arg at "$built_at" '
+  --arg artifact "$artifact" --arg artifactSha "$artifact_sha" --arg at "$built_at" \
+  --arg job "games-factory-signer-${request_sha:0:20}" '
     {"$schema":"../../../../../schemas/android-signer-transfer.schema.json",
      schemaVersion:1,kind:"games-factory-isolated-signer-transfer",
      signingRequest:$request,signingRequestSha256:$requestSha,
      unsignedArtifact:$unsigned,unsignedArtifactSha256:$unsignedSha,
      signedArtifact:$artifact,signedArtifactSha256:$artifactSha,
-     namespace:"games-factory-release",job:"games-factory-signer",container:"signer",
-     pod:"games-factory-signer-fixture",transferredAt:$at}
+     namespace:"games-factory-release",job:$job,container:"signer",
+     pod:($job + "-fixture"),transferredAt:$at}
   ' > "$transfer"
 transfer_sha="$(sha256sum "$transfer" | awk '{print $1}')"
 
@@ -1898,6 +1950,69 @@ assert_invalid_build_receipt 'receipt with string versionCode' '.versionCode = "
 assert_invalid_build_receipt 'receipt with a forged signing-receipt hash' \
   '.signingReceiptSha256 = ("f" * 64)'
 cp -- "$build_receipt_backup" "$artifact.receipt.json"
+
+direct_state_backup="$fixture/.gf/direct-plan-state.backup.json"
+cp -- "$fixture_state" "$direct_state_backup"
+direct_plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
+  --track closed --artifact "$artifact")"
+jq -e --arg sha "$artifact_sha" '
+  .mode == "direct_upload" and .requestedTrack == "closed" and
+  .track == "alpha" and .sourceTrack == null and .releaseStatus == "draft" and
+  .testerGroup == "factory-testers@example.com" and .artifactSha256 == $sha and
+  (.artifact | contains("/.gf/releases/test-game/7/retained-" + $sha + "/app-release.aab")) and
+  (.runtimeEvidence | contains("/.gf/evidence/test-game/runtime-16k/" + $sha + "/")) and
+  (.planSha256 | test("^[0-9a-f]{64}$"))
+' <<<"$direct_plan" >/dev/null ||
+  fail 'closed planning did not produce one exact direct-upload transaction'
+direct_plan_file="$(jq -r .plan <<<"$direct_plan")"
+direct_candidate_commit="$(jq -r .gitCommit <<<"$direct_plan")"
+chmod u+w -- "$direct_plan_file"
+unlink -- "$direct_plan_file"
+git -C "$fixture" commit --allow-empty -qm 'test: tooling-only release follow-up'
+direct_plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
+  --track closed --artifact "$artifact")"
+jq -e --arg commit "$direct_candidate_commit" '.gitCommit == $commit' \
+  <<<"$direct_plan" >/dev/null ||
+  fail 'direct plan regeneration relabeled the unchanged qualified candidate'
+direct_plan_file="$(jq -r .plan <<<"$direct_plan")"
+git -C "$fixture" reset --soft "$direct_candidate_commit"
+: > "$fixture/.gf/gf-calls.log"
+: > "$fixture/.gf/capability.log"
+run_release apply "$direct_plan_file" > "$fixture/.gf/direct-closed-apply.json"
+jq -e '
+  .state == "CLOSED_TEST_PREPARED" and
+  .external.internalTrack.status == "pending" and
+  .external.closedTrack == {
+    name:"alpha",status:"draft",versionCode:7,
+    testerGroup:"factory-testers@example.com"}
+' "$fixture_state" >/dev/null ||
+  fail 'direct closed apply did not retain the exact prepared closed-track state'
+[[ "$(grep -c '^google play publish test-game alpha draft .* --group factory-testers@example.com --commit ' \
+  "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+  fail 'direct closed apply did not use exactly one Alpha publish command'
+if grep -Eq '^google play (publish test-game internal|promote|testers sync)' \
+  "$fixture/.gf/gf-calls.log"; then
+  fail 'direct closed apply used an internal or second-track detour'
+fi
+jq -s -e '
+  ([.[] | .action] | sort) ==
+    ["assign_configured_tester_group","start_closed_test"]
+' "$fixture/.gf/capability.log" >/dev/null ||
+  fail 'direct closed apply did not bind both mutations to one journal'
+direct_result="$fixture/.gf/releases/test-game/7/results/closed-$artifact_sha.json"
+jq '.external.appStatus = "published"' "$fixture_state" > "$fixture_state.tmp"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
+run_release apply "$direct_plan_file" >/dev/null
+jq -e '
+  .state == "CLOSED_TEST_STARTED" and
+  .external.appStatus == "published" and
+  .external.closedTrack.status == "completed"
+' "$fixture_state" >/dev/null ||
+  fail 'completed Draft direct plan did not replay after first app publication'
+chmod u+w -- "$direct_result"
+unlink -- "$direct_result"
+unlink -- "$direct_plan_file"
+mv -f -- "$direct_state_backup" "$fixture_state"
 
 plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
   --track internal --artifact "$artifact")"

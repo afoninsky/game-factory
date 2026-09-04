@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../schemas/upload-key-receipt.schema.json",
+  "alias": "program-pulse-upload",
+  "certificateExpires": "Jan 20 07:07:06 2054 GMT",
+  "certificateSha256": "98:62:26:06:6C:D7:91:E3:1C:3A:83:B7:68:8A:27:EF:7E:63:80:DB:FC:00:CF:A0:CA:18:BA:49:A7:DB:4B:B6",
+  "game": "program-pulse",
+  "itemId": "65hnkcrphnthxirrmoka7rwgge",
+  "itemTitle": "One Flip Ahead Android upload signing",
+  "kind": "games-factory-android-upload-key-identity",
+  "package": "com.polarthread.one_flip_ahead",
+  "playAppId": "4975012747391510692",
+  "references": {
+    "alias": "op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/key-alias",
+    "certificate": "op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/upload-certificate",
+    "keyPassword": "op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/key-password",
+    "keystore": "op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/upload-keystore",
+    "storePassword": "op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/store-password"
+  },
+  "schemaVersion": 1,
+  "vaultId": "p2bt3cgkno237i5dmxbshuziiy",
+  "verification": {
+    "binaryAttachmentsReadable": true,
+    "credentialMaterialPersistedOnHost": false,
+    "itemIdentityMatched": true,
+    "keystorePrivateKeyReadable": true,
+    "kubernetesAccessed": false,
+    "publicCertificateMatched": true
+  }
+}

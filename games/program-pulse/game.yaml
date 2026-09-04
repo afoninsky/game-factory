@@ -1,0 +1,29 @@
+id: program-pulse
+status: prototype
+engine: flame
+publishing_eligible: true
+
+# Market-screened identity approved after core-mechanic implementation.
+# Publishing eligibility records permanent identity suitability; the inactive
+# release contract still prohibits Play creation and every external mutation.
+android_application_id: com.polarthread.one_flip_ahead
+play_app_name: One Flip Ahead
+play_console_app_id: "4975012747391510692"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3
+play_support_email: play@afoninsky.xyz
+capability_profile: local_only_no_sdk
+
+# `gf signer provision` replaces this with the verified public upload-key
+# identity and 1Password references after the active contract and Play app exist.
+release_signing_configured: true
+android_upload_keystore_ref: op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/upload-keystore
+android_upload_store_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/store-password
+android_upload_key_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/key-password
+android_upload_key_alias_ref: op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/key-alias
+android_upload_certificate_ref: op://p2bt3cgkno237i5dmxbshuziiy/65hnkcrphnthxirrmoka7rwgge/upload-certificate
+android_upload_certificate_sha256: 98:62:26:06:6C:D7:91:E3:1C:3A:83:B7:68:8A:27:EF:7E:63:80:DB:FC:00:CF:A0:CA:18:BA:49:A7:DB:4B:B6
+android_upload_certificate_expires: "Jan 20 07:07:06 2054 GMT"
+
+# Keep this aligned with the root semantic node rendered by the debug build.
+debug_smoke_semantics: One Flip Ahead game ready

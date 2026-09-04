@@ -1,0 +1,27 @@
+name: one_flip_ahead
+description: "One Flip Ahead Games Factory debug prototype."
+publish_to: 'none'
+version: 0.1.1+2
+
+environment:
+  sdk: ^3.13.2
+
+resolution: workspace
+
+dependencies:
+  flame: 1.38.2
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flame_test: 2.3.1
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/food-dishes-v1.png
+    - assets/images/food-dishes-v2.png
+    - assets/images/food-dishes-v3.png

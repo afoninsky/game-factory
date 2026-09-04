@@ -180,6 +180,18 @@ for ((attempt = 0; attempt < 150; attempt++)); do
 done
 [[ "$state" == device && "$boot" == 1 ]] || fail "the 16 KB emulator did not boot"
 
+package_manager_ready=false
+for ((attempt = 0; attempt < 60; attempt++)); do
+  package_probe="$($adb shell cmd package path android 2>&1 | tr -d '\r' || true)"
+  if grep -Fq 'package:' <<<"$package_probe"; then
+    package_manager_ready=true
+    break
+  fi
+  sleep 2
+done
+[[ "$package_manager_ready" == true ]] ||
+  fail "the Android package manager did not become ready"
+
 page_size="$($adb shell getconf PAGE_SIZE | tr -d '\r[:space:]')"
 api_level="$($adb shell getprop ro.build.version.sdk | tr -d '\r[:space:]')"
 abi="$($adb shell getprop ro.product.cpu.abi | tr -d '\r[:space:]')"
@@ -192,7 +204,29 @@ abi="$($adb shell getprop ro.product.cpu.abi | tr -d '\r[:space:]')"
 
 package="$(jq -r .package "$request")"
 marker="$(jq -r .semanticMarker "$request")"
-"$adb" install -r -t "$input_root/runtime.apk" > "$output_root/install.txt"
+install_succeeded=false
+for ((attempt = 0; attempt < 5; attempt++)); do
+  set +e
+  install_output="$("$adb" install -r -t "$input_root/runtime.apk" 2>&1)"
+  install_status=$?
+  set -e
+  printf '%s\n' "$install_output" > "$output_root/install.txt"
+  if ((install_status == 0)) && grep -Fxq 'Success' <<<"$install_output"; then
+    install_succeeded=true
+    break
+  fi
+  if ! grep -Eq \
+    'Broken pipe|Can.t find service: package|Could not access the Package Manager|device offline' \
+    <<<"$install_output"; then
+    printf '%s\n' "$install_output" >&2
+    fail "runtime APK installation was rejected"
+  fi
+  sleep 3
+done
+[[ "$install_succeeded" == true ]] || {
+  printf '%s\n' "$install_output" >&2
+  fail "the Android package manager remained unavailable during installation"
+}
 component="$($adb shell cmd package resolve-activity --brief "$package" |
   tr -d '\r' | tail -1)"
 [[ "$component" == "$package/"* ]] ||
