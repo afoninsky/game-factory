@@ -4142,7 +4142,7 @@ release_plan() {
       action=upload_internal
     else
       actual_track="$(jq -r .publisherProfile.closedTrack "$automation_config")"
-      release_status=completed
+      [[ "$app_status" == draft ]] && release_status=draft || release_status=completed
       tester_group="$(resolved_tester_group "$state_file")"
       [[ "$tester_group" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] ||
         fail "closed testing requires an owner-approved Google Group"
@@ -4319,10 +4319,11 @@ validate_plan() {
     else
       action=start_closed_test
       jq -e --arg closed "$expected_closed" \
-        --arg group "$(resolved_tester_group "$state_file")" '
+        --arg group "$(resolved_tester_group "$state_file")" \
+        --arg appStatus "$(jq -r '.external.appStatus' "$state_file")" '
         .requestedTrack == "closed" and .track == $closed and
         .sourceTrack == null and .testerGroup == $group and
-        .releaseStatus == "completed" and
+        .releaseStatus == (if $appStatus == "draft" then "draft" else "completed" end) and
         ($group | test("^[^@\\s]+@[^@\\s]+$"))
       ' "$plan" >/dev/null ||
         fail "direct upload plan does not map exactly to the configured closed track and tester group"
@@ -4545,7 +4546,7 @@ update_release_state_from_plan() {
     temporary="$(mktemp "$(dirname "$state_file")/.release-state.tmp.XXXXXXXX")"
     jq --arg track "$track" --arg group "$tester_group" --arg internalTrack "$internal_track" \
       --argjson version "$(jq -r .versionCode "$plan")" --arg today "$today" \
-      --arg assistance "$assistance" '
+      --arg releaseStatus "$release_status" --arg assistance "$assistance" '
         .currentHumanDecision = null |
         .external.internalTrack //= {
           name: $internalTrack,
@@ -4554,7 +4555,7 @@ update_release_state_from_plan() {
         } |
         .external.closedTrack = {
           name: $track,
-          status: "completed",
+          status: (if .external.appStatus == "published" then "completed" else $releaseStatus end),
           versionCode: $version,
           testerGroup: $group
         } |
@@ -4701,6 +4702,7 @@ update_release_state_from_plan() {
 
 validate_completed_result_live() {
   local plan="$1" result_file="$2" game mode track version release_status group live testers
+  local app_status
   game="$(jq -r .game "$plan")"
   mode="$(jq -r .mode "$plan")"
   track="$(jq -r .track "$plan")"
@@ -4714,13 +4716,25 @@ validate_completed_result_live() {
   ' "$result_file" >/dev/null ||
     fail "completed release result is incomplete or not bound to its immutable plan"
   live="$("$gf_tool" google play status "$game")"
-  jq -e --arg track "$track" --arg version "$version" --arg status "$release_status" '
-    any(.tracks[]?; .track == $track and
-      any(.releases[]?;
-        ((.status == $status) or ($status == "draft" and .status == "completed")) and
-        ((.versionCodes // []) | map(tostring) | index($version) != null)))
-  ' <<<"$live" >/dev/null ||
-    fail "completed release result is not corroborated by the live Play track"
+  app_status="$(jq -r '.external.appStatus' "$(jq -r .releaseState "$plan")")"
+  if [[ "$mode" == direct_upload ]]; then
+    [[ "$app_status" != published ]] || release_status=completed
+    jq -e --arg track "$track" --arg version "$version" --arg status "$release_status" '
+      any(.tracks[]?; .track == $track and
+        any(.releases[]?;
+          .status == $status and
+          ((.versionCodes // []) | map(tostring) | index($version) != null)))
+    ' <<<"$live" >/dev/null ||
+      fail "completed direct release result is not corroborated by the exact live Play track status"
+  else
+    jq -e --arg track "$track" --arg version "$version" --arg status "$release_status" '
+      any(.tracks[]?; .track == $track and
+        any(.releases[]?;
+          ((.status == $status) or ($status == "draft" and .status == "completed")) and
+          ((.versionCodes // []) | map(tostring) | index($version) != null)))
+    ' <<<"$live" >/dev/null ||
+      fail "completed release result is not corroborated by the live Play track"
+  fi
   if [[ "$mode" == upload || "$mode" == direct_upload ]]; then
     jq -e --arg version "$version" --arg sha "$(jq -r .artifactSha256 "$plan")" '
       any(.bundles[]?; ((.versionCode | tostring) == $version) and

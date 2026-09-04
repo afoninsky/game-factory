@@ -1948,7 +1948,7 @@ direct_plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan te
   --track closed --artifact "$artifact")"
 jq -e --arg sha "$artifact_sha" '
   .mode == "direct_upload" and .requestedTrack == "closed" and
-  .track == "alpha" and .sourceTrack == null and .releaseStatus == "completed" and
+  .track == "alpha" and .sourceTrack == null and .releaseStatus == "draft" and
   .testerGroup == "factory-testers@example.com" and .artifactSha256 == $sha and
   (.artifact | contains("/.gf/releases/test-game/7/retained-" + $sha + "/app-release.aab")) and
   (.runtimeEvidence | contains("/.gf/evidence/test-game/runtime-16k/" + $sha + "/")) and
@@ -1963,11 +1963,11 @@ jq -e '
   .state == "CLOSED_TEST_PREPARED" and
   .external.internalTrack.status == "pending" and
   .external.closedTrack == {
-    name:"alpha",status:"completed",versionCode:7,
+    name:"alpha",status:"draft",versionCode:7,
     testerGroup:"factory-testers@example.com"}
 ' "$fixture_state" >/dev/null ||
   fail 'direct closed apply did not retain the exact prepared closed-track state'
-[[ "$(grep -c '^google play publish test-game alpha completed .* --group factory-testers@example.com --commit ' \
+[[ "$(grep -c '^google play publish test-game alpha draft .* --group factory-testers@example.com --commit ' \
   "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'direct closed apply did not use exactly one Alpha publish command'
 if grep -Eq '^google play (publish test-game internal|promote|testers sync)' \
