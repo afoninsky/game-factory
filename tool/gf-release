@@ -4327,10 +4327,15 @@ validate_plan() {
       action=start_closed_test
       jq -e --arg closed "$expected_closed" \
         --arg group "$(resolved_tester_group "$state_file")" \
-        --arg appStatus "$(jq -r '.external.appStatus' "$state_file")" '
+        --arg appStatus "$(jq -r '.external.appStatus' "$state_file")" \
+        --arg purpose "$purpose" '
         .requestedTrack == "closed" and .track == $closed and
         .sourceTrack == null and .testerGroup == $group and
-        .releaseStatus == (if $appStatus == "draft" then "draft" else "completed" end) and
+        (if $purpose == "completed_result_replay" then
+          (.releaseStatus == "draft" or .releaseStatus == "completed")
+        else
+          .releaseStatus == (if $appStatus == "draft" then "draft" else "completed" end)
+        end) and
         ($group | test("^[^@\\s]+@[^@\\s]+$"))
       ' "$plan" >/dev/null ||
         fail "direct upload plan does not map exactly to the configured closed track and tester group"

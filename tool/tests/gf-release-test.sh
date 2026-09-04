@@ -2000,6 +2000,15 @@ jq -s -e '
 ' "$fixture/.gf/capability.log" >/dev/null ||
   fail 'direct closed apply did not bind both mutations to one journal'
 direct_result="$fixture/.gf/releases/test-game/7/results/closed-$artifact_sha.json"
+jq '.external.appStatus = "published"' "$fixture_state" > "$fixture_state.tmp"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
+run_release apply "$direct_plan_file" >/dev/null
+jq -e '
+  .state == "CLOSED_TEST_STARTED" and
+  .external.appStatus == "published" and
+  .external.closedTrack.status == "completed"
+' "$fixture_state" >/dev/null ||
+  fail 'completed Draft direct plan did not replay after first app publication'
 chmod u+w -- "$direct_result"
 unlink -- "$direct_result"
 unlink -- "$direct_plan_file"
