@@ -80,7 +80,34 @@
       "sha256": "e2f38e3f50f34eb80f472b8941f8feeb44e371525132462965f8fd2b83d71300"
     }
   },
-  "external": {},
+  "external": {
+    "appStatus": "draft",
+    "lastVerified": "2026-09-04",
+    "playAppId": "4974450686407971421",
+    "playAppSigningCertificateSha256": "89:BA:9B:A3:83:BE:8A:14:E6:E3:CD:95:B3:86:62:55:FC:AE:2C:42:A5:B5:4D:21:C5:A9:13:C9:C2:CC:9C:4C",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "89:BA:9B:A3:83:BE:8A:14:E6:E3:CD:95:B3:86:62:55:FC:AE:2C:42:A5:B5:4D:21:C5:A9:13:C9:C2:CC:9C:4C",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/casual-skill-test/1/evidence/play-bootstrap/captures/2c9e1132a6d183c30f42ffa2cb8fa22a18c1065b374e3076df0667c529f59ee3.json",
+        "redacted": true,
+        "sha256": "2c9e1132a6d183c30f42ffa2cb8fa22a18c1065b374e3076df0667c529f59ee3"
+      },
+      "contractSha256": "7bfdee243c6310ec8eef10efe31e75d1f9ba48fb4424d06b94a03e5af5c14d52",
+      "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-bootstrap/fc54301f6f83f0948d17171304203c29629c1948b74928223a989eaeec0779d3.json",
+      "evidenceSha256": "fc54301f6f83f0948d17171304203c29629c1948b74928223a989eaeec0779d3",
+      "observedAt": "2026-09-04T19:56:17Z",
+      "playAppId": "4974450686407971421",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Sanitized authenticated Play Console DOM observation of Shardsway Draft identity and active Play App Signing",
+      "source": "agent_operated_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401"
+  },
   "externalWait": null,
   "game": "casual-skill-test",
   "humanAssist": [],

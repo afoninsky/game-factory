@@ -8,6 +8,9 @@ publishing_eligible: true
 # packet and the inactive release contract; never create Play state before then.
 android_application_id: com.polarthread.casual_skill_test
 play_app_name: Shardsway
+play_console_app_id: "4974450686407971421"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: 89:BA:9B:A3:83:BE:8A:14:E6:E3:CD:95:B3:86:62:55:FC:AE:2C:42:A5:B5:4D:21:C5:A9:13:C9:C2:CC:9C:4C
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 
