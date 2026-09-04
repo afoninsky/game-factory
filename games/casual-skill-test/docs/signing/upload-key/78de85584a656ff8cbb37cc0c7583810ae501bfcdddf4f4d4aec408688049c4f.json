@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../schemas/upload-key-receipt.schema.json",
+  "alias": "casual-skill-test-upload",
+  "certificateExpires": "Jan 20 20:26:15 2054 GMT",
+  "certificateSha256": "B2:F6:45:6F:35:5D:5A:89:DF:F6:E6:A6:F5:2A:F7:EF:87:FA:ED:60:C3:20:66:D0:91:B4:CA:09:57:CA:8F:1F",
+  "game": "casual-skill-test",
+  "itemId": "omx3ha72tb2lgncxz37iqglyui",
+  "itemTitle": "Shardsway Android upload signing",
+  "kind": "games-factory-android-upload-key-identity",
+  "package": "com.polarthread.casual_skill_test",
+  "playAppId": "4974450686407971421",
+  "references": {
+    "alias": "op://p2bt3cgkno237i5dmxbshuziiy/omx3ha72tb2lgncxz37iqglyui/key-alias",
+    "certificate": "op://p2bt3cgkno237i5dmxbshuziiy/omx3ha72tb2lgncxz37iqglyui/upload-certificate",
+    "keyPassword": "op://p2bt3cgkno237i5dmxbshuziiy/omx3ha72tb2lgncxz37iqglyui/key-password",
+    "keystore": "op://p2bt3cgkno237i5dmxbshuziiy/omx3ha72tb2lgncxz37iqglyui/upload-keystore",
+    "storePassword": "op://p2bt3cgkno237i5dmxbshuziiy/omx3ha72tb2lgncxz37iqglyui/store-password"
+  },
+  "schemaVersion": 1,
+  "vaultId": "p2bt3cgkno237i5dmxbshuziiy",
+  "verification": {
+    "binaryAttachmentsReadable": true,
+    "credentialMaterialPersistedOnHost": false,
+    "itemIdentityMatched": true,
+    "keystorePrivateKeyReadable": true,
+    "kubernetesAccessed": false,
+    "publicCertificateMatched": true
+  }
+}
