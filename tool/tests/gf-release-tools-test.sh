@@ -1505,6 +1505,8 @@ direnv_committed_release="$(env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_TOKEN 
 assert_jq "$direnv_committed_release" \
   '.validated == true and .committed == true and .editId == "edit-test"' \
   'direnv re-exec did not preserve the exact journaled publish authority'
+grep -Fq 'direct_upload) release_action=start_closed_test' "$repo_root/tool/gf" ||
+  fail 'release-check maps a direct closed plan to legacy internal-upload authority'
 [[ "$(wc -l <"$GF_TEST_DIRENV_LOG" | tr -d ' ')" == 1 ]] ||
   fail 'journaled publish did not use exactly one controlled direnv re-exec'
 grep -Fq 'edit-test:commit' "$request_log" ||
