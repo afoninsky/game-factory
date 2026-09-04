@@ -1,0 +1,160 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "candidate-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "reviewedOn": "2026-09-04",
+  "reviewer": {
+    "identity": "Codex /root/candidate_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Independent read-only candidate reviewer; I did not author the current gameplay, UI, release, publishing, signing, or tooling changes and made no repository, Git, Play Console, or external-system mutation."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "26a26eb2acb25d98eb92124af008158aa8db6dc0",
+      "gitTree": "f7de9669ea3532415c1ea0692a5d7ccf100d39c4",
+      "sourceSha256": "f91c0ff7818cdbd36bddee882f0dd8e3b6b85b91bfc36e4d794142341643e4e4"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "PASS at commit 26a26eb2acb25d98eb92124af008158aa8db6dc0, tree f7de9669ea3532415c1ea0692a5d7ccf100d39c4, review-source f91c0ff7818cdbd36bddee882f0dd8e3b6b85b91bfc36e4d794142341643e4e4, and contract abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3. Product code and tests are byte-identical to the independently reviewed corrected prototype: command-before-movement, persistent switching, collision priority, seeded solver-certified kitchens, Arcade/Step controls, causal recovery, plate/score/efficiency boundaries, and deterministic replay remain represented in implementation and distinguishing tests. New store copy and screenshots truthfully describe that shipped loop, modes, difficulty, offline behavior, and local score/settings behavior."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Home, mode and difficulty selection, tutorial, decision, movement, delivery, failure recovery, kitchen completion, game over, restart, next-kitchen, pause/resume, and app-background transitions remain unchanged from the prior independent PASS. Session and widget tests distinguish timer/input locking, tutorial retry, score persistence, explicit background pause, and Step resume without automatic motion. The active release state binds version 0.1.1+2 to an owner GO contract authorized only through CLOSED_TEST_STARTED, with no production authority."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Gameplay meaning is redundant beyond color: food silhouettes/art, target-table semantics, upper/lower turntable direction, distinct failure icons/titles/details, live regions, labeled controls, and a dynamic board description expose the active decision. The retained compact-layout probe covers 320x568 at 1.4x text across menus, both modes, HUD, pause, and game-over surfaces and asserts viewport bounds and hit-testability. Current Play screenshots visibly match the portrait, edge-to-edge kitchen presentation and contain no disclosure-only substitute for in-app semantics."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The production app and publishing inputs contain a concrete One Flip Ahead identity, com.polarthread.one_flip_ahead package, complete Arcade and Step surfaces, actual gameplay screenshots, a 512x512 icon, 1024x500 feature graphic, English listing copy, privacy URL, Data Safety declaration, completed IARC result, and exact upload-key identity. No TODO/FIXME, lorem text, coming-soon surface, sample identity, temporary package, or unavailable gameplay control appears in current product or store inputs; historical Program Pulse references are confined to the internal slug, immutable brief history, and naming rationale."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The local_only_no_sdk contract remains truthful: direct production dependencies are Flutter and Flame; the release manifest declares only VIBRATE; there is no release INTERNET, ads, billing, analytics, account, location, sharing, or transport capability. Preferences, mode/difficulty scoreboards, audio, and haptics stay on-device behind the platform adapter, whose failures degrade to safe local defaults. Data Safety records no collected/shared required data, and the exact live IARC questionnaire/result consistently declares no purchases, social exchange, precise-location sharing, or regulated content. game.yaml contains only 1Password references and public certificate identities; its upload certificate 98:62:26:06:6C:D7:91:E3:1C:3A:83:B7:68:8A:27:EF:7E:63:80:DB:FC:00:CF:A0:CA:18:BA:49:A7:DB:4B:B6 matches the verified receipt."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Generation retries a difficulty-specific known-good versioned seed only after candidate rejection, then re-solves and fully validates that fallback and fails closed if it is invalid; requested/effective seed and fallback use remain observable in the in-memory log. Missing or failed platform channels fall back to default preferences, local score display, and silent feedback without affecting deterministic gameplay. Pausing freezes visual, rules, input, and music boundaries, tutorial failure preserves plates, and non-tutorial failure restores only the causal beat. Focused tests already retained for the unchanged product distinguish these recovery paths."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/README.md",
+      "sha256": "2306a07c2a7f22eb2148d1e0b154fa30480b7255ebf71f2b048d9fa635d044af"
+    },
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "111624f7ca132e85367ef699b8d68a7ebc3503a3e3d8d3d893afcc243b7d2452"
+    },
+    {
+      "path": "games/program-pulse/docs/design/kitchen-presentation.md",
+      "sha256": "433008a690bfe9bda8f7d9c1d66ae4208d66e9761879c19126b8af732a79f5ad"
+    },
+    {
+      "path": "games/program-pulse/docs/assets/provenance.md",
+      "sha256": "19fbc9c8decaba3b76ee24ada48c924b553ff58f2028694f8c08b1f1f937f348"
+    },
+    {
+      "path": "games/program-pulse/game.yaml",
+      "sha256": "d5b4eaf7f5299fe14cd253c295a4477c69a0bab2be7789d71a79c5ff16c6c417"
+    },
+    {
+      "path": "games/program-pulse/pubspec.yaml",
+      "sha256": "0360e09bba739818f371f28f603b6451fd7963ea3160133dded35cf749a27ce4"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+      "sha256": "cf31bec707c913efee5bbdb015fb04e37fcbb146d93d42e8d984a00a437d1a6d"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart",
+      "sha256": "6a9a61a264eff001a42723511a01f18bdfcccc0ef578a4a56a39d72789901153"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+      "sha256": "a746e039679c0a2f1cfaaf8792ce9d51d6ef1735610f11d9ec8031efc2b3908e"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart",
+      "sha256": "2cfc0094a07ce2b40cdff1bcbfd773fc4b991f67f04a8244ee9d3e507cc3106a"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart",
+      "sha256": "2571533477d245fe77d2923233acddb65c69fbe0ea90b2fd1f7909a54e651d45"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+      "sha256": "8f5316cc3ca20eba58ea004f19e9e0944274fa38aba62a8563cb9dea894528e5"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_rules_test.dart",
+      "sha256": "2afb550bba6e454a9811d631d5fd8f7e69d17da247716ba9e0ad5e5f076c9d62"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart",
+      "sha256": "fbbac5c1c775cd0c2e65eea56b54827f56ec1fb89023027da59ec6f52477b822"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+      "sha256": "76be9971ac4dc9e5504753a941c677203a31b89c458be42abced3d359e1f4a7f"
+    },
+    {
+      "path": "games/program-pulse/test/main_test.dart",
+      "sha256": "2731362a070b45f0749c6e1ea0f9e7cb788f2db1b2e384d0400e86e16371e953"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/store.json",
+      "sha256": "ae3a6b30bad1fb9613cbe4ea4efb5dc942e0d8db2aa18f36a8b54abb19ce86a2"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/data-safety-declaration.json",
+      "sha256": "0c792787fd560610b702aa04253d73393fa4dea0a6e38759d22a0ed74434884b"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/content-rating/questionnaires/4dc12a80125522ba6a10e93dd9837a26adff47a42437e6f948a46c01162a0c53.json",
+      "sha256": "4dc12a80125522ba6a10e93dd9837a26adff47a42437e6f948a46c01162a0c53"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/content-rating/results/b85f97fcf1cecf1684dcbaec88161cc7152bd798961c5a50bb41bc7f28cbd925.json",
+      "sha256": "b85f97fcf1cecf1684dcbaec88161cc7152bd798961c5a50bb41bc7f28cbd925"
+    },
+    {
+      "path": "games/program-pulse/docs/signing/upload-key/6ea9576bbb79e60244ea95df9fe327ba53eb7159da335633b32b1f0985dc583c.json",
+      "sha256": "6ea9576bbb79e60244ea95df9fe327ba53eb7159da335633b32b1f0985dc583c"
+    },
+    {
+      "path": "games/program-pulse/store-assets/icon.png",
+      "sha256": "08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc"
+    },
+    {
+      "path": "games/program-pulse/store-assets/feature-graphic.png",
+      "sha256": "bab26f5d39c24ac4de149e445382be85a86911429baa33cae3880f10bc424a57"
+    },
+    {
+      "path": "games/program-pulse/store-assets/arcade-kitchen.png",
+      "sha256": "b72e1d1da0a9a84c3ef5da302f5007cd7b891bb8958fd0358d70856af984193a"
+    },
+    {
+      "path": "games/program-pulse/store-assets/step-kitchen.png",
+      "sha256": "0b348576279d9492aaebe3f45aedb2b825eecfca7a04910471a668022f0fce0f"
+    }
+  ]
+}
