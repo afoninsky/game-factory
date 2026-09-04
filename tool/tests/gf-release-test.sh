@@ -1346,10 +1346,14 @@ git -C "$fixture" commit -qm 'test: remediate independently reviewed prototype'
 prototype_commit="$(git -C "$fixture" rev-parse HEAD)"
 prototype_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
 prototype_source="$(fixture_review_digest init-game)"
+init_prototype_sha="$(sha256sum "$fixture/$init_prototype_relative" | awk '{print $1}')"
 replacement_review="$fixture/.gf/init-game-replacement-prototype-review.json"
 jq --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
-  --arg source "$prototype_source" \
-  '.binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source}' \
+  --arg source "$prototype_source" --arg prototype "$init_prototype_relative" \
+  --arg prototypeSha "$init_prototype_sha" '
+    .binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source} |
+    (.evidence[] | select(.path == $prototype).sha256) = $prototypeSha
+  ' \
   "$init_review" > "$replacement_review"
 replacement_result="$(run_release review-record init-game \
   --evidence "$replacement_review")"
