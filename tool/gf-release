@@ -4150,7 +4150,13 @@ release_plan() {
       action=start_closed_test
     fi
     snapshot_sha="$(sha256sum "$snapshot" | awk '{print $1}')"
-    git_commit="$(git -C "$repo_root" rev-parse HEAD)"
+    git_commit="$(jq -r --arg artifact "$artifact_sha" '
+      if .state == "CANDIDATE_QUALIFIED" and
+        .candidate.artifactSha256 == $artifact
+      then .candidate.gitCommit else empty end
+    ' "$state_file")"
+    [[ "$git_commit" =~ ^[0-9a-f]{40}$ ]] ||
+      git_commit="$(git -C "$repo_root" rev-parse HEAD)"
   else
     [[ -z "$artifact" ]] || fail "closed planning promotes the immutable internal version; omit --artifact"
     release_authorize "$game" start_closed_test >/dev/null

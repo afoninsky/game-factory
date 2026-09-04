@@ -1956,6 +1956,17 @@ jq -e --arg sha "$artifact_sha" '
 ' <<<"$direct_plan" >/dev/null ||
   fail 'closed planning did not produce one exact direct-upload transaction'
 direct_plan_file="$(jq -r .plan <<<"$direct_plan")"
+direct_candidate_commit="$(jq -r .gitCommit <<<"$direct_plan")"
+chmod u+w -- "$direct_plan_file"
+unlink -- "$direct_plan_file"
+git -C "$fixture" commit --allow-empty -qm 'test: tooling-only release follow-up'
+direct_plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
+  --track closed --artifact "$artifact")"
+jq -e --arg commit "$direct_candidate_commit" '.gitCommit == $commit' \
+  <<<"$direct_plan" >/dev/null ||
+  fail 'direct plan regeneration relabeled the unchanged qualified candidate'
+direct_plan_file="$(jq -r .plan <<<"$direct_plan")"
+git -C "$fixture" reset --soft "$direct_candidate_commit"
 : > "$fixture/.gf/gf-calls.log"
 : > "$fixture/.gf/capability.log"
 run_release apply "$direct_plan_file" > "$fixture/.gf/direct-closed-apply.json"
