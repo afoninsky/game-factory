@@ -72,14 +72,17 @@
       "sha256": "254e90333ed826d219507fad14ef26bf69e9241c5fdc7eebb0721ac7833b4b22"
     },
     "prototypeDisposition": null,
-    "prototypeReview": null
+    "prototypeReview": {
+      "path": "games/casual-skill-test/docs/releases/0.1.0/evidence/reviews/e2f38e3f50f34eb80f472b8941f8feeb44e371525132462965f8fd2b83d71300.json",
+      "sha256": "e2f38e3f50f34eb80f472b8941f8feeb44e371525132462965f8fd2b83d71300"
+    }
   },
   "external": {},
   "externalWait": null,
   "game": "casual-skill-test",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "PROTOTYPE_READY",
   "versionCode": 1,
   "versionName": "0.1.0"
 }

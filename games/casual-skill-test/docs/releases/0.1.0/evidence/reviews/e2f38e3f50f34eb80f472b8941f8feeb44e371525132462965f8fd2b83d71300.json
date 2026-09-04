@@ -1,0 +1,87 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-independent-review",
+  "game": "casual-skill-test",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "reviewedOn": "2026-09-04",
+  "reviewer": {
+    "identity": "Codex independent prototype reviewer /root/prototype_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Reviewed commit 5c109c8 independently of implementation; made no product-source or tracked-file changes and used only read-only source, manifest, capability, visual, and targeted test probes."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": {
+      "path": "games/casual-skill-test/docs/design/brief.md",
+      "sha256": "8da70055a85bb166cef6248305c9c13df3c0ae606eab4bf8ef1d11921e7b7b5e"
+    },
+    "contractSha256": null,
+    "source": {
+      "gitCommit": "5c109c8d7afe4395ffdd2aecba3063f8c87f0f23",
+      "gitTree": "19befbf1dc56365188942f4c816998e3a1a2671a",
+      "sourceSha256": "792a5a26e10cba97138bd510080a7089de3edfd426abe806c6a2a56db9a3c101"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The playfield exposes a named semantic button with state and gesture guidance plus keyboard activation; controls meet the 48 dp minimum, score is a live region, gameplay state is shape/position redundant, reduced-motion handling is present, and the compact 320x568 viewport at 1.3x text scale passes its widget test."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The capability inventory reports local_only_no_sdk with only the approved direct dependencies flutter and flame, only android.permission.VIBRATE in the release manifest, and no forbidden dependency or source matches; no ads, billing, analytics, account, backend, or network production integration is present."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Invalid or out-of-range restored best scores sanitize to zero, pointer cancellation releases held input, unsupported presses during recovery are rejected without scoring, and gameplay remains functional when optional haptic/reduced-motion presentation is unavailable or suppressed."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Every non-resumed application lifecycle state routes to the same pause path that freezes the Flame engine and clears held pointer state; resume explicitly restarts the engine, and the pause/resume widget test passes without relying on pumpAndSettle."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The user-facing start, HUD, teaching, pause, result, retry, Android label/icon/splash, and web identity are Shardsway-specific; a tracked-source search found no TODO/FIXME/TBD, demo title, lorem text, or scaffold placeholder on the shipped surface."
+    },
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The plain-Dart deterministic model implements press/hold/release, four unique catches, quadratic release-only scoring, recovery, core-hit-only failure, bounded seeded waves, immediate retry state, and escalating pressure. Targeted tests pass all 10 cases, including idle, hold-only, mash, one-time causal scoring, deliberate multi-bank play, determinism, semantics, pause/resume, and compact layout."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/casual-skill-test/lib/game/shardsway_rules.dart",
+      "sha256": "343c7cad7566d47d434b375c2ace41bcc52e51561d7766ace4a43c8908ef0ed2"
+    },
+    {
+      "path": "games/casual-skill-test/lib/ui/shardsway_screen.dart",
+      "sha256": "047dae517f6d46c913f127e10cb647ce135a5d2ca842677f5e4ff49182d24e5f"
+    },
+    {
+      "path": "games/casual-skill-test/test/shardsway_rules_test.dart",
+      "sha256": "990ed6392f0eb20ec423a1a8f7ab6f2676903165b4e6b619813448cbeb325ef4"
+    },
+    {
+      "path": "games/casual-skill-test/test/main_test.dart",
+      "sha256": "85a05c247f75e3dd050ff5f9843472c6cc5354b36bbe61bcff82e72934a4fa19"
+    },
+    {
+      "path": "games/casual-skill-test/android/app/src/main/AndroidManifest.xml",
+      "sha256": "193a2c13bd1aab8ec4b9c49c6c3b2ebfdfb5227335fd4116cefde43588e7c688"
+    },
+    {
+      "path": "games/casual-skill-test/pubspec.yaml",
+      "sha256": "0ccbb0cb4fcdfbd4789a9cce2008aca87c80cfd289c27220b145fa994ba806cd"
+    }
+  ]
+}
