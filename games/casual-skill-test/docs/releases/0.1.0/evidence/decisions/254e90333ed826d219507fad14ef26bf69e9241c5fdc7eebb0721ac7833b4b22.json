@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "core-design-decision",
+  "game": "casual-skill-test",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-04",
+  "decisionMaker": {
+    "identity": "Andrei",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "APPROVE",
+  "binding": {
+    "brief": {
+      "path": "games/casual-skill-test/docs/design/brief.md",
+      "sha256": "8da70055a85bb166cef6248305c9c13df3c0ae606eab4bf8ef1d11921e7b7b5e"
+    },
+    "contractSha256": "6abc3230b274fcc56f0b0664aa17146a879c383ab49c7dcda2e23e6a9fac5c50",
+    "source": {
+      "gitCommit": "67aca4714b5350ccc71b758fd2b470172929baa8",
+      "gitTree": "48d2b63d85f7f108d5e52b2274efca93c89d859e",
+      "sourceSha256": "81301d8600186bbb701530776469761b24b1e97366d5453e7b07040c041b47b4"
+    },
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "deviceReview": null
+  },
+  "checks": [
+    {
+      "id": "core_mechanic",
+      "result": "PASS",
+      "detail": "The owner explicitly approved Shardsway's hold-to-expand halo, capacity-limited shard catches, release-to-bank scoring, and single core-impact failure condition."
+    },
+    {
+      "id": "prototype_scope",
+      "result": "PASS",
+      "detail": "The owner approved the compact offline Flutter and Flame prototype, same-source web demonstration, configured Pixel 7 review, and stated non-goals."
+    },
+    {
+      "id": "success_pivot_kill",
+      "result": "PASS",
+      "detail": "The owner approved the exact GO, PIVOT, and KILL observations in the current canonical brief and requested that this decision not be reopened merely for further ideation."
+    },
+    {
+      "id": "originality_assets",
+      "result": "PASS",
+      "detail": "The owner approved the original code-drawn night-sky presentation, non-color-only feedback, and no copied competitor assets, levels, identity, or store presentation."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/casual-skill-test/docs/design/brief.md",
+      "sha256": "8da70055a85bb166cef6248305c9c13df3c0ae606eab4bf8ef1d11921e7b7b5e"
+    },
+    {
+      "path": "games/casual-skill-test/docs/evidence/workflow/casual-skill-test-9dea564899ce464d/decision-b3277562cf3c2aad14c52a0c9a6c975f4d0159ec33d96c8074b5aa96c65f0dfa.json",
+      "sha256": "b3277562cf3c2aad14c52a0c9a6c975f4d0159ec33d96c8074b5aa96c65f0dfa"
+    }
+  ]
+}

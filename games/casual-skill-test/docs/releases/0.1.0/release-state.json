@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "designDecision": null,
+    "designDecision": {
+      "path": "games/casual-skill-test/docs/releases/0.1.0/evidence/decisions/254e90333ed826d219507fad14ef26bf69e9241c5fdc7eebb0721ac7833b4b22.json",
+      "sha256": "254e90333ed826d219507fad14ef26bf69e9241c5fdc7eebb0721ac7833b4b22"
+    },
     "prototypeDisposition": null,
     "prototypeReview": null
   },
@@ -76,7 +79,7 @@
   "game": "casual-skill-test",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_PENDING",
+  "state": "DESIGN_APPROVED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
