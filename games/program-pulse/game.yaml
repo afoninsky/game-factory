@@ -8,6 +8,9 @@ publishing_eligible: true
 # release contract still prohibits Play creation and every external mutation.
 android_application_id: com.polarthread.one_flip_ahead
 play_app_name: One Flip Ahead
+play_console_app_id: "4975012747391510692"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 

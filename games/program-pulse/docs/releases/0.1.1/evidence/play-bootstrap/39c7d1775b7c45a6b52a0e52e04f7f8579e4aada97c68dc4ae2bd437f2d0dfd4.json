@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../../../../schemas/play-app-bootstrap-evidence.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-app-bootstrap-observation",
+  "game": "program-pulse",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+  "package": "com.polarthread.one_flip_ahead",
+  "appName": "One Flip Ahead",
+  "commercialModel": "free",
+  "playDeveloperId": "8373220965977847401",
+  "playAppId": "4975012747391510692",
+  "appStatus": "draft",
+  "appSigning": {
+    "status": "active",
+    "classicalCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3"
+  },
+  "observedAt": "2026-09-04T06:55:44Z",
+  "source": "owner_assisted_console",
+  "reference": "Owner created the Draft Play app and authenticated the local browser; the agent verified the approved public listing title, package, Draft status, developer account, and active Play App Signing in the live Console.",
+  "capture": {
+    "kind": "sanitized_dom",
+    "path": ".gf/releases/program-pulse/2/evidence/play-bootstrap/captures/253799a154ddbdea440940e9cb3403c091e9df04f3b69d949fb8b09f7a8b183d.json",
+    "sha256": "253799a154ddbdea440940e9cb3403c091e9df04f3b69d949fb8b09f7a8b183d",
+    "redacted": true
+  }
+}
