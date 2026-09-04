@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../schemas/play-store.schema.json",
+  "schemaVersion": 2,
+  "details": {
+    "defaultLanguage": "en-US"
+  },
+  "listings": [
+    {
+      "language": "en-US",
+      "title": "One Flip Ahead",
+      "shortDescription": "Turn the kitchen at the right beat and deliver every dish.",
+      "fullDescription": "Read the kitchen, rotate the right turntables, and deliver every dish before service slips out of rhythm.\n\nChoose Arcade for timed decisions or Step for a relaxed one-move-at-a-time challenge. Each kitchen is deterministic: failures return you to the exact decision beat, so every retry tests a better plan.\n\nMaster Easy, Medium, and Hard kitchens, protect your plates, build delivery streaks, and chase efficient high scores across generated menus.\n\nOne Flip Ahead works offline. It has no ads, accounts, purchases, analytics, or required network connection. Scores and settings stay on your device.",
+      "video": null
+    }
+  ],
+  "assets": {
+    "icon": "store-assets/icon.png",
+    "featureGraphic": "store-assets/feature-graphic.png",
+    "phoneScreenshots": [
+      "store-assets/arcade-kitchen.png",
+      "store-assets/step-kitchen.png"
+    ]
+  },
+  "dataSafetyCsv": "publishing/play/data-safety.csv",
+  "dataSafetyDeclaration": "publishing/play/data-safety-declaration.json",
+  "contentRatingQuestionnaire": "publishing/play/content-rating/questionnaires/e4918e263490b1f4a454b817f7160bb523b55726a0c4e6f34405708b98428b14.json",
+  "contentRatingResult": null,
+  "privacyPolicyUrl": "https://afoninsky.github.io/game-factory/privacy/"
+}
