@@ -124,7 +124,7 @@
         },
         {
           "id": "tutorial-complete",
-          "phase": "result",
+          "phase": "play",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
           "waitFor": "Kitchen complete",
@@ -148,7 +148,7 @@
         },
         {
           "id": "hard-first-strike",
-          "phase": "result",
+          "phase": "play",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
           "waitFor": "Dish collision",
@@ -156,7 +156,7 @@
         },
         {
           "id": "hard-second-strike",
-          "phase": "result",
+          "phase": "play",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
           "waitFor": "Dish collision",
