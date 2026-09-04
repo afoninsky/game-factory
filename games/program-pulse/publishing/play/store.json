@@ -23,7 +23,7 @@
   },
   "dataSafetyCsv": "publishing/play/data-safety.csv",
   "dataSafetyDeclaration": "publishing/play/data-safety-declaration.json",
-  "contentRatingQuestionnaire": "publishing/play/content-rating/questionnaires/e4918e263490b1f4a454b817f7160bb523b55726a0c4e6f34405708b98428b14.json",
+  "contentRatingQuestionnaire": "publishing/play/content-rating/questionnaires/4dc12a80125522ba6a10e93dd9837a26adff47a42437e6f948a46c01162a0c53.json",
   "contentRatingResult": null,
   "privacyPolicyUrl": "https://afoninsky.github.io/game-factory/privacy/"
 }
