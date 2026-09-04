@@ -1790,14 +1790,15 @@ mv -f -- "$request_tmp" "$request"
 transfer="$artifact.signer-transfer.json"
 jq -n --arg request "$request" --arg requestSha "$request_sha" \
   --arg unsigned "$unsigned" --arg unsignedSha "$unsigned_sha" \
-  --arg artifact "$artifact" --arg artifactSha "$artifact_sha" --arg at "$built_at" '
+  --arg artifact "$artifact" --arg artifactSha "$artifact_sha" --arg at "$built_at" \
+  --arg job "games-factory-signer-${request_sha:0:20}" '
     {"$schema":"../../../../../schemas/android-signer-transfer.schema.json",
      schemaVersion:1,kind:"games-factory-isolated-signer-transfer",
      signingRequest:$request,signingRequestSha256:$requestSha,
      unsignedArtifact:$unsigned,unsignedArtifactSha256:$unsignedSha,
      signedArtifact:$artifact,signedArtifactSha256:$artifactSha,
-     namespace:"games-factory-release",job:"games-factory-signer",container:"signer",
-     pod:"games-factory-signer-fixture",transferredAt:$at}
+     namespace:"games-factory-release",job:$job,container:"signer",
+     pod:($job + "-fixture"),transferredAt:$at}
   ' > "$transfer"
 transfer_sha="$(sha256sum "$transfer" | awk '{print $1}')"
 
