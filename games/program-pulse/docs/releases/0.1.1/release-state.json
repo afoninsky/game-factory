@@ -95,6 +95,17 @@
   },
   "external": {
     "appStatus": "draft",
+    "closedTrack": {
+      "name": "alpha",
+      "status": "draft",
+      "testerGroup": "polar-thread-qa@googlegroups.com",
+      "versionCode": 2
+    },
+    "internalTrack": {
+      "name": "internal",
+      "status": "pending",
+      "versionCode": 2
+    },
     "lastVerified": "2026-09-04",
     "playAppId": "4975012747391510692",
     "playAppSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
@@ -123,9 +134,11 @@
   },
   "externalWait": null,
   "game": "program-pulse",
-  "humanAssist": [],
+  "humanAssist": [
+    "Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance."
+  ],
   "schemaVersion": 2,
-  "state": "CANDIDATE_QUALIFIED",
+  "state": "CLOSED_TEST_PREPARED",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
