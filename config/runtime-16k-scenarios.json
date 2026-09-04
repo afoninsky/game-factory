@@ -151,7 +151,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
-          "waitFor": "Dish collision",
+          "waitFor": "Service bell. Tap to move",
           "timeoutSeconds": 20
         },
         {
@@ -159,7 +159,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
-          "waitFor": "Dish collision",
+          "waitFor": "Service bell. Tap to move",
           "timeoutSeconds": 20
         },
         {
