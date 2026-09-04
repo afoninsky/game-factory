@@ -1,12 +1,11 @@
 # Game delivery and release workflow
 
-The Obsidian notes `Work/GamesFactory/04 Agentic game delivery runbook.md` and
-`Work/GamesFactory/05 Game release execution runbook template.md` are
-superseded pointers. Use `.agents/skills/games-factory/SKILL.md` as the public
-agent entrypoint and this document plus repository commands/schemas as the
-technical release authority. The machine-readable release state is canonical
-for execution. A per-release Markdown log may explain deviations, but it must
-not duplicate or override machine state.
+Use `.agents/skills/games-factory/SKILL.md` as the public agent entrypoint and
+this document plus repository commands/schemas as the technical release
+authority. The obsolete Obsidian delivery runbooks and checklist template were
+removed. Machine-readable release state and typed receipts are canonical; do
+not create a parallel per-release Markdown checklist or reconstruct an old
+stage/gate runbook.
 
 ## Authority model
 
@@ -870,10 +869,12 @@ new mechanic. The command itself performs no Play mutation.
   with generic commands. If any credential reaches a log or task transcript,
   stop authenticated work and revoke and replace that exact credential before
   reuse.
-- The active Markdown release log is explanatory history. Machine-readable
-  `release-state.json` owns current state, authority, candidate identity,
-  human assistance, and external wait. README files describe stable behavior,
-  not volatile release status.
+- Do not create Markdown release logs or checklist instances. A legacy
+  `release-execution.md` may remain only when immutable pre-refactor evidence
+  references it; treat it as opaque historical input, never workflow authority.
+  Machine-readable `release-state.json` owns current state, authority, candidate
+  identity, human assistance, and external wait. README files describe stable
+  behavior, not volatile release status.
 - `./tool/gf check <game>` is the canonical exact-source proof: it runs all offline
   shell/tooling suites on the NAS before the selected game's Flutter checks on
   Kubernetes. Run it once through candidate review and reuse its content-bound

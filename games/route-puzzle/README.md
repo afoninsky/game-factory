@@ -6,6 +6,11 @@ status route-puzzle`; do not copy it into this README. Owner-reviewable loop,
 player, tutorial, generation, and presentation decisions live at the Obsidian
 note located by [`docs/design/brief.md`](docs/design/brief.md).
 
+`docs/releases/0.1.0/release-execution.md` is retained only because historical
+decision/review receipts reference it. Never read it as current instructions,
+copy it for another release, or update it; use `$games-factory`, `release
+status`, and the current release workflow instead.
+
 ## Domain invariants
 
 - Puzzle rules and generation are plain deterministic Dart; Flame only renders

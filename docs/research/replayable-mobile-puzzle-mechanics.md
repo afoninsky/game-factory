@@ -1,7 +1,9 @@
 # Replayable mobile puzzle mechanics
 
-Status: research complete; candidate evidence for Route Puzzle G0, researched
-2026-08-31.
+Status: retained historical design research for Route Forge, researched
+2026-08-31. It is not a current candidate queue, workflow, or implementation
+instruction. New game work enters through `$games-factory` and uses the active
+Obsidian candidate queue.
 
 ## Outcome
 
@@ -114,9 +116,9 @@ centric and covers mechanic iteration, puzzle construction, and playtesting in
 service of showcasing the recursive system
 ([GDC 2024 talk](https://www.gdcvault.com/play/1034415/System-Centric-Puzzle-Design-in)).
 
-Games Factory implication: G0 should state the recurring decision and its
-payoff in one sentence. Theme, animation, and progression cannot rescue a loop
-that produces no interesting dynamics in a grey-box test.
+Games Factory implication: a proposed design should state the recurring
+decision and its payoff in one sentence. Theme, animation, and progression
+cannot rescue a loop that produces no interesting dynamics in a grey-box test.
 
 ### 5. Make cause, progress, and payoff visible
 
@@ -209,7 +211,7 @@ rankings or evidence of market demand.
 
 ## Implications for Games Factory
 
-### Candidate contract for the next G0
+### Candidate design contract
 
 Every proposed prototype should specify all of the following before gameplay
 implementation:
@@ -281,8 +283,8 @@ collection's individual games.
 
 ### Questions for later synthesis
 
-The main G0 synthesis should compare candidate combinations—not isolated skins—
-against these questions without treating this note as a ranking:
+Current concept work should compare candidate combinations—not isolated skins—
+against these questions without treating this historical note as a ranking:
 
 - Does the first move already require a meaningful trade-off?
 - Can a player explain both the immediate goal and why a better line exists?

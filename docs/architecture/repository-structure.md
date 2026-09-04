@@ -52,8 +52,8 @@ games-factory/
 │       ├── docs/
 │       │   ├── design/                  # concise Obsidian locators
 │       │   └── releases/<version>/
-│       │       ├── release-execution.md
-│       │       └── release-state.json
+│       │       ├── release-state.json
+│       │       └── evidence/             # typed, content-addressed receipts
 │       ├── web/                         # Flutter-generated web wrapper
 │       ├── <engine-native project>   # source, runtime assets, and code tests
 │       └── publishing/
@@ -171,8 +171,9 @@ Each release version has one schema-validated `release-state.json`. The active
 contract explicitly names `HUMAN_DECISION`, `HUMAN_ASSIST`,
 `AUTO_WITHIN_CONTRACT`, and `WAIT_EXTERNAL` boundaries through
 `CLOSED_TEST_STARTED`; no checklist text or CLI confirmation may silently widen
-it. The adjacent Markdown execution log is append-oriented explanatory history,
-not current machine state.
+it. Do not create an adjacent Markdown execution log. A pre-refactor log may
+remain only when an immutable historical receipt references its bytes; it is
+opaque evidence and never current workflow guidance.
 
 Development artifacts remain content-addressed under `.gf/artifacts/`. A release
 candidate is stricter: `release snapshot` accepts only a clean commit and retains
@@ -197,7 +198,10 @@ release candidate.
 - A game's `README.md` describes its local implementation and command surface;
   owner-reviewable loop, player, mechanic, and visual decisions live in the
   Obsidian per-game folder and are found through the repository locator.
-- `docs/architecture/decisions/` contains concise architecture decision records for the engine, monetization provider, publishing tooling, and other durable technical choices.
+- `docs/architecture/decisions/` contains concise architecture decision records
+  for durable technical choices. Research survives in the repository only when
+  a current decision or immutable evidence still depends on it; it is never
+  workflow authority.
 - Portfolio guidance and owner-reviewable game knowledge live in the Obsidian
   `Work/GamesFactory` project. The repository records technical contracts and
   concise stable-ID/hash locators instead of a drifting Markdown duplicate.

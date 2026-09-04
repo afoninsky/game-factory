@@ -4,8 +4,8 @@
 
 - Generic portfolio, product, and monetization guidance lives in the Obsidian
   project `Work/GamesFactory`. Treat generic notes as read-only unless the owner
-  explicitly authorizes a change. The former delivery runbooks 04 and 05 are
-  superseded pointers, not executable workflow authority.
+  explicitly authorizes a change. Obsolete delivery runbooks and release
+  checklist templates have been removed; do not reconstruct or search for them.
 - Owner-reviewable high-level material for a selected game lives under
   `Work/GamesFactory/Games/<slug>/`: briefs, player/experience and visual
   decisions, feedback, playtest conclusions, naming/commercial research,
@@ -122,8 +122,8 @@
   or a durable technical decision changes.
 - Before game-specific gameplay starts, obtain owner approval for the exact core
   mechanic and prototype contract in the high-level game brief. Follow the
-  `games-factory` skill router and `docs/development/release-workflow.md`; the
-  superseded Obsidian runbooks are pointers only.
+  `games-factory` skill router and `docs/development/release-workflow.md`; do not
+  use historical release-execution Markdown as workflow instructions.
 - Google account identity, authentication, permission boundaries, and supported
   commands are defined in `docs/development/google-platform.md` and
   `config/google-publishing.conf`. Use `./tool/gf google`; do not improvise

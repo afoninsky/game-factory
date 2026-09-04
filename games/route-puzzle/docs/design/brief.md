@@ -5,7 +5,7 @@ game: route-puzzle
 gf_note_id: "games-factory:route-puzzle:design-brief"
 vault_path: "Work/GamesFactory/Games/route-puzzle/brief.md"
 gf_source_content_sha256: "43afe79684698b3b26f613ed06ba301f9aa8ea3efe9156d9f080f709225b06ee"
-gf_sync_base_sha256: "eb63f249128f7cdef2daee40755710d0d9584e37ba523b54ea2e15cd8415ebe9"
+gf_sync_base_sha256: "c0e946bdff2d2df57a5d9babee6cc5c62c267d5253d414f9a079586685166d18"
 gf_migrated_body_sha256: "eb63f249128f7cdef2daee40755710d0d9584e37ba523b54ea2e15cd8415ebe9"
 migrated_at: 2026-09-04
 ---
