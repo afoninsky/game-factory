@@ -1,0 +1,124 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "candidate-independent-review",
+  "game": "casual-skill-test",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "reviewedOn": "2026-09-04",
+  "reviewer": {
+    "identity": "Codex /root/shardsway_release_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Independent read-only candidate reviewer of exact clean HEAD 4e750844f15dce15f80cb169aac2657b95907e66. I authored none of the game, publishing, Play, signing, release, or validator changes and performed no repository, Git, credential, Play Console, or other external-system mutation. I compared the validator-only delta with the prior independently reviewed candidate and revalidated its retained evidence."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "7bfdee243c6310ec8eef10efe31e75d1f9ba48fb4424d06b94a03e5af5c14d52",
+    "source": {
+      "gitCommit": "4e750844f15dce15f80cb169aac2657b95907e66",
+      "gitTree": "0225eff7396d3c43a3ed983f12bc66dc78895390",
+      "sourceSha256": "b0bfab8ccb4f40e164237ed4528972fe8c72312ffaf4905f9a785481f3229261"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "HEAD 4e75084 changes only tool/gf-release and its release-validator test fixture. The complete Shardsway game subtree is byte-identical to reviewed HEAD 7511c37, so the approved 0.1.0+1 hold/catch/release loop, deterministic tests, final publishing inputs, exact package/name, free 18+ puzzle posture, Alpha tester group, and production prohibition are unchanged. Current release status accepts the same active contract at this exact clean HEAD."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Lifecycle, persistence, and tests are byte-identical to the prior PASS: non-resumed states cancel active holds safely and resume to valid input, while Android SharedPreferences restores bounded local progress before play. The validator-only change cannot enter the Flutter/Android runtime, and all previously bound lifecycle evidence hashes still match."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The named whole-field semantic action, non-color-only feedback, live score, 48 dp controls, reduced-motion handling, enlarged-text coverage, BlockSemantics overlays, and interrupted-input recovery are unchanged. No game, UI, asset, or test file differs from the prior accessibility PASS."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Final Shardsway identity, Play app 4974450686407971421, active Play App Signing, isolated upload-key identity, listing, privacy URL, Data Safety answers, final graphics, and screenshots remain concrete. The retained IARC result still validates complete with ten observed regional ratings and two matching redacted captures; its pre-publication certificate display '-' is an exact Console observation, not fabricated placeholder data."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The unchanged local_only_no_sdk product has only Flutter and Flame direct dependencies and VIBRATE in its release manifest, with no Internet, ads, billing, analytics, accounts, location, collection, or sharing capability. The validator change only tightens accepted-prototype receipt validation and changes no contract, manifest, dependency, Play certificate, upload certificate, or credential boundary."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "All reviewed gameplay and platform fallbacks remain unchanged and content-bound. The validator fix additionally requires retained baseline evidence paths to be tracked and clean at HEAD while preserving native accepted-prototype ancestry validation; current release-status validation passes. Prior Play bootstrap, signing, IARC, product, and capture hashes all remain valid, with no fallback to inferred authority or declaration facts."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/casual-skill-test/docs/design/brief.md",
+      "sha256": "8da70055a85bb166cef6248305c9c13df3c0ae606eab4bf8ef1d11921e7b7b5e"
+    },
+    {
+      "path": "games/casual-skill-test/docs/releases/0.1.0/evidence/decisions/9d295cc4a1dbba3a041e8416b382162e7a21bb2ada36f3fd71f35d7aa2fd2004.json",
+      "sha256": "9d295cc4a1dbba3a041e8416b382162e7a21bb2ada36f3fd71f35d7aa2fd2004"
+    },
+    {
+      "path": "games/casual-skill-test/game.yaml",
+      "sha256": "2f0b7fa7fbeb41ba1dd5fd7e9ddcb955d7c62dd1e94a199faa1b0dff41285521"
+    },
+    {
+      "path": "games/casual-skill-test/lib/game/shardsway_rules.dart",
+      "sha256": "268f86b9ef6b6f96ca809197b211ece674255c4f1176d71bf6c6a2715dbb71f7"
+    },
+    {
+      "path": "games/casual-skill-test/lib/ui/shardsway_screen.dart",
+      "sha256": "c4b322033fedd7177bd641a012755bbd94c145036614513451a5be217466b31f"
+    },
+    {
+      "path": "games/casual-skill-test/test/shardsway_rules_test.dart",
+      "sha256": "b92523208abea60f798ac0addd9809f5fadfa8c8d77469f1f717f22da0079411"
+    },
+    {
+      "path": "games/casual-skill-test/test/main_test.dart",
+      "sha256": "b754a36255af39b51a42a45a4cc3b09241e588480b674488fdb0bde9e7eeddd9"
+    },
+    {
+      "path": "games/casual-skill-test/publishing/play/store.json",
+      "sha256": "2de68c38837c2796b3944588dc2da9f48574b2118190de6285d4f5115b298f4c"
+    },
+    {
+      "path": "games/casual-skill-test/publishing/play/data-safety-declaration.json",
+      "sha256": "cb18d6d477bf742fbdf4de2e996938187477a9921ce95afe0e32b5daba740ded"
+    },
+    {
+      "path": "games/casual-skill-test/publishing/play/content-rating/results/0eba2739790ccacf4159eb6528ebbcf16600b7c3bf55647d4bc1fa9e1260cbec.json",
+      "sha256": "0eba2739790ccacf4159eb6528ebbcf16600b7c3bf55647d4bc1fa9e1260cbec"
+    },
+    {
+      "path": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-bootstrap/fc54301f6f83f0948d17171304203c29629c1948b74928223a989eaeec0779d3.json",
+      "sha256": "fc54301f6f83f0948d17171304203c29629c1948b74928223a989eaeec0779d3"
+    },
+    {
+      "path": "games/casual-skill-test/docs/signing/upload-key/78de85584a656ff8cbb37cc0c7583810ae501bfcdddf4f4d4aec408688049c4f.json",
+      "sha256": "78de85584a656ff8cbb37cc0c7583810ae501bfcdddf4f4d4aec408688049c4f"
+    },
+    {
+      "path": ".gf/releases/casual-skill-test/1/evidence/content-rating/captures/5ade39dc4b232d8deee11986f5ab32a6f9c69aa11389e062bdd8eda6025eeebc.json",
+      "sha256": "5ade39dc4b232d8deee11986f5ab32a6f9c69aa11389e062bdd8eda6025eeebc"
+    },
+    {
+      "path": ".gf/releases/casual-skill-test/1/evidence/content-rating/captures/9fac2a56aa204fcd70e72bdb3ce80e4601d0ee23f08eb1c38aaf4bd0a89ea6f4.json",
+      "sha256": "9fac2a56aa204fcd70e72bdb3ce80e4601d0ee23f08eb1c38aaf4bd0a89ea6f4"
+    },
+    {
+      "path": "games/casual-skill-test/store-assets/icon.png",
+      "sha256": "ed757fd2b57836efafa375ba8143f47e9729a97698d917b418181f2418dd2984"
+    },
+    {
+      "path": "games/casual-skill-test/store-assets/feature-graphic.png",
+      "sha256": "12db85c3bdde34308628c16e3cc94921a267fed5853e090a8431cdd3e2cfb893"
+    }
+  ]
+}
