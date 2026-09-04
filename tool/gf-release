@@ -1816,6 +1816,23 @@ validate_release_state() {
   elif jq -e '.evidence | has("closedTestUpdateReview")' "$state_file" >/dev/null; then
     fail "closed-test update review evidence exists without a typed update baseline"
   fi
+  # Prototype GO freezes the exact independently reviewed device build, while
+  # the active contract explicitly permits post-GO hardening before candidate
+  # freeze. Validate the retained review and owner disposition against that
+  # immutable accepted-source commit instead of incorrectly requiring them to
+  # match the evolving candidate source.
+  if [[ -z "$prototype_baseline_commit" &&
+    "$state" =~ ^(PROTOTYPE_ACCEPTED|MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
+    evidence_pointer_file "$game" "$state_file" prototypeDisposition decisions ||
+      fail "accepted prototype lacks an immutable owner disposition receipt"
+    prototype_baseline_commit="$(jq -r '.binding.source.gitCommit // empty' \
+      "$validated_receipt_file")"
+    [[ "$prototype_baseline_commit" =~ ^[0-9a-f]{40}$ ]] ||
+      fail "accepted prototype disposition has no immutable source commit"
+    git -C "$repo_root" merge-base --is-ancestor "$prototype_baseline_commit" HEAD \
+      2>/dev/null ||
+      fail "accepted prototype source is not an ancestor of the current revision"
+  fi
   case "$state" in
     DESIGN_PENDING)
       jq -e 'all(.evidence[]; . == null)' "$state_file" >/dev/null ||

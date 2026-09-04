@@ -1302,10 +1302,13 @@ prototype_source="$(fixture_review_digest init-game)"
 init_review="$fixture/.gf/init-game-prototype-review.json"
 init_manifest_relative='games/init-game/game.yaml'
 init_manifest_sha="$(sha256sum "$fixture/$init_manifest_relative" | awk '{print $1}')"
+init_prototype_relative='games/init-game/lib/prototype.dart'
+init_prototype_sha="$(sha256sum "$fixture/$init_prototype_relative" | awk '{print $1}')"
 jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
   --arg source "$prototype_source" --arg brief "$init_brief_relative" \
   --arg briefSha "$init_brief_sha" --arg manifest "$init_manifest_relative" \
-  --arg manifestSha "$init_manifest_sha" '
+  --arg manifestSha "$init_manifest_sha" --arg prototype "$init_prototype_relative" \
+  --arg prototypeSha "$init_prototype_sha" '
     {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
      schemaVersion:1,kind:"prototype-independent-review",game:"init-game",
      versionName:"0.1.0",versionCode:1,reviewedOn:"2026-09-01",
@@ -1316,7 +1319,8 @@ jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},artifact:null},
      checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
        map({id:.,result:"PASS",detail:(. + " passed")}),
-     evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha}]}
+    evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha},
+      {path:$prototype,sha256:$prototypeSha}]}
   ' > "$init_review"
 init_state_sha_before_review_block="$(sha256sum "$init_state" | awk '{print $1}')"
 init_review_sha="$(sha256sum "$init_review" | awk '{print $1}')"
