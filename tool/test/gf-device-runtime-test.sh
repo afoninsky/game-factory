@@ -700,6 +700,15 @@ precommit_verification_sha="$(jq -r .verificationReceiptSha256 <<<"$precommit_ve
 [[ -f "$precommit_verification" && "$(stat -c %a "$precommit_verification")" == 444 &&
   "$(sha256sum "$precommit_verification" | awk '{print $1}')" == "$precommit_verification_sha" ]] ||
   fail "precommit live verification receipt is missing or mutable"
+: > "$adb_log"
+existing_verify_output="$(gf device handoff verify-existing route-puzzle \
+  --manifest "$handoff_relative" --sha256 "$handoff_sha")"
+jq -e --arg receipt "$precommit_verification" --arg sha "$precommit_verification_sha" '
+  .verified == true and .reused == true and .guardActive == true and
+  .verificationReceipt == $receipt and .verificationReceiptSha256 == $sha
+' <<<"$existing_verify_output" >/dev/null ||
+  fail "existing handoff verification was not reused exactly"
+assert_no_adb_mutation
 
 decision_draft="$temporary/disposition-draft.json"
 contract_json="$(jq -nc --arg package "$expected_package" \

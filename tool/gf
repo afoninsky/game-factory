@@ -136,6 +136,7 @@ Usage:
   ./tool/gf signer <apply|doctor|test|credential-doctor|provision|adopt|prepare-request|sign> ...
   ./tool/gf device <status|install|review|smoke> <game> [--artifact <apk>]
   ./tool/gf device handoff verify <game> --manifest <relative-json> --sha256 <sha256>
+  ./tool/gf device handoff verify-existing <game> --manifest <relative-json> --sha256 <sha256>
   ./tool/gf device handoff consume <game> --manifest <relative-json> --sha256 <sha256> --decision <absolute-json> --decision-sha256 <sha256> --state <absolute-json>
   ./tool/gf device handoff discard <game> --manifest <relative-json> --sha256 <sha256> --reason installed-apk-drift
   ./tool/gf runtime-smoke-16k <preflight|bootstrap>
@@ -2540,6 +2541,29 @@ device_handoff_verify() {
   cleanup_device_resources
 }
 
+device_handoff_verify_existing() {
+  local game="$1" manifest_relative="$2" manifest_sha="$3" handoff
+  local verification_receipt verification_sha
+  acquire_device_lock
+  device_validate_active_handoff_guard "$game" "$manifest_relative" "$manifest_sha" handoff
+  device_load_active_verification "$game" "$manifest_relative" "$manifest_sha" "$handoff"
+  verification_sha="$device_active_verification_sha"
+  verification_receipt="$device_state_root/verifications/$manifest_sha/$verification_sha.json"
+  jq -n --arg game "$game" --arg manifest "$manifest_relative" \
+    --arg manifestSha "$manifest_sha" \
+    --arg artifactSha "$(jq -r .artifact.sha256 "$handoff")" \
+    --arg hardwareSerial "$(jq -r .device.hardwareSerial "$handoff")" \
+    --arg verificationReceipt "$verification_receipt" \
+    --arg verificationSha "$verification_sha" '
+      {verified:true,reused:true,game:$game,handoffManifest:$manifest,
+       handoffManifestSha256:$manifestSha,artifactSha256:$artifactSha,
+       deviceHardwareSerial:$hardwareSerial,guardActive:true,
+       verificationReceipt:$verificationReceipt,
+       verificationReceiptSha256:$verificationSha}
+    '
+  cleanup_device_resources
+}
+
 device_authority_file() {
   local actual="$1" relative="$2" output_name="$3" base expected directory root
   local component mode
@@ -3213,8 +3237,9 @@ parse_device_handoff_args() {
   local output_reason="$8"
   shift 8
   local game="" manifest="" sha="" decision="" decision_sha="" state="" reason=""
-  [[ "$action" == verify || "$action" == consume || "$action" == discard ]] ||
-    fail "device handoff requires verify, consume, or discard"
+  [[ "$action" == verify || "$action" == verify-existing ||
+    "$action" == consume || "$action" == discard ]] ||
+    fail "device handoff requires verify, verify-existing, consume, or discard"
   (($# > 0)) || fail "device handoff $action requires a game"
   game="$1"
   shift
@@ -3447,7 +3472,7 @@ case "$command_name" in
         ;;
       handoff)
         [[ $# -ge 5 ]] ||
-          fail "device handoff requires verify, consume, or discard, a game, and exact binding options"
+          fail "device handoff requires verify, verify-existing, consume, or discard, a game, and exact binding options"
         selected_game=""
         selected_manifest=""
         selected_manifest_sha=""
@@ -3462,6 +3487,10 @@ case "$command_name" in
         case "$3" in
           verify)
             device_handoff_verify "$selected_game" "$selected_manifest" \
+              "$selected_manifest_sha"
+            ;;
+          verify-existing)
+            device_handoff_verify_existing "$selected_game" "$selected_manifest" \
               "$selected_manifest_sha"
             ;;
           consume)

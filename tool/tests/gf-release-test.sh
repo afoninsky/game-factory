@@ -668,7 +668,8 @@ if [[ "${1:-}" == runtime-smoke-16k && "${2:-}" == validate-evidence ]]; then
   jq -c . "$3/receipt.json"
   exit
 fi
-if [[ "${1:-}" == device && "${2:-}" == handoff && "${3:-}" == verify ]]; then
+if [[ "${1:-}" == device && "${2:-}" == handoff &&
+  ("${3:-}" == verify || "${3:-}" == verify-existing) ]]; then
   manifest=''
   manifest_sha=''
   shift 4
@@ -1257,7 +1258,7 @@ disposition_result="$(run_release decision-record init-game --evidence "$init_di
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .outcome == "GO" and .recorded == true and
   .deviceHandoffGuardActive == true' \
   <<<"$disposition_result" >/dev/null
-[[ "$(grep -c '^device handoff verify init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+[[ "$(grep -c '^device handoff verify-existing init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'prototype disposition did not verify the exact active device handoff once'
 if grep -q '^device handoff consume init-game ' "$fixture/.gf/gf-calls.log"; then
   fail 'prototype disposition cleared its device guard before the decision was committed'
@@ -1271,7 +1272,7 @@ git -C "$fixture" commit -qm 'test: retain native owner prototype GO'
 replayed_disposition="$(run_release decision-record init-game --evidence "$init_disposition")"
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .changed == false and
   .recoveredDeviceHandoff == true' <<<"$replayed_disposition" >/dev/null
-[[ "$(grep -c '^device handoff verify init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+[[ "$(grep -c '^device handoff verify-existing init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'committed disposition replay redundantly re-read the physical device'
 [[ "$(grep -c '^device handoff consume init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'committed disposition replay did not consume the handoff exactly once'
