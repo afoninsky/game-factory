@@ -376,8 +376,21 @@ review_source_sha() {
   )
 }
 
+prototype_review_manifest_sha() {
+  local manifest="$1"
+  awk '
+    /^(play_console_app_id|play_app_signing_status|android_app_signing_classical_certificate_sha256):/ { next }
+    /^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):/ { next }
+    /^release_signing_configured:/ {
+      print "release_signing_configured: false"
+      next
+    }
+    { print }
+  ' "$manifest" | sha256sum | awk '{print $1}'
+}
+
 receipt_file_binding_valid() {
-  local game="$1" binding="$2" path expected actual
+  local game="$1" binding="$2" binding_scope="${3:-exact}" path expected actual
   path="$(jq -r '.path // empty' <<<"$binding")"
   expected="$(jq -r '.sha256 // empty' <<<"$binding")"
   [[ "$path" =~ ^(games|\.gf)/[A-Za-z0-9._/-]+$ &&
@@ -390,14 +403,21 @@ receipt_file_binding_valid() {
   [[ "$(realpath -e -- "$repo_root/$path" 2>/dev/null)" == "$repo_root/$path" ]] ||
     return 1
   actual="$(sha256sum "$repo_root/$path" | awk '{print $1}')"
-  [[ "$actual" == "$expected" ]]
+  [[ "$actual" == "$expected" ]] && return 0
+  # Play bootstrap and upload-key provisioning add only release metadata to
+  # game.yaml after prototype GO. Preserve the exact product review binding by
+  # accepting that narrowly normalized manifest, while candidate reviews and
+  # every other file remain byte-exact.
+  [[ "$binding_scope" == prototype-independent-review &&
+    "$path" == "games/$game/game.yaml" &&
+    "$(prototype_review_manifest_sha "$repo_root/$path")" == "$expected" ]]
 }
 
 receipt_bindings_valid() {
-  local game="$1" receipt="$2" binding
+  local game="$1" receipt="$2" binding binding_scope="${3:-exact}"
   while IFS= read -r binding; do
     [[ -n "$binding" ]] || continue
-    receipt_file_binding_valid "$game" "$binding" || return 1
+    receipt_file_binding_valid "$game" "$binding" "$binding_scope" || return 1
   done < <(jq -c '
     .evidence[],
     .binding.brief?,
@@ -918,7 +938,7 @@ review_receipt_file_valid() {
       ;;
     *) return 1 ;;
   esac
-  receipt_bindings_valid "$game" "$receipt"
+  receipt_bindings_valid "$game" "$receipt" "$expected_kind"
 }
 
 validate_review_receipt() {

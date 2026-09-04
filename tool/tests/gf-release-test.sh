@@ -1121,9 +1121,12 @@ prototype_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
 prototype_source="$(fixture_review_digest init-game)"
 [[ "$prototype_source" != "$init_source" ]] || fail 'prototype source digest did not evolve'
 init_review="$fixture/.gf/init-game-prototype-review.json"
+init_manifest_relative='games/init-game/game.yaml'
+init_manifest_sha="$(sha256sum "$fixture/$init_manifest_relative" | awk '{print $1}')"
 jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
   --arg source "$prototype_source" --arg brief "$init_brief_relative" \
-  --arg briefSha "$init_brief_sha" '
+  --arg briefSha "$init_brief_sha" --arg manifest "$init_manifest_relative" \
+  --arg manifestSha "$init_manifest_sha" '
     {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
      schemaVersion:1,kind:"prototype-independent-review",game:"init-game",
      versionName:"0.1.0",versionCode:1,reviewedOn:"2026-09-01",
@@ -1134,7 +1137,7 @@ jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},artifact:null},
      checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
        map({id:.,result:"PASS",detail:(. + " passed")}),
-     evidence:[{path:$brief,sha256:$briefSha}]}
+     evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha}]}
   ' > "$init_review"
 review_result="$(run_release review-record init-game --evidence "$init_review")"
 jq -e '.state == "PROTOTYPE_READY" and .recorded == true' <<<"$review_result" >/dev/null
@@ -1278,8 +1281,6 @@ jq -e '.state == "PROTOTYPE_ACCEPTED" and .changed == false and
   fail 'committed disposition replay did not consume the handoff exactly once'
 printf '%s\n' '// Post-GO implementation evolution remains inside the approved contract.' >> \
   "$fixture/games/init-game/lib/prototype.dart"
-sed -i 's/^debug_smoke_semantics: Init Game ready$/debug_smoke_semantics: Init Game evolved/' \
-  "$fixture/games/init-game/game.yaml"
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: evolve implementation after prototype GO'
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .automationContract.active == true' \
@@ -1454,6 +1455,12 @@ ln -- "$bootstrap_receipt" "$bootstrap_receipt_hardlink"
 assert_fails 'release state contains invalid, drifting, or unavailable Play app bootstrap evidence' \
   run_release status init-game --json
 unlink -- "$bootstrap_receipt_hardlink"
+sed -i 's/^debug_smoke_semantics: Init Game ready$/debug_smoke_semantics: Init Game tampered/' \
+  "$fixture/games/init-game/game.yaml"
+assert_fails 'accepted prototype lacks a current independent agent-review receipt' \
+  run_release status init-game --json
+sed -i 's/^debug_smoke_semantics: Init Game tampered$/debug_smoke_semantics: Init Game ready/' \
+  "$fixture/games/init-game/game.yaml"
 jq -e '.authorized == true and
   .action == "provision_and_back_up_upload_key"' \
   <<<"$(run_release authorize init-game provision_and_back_up_upload_key)" >/dev/null
