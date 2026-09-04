@@ -625,8 +625,15 @@ validate_release_apply_capability() {
 if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == publish ]] &&
   has_argument --commit "$@"; then
   apply_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
-  validate_release_apply_capability upload_internal "$apply_plan_sha" \
-    '["upload_internal","verify_play_generated_apks"]' plan
+  if [[ "$(jq -r .mode "$GF_RELEASE_PLAN")" == direct_upload ]]; then
+    validate_release_apply_capability assign_configured_tester_group "$apply_plan_sha" \
+      '["assign_configured_tester_group","start_closed_test"]' plan
+    validate_release_apply_capability start_closed_test "$apply_plan_sha" \
+      '["assign_configured_tester_group","start_closed_test"]' plan
+  else
+    validate_release_apply_capability upload_internal "$apply_plan_sha" \
+      '["upload_internal","verify_play_generated_apks"]' plan
+  fi
 fi
 if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == testers &&
   "${4:-}" == sync ]] && has_argument --commit "$@"; then
@@ -1933,6 +1940,49 @@ assert_invalid_build_receipt 'receipt with string versionCode' '.versionCode = "
 assert_invalid_build_receipt 'receipt with a forged signing-receipt hash' \
   '.signingReceiptSha256 = ("f" * 64)'
 cp -- "$build_receipt_backup" "$artifact.receipt.json"
+
+direct_state_backup="$fixture/.gf/direct-plan-state.backup.json"
+cp -- "$fixture_state" "$direct_state_backup"
+direct_plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
+  --track closed --artifact "$artifact")"
+jq -e --arg sha "$artifact_sha" '
+  .mode == "direct_upload" and .requestedTrack == "closed" and
+  .track == "alpha" and .sourceTrack == null and .releaseStatus == "completed" and
+  .testerGroup == "factory-testers@example.com" and .artifactSha256 == $sha and
+  (.artifact | contains("/.gf/releases/test-game/7/retained-" + $sha + "/app-release.aab")) and
+  (.runtimeEvidence | contains("/.gf/evidence/test-game/runtime-16k/" + $sha + "/")) and
+  (.planSha256 | test("^[0-9a-f]{64}$"))
+' <<<"$direct_plan" >/dev/null ||
+  fail 'closed planning did not produce one exact direct-upload transaction'
+direct_plan_file="$(jq -r .plan <<<"$direct_plan")"
+: > "$fixture/.gf/gf-calls.log"
+: > "$fixture/.gf/capability.log"
+run_release apply "$direct_plan_file" > "$fixture/.gf/direct-closed-apply.json"
+jq -e '
+  .state == "CLOSED_TEST_PREPARED" and
+  .external.internalTrack.status == "pending" and
+  .external.closedTrack == {
+    name:"alpha",status:"completed",versionCode:7,
+    testerGroup:"factory-testers@example.com"}
+' "$fixture_state" >/dev/null ||
+  fail 'direct closed apply did not retain the exact prepared closed-track state'
+[[ "$(grep -c '^google play publish test-game alpha completed .* --group factory-testers@example.com --commit ' \
+  "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+  fail 'direct closed apply did not use exactly one Alpha publish command'
+if grep -Eq '^google play (publish test-game internal|promote|testers sync)' \
+  "$fixture/.gf/gf-calls.log"; then
+  fail 'direct closed apply used an internal or second-track detour'
+fi
+jq -s -e '
+  ([.[] | .action] | sort) ==
+    ["assign_configured_tester_group","start_closed_test"]
+' "$fixture/.gf/capability.log" >/dev/null ||
+  fail 'direct closed apply did not bind both mutations to one journal'
+direct_result="$fixture/.gf/releases/test-game/7/results/closed-$artifact_sha.json"
+chmod u+w -- "$direct_result"
+unlink -- "$direct_result"
+unlink -- "$direct_plan_file"
+mv -f -- "$direct_state_backup" "$fixture_state"
 
 plan="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
   --track internal --artifact "$artifact")"

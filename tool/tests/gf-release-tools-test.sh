@@ -1455,6 +1455,43 @@ grep -Fq "\"name\":\"$route_version_name\"" "$request_log" ||
 grep -Eq '^authorize route-puzzle upload_internal --plan /' "$authority_log" ||
   fail "artifact publish bypassed a validated release plan"
 
+# Direct closed delivery uploads the AAB, exact-replaces the approved tester
+# group, updates Alpha, validates, and commits one Play edit.
+jq '.requestedTrack = "closed" | .mode = "direct_upload" |
+  .sourceTrack = null | .track = "alpha" | .releaseStatus = "completed" |
+  .testerGroup = "factory-testers@example.com"' \
+  "$test_root/release-plan.json" >"$test_root/release-plan-direct.json"
+mv -f -- "$test_root/release-plan-direct.json" "$test_root/release-plan.json"
+release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
+prepare_apply_capability direct-closed-apply "$GF_RELEASE_PLAN" \
+  assign_configured_tester_group "$release_plan_sha" \
+  start_closed_test "$release_plan_sha"
+: >"$request_log"
+: >"$authority_log"
+direct_release="$(run_google play publish route-puzzle alpha completed \
+  --artifact "$artifact" --group factory-testers@example.com --commit \
+  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:alpha:completed:factory-testers@example.com")"
+assert_jq "$direct_release" '
+  .validated == true and .committed == true and .track == "alpha" and
+  .testerGroup == "factory-testers@example.com" and .editId == "edit-test"
+' "direct closed publish did not commit the exact track and tester group"
+[[ "$(grep -c 'edit-test:commit' "$request_log")" == 1 ]] ||
+  fail "direct closed publish did not commit exactly one Play edit"
+grep -Fq '/testers/alpha' "$request_log" ||
+  fail "direct closed publish did not update Alpha testers in the same edit"
+grep -Fq '/tracks/alpha' "$request_log" ||
+  fail "direct closed publish did not update Alpha in the same edit"
+grep -Eq '^authorize route-puzzle (assign_configured_tester_group|start_closed_test) --plan /' \
+  "$authority_log" || fail "direct closed publish bypassed plan-bound authority"
+
+jq '.requestedTrack = "internal" | .mode = "upload" |
+  del(.sourceTrack, .testerGroup, .releaseStatus) | .track = "internal"' \
+  "$test_root/release-plan.json" >"$test_root/release-plan-upload.json"
+mv -f -- "$test_root/release-plan-upload.json" "$test_root/release-plan.json"
+release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
+prepare_apply_capability publish-direnv "$GF_RELEASE_PLAN" \
+  upload_internal "$release_plan_sha"
+
 # The normal host path may acquire the 1Password token through direnv.  The
 # apply authority must survive only that controlled re-exec, then disappear
 # from every credential-adjacent, hashing, authority, and network child.
