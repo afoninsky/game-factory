@@ -1,0 +1,175 @@
+{
+  "$schema": "../../../../../../schemas/play-console-readiness-evidence.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-console-readiness-observation",
+  "game": "casual-skill-test",
+  "package": "com.polarthread.casual_skill_test",
+  "versionCode": 1,
+  "playAppId": "4974450686407971421",
+  "observedAt": "2026-09-04T22:54:45Z",
+  "source": "agent_operated_console",
+  "reference": "Sanitized authenticated Play Console readback: first publication complete; Alpha 0.1.0 available to selected testers across 177 countries/regions",
+  "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+  "capture": {
+    "kind": "sanitized_dom",
+    "path": ".gf/releases/casual-skill-test/1/evidence/play-console/captures/e22ab5e90ff120374888857aeb76a0650027b4f530d9add5257284ca1a4955f7.json",
+    "sha256": "e22ab5e90ff120374888857aeb76a0650027b4f530d9add5257284ca1a4955f7"
+  },
+  "controls": {
+    "privacyPolicy": "https://afoninsky.github.io/game-factory/privacy/",
+    "categoryAndTags": {
+      "categoryId": "GAME_PUZZLE",
+      "tagIds": [
+        "puzzle"
+      ]
+    },
+    "contentRating": {
+      "questionnaire": {
+        "canonicalAnswersSha256": "ea487e4f67b3bda2a0a59a309b6d3ac9ff8f79f5468718f349c8e43da5b6768d",
+        "path": "publishing/play/content-rating/questionnaires/8a4dd9c7af16441835079c4fd8280181471ad335d2466403097fcff8a87f3721.json",
+        "preparedAt": "2026-09-04T19:10:21Z",
+        "sha256": "8a4dd9c7af16441835079c4fd8280181471ad335d2466403097fcff8a87f3721"
+      },
+      "result": {
+        "captures": {
+          "questionnaireSubmission": {
+            "kind": "sanitized_dom",
+            "path": ".gf/releases/casual-skill-test/1/evidence/content-rating/captures/5ade39dc4b232d8deee11986f5ab32a6f9c69aa11389e062bdd8eda6025eeebc.json",
+            "redacted": true,
+            "sha256": "5ade39dc4b232d8deee11986f5ab32a6f9c69aa11389e062bdd8eda6025eeebc"
+          },
+          "ratingResult": {
+            "kind": "sanitized_dom",
+            "path": ".gf/releases/casual-skill-test/1/evidence/content-rating/captures/9fac2a56aa204fcd70e72bdb3ce80e4601d0ee23f08eb1c38aaf4bd0a89ea6f4.json",
+            "redacted": true,
+            "sha256": "9fac2a56aa204fcd70e72bdb3ce80e4601d0ee23f08eb1c38aaf4bd0a89ea6f4"
+          }
+        },
+        "certificateReference": "Google Play Console IARC status Completed; certificate ID displayed as '-' before the first test-track publication.",
+        "observedAt": "2026-09-04T20:38:50Z",
+        "path": "publishing/play/content-rating/results/0eba2739790ccacf4159eb6528ebbcf16600b7c3bf55647d4bc1fa9e1260cbec.json",
+        "regionalRatings": [
+          {
+            "descriptors": [
+              "General"
+            ],
+            "interactiveElements": [],
+            "rating": "General",
+            "ratingAuthorityId": "ACB",
+            "ratingAuthorityName": "Australian Classification Board",
+            "territories": [
+              "AUSTRALIA"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "All ages",
+            "ratingAuthorityId": "CLASSIND",
+            "ratingAuthorityName": "Classificacao Indicativa",
+            "territories": [
+              "BRAZIL"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "Everyone",
+            "ratingAuthorityId": "ESRB",
+            "ratingAuthorityName": "Entertainment Software Rating Board",
+            "territories": [
+              "NORTH_AMERICA"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "All ages",
+            "ratingAuthorityId": "GRAC",
+            "ratingAuthorityName": "Game Rating and Administration Committee",
+            "territories": [
+              "SOUTH_KOREA"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "General public",
+            "ratingAuthorityId": "DGSC",
+            "ratingAuthorityName": "Digital Game Self-regulation Committee",
+            "territories": [
+              "TAIWAN"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "3",
+            "ratingAuthorityId": "GMEDIA",
+            "ratingAuthorityName": "General Authority of Media Regulation",
+            "territories": [
+              "SAUDI_ARABIA"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "PEGI 3",
+            "ratingAuthorityId": "PEGI",
+            "ratingAuthorityName": "Pan-European Game Information",
+            "territories": [
+              "EUROPE"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "USK: All ages",
+            "ratingAuthorityId": "USK",
+            "ratingAuthorityName": "Unterhaltungssoftware Selbstkontrolle",
+            "territories": [
+              "GERMANY"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "Rated for 3+",
+            "ratingAuthorityId": "IARC",
+            "ratingAuthorityName": "IARC Generic",
+            "territories": [
+              "REST_OF_WORLD"
+            ]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "Rated for 3+",
+            "ratingAuthorityId": "GOOGLE_PLAY",
+            "ratingAuthorityName": "Google Play",
+            "territories": [
+              "RUSSIA"
+            ]
+          }
+        ],
+        "sha256": "0eba2739790ccacf4159eb6528ebbcf16600b7c3bf55647d4bc1fa9e1260cbec",
+        "submittedAt": "2026-09-04T20:32:00Z"
+      }
+    },
+    "targetAudienceAndChildDirectedContent": {
+      "targetAgeGroups": [
+        "18_plus"
+      ],
+      "childDirectedContent": false
+    },
+    "ads": {
+      "containsAds": false
+    },
+    "appAccess": {
+      "value": "all_features_without_special_access"
+    },
+    "firstDraftToPublishedTransition": {
+      "complete": true
+    }
+  }
+}

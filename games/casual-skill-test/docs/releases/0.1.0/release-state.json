@@ -94,12 +94,81 @@
     }
   },
   "external": {
-    "appStatus": "draft",
+    "appStatus": "published",
     "closedTrack": {
       "name": "alpha",
       "status": "draft",
       "testerGroup": "polar-thread-qa@googlegroups.com",
       "versionCode": 1
+    },
+    "consoleReadiness": {
+      "ads": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "appAccess": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/casual-skill-test/1/evidence/play-console/captures/e22ab5e90ff120374888857aeb76a0650027b4f530d9add5257284ca1a4955f7.json",
+        "sha256": "e22ab5e90ff120374888857aeb76a0650027b4f530d9add5257284ca1a4955f7"
+      },
+      "categoryAndTags": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "contentRating": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+      "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+      "firstDraftToPublishedTransition": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "observedAt": "2026-09-04T22:54:45Z",
+      "privacyPolicy": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "source": "agent_operated_console",
+      "status": "complete",
+      "targetAudienceAndChildDirectedContent": {
+        "approvedInputSha256": "58c6cd98360320b497fe6a68a928aa5272926097f71b724c1dda7e3d8992bb29",
+        "evidence": "games/casual-skill-test/docs/releases/0.1.0/evidence/play-console/d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a.json",
+        "evidenceSha256": "d57d027bb60f6a8c77b2f3389d6e1adbdf09c21ca4259195abfc5332008ffc5a",
+        "observedAt": "2026-09-04T22:54:45Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      }
     },
     "internalTrack": {
       "name": "internal",
