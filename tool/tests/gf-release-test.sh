@@ -1909,6 +1909,16 @@ mv -f -- "$capture.saved" "$capture"
 [[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$console_state_sha" ]] ||
   fail 'rejected Console observations changed canonical release state'
 
+# The workflow writes its verification and handoff receipts only after the
+# candidate review has frozen MVP_FROZEN. Those orchestration-only receipts
+# must not force another candidate review or change the buildable product.
+post_review_workflow_dir="$fixture/games/test-game/docs/evidence/workflow/test-goal"
+mkdir -p "$post_review_workflow_dir"
+printf '%s\n' '{"kind":"accepted-game-handoff","schemaVersion":1}' > \
+  "$post_review_workflow_dir/handoff.json"
+git -C "$fixture" add games/test-game/docs/evidence/workflow/test-goal/handoff.json
+git -C "$fixture" commit -qm 'test: retain post-review workflow handoff'
+
 status="$(run_release status test-game --json)"
 jq -e '.state == "MVP_FROZEN" and .source.dirty == false' <<<"$status" >/dev/null
 

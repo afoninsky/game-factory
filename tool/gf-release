@@ -1129,6 +1129,52 @@ review_receipt_matches_current_source() {
     "$(review_source_sha "$game")" ]]
 }
 
+review_source_sha_at_commit() {
+  local game="$1" commit="$2"
+  (
+    cd "$repo_root"
+    git ls-tree -r -z --name-only "$commit" -- \
+      "games/$game" framework pubspec.yaml pubspec.lock |
+      LC_ALL=C sort -z |
+      while IFS= read -r -d '' path; do
+        case "$path" in
+          "games/$game/docs/releases/"*) continue ;;
+        esac
+        printf '%s  %s\n' \
+          "$(git show "$commit:$path" | sha256sum | awk '{print $1}')" "$path"
+      done |
+      sha256sum | awk '{print $1}'
+  )
+}
+
+candidate_review_allows_release_metadata_delta() {
+  local game="$1" state_file="$2" key="$3" expected_kind="$4"
+  local receipt commit stored_source path
+  validate_review_receipt "$game" "$state_file" "$key" "$expected_kind" || return 1
+  receipt="$validated_receipt_file"
+  [[ "$(jq -r .provenance "$receipt")" == native ]] || return 1
+  commit="$(jq -r '.binding.source.gitCommit // empty' "$receipt")"
+  stored_source="$(jq -r .binding.source.sourceSha256 "$receipt")"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ &&
+    "$stored_source" == "$(review_source_sha_at_commit "$game" "$commit")" ]] || return 1
+  git -C "$repo_root" merge-base --is-ancestor "$commit" HEAD 2>/dev/null || return 1
+  while IFS= read -r -d '' path; do
+    case "$path" in
+      "games/$game/docs/releases/"*|"games/$game/docs/evidence/workflow/"*) ;;
+      *) return 1 ;;
+    esac
+  done < <(git -C "$repo_root" diff --name-only -z "$commit" HEAD -- \
+    "games/$game" framework pubspec.yaml pubspec.lock)
+}
+
+candidate_review_covers_current_source() {
+  local game="$1" state_file="$2"
+  review_receipt_matches_current_source "$game" "$state_file" candidateReview \
+    candidate-independent-review && return 0
+  candidate_review_allows_release_metadata_delta "$game" "$state_file" \
+    candidateReview candidate-independent-review
+}
+
 decision_receipt_file_valid() {
   local game="$1" state_file="$2" receipt="$3" expected_kind="$4"
   local expected_contract="${5:-}" brief_path provenance
@@ -1995,8 +2041,7 @@ require_candidate_snapshot_compatible_with_head() {
     fail "authorized release snapshot has no valid Git commit"
   git -C "$repo_root" merge-base --is-ancestor "$candidate_commit" "$current_head" ||
     fail "authorized release snapshot is not an ancestor of HEAD"
-  review_receipt_matches_current_source "$game" "$state_file" candidateReview \
-    candidate-independent-review ||
+  candidate_review_covers_current_source "$game" "$state_file" ||
     fail "current product source differs from the independently reviewed candidate"
 }
 
@@ -3339,8 +3384,7 @@ release_authorize() {
       ;;
     build_sign_and_qualify_candidate)
       require_release_state_one_of "$state_file" "candidate build/signing" MVP_FROZEN
-      review_receipt_matches_current_source "$game" "$state_file" candidateReview \
-        candidate-independent-review ||
+      candidate_review_covers_current_source "$game" "$state_file" ||
         fail "candidate build/signing requires an independent review of the exact current source"
       require_candidate_review_committed "$state_file"
       require_clean_source
@@ -3357,8 +3401,7 @@ release_authorize() {
         candidate-independent-review ||
         fail "internal upload requires the exact candidate-review receipt"
       if [[ "$(jq -r .state "$state_file")" == MVP_FROZEN ]]; then
-        review_receipt_matches_current_source "$game" "$state_file" candidateReview \
-          candidate-independent-review ||
+        candidate_review_covers_current_source "$game" "$state_file" ||
           fail "internal upload source differs from the independently reviewed candidate"
       fi
       require_candidate_review_committed "$state_file"
@@ -3443,8 +3486,7 @@ release_snapshot() {
   require_current_game_knowledge "$game"
   validate_release_state "$game"
   require_release_state_one_of "$active_release_state_file" "release snapshot" MVP_FROZEN
-  review_receipt_matches_current_source "$game" "$active_release_state_file" candidateReview \
-    candidate-independent-review ||
+  candidate_review_covers_current_source "$game" "$active_release_state_file" ||
     fail "release snapshot requires an independent review of the exact current source"
   require_candidate_review_committed "$active_release_state_file"
   require_clean_source
