@@ -1165,7 +1165,8 @@ jq -e --arg sha "$replacement_sha" '.evidence.prototypeReview.sha256 == $sha' \
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: retain replacement prototype review'
 
-init_artifact_relative=".gf/artifacts/init-game/$prototype_source/android/app-debug.apk"
+prototype_build_source="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+init_artifact_relative=".gf/artifacts/init-game/$prototype_build_source/android/app-debug.apk"
 init_artifact="$fixture/$init_artifact_relative"
 mkdir -p "$(dirname "$init_artifact")"
 printf 'native init-game prototype APK fixture\n' > "$init_artifact"
@@ -1173,7 +1174,7 @@ init_artifact_sha="$(sha256sum "$init_artifact" | awk '{print $1}')"
 printf '%s  %s\n' "$init_artifact_sha" "$init_artifact_relative" > \
   "$init_artifact.sha256"
 captured_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-jq -n --arg source "$prototype_source" --arg sha "$init_artifact_sha" \
+jq -n --arg source "$prototype_build_source" --arg sha "$init_artifact_sha" \
   --arg qualifiedAt "$captured_at" '
     {schemaVersion:1,kind:"games-factory-debug-apk-host-qualification",producer:"gf-device-host",
      game:"init-game",sourceSha256:$source,
@@ -1192,7 +1193,7 @@ init_png_sha="$(sha256sum "$init_device_root/files/screenshot.png" | awk '{print
 init_log_sha="$(sha256sum "$init_device_root/files/app.log" | awk '{print $1}')"
 init_handoff_tmp="$init_device_root/manifests/pending.json"
 jq -n --arg capturedAt "$captured_at" --arg artifact "$init_artifact_relative" \
-  --arg artifactSha "$init_artifact_sha" --arg source "$prototype_source" \
+  --arg artifactSha "$init_artifact_sha" --arg source "$prototype_build_source" \
   --arg xml ".gf/evidence/init-game/device-review/$init_artifact_sha/files/ui.xml" \
   --arg xmlSha "$init_ui_sha" \
   --arg png ".gf/evidence/init-game/device-review/$init_artifact_sha/files/screenshot.png" \
@@ -1231,6 +1232,7 @@ jq -n --arg decidedOn "$(date -u +%Y-%m-%d)" \
   --arg briefSha "$init_brief_sha" --arg review "$(jq -r .evidence.prototypeReview.path "$init_state")" \
   --arg reviewSha "$(jq -r .evidence.prototypeReview.sha256 "$init_state")" \
   --arg artifact "$init_artifact_relative" --arg artifactSha "$init_artifact_sha" \
+  --arg reviewedSource "$prototype_build_source" \
   --arg handoff "$init_handoff_relative" --arg handoffSha "$init_handoff_sha" \
   --arg contract "$init_active_contract_sha" '
     {"$schema":"../../../../../../../schemas/release-decision-receipt.schema.json",
@@ -1242,7 +1244,7 @@ jq -n --arg decidedOn "$(date -u +%Y-%m-%d)" \
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},
        prototypeReview:{path:$review,sha256:$reviewSha},
        reviewedArtifact:{kind:"debug-apk",path:$artifact,sha256:$artifactSha,
-         sourceSha256:$source,package:"com.polarthread.initgame",versionName:"0.1.0",
+         sourceSha256:$reviewedSource,package:"com.polarthread.initgame",versionName:"0.1.0",
          versionCode:1},
        deviceReview:{deviceId:"fixture-device",deviceLabel:"Fixture Android device",
          evidence:[{path:$handoff,sha256:$handoffSha}]}},

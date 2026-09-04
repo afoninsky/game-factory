@@ -1049,9 +1049,11 @@ decision_receipt_file_valid() {
       jq -e --argjson pointer "$(jq -c .evidence.prototypeReview "$state_file")" '
         .binding.prototypeReview == $pointer
       ' "$receipt" >/dev/null || return 1
-      jq -e '
-        .binding.source.sourceSha256 == .binding.reviewedArtifact.sourceSha256
-      ' "$receipt" >/dev/null || return 1
+      # The independent review digest covers game/framework inputs and excludes
+      # release evidence. The debug artifact source digest covers the complete
+      # deterministic runner archive. Keep both bindings exact without
+      # incorrectly requiring these intentionally different hash domains to be
+      # byte-identical.
       local prototype_review_path prototype_review_file prototype_review_source decision_source
       local decision_date review_date device_review_path capture_date
       prototype_review_path="$(jq -r .binding.prototypeReview.path "$receipt")"
