@@ -1137,7 +1137,7 @@ validate_release_state() {
   local game="$1" state_file directory package state_package capability capability_manifest app_name
   local support_email contains_ads expected_ads state release_profile_sha android_profile_sha
   local allowed_direct_dependencies expected_capability_policy store_file store_default_language
-  local store_privacy_policy expected_privacy_policy
+  local store_privacy_policy expected_privacy_policy replaceable_review="${2:-}"
   validate_automation_config
   validate_android_capability_policy
   directory="$(game_directory "$game")"
@@ -1316,7 +1316,8 @@ validate_release_state() {
   esac
   case "$state" in
     PROTOTYPE_READY)
-      if jq -e '.evidence.prototypeReview != null' "$state_file" >/dev/null; then
+      if [[ "$replaceable_review" != prototypeReview ]] &&
+        jq -e '.evidence.prototypeReview != null' "$state_file" >/dev/null; then
         validate_review_receipt "$game" "$state_file" prototypeReview \
           prototype-independent-review ||
           fail "prototype review receipt is stale, malformed, or evidence-mismatched"
@@ -1335,7 +1336,8 @@ validate_release_state() {
   esac
   case "$state" in
     MVP_FROZEN)
-      if jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
+      if [[ "$replaceable_review" != candidateReview ]] &&
+        jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
         validate_review_receipt "$game" "$state_file" candidateReview \
           candidate-independent-review ||
           fail "candidate review receipt is stale, malformed, or contract-mismatched"
@@ -2058,8 +2060,6 @@ record_review_evidence() {
   [[ "$evidence" == /* && -f "$evidence" && ! -L "$evidence" ]] ||
     fail "review evidence must be an absolute, readable, nonsymlink JSON file"
   validate_automation_config
-  validate_release_state "$game"
-  state_file="$active_release_state_file"
   [[ "$(jq -r '.provenance // empty' "$evidence" 2>/dev/null)" == native ]] ||
     fail "review-record accepts only a current native independent-agent review"
   kind="$(jq -r '.kind // empty' "$evidence" 2>/dev/null)"
@@ -2068,17 +2068,25 @@ record_review_evidence() {
       key=prototypeReview
       expected_state=prototype
       next_state=PROTOTYPE_READY
-      require_release_state_one_of "$state_file" "prototype review" \
-        DESIGN_APPROVED PROTOTYPE_READY
       ;;
     candidate-independent-review)
       key=candidateReview
       expected_state=candidate
       next_state=MVP_FROZEN
+      ;;
+    *) fail "review evidence kind must be prototype-independent-review or candidate-independent-review" ;;
+  esac
+  validate_release_state "$game" "$key"
+  state_file="$active_release_state_file"
+  case "$kind" in
+    prototype-independent-review)
+      require_release_state_one_of "$state_file" "prototype review" \
+        DESIGN_APPROVED PROTOTYPE_READY
+      ;;
+    candidate-independent-review)
       require_release_state_one_of "$state_file" "candidate review" \
         PROTOTYPE_ACCEPTED MVP_FROZEN
       ;;
-    *) fail "review evidence kind must be prototype-independent-review or candidate-independent-review" ;;
   esac
   require_clean_source
   review_receipt_file_valid "$game" "$state_file" "$evidence" "$kind" ||

@@ -1140,6 +1140,31 @@ jq -e '.state == "PROTOTYPE_READY" and .recorded == true' <<<"$review_result" >/
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: retain evolved prototype review'
 
+# Product evolution makes the retained review stale. Recording its exact
+# replacement must validate the rest of release state without requiring the
+# stale pointer itself to pass first.
+printf '%s\n' '// Release-review remediation.' >> \
+  "$fixture/games/init-game/lib/prototype.dart"
+git -C "$fixture" add games/init-game/lib/prototype.dart
+git -C "$fixture" commit -qm 'test: remediate independently reviewed prototype'
+prototype_commit="$(git -C "$fixture" rev-parse HEAD)"
+prototype_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
+prototype_source="$(fixture_review_digest init-game)"
+replacement_review="$fixture/.gf/init-game-replacement-prototype-review.json"
+jq --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
+  --arg source "$prototype_source" \
+  '.binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source}' \
+  "$init_review" > "$replacement_review"
+replacement_result="$(run_release review-record init-game \
+  --evidence "$replacement_review")"
+jq -e '.state == "PROTOTYPE_READY" and .recorded == true' \
+  <<<"$replacement_result" >/dev/null
+replacement_sha="$(sha256sum "$replacement_review" | awk '{print $1}')"
+jq -e --arg sha "$replacement_sha" '.evidence.prototypeReview.sha256 == $sha' \
+  "$fixture/games/init-game/docs/releases/0.1.0/release-state.json" >/dev/null
+git -C "$fixture" add games/init-game
+git -C "$fixture" commit -qm 'test: retain replacement prototype review'
+
 init_artifact_relative=".gf/artifacts/init-game/$prototype_source/android/app-debug.apk"
 init_artifact="$fixture/$init_artifact_relative"
 mkdir -p "$(dirname "$init_artifact")"
