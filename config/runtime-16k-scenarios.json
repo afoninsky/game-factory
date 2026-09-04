@@ -1,6 +1,44 @@
 {
   "schemaVersion": 1,
   "scenarios": {
+    "casual-skill-test": {
+      "version": 1,
+      "coverage": "launch-play-result-replay",
+      "steps": [
+        {
+          "id": "launch-ready",
+          "phase": "launch",
+          "action": "assert-semantic",
+          "value": "Shardsway game ready",
+          "timeoutSeconds": 30
+        },
+        {
+          "id": "begin-run",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "BEGIN",
+          "waitFor": "Halo control",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "pulse-and-reach-result",
+          "phase": "result",
+          "action": "tap-normalized",
+          "xPermille": 500,
+          "yPermille": 500,
+          "waitFor": "Run over",
+          "timeoutSeconds": 30
+        },
+        {
+          "id": "replay-run",
+          "phase": "replay",
+          "action": "tap-semantic",
+          "value": "AGAIN",
+          "waitFor": "Halo control",
+          "timeoutSeconds": 20
+        }
+      ]
+    },
     "route-puzzle": {
       "version": 1,
       "coverage": "launch-play-result-replay",
