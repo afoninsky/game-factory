@@ -797,6 +797,9 @@ if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == listing &&
   listing_content_sha="${listing_confirmation##*:}"
   validate_release_apply_capability update_play_listing "$listing_content_sha" \
     '["submit_evidence_derived_test_declarations","update_play_listing"]' listing
+  jq -n --arg content "$listing_content_sha" \
+    '{committed:true,apiContentSha256:$content}'
+  exit
 fi
 if [[ "$*" == "runtime-smoke-16k contract-sha" ]]; then
   printf '%s\n' "${GF_RELEASE_TEST_RUNTIME_CONTRACT_SHA:-$(printf '%064d' 0 | tr '0' b)}"

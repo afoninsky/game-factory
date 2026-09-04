@@ -5814,6 +5814,9 @@ prepare_play_listing() {
     GF_RELEASE_APPLY_RESULT="$active_apply_result" \
     "$gf_tool" google play listing sync "$game" --commit \
       --confirm "$confirmation" | json_stream)"
+  jq -e 'type == "object" or (type == "array" and length > 0)' \
+    <<<"$commit" >/dev/null ||
+    fail "Play listing synchronization returned no canonical mutation receipt"
   jq -n --arg game "$game" --argjson versionCode "$release_version_code" \
     --arg apiContentSha256 "$content_sha" \
     --arg appliedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -6587,6 +6590,13 @@ release_advance() {
       [[ -z "$artifact" ]] ||
         fail "the retained direct closed candidate is resumed without rebuilding; omit --artifact"
       if [[ "$state" == CLOSED_TEST_PREPARED ]]; then
+        if [[ "$listing_reconciled" == false ]]; then
+          if ! prepare_play_listing_or_report "$game"; then
+            return 1
+          fi
+          listing_reconciled=true
+          validate_release_state "$game"
+        fi
         if ! validate_console_readiness_evidence "$game" "$active_release_state_file"; then
           readiness_report="$(release_doctor "$game" closed-test || true)"
           jq -n --arg game "$game" --arg plan "$closed_plan" \
