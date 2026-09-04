@@ -1,0 +1,121 @@
+{
+  "$schema": "../../../../../../schemas/play-content-rating-result.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-iarc-content-rating-observation",
+  "game": "program-pulse",
+  "package": "com.polarthread.one_flip_ahead",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+  "playAppId": "4975012747391510692",
+  "questionnaire": {
+    "path": "publishing/play/content-rating/questionnaires/4dc12a80125522ba6a10e93dd9837a26adff47a42437e6f948a46c01162a0c53.json",
+    "sha256": "4dc12a80125522ba6a10e93dd9837a26adff47a42437e6f948a46c01162a0c53",
+    "canonicalAnswersSha256": "ab4f8ecc36a010383d2241c018db04ae4403f79aa94af6ffc3fac4e483b5e4dc"
+  },
+  "submittedAt": "2026-09-04T07:31:00Z",
+  "observedAt": "2026-09-04T07:31:04Z",
+  "source": "owner_assisted_console",
+  "reference": "Authenticated agent submission in Google Play Console after owner-assisted Google authentication; Console displayed submission time 4 September 2026, 09:31 CEST.",
+  "submissionAttestation": {
+    "exactQuestionnaireSubmitted": true,
+    "answersChangedInConsole": false
+  },
+  "captures": {
+    "questionnaireSubmission": {
+      "kind": "sanitized_dom",
+      "path": ".gf/releases/program-pulse/2/evidence/play-console/captures/content-rating-questionnaire-20260904T073104Z.json",
+      "sha256": "f0be43a61c00ee7bf55149752b6c1bbe664e1cc73b5845cfe79be3dc0294a862",
+      "redacted": true
+    },
+    "ratingResult": {
+      "kind": "sanitized_dom",
+      "path": ".gf/releases/program-pulse/2/evidence/play-console/captures/content-rating-result-20260904T073104Z.json",
+      "sha256": "90c82f8356738c9fa99fc272ceab15781401942c3b0d2413b5d7f5a24bf72da9",
+      "redacted": true
+    }
+  },
+  "certificateReference": "Play Console displayed no IARC certificate ID ('-')",
+  "regionalRatings": [
+    {
+      "ratingAuthorityId": "ACB",
+      "ratingAuthorityName": "Australian Classification Board",
+      "territories": ["AU"],
+      "rating": "General",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "CLASSIND",
+      "ratingAuthorityName": "Classificação Indicativa",
+      "territories": ["BR"],
+      "rating": "All ages",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "ESRB",
+      "ratingAuthorityName": "Entertainment Software Rating Board",
+      "territories": ["CA", "US"],
+      "rating": "Everyone",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "GRAC",
+      "ratingAuthorityName": "Game Rating and Administration Committee",
+      "territories": ["KR"],
+      "rating": "All ages",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "DGSC",
+      "ratingAuthorityName": "Digital Game Self-regulation Committee",
+      "territories": ["TW"],
+      "rating": "General public",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "GMEDIA",
+      "ratingAuthorityName": "General Authority of Media Regulation",
+      "territories": ["SA"],
+      "rating": "3",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "PEGI",
+      "ratingAuthorityName": "Pan-European Game Information",
+      "territories": ["EU", "GB"],
+      "rating": "PEGI 3",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "USK",
+      "ratingAuthorityName": "Unterhaltungssoftware Selbstkontrolle",
+      "territories": ["DE"],
+      "rating": "USK: All ages",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "IARC",
+      "ratingAuthorityName": "IARC Generic",
+      "territories": ["OTHER_IARC_REGIONS"],
+      "rating": "Rated for 3+",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "GOOGLE_PLAY_RUSSIA",
+      "ratingAuthorityName": "Google Play",
+      "territories": ["RU"],
+      "rating": "Rated for 3+",
+      "descriptors": [],
+      "interactiveElements": []
+    }
+  ]
+}
