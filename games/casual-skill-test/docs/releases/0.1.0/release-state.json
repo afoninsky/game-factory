@@ -63,7 +63,17 @@
     ],
     "testerGroup": "polar-thread-qa@googlegroups.com"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSha256": "a85b066bcf623924b53ecd0171cc536ee52035cd47d5a90b030154981a3b2bb7",
+    "gitCommit": "4c5e0059327e97f3ed2fa908a1c02df991e912a8",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "cb2805c639b9b6e919fb9add8e0803716ef03f09588815e36e20211c42b7ea6e",
+    "runtimeEvidence": ".gf/evidence/casual-skill-test/runtime-16k/a85b066bcf623924b53ecd0171cc536ee52035cd47d5a90b030154981a3b2bb7/cb2805c639b9b6e919fb9add8e0803716ef03f09588815e36e20211c42b7ea6e",
+    "runtimeReceiptSha256": "74194471b332c838225fed697d0c446590ce1e9795ccbca54e748a46c9e0d9f6",
+    "runtimeScenarioSha256": "84d9fb774ebf4595723ba484de3369d199920c05b86bdfe7a3bd89f24b83f4ec",
+    "sourceSha256": "2d55be57092be8dbc5254875372727e0edd26b151a5cf10d9b3a5dbbb3423d64"
+  },
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
@@ -85,6 +95,17 @@
   },
   "external": {
     "appStatus": "draft",
+    "closedTrack": {
+      "name": "alpha",
+      "status": "draft",
+      "testerGroup": "polar-thread-qa@googlegroups.com",
+      "versionCode": 1
+    },
+    "internalTrack": {
+      "name": "internal",
+      "status": "pending",
+      "versionCode": 1
+    },
     "lastVerified": "2026-09-04",
     "playAppId": "4974450686407971421",
     "playAppSigningCertificateSha256": "89:BA:9B:A3:83:BE:8A:14:E6:E3:CD:95:B3:86:62:55:FC:AE:2C:42:A5:B5:4D:21:C5:A9:13:C9:C2:CC:9C:4C",
@@ -115,7 +136,7 @@
   "game": "casual-skill-test",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "CLOSED_TEST_PREPARED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
