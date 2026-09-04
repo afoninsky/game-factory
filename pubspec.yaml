@@ -6,5 +6,6 @@ environment:
   sdk: ^3.13.2
 
 workspace:
+  - games/casual-skill-test
   - games/program-pulse
   - games/route-puzzle

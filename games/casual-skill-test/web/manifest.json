@@ -1,0 +1,10 @@
+{
+  "name": "Shardsway",
+  "short_name": "Shardsway",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "description": "Shardsway Games Factory prototype.",
+  "prefer_related_applications": false
+}
