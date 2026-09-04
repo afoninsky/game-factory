@@ -7,11 +7,17 @@ import 'package:flutter/services.dart';
 
 import '../game/shardsway_game.dart';
 import '../game/shardsway_rules.dart';
+import '../platform/game_progress_store.dart';
 import '../platform/privacy_policy_launcher.dart';
 import 'shardsway_theme.dart';
 
 final class ShardswayScreen extends StatefulWidget {
-  const ShardswayScreen({super.key});
+  const ShardswayScreen({
+    super.key,
+    this.progressStore = const PlatformGameProgressStore(),
+  });
+
+  final GameProgressStore progressStore;
 
   @override
   State<ShardswayScreen> createState() => _ShardswayScreenState();
@@ -28,6 +34,8 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
   ShardswayGame? _game;
   bool _paused = false;
   bool _inputDown = false;
+  bool _durableProgressRequested = false;
+  bool _durableProgressReady = false;
   Timer? _semanticRelease;
 
   @override
@@ -39,6 +47,10 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
     registerForRestoration(_runNumber, 'run-number');
     registerForRestoration(_tutorialComplete, 'tutorial-complete');
     _bestScore.value = sanitizeBestScore(_bestScore.value);
+    if (!_durableProgressRequested) {
+      _durableProgressRequested = true;
+      unawaited(_restoreDurableProgress());
+    }
   }
 
   @override
@@ -64,8 +76,10 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
   }
 
   void _startRun() {
+    if (!_durableProgressReady) return;
     _semanticRelease?.cancel();
     _runNumber.value += 1;
+    _persistProgress();
     final session = ShardswaySession(seed: 4109 + _runNumber.value * 7919)
       ..start();
     final game = ShardswayGame(
@@ -91,6 +105,7 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
         unawaited(HapticFeedback.selectionClick());
       case ShardswayEventType.shardsBanked:
         _tutorialComplete.value = true;
+        _persistProgress();
         unawaited(HapticFeedback.mediumImpact());
         unawaited(SystemSound.play(SystemSoundType.click));
       case ShardswayEventType.recoveryReady:
@@ -98,6 +113,7 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
       case ShardswayEventType.coreHit:
         final score = _session?.score ?? 0;
         if (score > _bestScore.value) _bestScore.value = score;
+        _persistProgress();
         unawaited(HapticFeedback.heavyImpact());
     }
     setState(() {});
@@ -141,7 +157,10 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
   }
 
   void _pause() {
-    if (_session == null || _paused) return;
+    final session = _session;
+    if (session == null || _paused) return;
+    _semanticRelease?.cancel();
+    session.cancelHold();
     _game?.pauseEngine();
     setState(() {
       _paused = true;
@@ -175,6 +194,30 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
     }
   }
 
+  Future<void> _restoreDurableProgress() async {
+    final progress = await widget.progressStore.load();
+    if (!mounted) return;
+    setState(() {
+      _bestScore.value = math.max(_bestScore.value, progress.bestScore);
+      _runNumber.value = math.max(_runNumber.value, progress.runNumber);
+      _tutorialComplete.value =
+          _tutorialComplete.value || progress.tutorialComplete;
+      _durableProgressReady = true;
+    });
+  }
+
+  void _persistProgress() {
+    unawaited(
+      widget.progressStore.save(
+        GameProgress(
+          bestScore: _bestScore.value,
+          runNumber: _runNumber.value,
+          tutorialComplete: _tutorialComplete.value,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = _session;
@@ -182,7 +225,7 @@ final class _ShardswayScreenState extends State<ShardswayScreen>
     if (session == null || game == null) {
       return _StartScreen(
         bestScore: _bestScore.value,
-        onBegin: _startRun,
+        onBegin: _durableProgressReady ? _startRun : null,
         onPrivacy: _openPrivacyPolicy,
       );
     }
@@ -271,7 +314,7 @@ final class _StartScreen extends StatelessWidget {
   });
 
   final int bestScore;
-  final VoidCallback onBegin;
+  final VoidCallback? onBegin;
   final VoidCallback onPrivacy;
 
   @override
@@ -580,73 +623,76 @@ final class _ModalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: const Color(0xB3070A15),
-      child: Center(
-        child: Semantics(
-          container: true,
-          explicitChildNodes: true,
-          label: semanticsLabel,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: ShardswayColors.deepBlue,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: const Color(0x6679F2C7)),
-                boxShadow: const <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x99000000),
-                    blurRadius: 40,
-                    offset: Offset(0, 18),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (eyebrow != null) ...<Widget>[
-                      Text(
-                        eyebrow!,
-                        style: const TextStyle(
-                          color: ShardswayColors.coral,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.8,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.displaySmall,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      subtitle,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        key: primaryKey,
-                        onPressed: onPrimary,
-                        child: Text(primaryLabel),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: onSecondary,
-                        child: Text(secondaryLabel),
-                      ),
+    return BlockSemantics(
+      key: const Key('modal-semantics-blocker'),
+      child: ColoredBox(
+        color: const Color(0xB3070A15),
+        child: Center(
+          child: Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: semanticsLabel,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ShardswayColors.deepBlue,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: const Color(0x6679F2C7)),
+                  boxShadow: const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0x99000000),
+                      blurRadius: 40,
+                      offset: Offset(0, 18),
                     ),
                   ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (eyebrow != null) ...<Widget>[
+                        Text(
+                          eyebrow!,
+                          style: const TextStyle(
+                            color: ShardswayColors.coral,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.8,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.displaySmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        subtitle,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          key: primaryKey,
+                          onPressed: onPrimary,
+                          child: Text(primaryLabel),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: onSecondary,
+                          child: Text(secondaryLabel),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

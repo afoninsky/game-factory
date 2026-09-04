@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'platform/game_progress_store.dart';
 import 'ui/shardsway_screen.dart';
 import 'ui/shardsway_theme.dart';
 
@@ -8,7 +9,12 @@ void main() {
 }
 
 class ShardswayApp extends StatelessWidget {
-  const ShardswayApp({super.key});
+  const ShardswayApp({
+    super.key,
+    this.progressStore = const PlatformGameProgressStore(),
+  });
+
+  final GameProgressStore progressStore;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +23,7 @@ class ShardswayApp extends StatelessWidget {
       restorationScopeId: 'shardsway',
       title: 'Shardsway',
       theme: buildShardswayTheme(),
-      home: const ShardswayScreen(),
+      home: ShardswayScreen(progressStore: progressStore),
     );
   }
 }

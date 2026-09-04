@@ -170,6 +170,14 @@ final class ShardswaySession {
     return true;
   }
 
+  bool cancelHold() {
+    if (phase != ShardswayPhase.playing || !haloActive) return false;
+    _captured.clear();
+    haloActive = false;
+    haloRadius = 0;
+    return true;
+  }
+
   void advance(double seconds) {
     if (phase != ShardswayPhase.playing || seconds <= 0) return;
     var remaining = seconds.clamp(0.0, .25).toDouble();

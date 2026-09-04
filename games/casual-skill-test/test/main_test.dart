@@ -1,11 +1,16 @@
 import 'package:casual_skill_test/main.dart';
+import 'package:casual_skill_test/game/shardsway_game.dart';
+import 'package:casual_skill_test/platform/game_progress_store.dart';
+import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('launches into an accessible one-action game', (tester) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(const ShardswayApp());
+    await tester.pumpWidget(
+      ShardswayApp(progressStore: _MemoryProgressStore()),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
 
@@ -30,7 +35,9 @@ void main() {
   testWidgets('pauses and resumes without settling the live Flame loop', (
     tester,
   ) async {
-    await tester.pumpWidget(const ShardswayApp());
+    await tester.pumpWidget(
+      ShardswayApp(progressStore: _MemoryProgressStore()),
+    );
     await tester.pump();
     await tester.tap(find.byKey(const Key('begin-button')));
     await tester.pump(const Duration(milliseconds: 16));
@@ -46,6 +53,56 @@ void main() {
     expect(find.byKey(const Key('score-value')), findsOneWidget);
   });
 
+  testWidgets('lifecycle pause cancels a held halo before resuming', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ShardswayApp(progressStore: _MemoryProgressStore()),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('begin-button')));
+    await tester.pump(const Duration(milliseconds: 16));
+
+    final gameFinder = find.byWidgetPredicate(
+      (widget) => widget is GameWidget<ShardswayGame>,
+    );
+    final game = tester.widget<GameWidget<ShardswayGame>>(gameFinder).game!;
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.bySemanticsLabel(RegExp('Halo control'))),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.session.haloActive, isTrue);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(game.session.haloActive, isFalse);
+    expect(game.session.canPress, isTrue);
+    expect(find.text('PAUSED'), findsOneWidget);
+    expect(find.byKey(const Key('modal-semantics-blocker')), findsOneWidget);
+
+    await gesture.cancel();
+    await tester.tap(find.text('RESUME'));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.session.canPress, isTrue);
+  });
+
+  testWidgets('restores durable local progress on a cold launch', (
+    tester,
+  ) async {
+    final store = _MemoryProgressStore(
+      const GameProgress(bestScore: 120, runNumber: 8, tutorialComplete: true),
+    );
+    await tester.pumpWidget(ShardswayApp(progressStore: store));
+    await tester.pump();
+
+    expect(find.text('120'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('begin-button')));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(store.saved.single.runNumber, 9);
+    expect(store.saved.single.bestScore, 120);
+    expect(store.saved.single.tutorialComplete, isTrue);
+  });
+
   testWidgets('fits a compact phone viewport at enlarged text scale', (
     tester,
   ) async {
@@ -58,7 +115,9 @@ void main() {
       tester.platformDispatcher.clearTextScaleFactorTestValue();
     });
 
-    await tester.pumpWidget(const ShardswayApp());
+    await tester.pumpWidget(
+      ShardswayApp(progressStore: _MemoryProgressStore()),
+    );
     await tester.pump();
     expect(tester.takeException(), isNull);
 
@@ -67,4 +126,19 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('pause-button')), findsOneWidget);
   });
+}
+
+final class _MemoryProgressStore implements GameProgressStore {
+  _MemoryProgressStore([this.progress = const GameProgress()]);
+
+  final GameProgress progress;
+  final List<GameProgress> saved = <GameProgress>[];
+
+  @override
+  Future<GameProgress> load() async => progress;
+
+  @override
+  Future<void> save(GameProgress progress) async {
+    saved.add(progress);
+  }
 }

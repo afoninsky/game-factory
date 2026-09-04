@@ -12,6 +12,33 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "games_factory/shardsway_progress",
+        ).setMethodCallHandler { call, result ->
+            val preferences = getSharedPreferences("shardsway_progress", MODE_PRIVATE)
+            when (call.method) {
+                "load" -> result.success(
+                    mapOf(
+                        "bestScore" to preferences.getInt("bestScore", 0),
+                        "runNumber" to preferences.getInt("runNumber", 0),
+                        "tutorialComplete" to preferences.getBoolean("tutorialComplete", false),
+                    ),
+                )
+                "save" -> {
+                    val bestScore = call.argument<Int>("bestScore") ?: 0
+                    val runNumber = call.argument<Int>("runNumber") ?: 0
+                    val tutorialComplete = call.argument<Boolean>("tutorialComplete") ?: false
+                    preferences.edit()
+                        .putInt("bestScore", bestScore.coerceIn(0, 1_000_000_000))
+                        .putInt("runNumber", runNumber.coerceIn(0, 1_000_000_000))
+                        .putBoolean("tutorialComplete", tutorialComplete)
+                        .apply()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             "games_factory/open_url",
         ).setMethodCallHandler { call, result ->
             if (call.method != "open") {

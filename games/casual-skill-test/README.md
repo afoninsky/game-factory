@@ -1,7 +1,7 @@
 # Shardsway
 
-Status: approved prototype implementation. The release contract remains
-inactive until the owner reviews the exact Pixel 7 build and records GO.
+Status: owner-accepted prototype under an active contract authorized through
+Google Play Alpha closed testing. Production publication remains prohibited.
 
 ## Core loop
 
@@ -23,9 +23,9 @@ fills the halo and leaves the core exposed.
   hash; machine state and immutable receipts own later lifecycle status.
 - Keep deterministic rules and transitions in plain Dart. Flame owns the
   playable surface; Flutter owns semantic menus and overlays.
-- The approved package/name/profile remains externally inactive until prototype
-  GO. No data collection, ads, analytics, billing, accounts, network services,
-  or third-party SDKs are in scope.
+- Best score, run variation, and tutorial completion persist locally on Android
+  without an account or network service. No data collection, ads, analytics,
+  billing, accounts, network services, or third-party SDKs are in scope.
 
 ## Commands
 
@@ -44,6 +44,5 @@ runner and exposes the verified build from a private, locked-down Docker static
 server. It is the fast feedback artifact; it is not a separate web game.
 
 The Android ID `com.polarthread.casual_skill_test` is the approved permanent
-publisher identity. The later reviewed-prototype GO activates the already
-recorded closed-testing automation contract; until then it must not be uploaded
-to Play.
+publisher identity. The recorded reviewed-prototype GO authorizes this exact
+identity and capability profile through Alpha closed testing only.

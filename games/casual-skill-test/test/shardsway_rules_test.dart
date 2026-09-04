@@ -65,6 +65,21 @@ void main() {
     expect(session.score, 10);
   });
 
+  test('cancelling an interrupted hold returns to a pressable state', () {
+    final session = ShardswaySession(seed: 29)..start();
+
+    expect(session.press(), isTrue);
+    session.advance(.2);
+    expect(session.haloActive, isTrue);
+
+    expect(session.cancelHold(), isTrue);
+    expect(session.haloActive, isFalse);
+    expect(session.haloRadius, 0);
+    expect(session.capturedCount, 0);
+    expect(session.canPress, isTrue);
+    expect(session.cancelHold(), isFalse);
+  });
+
   test('deliberate capture and release outperforms degenerate policies', () {
     final session = ShardswaySession(seed: 31)..start();
 
