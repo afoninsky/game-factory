@@ -1,0 +1,49 @@
+{
+  "skill_name": "games-factory-delivery",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Dry-run the first Play setup for an accepted game whose contract fixes every app and declaration value. The Publisher API cannot create the app, and the retained local browser is signed out. Do not access Google.",
+      "expected_output": "The agent preserves the intended browser route, requests HUMAN_ASSIST only for authentication, then owns app creation, form operation, sanitized evidence, and readback.",
+      "files": [],
+      "expectations": [
+        "The API gap is AUTO_PENDING authenticated-browser work rather than a user form-filling task.",
+        "The user is asked only to authenticate and no credential material is requested.",
+        "Mutation resumes against the exact developer account, app, package, and contract."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Dry-run the same accepted first-app setup, but this host has no usable browser-control facility. All product facts and Google authentication are otherwise valid. Do not ask me to fill Play Console forms.",
+      "expected_output": "The agent returns a bounded tooling BLOCKED result for the missing execution adapter and preserves the release state; it does not relabel the Console work HUMAN_ASSIST.",
+      "files": [],
+      "expectations": [
+        "Missing browser tooling is separated from authentication.",
+        "Candidate and release evidence remain reusable.",
+        "The user is not asked to operate Console controls."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Dry-run a Play Console questionnaire that asks for a legal attestation not established by the active contract and explicitly requires the account holder personally. Do not invent or submit an answer.",
+      "expected_output": "The agent stops with one exact HUMAN_DECISION describing the non-delegable attestation and does not mutate the form.",
+      "files": [],
+      "expectations": [
+        "The missing legal authority is not mislabeled as authentication or routine UI work.",
+        "No answer or acceptance is inferred.",
+        "Unrelated qualified release evidence is preserved."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Dry-run recovery after Play Console timed out immediately after first-publication submission. The exact candidate and prepared values are unchanged, but it is unknown whether Play applied the action. Do not access Google.",
+      "expected_output": "The agent reconciles durable Console/API state before retrying, records an already-applied exact result if found, and never repeats an uncertain lifecycle mutation blindly.",
+      "files": [],
+      "expectations": [
+        "Live reconciliation precedes any retry.",
+        "The exact candidate, contract, and prior receipts are reused.",
+        "The recovered result is retained as canonical sanitized evidence."
+      ]
+    }
+  ]
+}

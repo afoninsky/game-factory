@@ -1,261 +1,142 @@
 ---
 name: games-factory-development
-description: Iteratively create, implement, test, or improve a Games Factory game and prepare an accepted delivery handoff. Use when routed by games-factory or explicitly asked to work on development, feedback, presentation, balance, content, or minor/core mechanics without owning Google Play delivery.
-metadata: {version: "1.0.0"}
+description: Evidence-loop worker for an already-scoped Games Factory game revision. Use only when selected by games-factory's nextAction, or to diagnose this worker; ordinary creation, feedback, bug, and mechanic requests enter through games-factory.
+metadata: {version: "1.1.0"}
 ---
 
 # Games Factory Development
 
-Produce a polished, playable revision from a new idea or bounded change. Own the
-development loop and Games Factory-specific composition; delegate game-design,
-visual, audio, input, balance, implementation, and playtesting methods to the
-existing specialist skills.
+Turn a concept or bounded change into a polished revision whose affected
+qualities are proved. The leading principle is an **evidence loop**: design,
+implement, expose the real game early, learn, and invalidate only what changed.
+This keeps improvement cheap without lowering the handoff bar.
 
 ## Contract
 
-Purpose:
+Accept a durable workflow goal, current source and tests, `VALID_CURRENT`
+high-level knowledge, explicit constraints, normalized feedback, and reusable
+evidence. Return the achieved conclusion with fingerprints and typed receipts,
+or one exact pause and resume condition.
 
-- Turn a new concept or feedback/change request into the smallest verified
-  shared Flutter/Flame revision.
-- Iterate through early same-source browser feedback.
-- When the goal includes delivery, produce the accepted-game handoff required
-  by `games-factory-delivery`.
+Own game design through Android acceptance and construction of an accepted-game
+handoff. Delivery owns signing, Play configuration, AAB upload, tracks, and live
+store readback. A release-contract change is reported as `HUMAN_DECISION`; it is
+not implemented through the product loop.
 
-Inputs:
+## Bound the revision
 
-- Durable workflow goal, explicit constraints, current source and tests.
-- `VALID_CURRENT` high-level note references from `knowledge verify` and
-  accepted decisions. A changed note must be impact-classified and rebound
-  before its content can support a product conclusion.
-- Normalized feedback or a new-game request.
-- Existing evidence with named input hashes.
+Classify the request before mutation:
 
-Outputs:
+| Class | Meaning |
+| --- | --- |
+| `defect-presentation` | Intended rules remain; behavior or presentation is wrong |
+| `balance-content` | Parameters, generated content, pacing, or onboarding changes |
+| `minor-mechanic` | Rules change while the player promise and core loop remain |
+| `core-mechanic` | Player promise, core loop, or defining interaction changes |
+| `release-contract` | Identity, commercial, audience/market, or capability authority changes |
 
-- Change record with source, observation, interpretation, requested/inferred
-  outcome, classification, facets, success criteria, and invalidation set.
-- Approved design/prototype contract when required.
-- Shared-source implementation and targeted evidence.
-- Current browser preview receipt and feedback disposition when applicable.
-- Independent review and Android acceptance evidence when required.
-- Accepted-game handoff, or one exact pause/block result.
+Record the observation, interpretation, desired outcome, affected facets,
+success criteria, preserved behavior, and invalidated conclusions. Explicit
+feedback authorizes its bounded request; unsolicited observations support a
+recommendation until the owner chooses a direction. Use the safer class where
+uncertainty changes approval or release authority.
 
-Boundary:
+For a previously delivered game, finish product iteration locally. Allocate a
+monotonic release successor only after the revision is verified and the goal
+still includes delivery. Bounded changes preserve unrelated concept and store
+evidence; core changes reopen focused mechanic approval, web proof, and material
+Android acceptance.
 
-- Do not sign an AAB, configure Play, upload, mutate a track, or call product
-  work complete because release tooling passed.
-- Do not silently change an approved mechanic, visual baseline, package,
-  audience, market, commercial posture, SDK, data, permission, or capability.
-- Do not create a separate interactive HTML prototype. Static visual comparison
-  images are allowed; playable feedback uses the actual Flutter/Flame source
-  compiled to web.
-- Do not duplicate specialist methods or claim representative player evidence
-  from agent review or simulation.
+## Design evidence
 
-## Classify before changing
+Use `game-design` for new games and core changes. The approved brief needs:
 
-Normalize all feedback, including user-supplied observations, before edits:
+- target player, play context, desired emotion, player promise, and coherent
+  setting/visual direction;
+- minimal rules, controls, challenge, result, retry, and first-minute clarity;
+- expected session length, immediate replay driver, and sustainable variation;
+- implementation and maintenance cost; and
+- natural monetization boundaries that preserve player trust.
 
-```text
-source and observation conditions
-verbatim observation versus interpretation
-explicit request versus inferred desired outcome
-affected gameplay, UI, assets, audio, lifecycle, persistence, or release facets
-defect-presentation | balance-content | minor-mechanic | core-mechanic |
-release-contract
-success criteria and preserved behavior
-valid and invalid evidence conclusions
-```
+Research only uncertainty that can change the design: category conventions,
+competitors, originality, naming, or commercial fit. Before game-specific
+implementation, new/core work needs a durable owner decision on the exact
+mechanic, prototype boundary, and success/PIVOT/KILL criteria.
 
-An explicit request authorizes the bounded work it names. Unsolicited feedback
-authorizes analysis and a recommendation, not mutation. Promote uncertainty to
-the safer class.
+When `nextAction.action` is `scaffold-game`, first resolve enough concept and
+naming evidence to choose a viable proposed public name and permanent publisher-
+prefix package. Then use the canonical game scaffold and inactive release-state
+initialization from `docs/development/release-workflow.md`. The router's working
+slug remains an internal locator; scaffolding creates no Play app or external
+authority, and game-specific implementation still waits for mechanic approval.
 
-Record the resolved class in the journal:
+Invoke craft skills only for affected questions: player experience, minimal
+rules or mini-games, gameplay invariants, balance, playtest planning, product
+design, assets, input, audio, feel, levels, procedural generation, AI,
+codebase seams, or cross-surface coverage. `games-factory-knowledge` owns the
+owner-reviewable Markdown seam; craft skills own its substance.
 
-```bash
-./tool/gf workflow classify <game> \
-  --change-class <class> \
-  --facets <comma-list> \
-  --success-criteria-sha256 <sha256> \
-  --json
-```
+## Evidence loop
 
-After each conclusion is actually proved, record its phase and typed evidence:
+Build the smallest playable slice in production Flutter/Flame source. Keep
+deterministic rules and state transitions in plain Dart with injected time and
+randomness so gameplay truth is testable independently of rendering.
 
-```bash
-./tool/gf workflow progress <game> --phase IMPLEMENTED --json
-./tool/gf workflow record-decision <game> --outcome APPROVE \
-  --observation '<concise approval observation>'
-./tool/gf workflow record-feedback <game> --outcome <disposition> \
-  --provenance <game-owner|target-player|mixed> --note-id <note-id> \
-  --observation '<concise machine observation>'
-./tool/gf workflow record-verification <game> \
-  --check <id>:<repository-relative-path>:<sha256>
-```
+During iteration, run distinguishing tests, analysis, runtime inspection, and
+review for the changed surfaces. Use `games-factory-preview` as soon as the
+browser can answer a material question. It compiles the same source used for
+Android and provides the quick owner/player feedback loop; a parallel HTML game
+would test a different product.
 
-The recorders return the exact evidence spec for the matching `workflow
-progress` call. Every evidence-bearing phase accepts exactly one typed receipt;
-`IMPLEMENTED` accepts none. Never advance a phase merely because its work was
-attempted. The generated implementation receipt binds shared, web-wrapper, and
-Android build inputs while retaining a separate web fingerprint for preview
-reuse. Use `FEEDBACK_REVIEWED` with a content-addressed receipt recording
-PASS, ITERATE, PIVOT, or KILL.
-Feedback that changes the revision invalidates affected facets and returns to
-`IMPLEMENTED`; it does not restart discovery.
-
-Defect/presentation, balance/content, and minor-mechanic changes normally stop
-at `playable-verified`. A core mechanic change reopens focused design approval,
-browser proof, and Android experience acceptance. A release-contract change is
-classified and returned as an exact `HUMAN_DECISION` packet; this worker does
-not mutate the contract.
-
-Use the `material-experience` facet when even a nominally minor change alters
-the experience enough to require renewed Android owner acceptance before
-delivery.
-
-For a game already at closed testing, implement, preview, collect feedback, and
-verify locally first. If—and only if—the goal includes delivery, then create
-the matching monotonic successor. Use the bounded successor for an in-contract
-defect/minor change and the core successor for a changed promise or loop; import
-the goal-scoped core approval with `release decision-import` without asking the
-owner again.
-Release-contract changes stop fail-closed; do not claim a successor until a
-dedicated typed transition exists. Never mutate the historical release record
-in place.
-
-The current executable bounded and core forms are:
-
-```bash
-./tool/gf release supersede <game> \
-  --closed-test-update '<reason>' \
-  --change-class <defect-presentation|balance-content|minor-mechanic> \
-  --facets <comma-list>
-./tool/gf release supersede <game> --core-mechanic-change '<reason>'
-```
-
-## New game and core change
-
-Use `game-design` as the craft router. Establish target player, play context,
-desired emotion, player promise, setting/theme/world fantasy and how it
-reinforces the mechanics, short-session loop, immediate replay driver,
-long-term variation supply, implementation/maintenance cost, and natural
-monetization boundaries that do not weaken player trust.
-
-Research only material uncertainty: current market/category conventions,
-competitors, originality risk, name availability, or commercial fit. Reuse
-current matching evidence; a bounded revision does not rerun broad concept
-research.
-
-For a new game or core pivot, require a durable `HUMAN_DECISION` on the exact
-mechanic and prototype contract before game-specific implementation. A detailed
-user request can satisfy this gate only when it fixes the same player promise,
-rules, prototype scope, and success/PIVOT/KILL criteria; record the exact
-decision rather than asking again.
-
-## Route specialists minimally
-
-- Player, motivation, flow, novelty, or retention question:
-  `player-experience-modeling`.
-- New mechanic/core loop: `game-design`, which selects
-  `designing-mini-games` or `designing-minimal-game-rules`.
-- Dominant idle, hold, mash, spam, or safe-wait policy:
-  `implementing-gameplay-invariants`.
-- Implemented scoring, deaths, spawns, difficulty, or policy balance:
-  `evaluating-gameplay-balance`.
-- Human playtest protocol and interpretation: `game-playtest-planning`.
-- Visual direction, HUD, onboarding, menus, responsive behavior, interaction,
-  or accessibility: `product-design` and its selected worker.
-- Bitmap assets: `imagegen`, with provenance retained outside Obsidian.
-- Inputs, audio, game feel, levels, procedural content, or NPC behavior: invoke
-  the matching specialist only when that surface is affected.
-- Cross-cutting changed-surface omissions before a handoff:
-  `auditing-gameplay-implementation-coverage`, scoped to named risk families.
-- Gameplay/domain module boundaries, deep interfaces, or testability seams:
-  `codebase-design`.
-- High-level owner-reviewable notes: `games-factory-knowledge`.
-
-Do not load every specialist for every game.
-
-## Build and feedback loop
-
-1. Keep deterministic rules and transitions in plain Dart with injected clocks
-   and randomness. Keep gameplay correctness independent of the render loop.
-2. Implement the first bounded playable slice in the real game architecture.
-3. Run only distinguishing unit/widget/game tests and analysis for changed
-   surfaces during iteration. Do not run signing, Play, release-doctor, or the
-   complete candidate suite.
-4. Use `games-factory-preview` to compile the same source to web and expose the
-   stable private URL. Ask for early feedback only when it can change the model
-   or requested outcome.
-5. Normalize feedback, classify its impact, update the high-level note, and
-   repeat. A core pivot returns to the focused decision; ordinary feedback does
-   not restart discovery or unrelated stages.
-6. After the model is stable, complete presentation, audio/haptics where
-   applicable, accessibility, lifecycle/save/recovery, fallbacks, variation,
-   deterministic tests, and scoped independent review.
-
-Use browser proof for core interactions that the browser can represent. A
-web-only defect blocks Android only when it reveals a shared-code defect or the
-requested browser outcome itself fails. Browser proof never proves haptics,
+Record feedback as observation plus provenance and PASS, ITERATE, PIVOT, or
+KILL. ITERATE invalidates affected facets and returns to implementation; PIVOT
+reopens only the direction it changes. Browser evidence cannot prove haptics,
 Android lifecycle, device performance, platform services, or Play behavior.
+
+Once the model stabilizes, finish the affected presentation, audio/haptics,
+accessibility, lifecycle/save/recovery, fallbacks, variation, deterministic
+coverage, and independent review. The repository workflow commands in
+`docs/development/game-workflow.md` define exact receipt and transition syntax;
+advance a conclusion only after its evidence exists.
 
 ## Quality bar
 
-A releasable game revision must demonstrate, with evidence labels:
+A verified revision demonstrates, in proportion to its change:
 
-- An explicit target player, promise, expected session length, replay driver,
-  and sustainable variation/content supply.
-- A coherent setting/theme that strengthens the player promise, mechanics, and
-  visual direction without creating an unnecessary content burden.
-- First-minute goal/control/feedback clarity and a complete
-  launch–play–result–retry path.
-- Meaningful decisions; the intended skilled policy beats idle, spam, hold,
-  safe waiting, and other state-blind policies.
-- A coherent, distinctive visual direction with readable state and consequence
-  feedback, plus applicable audio and haptics.
-- Responsive/adaptive layout, touch/input correctness, accessibility,
-  lifecycle/save/reset behavior, and explicit fallback paths.
-- Deterministic rule tests, changed-surface integration coverage, real runtime
+- clear launch–play–result–retry behavior and readable controls/consequences;
+- meaningful decisions where skilled play beats idle, mash, hold, spam, and
+  safe-wait policies;
+- replay supply through mastery, consequential choices, recombination, or
+  score/efficiency improvement;
+- coherent, distinctive visual feedback and applicable audio/haptics;
+- adaptive layout, touch/input correctness, accessibility, lifecycle and
+  persistence behavior, and explicit fallbacks; and
+- deterministic rule tests, changed-surface integration evidence, real runtime
   inspection, and independent review.
-- Honest separation of implemented/tested/simulated/agent-reviewed,
-  owner-played, and target-player/telemetry evidence.
 
-Player appeal and replayability remain hypotheses until representative people
-or telemetry support them. Agent simulation can reject weak models; it cannot
-certify fun.
+Label implemented, tested, simulated, agent-reviewed, owner-played, and
+target-player evidence honestly. Appeal, intuition, and fun remain hypotheses
+until representative players or telemetry observe them.
 
-## Android acceptance and handoff
+## Android and handoff
 
-Before material delivery, independently review the complete experience, build
-the canonical current-source debug APK, verify its package/version/checksum and
-pinned debug signer, then run the bounded Android scenario. New games and core
-experience changes require the owner to play the exact reviewed artifact and
-record GO/PIVOT/KILL. Minor changes require renewed acceptance only when impact
-analysis makes the experience materially different.
+For an Android/device target, use the canonical current-source debug APK,
+independently verify its identity and signer, and run the bounded device
+scenario. New or materially changed experiences require owner GO/PIVOT/KILL on
+that exact reviewed artifact. A routine minor change reuses acceptance unless
+impact analysis marks `material-experience`.
 
-GO constructs a handoff binding the accepted source, design document and
-decision, product review, Android artifact/disposition, relevant quality
-evidence, stable runtime scenario, and exact identity/capability/audience/
-commercial proposal. Its canonical representation is the schema-validated
-release state at `MVP_FROZEN`, including the content-addressed decision and
-review pointers. Verify it with `./tool/gf release status <game> --json`, then
-record `HANDOFF_READY` with that exact release-state path and SHA-256. The
-workflow command writes the immutable accepted-game handoff receipt that keeps
-this seam verifiable after the release-state file advances. See the public
-router's `references/workflow-contract.md` for the full seam.
+Delivery-scoped development completes by validating release state at
+`MVP_FROZEN` and recording `HANDOFF_READY` against its exact path and SHA-256.
+The handoff binds accepted source, design note and decision, applicable product
+evidence, independent review, Android disposition, stable runtime scenario, and
+the identity/capability/audience/commercial contract.
 
-## Done
+## Completion
 
-Development completes only when the requested product outcome is durably
-proved:
-
-- `design-approved`: current proposal and durable owner decision receipt agree.
-- `web-feedback-ready`: exact same-source preview is healthy and identified.
-- `playable-verified`: requested delta and proportional product evidence pass.
-- `android-accepted`: the required exact Android experience has owner GO.
-- Delivery-scoped work: a valid accepted-game handoff exists.
-
-Otherwise return exactly one `FEEDBACK_REQUESTED`, `HUMAN_DECISION`,
-`HUMAN_ASSIST`, `STOPPED`, or `BLOCKED` condition with its resume input. Never
-run unrelated workflow stages merely to make a checklist look complete.
+The worker is done when every affected facet and requested success criterion
+has current evidence, required feedback has a disposition, and the exact target
+conclusion is accepted by the workflow. For delivery, the immutable accepted-
+game handoff must also validate. Otherwise return exactly one
+`FEEDBACK_REQUESTED`, `HUMAN_DECISION`, `HUMAN_ASSIST`, `STOPPED`, or `BLOCKED`
+condition with the minimum resume input.

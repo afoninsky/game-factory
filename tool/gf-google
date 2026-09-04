@@ -1475,7 +1475,11 @@ play_store_asset_record() {
 play_store_repository_readiness() {
   local directory="$1" manifest="$2" icon feature data_safety data_safety_declaration screenshots
   local icon_record feature_record=null data_safety_record=null screenshot_records='[]'
-  local api_missing='[]' console_missing='[]' privacy_policy path record content_rating
+  local api_missing='[]' console_missing='[]' privacy_policy path record content_rating console_automation
+  console_automation="$(jq -er '.publisherProfile.consoleAutomation' \
+    "$release_automation_config")" || fail "release automation has no Console execution route"
+  [[ "$console_automation" == authenticated_browser ]] ||
+    fail "unsupported Console execution route: $console_automation"
   icon="$(jq -r .assets.icon "$manifest")"
   feature="$(jq -r '.assets.featureGraphic // empty' "$manifest")"
   data_safety="$(jq -r '.dataSafetyCsv // empty' "$manifest")"
@@ -1523,7 +1527,7 @@ play_store_repository_readiness() {
     --argjson screenshots "$screenshot_records" \
     --argjson dataSafetyCsv "$data_safety_record" --argjson apiMissing "$api_missing" \
     --argjson consoleMissing "$console_missing" --arg privacyPolicyUrl "$privacy_policy" \
-    --argjson contentRating "$content_rating" '
+    --argjson contentRating "$content_rating" --arg consoleAutomation "$console_automation" '
     {
       repositoryInputsComplete:
         ((($apiMissing | length) + ($consoleMissing | length)) == 0),
@@ -1536,22 +1540,23 @@ play_store_repository_readiness() {
       contentRating: $contentRating,
       apiSupportedPendingRepositoryInputs: $apiMissing,
       consoleOnlyPendingRepositoryInputs: $consoleMissing,
+      consoleAutomation: $consoleAutomation,
       consoleOnlyReadiness: {
         privacyPolicy: {
           value: (if ($privacyPolicyUrl | length) > 0 then $privacyPolicyUrl else null end),
-          status: "HUMAN_ASSIST"
+          status: "AUTO_PENDING"
         },
-        categoryAndTags: "HUMAN_ASSIST",
+        categoryAndTags: "AUTO_PENDING",
         contentRating: {
           status: (if $contentRating.status == "missing_questionnaire" then "AUTO_PENDING"
-                   elif $contentRating.status == "questionnaire_prepared" then "HUMAN_ASSIST"
+                   elif $contentRating.status == "questionnaire_prepared" then "AUTO_PENDING"
                    else "COMPLETE" end),
           evidence: $contentRating
         },
-        targetAudienceAndChildDirectedContent: "HUMAN_ASSIST",
-        ads: "HUMAN_ASSIST",
-        appAccess: "HUMAN_ASSIST",
-        firstDraftToPublishedTransition: "HUMAN_ASSIST"
+        targetAudienceAndChildDirectedContent: "AUTO_PENDING",
+        ads: "AUTO_PENDING",
+        appAccess: "AUTO_PENDING",
+        firstDraftToPublishedTransition: "AUTO_PENDING"
       }
     }
   '

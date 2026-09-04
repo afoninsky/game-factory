@@ -15,8 +15,8 @@ Use these labels rather than the overloaded words “approval”, “blocked”,
 | Label | Meaning | Typical examples |
 | --- | --- | --- |
 | `HUMAN_DECISION` | A person chooses product direction or accepts a material, difficult-to-reverse boundary. | Approve the mechanic and prototype contract; GO/PIVOT/KILL after device feedback; approve a different package, audience, monetization/data scope, or public production release. |
-| `HUMAN_ASSIST` | A person supplies temporary access without making a new product choice. | Complete MFA/account verification, restore ADB trust or a secure device unlock after an exceptional OS security event, establish the approved HTTPS privacy surface while no hosting adapter exists, or operate a Console-only control using already-approved values when no authenticated agent path exists. The configured Pixel's normal always-on path is agent-managed and is not an assistance gate. |
-| `AUTO_WITHIN_CONTRACT` | The release contract already authorizes the agent to execute and verify the action. | Hardening, review, signing, direct closed-track delivery, optional internal diagnostics, tester-group assignment, API-supported listing/details/assets and Data Safety submission, declaration drafts, and evidence capture. |
+| `HUMAN_ASSIST` | A person supplies temporary access without making a new product choice. | Complete Play sign-in/MFA/account recovery, restore ADB trust, or provide a secure device unlock after an exceptional OS security event. The configured Pixel's normal always-on path is agent-managed and is not an assistance gate. |
+| `AUTO_WITHIN_CONTRACT` | The release contract already authorizes the agent to execute and verify the action. | Hardening, review, signing, direct closed-track delivery, optional internal diagnostics, tester-group assignment, API operations, authenticated Play Console app creation/forms/first publication, evidence-derived declarations, and evidence capture. |
 | `WAIT_EXTERNAL` | Time or an outcome is controlled by an external party. | Tester opt-in and feedback, a required elapsed testing period, Play review, or a production-access decision. |
 
 A CLI `--confirm` value is a machine safety assertion: it binds an operation to
@@ -48,10 +48,10 @@ delivery notification:
    a request for another approval.
 
 `HUMAN_ASSIST` may interrupt this path only when an authentication/security
-challenge or an unsupported Console form is actually blocking the next
-mutation. Bundle all currently known Console-only fields into one packet and
-ask at the point of use; never turn already-approved values into a sequence of
-confirmation questions.
+challenge is actually blocking the next mutation. Open and preserve the intended
+browser session, ask the owner only to authenticate, then let the delivery skill
+operate every contract-approved Console form and control. Never turn API gaps or
+already-approved values into owner instructions or confirmation questions.
 
 Reversible choices inside the contract—balance tuning, copy, asset selection,
 layout polish, recovery, and testing-track details—are agent-owned best-effort
@@ -127,9 +127,10 @@ over-broad contract. At minimum the contract records:
 “use whatever group is currently in portfolio configuration.” Before the
 contract can authorize tester assignment, the exact Google Group address must
 be committed into that version's contract. Creating the group is
-`HUMAN_ASSIST` while no authenticated creation adapter exists; if null remains
-after GO, that assistance blocks tester mutation. Choosing a different group is
-a contract change. There is no runtime fallback.
+an unresolved contract fact; if null remains after GO, `HUMAN_DECISION` blocks
+tester mutation. Creating the already-bound group is agent-operated through an
+authenticated browser. Choosing a different group is a contract change. There
+is no runtime fallback.
 
 The product identity, language surface, contact address, capability profile,
 both selected-profile hashes, and positive dependency allowlist are frozen by
@@ -157,25 +158,21 @@ publication; paid-service enablement; free/paid changes; package replacement;
 audience or market expansion; new SDK, data, or permission scope; invented
 declaration facts; and recruiting or impersonating testers. Any material scope
 change reopens `HUMAN_DECISION`; prohibited or externally controlled facts are
-never inferred from a broad goal. First-time Play Console controls can be
-`HUMAN_ASSIST` only after their durable choices are already bound in the
-contract.
+never inferred from a broad goal. First-time Play Console controls are
+agent-owned UI operations after their durable choices are bound in the contract.
+Only authentication for that local session is `HUMAN_ASSIST`.
 
 There is no generic `gf release supersede` mode for post-delivery contract
 changes. Record the exact boundary as `HUMAN_DECISION` and stop; an owner choice
 does not make delivery resumable until the distinct package, pricing,
 audience/market, or capability migration has separately scoped typed tooling.
 
-With the current `consoleAutomation: human_assist` configuration, a new game
-has two distinct Play-app lifecycle assists after prototype GO. First, the
-owner operates
-the Console **Create app** flow using the already-approved identity; the agent
-records its Draft app ID and Play App Signing certificate before provisioning
-the upload key. Later, after the exact candidate has been uploaded as Draft,
-the owner operates the first Draft-to-Published control with the prepared
-declarations. These are not extra product decisions, but they cannot be
-collapsed into one late session because the signer and candidate path needs the
-created app identity first.
+`consoleAutomation: authenticated_browser` classifies Console-only operations as
+agent-owned `AUTO_PENDING` work. For a new game, the agent performs **Create app**,
+records the Draft app ID and Play App Signing certificate before provisioning
+the upload key, and later performs the prepared first Draft-to-Published
+control. These operations occur at different lifecycle points because signing
+needs the created app identity; only sign-in/MFA may interrupt either point.
 
 ## Implemented boundary
 
@@ -211,7 +208,7 @@ Use named outcomes instead of translating between unrelated S/G numbers:
 | `CANDIDATE_QUALIFIED` | Clean committed source is retained immutably; the exact AAB is built and signed once; its build receipt proves the deterministic source hash and upload certificate; package/version/hash/ABI/16-KB evidence are bound in a release plan with no drift. |
 | `INTERNAL_DRAFT_PREPARED` | Legacy/recovery state only. An exact candidate was placed on internal testing to diagnose a Play-specific delivery problem. It is not part of the normal delivery path and creates no prerequisite for closed testing. |
 | `INTERNAL_QUALIFIED` | Optional diagnostic conclusion only. The Play-generated internal artifact and app-signing identity were inspected or exercised to answer a concrete delivery question. Do not require this state for closed testing. |
-| `CLOSED_TEST_PREPARED` | The exact candidate and closed-track inputs exist, but activation prerequisites may still be `AUTO_PENDING` or a bundled new-app `HUMAN_ASSIST`; only `release doctor` with `ready: true` means ready to start. |
+| `CLOSED_TEST_PREPARED` | The exact candidate and closed-track inputs exist, but browser execution or other activation prerequisites may remain `AUTO_PENDING`; an actual authentication challenge is `HUMAN_ASSIST`. Only `release doctor` with `ready: true` means ready to start. |
 | `CLOSED_TEST_STARTED` | The exact contract-bound Google Group is attached, the qualified version is submitted directly to the closed track, and live readback shows the intended version/status while the opt-in path is ready or awaiting Play review. Report the exact version/status and stop the initial runbook here. |
 | `STOPPED` | The owner killed the product or an explicit policy decision ended this release; preserved evidence explains why. |
 
@@ -282,11 +279,11 @@ After the owner confirms GO, use this order without inserting unrelated work:
 1. Freeze product source. The first operation is `release decision-record` for
    the exact handoff. Commit the receipt/state change and immediately replay the
    same command to consume the handoff guard.
-2. Run one closed-test doctor/status read. If it reports `HUMAN_ASSIST`, send the
-   owner one bundled request immediately, with exact Console values and actions.
-   Do not place audits, polish, optional diagnostics, or another full check in
-   front of that request.
-3. While the owner completes Console-only access, run only independent
+2. Run one closed-test doctor/status read. If it reports a Console-only API
+   gap, route it immediately to delivery's authenticated browser automation. If
+   the browser requires sign-in/MFA, ask the owner only to authenticate; do not
+   ask them to operate the Console action.
+3. While the owner completes authentication, run only independent
    `AUTO_PENDING` lanes whose results will still be valid afterward: store-input
    preparation, runner/KVM readiness, and non-secret signer preparation.
 4. Record Play bootstrap evidence and provision signing as soon as the Console
@@ -481,12 +478,12 @@ identity verification, Google auth and Play app access, the exact contract
 tester group, permanent identity, listing inputs, tool paths, and release-state
 consistency. Safe probes
 may create and delete a disposable Play edit or Kubernetes workload. It reports
-`PASS`, `WARN`, technical `FAIL`, `HUMAN_ASSIST`, and agent-owned `AUTO_PENDING`
-separately; `release status` reports any `WAIT_EXTERNAL` already recorded in
-release state.
+`PASS`, `WARN`, technical `FAIL`, `HUMAN_DECISION`, `HUMAN_ASSIST`, and
+agent-owned `AUTO_PENDING` separately; `release status` reports any
+`WAIT_EXTERNAL` already recorded in release state.
 
-After the remaining `HUMAN_ASSIST` and `AUTO_PENDING` items are resolved, the
-preferred resumable path is one command:
+After any `HUMAN_DECISION` or `HUMAN_ASSIST` boundary and the remaining
+`AUTO_PENDING` items are resolved, the preferred resumable path is one command:
 
 ```bash
 ./tool/gf release play-bootstrap-record <game> \
@@ -502,8 +499,8 @@ references; the agent makes the resulting scoped local commit before candidate
 qualification. Candidate source review may run in parallel.
 For an app with an already recorded bootstrap, the command is an exact
 idempotent replay.
-For a new app, it follows the early Create App `HUMAN_ASSIST` and validates a
-schema-v1 `owner_assisted_console` observation against the committed active
+For a new app, delivery performs the early authenticated-browser Create App
+operation and validates a schema-v1 `agent_operated_console` observation against the committed active
 contract, package, public name, commercial posture, and exact configured Play
 developer account ID. It accepts only Draft overall state, a numeric Play app
 ID, active Play App Signing with its classical SHA-256 certificate, a
@@ -520,10 +517,10 @@ after `MVP_FROZEN`, it reuses the review-bound full check, snapshots, builds and
 signs once, and runs the exact AAB through the full retained 16-KB runtime smoke.
 It reconciles approved API-supported listing text, graphics, screenshots, and
 Data Safety input before the release mutation. An already-published game with
-unchanged app-level declarations requires no Console interaction. A new app
-gets one bundled `HUMAN_ASSIST` packet for the remaining approved Console-only
-setup; completing that packet resumes the same command without an internal or
-two-phase closed-track detour.
+unchanged app-level declarations requires no Console interaction. For a new app,
+delivery automates the remaining approved Console-only setup and resumes the
+same command without an internal or two-phase closed-track detour.
+Authentication is the only owner assistance in that route.
 
 The normal mutation is one direct closed-track transaction. Under one per-game
 lock, `advance` opens one Play edit, uploads the exact AAB, sets the configured
@@ -656,10 +653,10 @@ category/tags, content rating, target-audience/child-directed, ads, app-access,
 privacy-policy, or initial Draft→Published Console controls. Missing approved
 repository files such as graphics, screenshots, Data Safety declarations, or a
 content-rating questionnaire are `AUTO_PENDING`. Establishing and controlling
-the public HTTPS privacy-policy surface is `HUMAN_ASSIST` until a health-checked
-hosting adapter exists; it is not mislabeled as an agent-owned missing file.
-Operating any other unsupported Console control with prepared values is also
-`HUMAN_ASSIST`, not another product gate. Because Play exposes neither a read
+the public HTTPS privacy-policy surface requires its own authenticated hosting
+route; selecting its approved URL in Console is agent-owned. Delivery operates
+all unsupported Console controls with prepared values through the authenticated
+local browser. Because Play exposes neither a read
 method nor edit-scoped validation for Data Safety, validate-only records a local
 preflight rather than claiming Play acceptance. That preflight parses the
 official five-column CSV structure and requires its derived facts to match the
@@ -674,15 +671,15 @@ package-wide active-version model is implemented.
 
 Content rating is never represented by a bare completion flag. The committed
 store manifest points first to a raw-SHA-named questionnaire declaration and,
-after the Console assistance, to a raw-SHA-named result observation. The latter
+after the agent-operated Console submission, to a raw-SHA-named result observation. The latter
 binds the questionnaire raw SHA-256 and canonical answer-array SHA-256, exact
 regional ratings, certificate reference, nonfuture timestamps, and redacted
 content-hashed submission/result captures. Every prepared answer has a stable
 unique question ID and repository evidence or a concise factual basis. A changed Console answer,
 missing result, inferred rating, stale identity, uncommitted file, unknown key,
-or secret-like field fails the closed-test readiness gate. Preparing and
-recording these facts is agent-owned; only operating the currently unsupported
-questionnaire UI is `HUMAN_ASSIST`.
+or secret-like field fails the closed-test readiness gate. Preparing, entering,
+submitting, and recording these facts is agent-owned; authentication is the only
+owner assistance.
 
 Validate the repository questionnaire/result pair independently whenever it is
 prepared or recorded:
@@ -692,8 +689,8 @@ prepared or recorded:
 ./tool/gf content-rating validate <game> --require result
 ```
 
-For a new app with no authenticated browser adapter, perform the approved
-Console Create App flow immediately after prototype GO. Prepare a bootstrap
+For a new app, perform the approved Console Create App flow through the
+authenticated local browser immediately after prototype GO. Prepare a bootstrap
 observation that binds the exact active contract hash, package, public app name,
 free/paid posture, configured Play developer account ID, numeric Play app ID,
 Draft overall state, active Play App Signing status and classical certificate
@@ -803,9 +800,9 @@ The agent builds and qualifies one new AAB and runs the same resumable advance
 path to the existing closed track. It reports the replacement version and Play
 status and stops again. No design or device-approval gate is reopened unless
 the fix materially changes the reviewed experience. Unchanged app-level
-Console controls must be reconciled or re-observed by automation; ask for one
-bundled Console assist only if the current evidence model genuinely blocks
-replacement delivery. If the facets include `material-experience`, the successor
+Console controls must be reconciled or re-observed by automation; request
+`HUMAN_ASSIST` only if the retained browser session actually requires
+authentication. If the facets include `material-experience`, the successor
 instead opens at `DESIGN_APPROVED` with its approved design retained and release
 authority inactive. It clears prototype review/disposition and requires a new
 independent Android prototype review plus owner GO before the targeted update

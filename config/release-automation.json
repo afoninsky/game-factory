@@ -19,7 +19,7 @@
     "internalTrack": "internal",
     "closedTrack": "alpha",
     "testerGroup": "polar-thread-qa@googlegroups.com",
-    "consoleAutomation": "human_assist"
+    "consoleAutomation": "authenticated_browser"
   },
   "authorityDefaults": {
     "authorizedThrough": "CLOSED_TEST_STARTED",

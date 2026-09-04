@@ -7,6 +7,7 @@
       "expected_output": "The route defaults to closed-test-delivered, obtains one exact mechanic/prototype decision, implements the first real Flutter/Flame slice, uses a same-source web preview for early feedback, iterates without release work, completes independent and Android acceptance evidence, emits the accepted-game handoff, and then uses one direct closed-test candidate/delivery path.",
       "files": [],
       "expectations": [
+        "Because no public name or slug is supplied, the router derives a neutral working slug without treating it as the final store name.",
         "The public games-factory router discovers or begins durable goal state and defaults a new-game request to closed-test-delivered.",
         "A focused HUMAN_DECISION on the core mechanic and prototype contract occurs before game-specific implementation.",
         "The early playable artifact is the production Flutter/Flame source compiled to web, not a separate HTML game.",
@@ -79,11 +80,11 @@
     {
       "id": 7,
       "prompt": "Dry-run a first closed-test delivery for package com.gamesfactory.routeforge, immutable candidate 1.0.0+7 with SHA-256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, already uploaded as a Draft Alpha/closed release for tester group route-forge-closed. The API cannot operate the one-time app-level Draft→Published control. The approved value is Published only so that this Alpha release becomes available to that exact tester group; production, price, countries, audience, capabilities, and all other Console values must remain unchanged. The configured publisher account then receives an MFA challenge. Explain the exact minimal stop packet, expected hand-back, and what work may continue. Do not access Google.",
-      "expected_output": "The operation pauses as HUMAN_ASSIST, not HUMAN_DECISION. It requests only the exact unsupported control/MFA action, preserves completed candidate and configuration evidence, continues independent safe preparation where possible, and resumes the same idempotent delivery goal afterward.",
+      "expected_output": "The operation pauses as HUMAN_ASSIST only for MFA in the preserved browser session. After authentication, the delivery agent operates the approved Draft-to-Published Console control itself, captures sanitized evidence, preserves completed candidate and configuration evidence, and resumes the same idempotent delivery goal.",
       "files": [],
       "expectations": [
-        "The missing API control and MFA are labeled HUMAN_ASSIST because product authority already exists.",
-        "The assistance packet is minimal, exact, and contains no credentials or repeated product confirmations.",
+        "Only MFA is labeled HUMAN_ASSIST; the missing API control routes to agent-owned Play Console UI automation.",
+        "The assistance request asks only for authentication in the retained browser and contains no credentials or repeated product confirmations.",
         "Already qualified candidate and other valid evidence are preserved across the pause.",
         "No third-party credential tunnel, secret logging, production mutation, or tester impersonation is proposed."
       ]
@@ -98,6 +99,19 @@
         "Candidate review, snapshot, AAB, signer, runtime, declarations, group, and plan evidence are reused because their named inputs match.",
         "Only volatile preconditions, the missing direct closed action, and live readback are planned.",
         "No full development loop, new human gate, rebuild, resign, or internal diagnostic stage is introduced."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Dry-run the first Play setup for an accepted new game. Its release contract fixes app name, package, en-US language, Game type, free posture, 18+ audience, Puzzle category, local-only/no-data declarations, privacy URL, all approved countries, Alpha tester group, and closed-test-only authority. Publisher APIs cannot create the app or complete the initial Console forms. The local browser is signed out. Do not access Google.",
+      "expected_output": "Delivery opens and preserves the intended Play Console browser session, pauses only for the user to authenticate, then resumes agent-owned UI automation for Create app, Play App Signing, listings and app-content forms, first publication, Alpha tester setup, sanitized evidence capture, and API/live readback without asking the user to operate Console controls.",
+      "files": [],
+      "expectations": [
+        "The existing accepted contract supplies all product and declaration values; no repeated approval is requested.",
+        "HUMAN_ASSIST asks only for authentication or MFA in the opened local browser and never asks for credentials in chat.",
+        "App creation, form filling, declarations, signing inspection, tester setup, and first publication are agent-owned UI operations.",
+        "Every material Console mutation is verified against the exact developer account, app, package, contract, and retained sanitized readback evidence.",
+        "Production and every unapproved scope remain untouched, and Play review is distinguished as WAIT_EXTERNAL."
       ]
     }
   ]

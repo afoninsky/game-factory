@@ -183,7 +183,7 @@ artifact plan, and evidence under ignored
 signed AAB or Play-generated APK and committed execution-contract hashes under
 `.gf/evidence/<game>/runtime-16k/`. Plan-bound Play-generated downloads and
 receipts remain under `.gf/releases/<slug>/<versionCode>/evidence/play-generated/`.
-An owner-assisted Create App capture is immutable and content-addressed under
+An agent-operated Create App capture is immutable and content-addressed under
 `.gf/releases/<slug>/<versionCode>/evidence/play-bootstrap/`; its redacted,
 non-secret observation receipt is tracked beside the versioned release state
 and binds the configured Play developer account as well as the exact app and
@@ -305,7 +305,8 @@ immutable candidate, early portfolio readiness, one bounded owner device review,
 parallel post-GO lanes, and Google Group tester automation. The first run used an
 internal-track detour; the current implementation uses the smaller direct
 `CANDIDATE_QUALIFIED` → Alpha/closed transaction. Internal testing remains
-diagnostic only. Initial Console-only setup stays one bundled `HUMAN_ASSIST`, not
-a browser-automation project. Do not extract a broad framework or add production
-services merely to exercise this seam; reuse becomes production code only after
-two games demonstrate a stable requirement.
+diagnostic only. Initial Console-only setup is executed through the
+contract-bound authenticated browser route; `HUMAN_ASSIST` is reserved for an
+actual authentication challenge. Do not extract a broad framework or add
+production services merely to exercise this seam; reuse becomes production code
+only after two games demonstrate a stable requirement.

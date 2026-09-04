@@ -139,8 +139,8 @@
 - Use these four terms consistently in release plans and handoffs:
   `HUMAN_DECISION` selects product direction or accepts a material irreversible
   boundary; `HUMAN_ASSIST` supplies access such as MFA, a secure device
-  unlock/re-pair, or an unavailable Console-only operation without making a new
-  product choice;
+  unlock/re-pair, or Play account authentication without making a new product
+  choice;
   `AUTO_WITHIN_CONTRACT` is agent-owned execution already authorized by the
   release contract; `WAIT_EXTERNAL` is real elapsed time or an outcome controlled
   by Play, reviewers, or testers.
@@ -162,10 +162,12 @@
   upload-key provisioning and signing, direct closed-track mutations, optional
   internal-track diagnostics, approved
   tester-group assignment, API-supported listing/details/assets and Data Safety
-  submission, evidence-derived declaration drafts, evidence capture, and final
-  live-state readback. Console-only declarations/attestations, privacy-policy
-  control, and the first Draft→Published control remain `HUMAN_ASSIST` until an
-  authenticated agent path exists. Validate external
+  submission, evidence-derived declarations, authenticated Play Console UI
+  operation, evidence capture, and final live-state readback. When the API
+  cannot create the app or operate a required Console form, agents use the
+  authenticated local browser; the owner assists only with sign-in, MFA, or
+  account recovery and is never asked to fill the form or operate the control.
+  Validate external
   mutations first and bind every commit to the contract plus exact candidate,
   package, version, track, status, tester group, and artifact SHA-256. A CLI
   confirmation string is a safety assertion by the agent, not a new human gate.

@@ -138,7 +138,7 @@ jq -n --arg contractSha "$contract_sha" --arg questionnairePath "$questionnaire_
     questionnaire:{path:$questionnairePath,sha256:$questionnaireSha,
       canonicalAnswersSha256:$answersSha},
     submittedAt:"2026-01-01T10:05:00Z",observedAt:"2026-01-01T10:06:00Z",
-    source:"owner_assisted_console",reference:"IARC result shown by Play Console",
+    source:"agent_operated_console",reference:"IARC result shown by Play Console",
     submissionAttestation:{exactQuestionnaireSubmitted:true,answersChangedInConsole:false},
     captures:{
       questionnaireSubmission:{kind:"redacted_screenshot",

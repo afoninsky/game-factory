@@ -480,7 +480,7 @@ jq -n --arg contract "$fixture_contract_sha" \
      appName:"Test Game",commercialModel:"free",playDeveloperId:$developerId,
      playAppId:"123456789",appStatus:"draft",
      appSigning:{status:"active",classicalCertificateSha256:$certificate},
-     observedAt:$observedAt,source:"owner_assisted_console",
+     observedAt:$observedAt,source:"agent_operated_console",
      reference:"redacted fixture capture of the existing Play app bootstrap",
      capture:{kind:"sanitized_dom",path:$capture,sha256:$captureSha,redacted:true}}
   ' > "$test_bootstrap_pending"
@@ -503,7 +503,7 @@ jq --arg evidence "$test_bootstrap_relative" --arg sha "$test_bootstrap_sha" \
       contractSha256:$contract,playAppId:"123456789",
       playDeveloperId:$developerId,appStatus:"draft",appSigningStatus:"active",
       appSigningCertificateSha256:$certificate,observedAt:$observedAt,
-      source:"owner_assisted_console",
+      source:"agent_operated_console",
       reference:"redacted fixture capture of the existing Play app bootstrap",
       capture:{kind:"sanitized_dom",path:$capture,sha256:$captureSha,redacted:true}}
   ' "$fixture_state" > "$fixture_state.tmp"
@@ -560,7 +560,7 @@ jq -n --arg contract "$fixture_contract_sha" \
     questionnaire:{path:$questionnairePath,sha256:$questionnaireSha,
       canonicalAnswersSha256:$answersSha},
     submittedAt:$submittedAt,observedAt:$observedAt,
-    source:"owner_assisted_console",reference:"Fixture Play Console IARC result",
+    source:"agent_operated_console",reference:"Fixture Play Console IARC result",
     submissionAttestation:{exactQuestionnaireSubmitted:true,answersChangedInConsole:false},
     captures:{
       questionnaireSubmission:{kind:"redacted_screenshot",path:$capturePath,
@@ -622,7 +622,7 @@ jq -n --arg approvedSha "$approved_console_sha" \
      schemaVersion:1,kind:"google-play-console-readiness-observation",
      game:"test-game",package:"com.polarthread.testgame",versionCode:7,
      playAppId:"123456789",observedAt:$observedAt,
-     source:"owner_assisted_console",reference:"offline release-tool fixture",
+     source:"agent_operated_console",reference:"offline release-tool fixture",
      approvedInputSha256:$approvedSha,controls:$controls,
      capture:{kind:"sanitized_dom",path:$capturePath,sha256:$captureSha}}
   ' > "$console_evidence_tmp"
@@ -635,7 +635,7 @@ console_control="$(jq -n --arg evidence "$console_evidence_relative" \
   --arg observedAt "$observed_at" '
     {status:"complete",evidence:$evidence,evidenceSha256:$sha,
      approvedInputSha256:$approvedSha,observedAt:$observedAt,
-     source:"owner_assisted_console"}
+     source:"agent_operated_console"}
   ')"
 jq --arg evidence "$console_evidence_relative" --arg sha "$console_evidence_sha" \
   --arg approvedSha "$approved_console_sha" --arg observedAt "$observed_at" \
@@ -646,7 +646,7 @@ jq --arg evidence "$console_evidence_relative" --arg sha "$console_evidence_sha"
       status:"complete",evidence:$evidence,evidenceSha256:$sha,
       approvedInputSha256:$approvedSha,
       capture:{kind:"sanitized_dom",path:$capturePath,sha256:$captureSha},
-      observedAt:$observedAt,source:"owner_assisted_console",
+      observedAt:$observedAt,source:"agent_operated_console",
       privacyPolicy:$control,categoryAndTags:$control,contentRating:$control,
       targetAudienceAndChildDirectedContent:$control,ads:$control,
       appAccess:$control,firstDraftToPublishedTransition:$control}
@@ -1507,8 +1507,8 @@ jq -n --arg contract "$bootstrap_contract_sha" \
      playAppId:"246813579",
      appStatus:"draft",
      appSigning:{status:"active",classicalCertificateSha256:$certificate},
-     observedAt:$observedAt,source:"owner_assisted_console",
-     reference:"redacted fixture capture from the prepared Create App assist",
+     observedAt:$observedAt,source:"agent_operated_console",
+     reference:"sanitized fixture capture from agent-operated Create App",
      capture:{kind:"sanitized_dom",path:$capture,sha256:$captureSha,redacted:true}}
   ' > "$bootstrap_evidence"
 

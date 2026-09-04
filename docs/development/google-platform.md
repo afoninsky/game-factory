@@ -134,9 +134,9 @@ Create one reusable Google Group for closed testers and record its non-secret
 address in `config/release-automation.json` as a bootstrap proposal. Prototype
 GO must bind the exact address into that version's active contract before any
 tester mutation. `testerGroup: null` is a bootstrap placeholder, never authority
-to fall back to the portfolio value; after GO it reports `HUMAN_ASSIST` until
-the exact address is bound. If the group does not yet exist, creating it is
-`HUMAN_ASSIST` until an authenticated creation adapter exists. Recruit and
+to fall back to the portfolio value; after GO it remains blocked until the
+exact address is bound. If the contract requires a group that does not yet
+exist, create it through the authenticated browser route. Recruit and
 obtain consent from real testers outside the release command; membership and
 participation are external facts. Android Publisher can attach a Google Group
 to a track, but it cannot create the group or synthesize tester opt-in. Keep at
@@ -155,7 +155,7 @@ Before relying on autonomous release work, the closed-test doctor must prove:
 - the portfolio group proposal while inactive, or the exact per-version
   contract group and intended testing-track state while active; and
 - whether initial app creation, account verification, mandatory app setup, or
-  Draft→Published still needs authenticated Console assistance.
+  Draft→Published still needs the authenticated Console browser route.
 
 This bootstrap is repaired once for the portfolio. A missing permission or group
 must fail the early doctor rather than interrupt signing or closed delivery.
@@ -166,9 +166,9 @@ must fail the early doctor rather than interrupt signing or closed delivery.
 | --- | --- | --- |
 | Authenticate, inspect account/app/tracks, validate an edit | Repository CLI and Google APIs | Read-only agent work |
 | Sync approved listing text/images and Data Safety CSV; upload an exact candidate directly to closed testing; inspect its Play-generated APK after activation; manage Google Group testers | Android Publisher API | `AUTO_WITHIN_CONTRACT` for the closed track; internal is an optional diagnostic only |
-| Initial Create App or Play developer-account verification when no supported authenticated agent route exists | Play Console | Early `HUMAN_ASSIST` using values already fixed by the active release contract; retain the Draft app/bootstrap evidence before signing |
-| Establish and control the public HTTPS privacy-policy surface while no health-checked hosting adapter exists | External host plus Play Console | `HUMAN_ASSIST` using the contract-approved policy; this is access/hosting work, not another product choice |
-| First Draft→Published control when no supported authenticated agent route exists | Play Console | Later `HUMAN_ASSIST` after the exact candidate is uploaded as Draft; it is not another product decision |
+| Initial Create App, developer-account verification, Console forms, and Play App Signing inspection | Authenticated local Play Console browser | `AUTO_WITHIN_CONTRACT`; the owner assists only with sign-in/MFA/account recovery, and the agent retains Draft app/bootstrap evidence before signing |
+| Establish and control the public HTTPS privacy-policy surface | Authenticated hosting route plus Play Console | Agent-owned when the policy and host are contract-approved; any user assistance is limited to authentication |
+| First Draft→Published control | Authenticated local Play Console browser | `AUTO_WITHIN_CONTRACT` after the exact candidate is uploaded as Draft; it is not another product decision |
 | Tester acceptance, opt-in, feedback, elapsed test period, Play review, production-access decision | Google/testers | `WAIT_EXTERNAL` |
 | Production release, paid service/price, package/audience/data/permission expansion, ambiguous policy attestation | Console or API | New exact `HUMAN_DECISION` |
 
@@ -179,17 +179,16 @@ routine Wi-Fi reconnect, install, launch, smoke, capture, and review setup are
 agent-owned. Only actual ADB-trust loss/new pairing or a secure keyguard remains
 exceptional device `HUMAN_ASSIST`.
 
-Console-only does not automatically mean “human decision.” The agent prepares
-and verifies every approved value; the owner supplies access only when the
-control cannot be operated through an authenticated agent path. The current
-portfolio configuration deliberately fixes `consoleAutomation` to
-`human_assist`: no health-checked authenticated browser adapter is installed, so
-the runbook must not advertise a fictional `ready` mode. Browser automation is
-not a delivery-speed priority. Prepare one bounded packet containing all
-already-approved Console-only fields, ask for one hand-back, and resume API
-automation after validating the resulting live state. Do not add a browser
-worker, locator framework, or package-scoped browser journal merely to remove a
-rare first-app interaction.
+Console-only does not mean human-operated. The agent prepares and verifies every
+approved value and operates the Console through the authenticated local browser.
+The owner supplies only sign-in, MFA, account verification, or account recovery
+when the live session demands it. `consoleAutomation: authenticated_browser`
+makes Console-only gaps agent-owned `AUTO_PENDING` work; it does not claim that
+an authenticated session or browser controller is already healthy. Delivery
+proves navigation, inspection, input, submission, readback, and profile
+preservation before mutation. A missing controller is a bounded tooling failure,
+not a reason to delegate forms to the owner. Preserve the session across
+authentication, resume the same action, and validate every resulting live value.
 
 ## Agent commands
 
@@ -280,8 +279,8 @@ non-group/world-writable modes; both ignored redacted captures are additionally
 read-only (`0400` or `0444`). Symbolic links and writable aliases fail closed.
 
 The Android Publisher API has no content-rating questionnaire resource. The
-prepared answers are agent-owned, but entering those exact answers in Play
-Console is `HUMAN_ASSIST`, not a new product decision. After submission, the
+prepared answers and their entry through the authenticated Play Console browser
+are agent-owned. After submission, the
 agent records `schemas/play-content-rating-result.schema.json` under its raw
 SHA-256 filename. That observation binds both the questionnaire's raw bytes and
 the canonical SHA-256 of its answer array, immutable redacted Console captures
@@ -310,12 +309,11 @@ alongside every other readiness gap.
 Missing feature graphic, two current phone screenshots, the Data Safety
 CSV/declaration pair, or content-rating questionnaire are agent-owned
 `AUTO_PENDING` repository inputs, not owner questions. Establishing and
-controlling the approved public HTTPS privacy-policy URL remains
-`HUMAN_ASSIST` until a health-checked hosting adapter exists. Privacy-policy
-Console control, category/tags, exact content-rating questionnaire entry/result
-observation, target-audience/child-directed, ads, app-access, and the first
-publication are likewise `HUMAN_ASSIST` with prepared facts while their
-authenticated controls are unavailable.
+controlling the approved public HTTPS privacy-policy URL uses the appropriate
+authenticated hosting route. Privacy-policy Console control, category/tags,
+exact content-rating questionnaire entry/result observation,
+target-audience/child-directed, ads, app-access, and first publication are
+agent-owned browser operations; only authentication is `HUMAN_ASSIST`.
 
 The Android Publisher testers resource supports Google Group addresses only;
 it cannot create or select the individual-email lists available in Play Console.
@@ -324,8 +322,9 @@ read-only, deterministic replacement diff. The mutating sync validates inside a
 disposable edit, is idempotent, and requires exact package/track/sorted-group
 confirmation. Release automation uses the group bound in the active contract;
 it never falls back to a mutable publisher default. A null group is a bootstrap
-placeholder that blocks the tester mutation; group creation is bounded
-`HUMAN_ASSIST`, and the resulting exact address must be committed before retry.
+placeholder that blocks the tester mutation; contract-authorized group creation
+uses the authenticated browser route, and the resulting exact address must be
+committed before retry.
 The owner is not asked to reapprove that same assignment.
 
 The low-level tester-sync, candidate-upload, and closed-track mutations are
@@ -338,9 +337,9 @@ assertions, not new owner gates. The final bundle upload and Alpha/closed
 which is validated immediately before that same edit is committed.
 
 For an app whose overall Play state is still Draft, the API cannot complete the
-app's first publication. With the current configuration the owner performs the
-already prepared mandatory app setup and first publication as one bundled
-`HUMAN_ASSIST`. If Play requires the exact candidate to exist as a closed-track
+app's first publication. The delivery agent performs the prepared mandatory app
+setup and first publication through the authenticated local browser. If Play
+requires the exact candidate to exist as a closed-track
 Draft first, that is a one-off first-app interruption inside the same advance
 run, not an internal-testing stage or a reusable two-strategy pipeline. Once
 the app is published, later versions use the direct closed-track API path. The
@@ -349,9 +348,9 @@ doctor must not infer overall publication from a draft track alone.
 The API cannot replace the initial Play Console **Create app** flow. The release
 contract must already contain its durable public name, permanent package,
 free/paid posture, audience, contact details, declarations, and signing
-direction. The current portfolio has no authenticated browser adapter, so the
-owner performs this prepared flow as an early `HUMAN_ASSIST`, without choosing
-new values. The agent then records a schema-v1 `owner_assisted_console`
+direction. The delivery agent performs this prepared flow through the
+authenticated local browser without choosing new values. It then records the
+schema-compatible `agent_operated_console`
 bootstrap observation with `release play-bootstrap-record`. The command binds
 the active contract hash, package, app name, commercial posture, exact
 `play_developer_id` from `config/google-publishing.conf`, numeric Play app ID,
@@ -364,9 +363,9 @@ otherwise look valid.
 
 This early record is required before `signer provision`: the canonical upload
 key item is bound to the Play app ID, while the candidate cannot be signed and
-uploaded until that item exists. Create App is therefore an early access assist.
-All later mandatory app-content and first-publication controls are bundled into
-one assistance packet at the point Play requires them. Subsequent listings,
+uploaded until that item exists. Create App is therefore an early agent-owned
+Console operation. All later mandatory app-content and first-publication
+controls are automated at the point Play requires them. Subsequent listings,
 artifacts, testers, tracks, and releases use repository automation where the API
 supports them.
 

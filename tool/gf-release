@@ -310,7 +310,7 @@ validate_automation_config() {
         type == "string" and test("^PSL_[A-Z0-9_:]+$"))) and
     ((.publisherProfile.testerGroup == null) or
       (.publisherProfile.testerGroup | test("^[^@\\s]+@[^@\\s]+$"))) and
-    .publisherProfile.consoleAutomation == "human_assist" and
+    .publisherProfile.consoleAutomation == "authenticated_browser" and
     .publisherProfile.internalTrack == "internal" and
     .publisherProfile.closedTrack == "alpha" and
     .authorityDefaults.authorizedThrough == "CLOSED_TEST_STARTED" and
@@ -644,7 +644,8 @@ play_bootstrap_evidence_matches_contract() {
         test("^([0-9A-F]{2}:){31}[0-9A-F]{2}$")) and
       (.observedAt | type == "string" and
         test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
-      .source == "owner_assisted_console" and
+      (.source as $source |
+        ["agent_operated_console", "owner_assisted_console"] | index($source) != null) and
       (.reference | type == "string" and length > 0 and length <= 300 and
         (test("[\\r\\n]") | not)) and
       (.capture | keys | sort) == (["kind","path","redacted","sha256"] | sort) and
@@ -2120,7 +2121,8 @@ validate_console_readiness_evidence() {
       .game == $game and .package == $package and .versionCode == $versionCode and
       .playAppId == $playAppId and
       (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
-      .source == "owner_assisted_console" and
+      (.source as $source |
+        ["agent_operated_console", "owner_assisted_console"] | index($source) != null) and
       (.reference | type == "string" and length > 0 and length <= 300 and
         (test("[\\r\\n]") | not)) and
       .approvedInputSha256 == $approvedSha and .controls == $approvedControls and
@@ -3060,6 +3062,8 @@ record_play_app_bootstrap() {
     fail "play-bootstrap-record requires an absolute, readable, nonsymlink observation JSON file"
   jq empty "$evidence" >/dev/null 2>&1 ||
     fail "Play app bootstrap observation is not valid JSON"
+  [[ "$(jq -r '.source // empty' "$evidence")" == agent_operated_console ]] ||
+    fail "new Play app bootstrap evidence must use source agent_operated_console"
   validate_automation_config
   validate_release_state "$game"
   state_file="$active_release_state_file"
@@ -3169,6 +3173,8 @@ record_console_readiness() {
   local approved approved_sha observed_epoch now_epoch capture
   [[ "$evidence" == /* && -f "$evidence" && ! -L "$evidence" ]] ||
     fail "console readiness evidence must be an absolute, readable, nonsymlink JSON file"
+  [[ "$(jq -r '.source // empty' "$evidence" 2>/dev/null)" == agent_operated_console ]] ||
+    fail "new Console readiness evidence must use source agent_operated_console"
   validate_automation_config
   validate_release_state "$game"
   state_file="$active_release_state_file"
@@ -3197,7 +3203,8 @@ record_console_readiness() {
       .game == $game and .package == $package and .versionCode == $versionCode and
       .playAppId == $playAppId and
       (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
-      .source == "owner_assisted_console" and
+      (.source as $source |
+        ["agent_operated_console", "owner_assisted_console"] | index($source) != null) and
       (.reference | type == "string" and length > 0 and length <= 300 and
         (test("[\\r\\n]") | not)) and
       .approvedInputSha256 == $approvedSha and .controls == $approvedControls and
@@ -3540,7 +3547,7 @@ doctor_command_check() {
 }
 
 release_doctor() {
-  local game="$1" profile="$2" state_file changes tester_group app_status failed assists pending deferred
+  local game="$1" profile="$2" state_file changes tester_group app_status failed decisions assists pending deferred
   local current_state candidate_infrastructure_required readiness_status console_evidence_valid
   local listing_plan listing_stderr listing_stderr_file listing_missing listing_file
   local privacy_policy_url signing_configured console_missing
@@ -3565,7 +3572,8 @@ release_doctor() {
     doctor_check contract REVOKED "release is stopped and its automation contract is inactive"
     jq -n --arg game "$game" --arg profile "$profile" --argjson checks "$doctor_result" '
       {game: $game, profile: $profile, ready: false, technicalReady: false,
-       nextStageReady: false, targetReady: false, assistanceRequired: false,
+       nextStageReady: false, targetReady: false, decisionRequired: false,
+       assistanceRequired: false,
        automationPending: false, deferredPrerequisites: false, checks: $checks}'
     return 1
   fi
@@ -3630,8 +3638,8 @@ release_doctor() {
     doctor_check play-app-bootstrap DEFERRED \
       "Create App remains prohibited until the owner accepts the reviewed prototype"
   else
-    doctor_check play-app-bootstrap HUMAN_ASSIST \
-      "perform the prepared Create App flow once, then record its redacted Draft identity observation"
+    doctor_check play-app-bootstrap AUTO_PENDING \
+      "create the contract-bound app through the authenticated browser, then record its sanitized Draft identity observation"
   fi
   tester_group="$(resolved_tester_group "$state_file")"
   if [[ "$tester_group" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]]; then
@@ -3640,8 +3648,8 @@ release_doctor() {
     doctor_check tester-group DEFERRED \
       "configure the reusable owner-approved group before closed activation; it does not block candidate qualification or direct closed-test preparation"
   else
-    doctor_check tester-group HUMAN_ASSIST \
-      "configure one owner-approved Google Group in the committed per-version release contract"
+    doctor_check tester-group HUMAN_DECISION \
+      "bind an exact owner-approved Google Group in the per-version release contract before tester mutation"
   fi
   app_status="$(jq -r '.external.appStatus // "unknown"' "$state_file")"
   console_evidence_valid=false
@@ -3659,17 +3667,17 @@ release_doctor() {
     doctor_check play-first-publication "$readiness_status" \
       "record and commit the content-bound authenticated Console readiness observation"
   elif [[ "$app_status" == draft && "$current_state" == INTERNAL_DRAFT_PREPARED ]]; then
-    doctor_check play-first-publication HUMAN_ASSIST \
-      "the exact candidate is uploaded as Draft; perform the prepared first Draft-to-Published Console control"
+    doctor_check play-first-publication AUTO_PENDING \
+      "the exact candidate is uploaded as Draft; perform the contract-bound first publication through the authenticated browser"
   elif [[ "$app_status" == draft ]]; then
     doctor_check play-first-publication DEFERRED \
       "first publication follows signing and direct preparation of the exact closed-track candidate as Draft"
   elif [[ "$play_identity_ready" == false ]]; then
     doctor_check play-first-publication DEFERRED \
-      "first publication follows the separate early Create App assistance and exact closed-track Draft preparation"
+      "first publication follows the separate early agent-operated Create App action and exact closed-track Draft preparation"
   else
-    doctor_check play-first-publication HUMAN_ASSIST \
-      "Play app is $app_status; record its truthful lifecycle before first publication"
+    doctor_check play-first-publication AUTO_PENDING \
+      "reconcile the Play app's $app_status lifecycle through the authenticated browser and record the truthful result"
   fi
   if [[ "$candidate_infrastructure_required" == false ]]; then
     doctor_check signer-manifest SKIP "exact signed candidate is already retained; signer infrastructure is not a closed-promotion prerequisite"
@@ -3713,12 +3721,12 @@ release_doctor() {
     if [[ "$privacy_policy_url" =~ ^https://[^[:space:]]+$ ]]; then
       doctor_check play-privacy-policy PASS "versioned public HTTPS privacy-policy URL is present"
     else
-      readiness_status=HUMAN_ASSIST
+      readiness_status=AUTO_PENDING
       if [[ "$current_state" == MVP_FROZEN || "$current_state" == CANDIDATE_QUALIFIED ]]; then
         readiness_status=DEFERRED
       fi
       doctor_check play-privacy-policy "$readiness_status" \
-        "deploy and record the approved public HTTPS privacy policy; hosting remains HUMAN_ASSIST until a repository hosting adapter is configured"
+        "deploy the approved public HTTPS privacy policy through an authenticated hosting route and record its URL"
     fi
     if content_rating="$("$content_rating_tool" validate "$game" --state "$state_file" 2>&1)"; then
       content_rating_state="$(jq -r .status <<<"$content_rating")"
@@ -3733,8 +3741,8 @@ release_doctor() {
             doctor_check play-content-rating DEFERRED \
               "$content_rating_missing; bundle exact Console entry with first publication after direct closed-track Draft preparation"
           elif [[ "$play_identity_ready" == true ]]; then
-            doctor_check play-content-rating HUMAN_ASSIST \
-              "$content_rating_missing; enter the prepared exact answers in Play Console and return redacted submission/result captures"
+            doctor_check play-content-rating AUTO_PENDING \
+              "$content_rating_missing; enter the prepared exact answers through the authenticated browser and retain sanitized result captures"
           else
             doctor_check play-content-rating DEFERRED \
               "$content_rating_missing; Console entry follows the committed Play app bootstrap identity"
@@ -3767,8 +3775,8 @@ release_doctor() {
       doctor_check play-privacy-policy DEFERRED \
         "record the approved public HTTPS privacy-policy URL after direct closed-track Draft preparation"
     else
-      doctor_check play-privacy-policy HUMAN_ASSIST \
-        "deploy and record the approved public HTTPS privacy policy; no hosting adapter is configured"
+      doctor_check play-privacy-policy AUTO_PENDING \
+        "deploy and record the approved public HTTPS privacy policy through an authenticated hosting route"
     fi
     doctor_check play-content-rating "$readiness_status" \
       "create store schema-v2 content-rating questionnaire/result pointers; do not invent ratings"
@@ -3786,8 +3794,8 @@ release_doctor() {
     doctor_check play-console-controls DEFERRED \
       "$console_missing; bundle these approved controls with first publication after direct closed-track Draft preparation"
   else
-    doctor_check play-console-controls HUMAN_ASSIST \
-      "$console_missing; use the later first-publication assistance with repository-approved values"
+    doctor_check play-console-controls AUTO_PENDING \
+      "$console_missing; apply the repository-approved values through the authenticated browser"
   fi
   if [[ "${GF_RELEASE_DOCTOR_SKIP_EXTERNAL:-false}" != "true" ]]; then
     if [[ "$pre_go" == true ]]; then
@@ -3883,21 +3891,24 @@ release_doctor() {
     doctor_check external-probes SKIP "GF_RELEASE_DOCTOR_SKIP_EXTERNAL=true"
   fi
   failed="$(jq '[.[] | select(.status == "FAIL")] | length' <<<"$doctor_result")"
+  decisions="$(jq '[.[] | select(.status == "HUMAN_DECISION")] | length' <<<"$doctor_result")"
   assists="$(jq '[.[] | select(.status == "HUMAN_ASSIST")] | length' <<<"$doctor_result")"
   pending="$(jq '[.[] | select(.status == "AUTO_PENDING")] | length' <<<"$doctor_result")"
   deferred="$(jq '[.[] | select(.status == "DEFERRED")] | length' <<<"$doctor_result")"
   jq -n --arg game "$game" --arg profile "$profile" --argjson checks "$doctor_result" \
     --argjson technicalReady "$([[ "$failed" == 0 ]] && echo true || echo false)" \
-    --argjson nextStageReady "$([[ "$failed" == 0 && "$assists" == 0 && "$pending" == 0 ]] && echo true || echo false)" \
-    --argjson targetReady "$([[ "$failed" == 0 && "$assists" == 0 && "$pending" == 0 && "$deferred" == 0 ]] && echo true || echo false)" \
+    --argjson nextStageReady "$([[ "$failed" == 0 && "$decisions" == 0 && "$assists" == 0 && "$pending" == 0 ]] && echo true || echo false)" \
+    --argjson targetReady "$([[ "$failed" == 0 && "$decisions" == 0 && "$assists" == 0 && "$pending" == 0 && "$deferred" == 0 ]] && echo true || echo false)" \
+    --argjson decisionRequired "$([[ "$decisions" == 0 ]] && echo false || echo true)" \
     --argjson assistanceRequired "$([[ "$assists" == 0 ]] && echo false || echo true)" '
       {game: $game, profile: $profile, ready: $targetReady,
        nextStageReady: $nextStageReady, targetReady: $targetReady,
-       technicalReady: $technicalReady, assistanceRequired: $assistanceRequired,
+       technicalReady: $technicalReady, decisionRequired: $decisionRequired,
+       assistanceRequired: $assistanceRequired,
        automationPending: ([$checks[] | select(.status == "AUTO_PENDING")] | length > 0),
        deferredPrerequisites: ([$checks[] | select(.status == "DEFERRED")] | length > 0),
        checks: $checks}'
-  [[ "$failed" == 0 && "$assists" == 0 && "$pending" == 0 && "$deferred" == 0 ]] || return 1
+  [[ "$failed" == 0 && "$decisions" == 0 && "$assists" == 0 && "$pending" == 0 && "$deferred" == 0 ]] || return 1
 }
 
 inspect_artifact() {
@@ -5223,7 +5234,7 @@ json_stream() {
 update_release_state_from_plan() {
   local plan="$1" state_file mode release_status today temporary snapshot source_sha tester_group track current_state
   local internal_track
-  local candidate_runtime_evidence assistance
+  local candidate_runtime_evidence
   state_file="$(jq -r .releaseState "$plan")"
   mode="$(jq -r .mode "$plan")"
   release_status="$(jq -r .releaseStatus "$plan")"
@@ -5240,11 +5251,10 @@ update_release_state_from_plan() {
     track="$(jq -r .track "$plan")"
     internal_track="$(jq -r .publisherProfile.internalTrack "$automation_config")"
     today="$(date -u +%Y-%m-%d)"
-    assistance="Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance."
     temporary="$(mktemp "$(dirname "$state_file")/.release-state.tmp.XXXXXXXX")"
     jq --arg track "$track" --arg group "$tester_group" --arg internalTrack "$internal_track" \
       --argjson version "$(jq -r .versionCode "$plan")" --arg today "$today" \
-      --arg releaseStatus "$release_status" --arg assistance "$assistance" '
+      --arg releaseStatus "$release_status" '
         .currentHumanDecision = null |
         .external.internalTrack //= {
           name: $internalTrack,
@@ -5264,7 +5274,7 @@ update_release_state_from_plan() {
           .externalWait = "Closed-test participation, required elapsed time, and Google review are external waits; automation may monitor but cannot manufacture tester evidence."
         else
           .state = "CLOSED_TEST_PREPARED" |
-          .humanAssist = ((.humanAssist + [$assistance]) | unique) |
+          .humanAssist = [] |
           .externalWait = null
         end
       ' "$state_file" | jq -S . > "$temporary"
@@ -5325,9 +5335,7 @@ update_release_state_from_plan() {
         --argjson version "$(jq -r .versionCode "$plan")" --arg today "$today" '
           .state = "INTERNAL_DRAFT_PREPARED" |
           .currentHumanDecision = null |
-          .humanAssist = ((.humanAssist + [
-            "Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance."
-          ]) | unique) |
+          .humanAssist = [] |
           .candidate = {
             gitCommit: $commit,
             sourceSha256: $source,
@@ -5771,10 +5779,11 @@ prepare_play_listing_or_report() {
   readiness="$(release_doctor "$game" closed-test 2>/dev/null || true)"
   if ! jq -e 'type == "object" and (.checks | type == "array")' \
       <<<"$readiness" >/dev/null 2>&1; then
-    readiness='{"technicalReady":false,"nextStageReady":false,"targetReady":false,"assistanceRequired":false,"automationPending":false,"deferredPrerequisites":false,"checks":[]}'
+    readiness='{"technicalReady":false,"nextStageReady":false,"targetReady":false,"decisionRequired":false,"assistanceRequired":false,"automationPending":false,"deferredPrerequisites":false,"checks":[]}'
   fi
   classification="$(jq -r '
-    if .assistanceRequired then "HUMAN_ASSIST"
+    if .decisionRequired then "HUMAN_DECISION"
+    elif .assistanceRequired then "HUMAN_ASSIST"
     elif .automationPending then "AUTO_PENDING"
     else "FAIL"
     end
@@ -6026,7 +6035,7 @@ verify_play_generated_apks_with_journal() {
 }
 
 finalize_internal_draft_after_publication() {
-  local game="$1" plan="$2" state_file temporary today assistance
+  local game="$1" plan="$2" state_file temporary today
   validate_plan "$plan" verify_play_generated_apks
   state_file="$active_release_state_file"
   require_release_state_one_of "$state_file" "first-publication reconciliation" \
@@ -6045,12 +6054,11 @@ finalize_internal_draft_after_publication() {
       .external.generatedApks.runtimeStatus == "passed"
     ' "$state_file" >/dev/null ||
     fail "first-publication reconciliation lacks exact Play-delivered runtime qualification"
-  assistance="Complete the already-approved Play Console setup and first Draft-to-Published transition, then rerun release advance."
   today="$(date -u +%Y-%m-%d)"
   temporary="$(mktemp "$(dirname "$state_file")/.release-state.tmp.XXXXXXXX")"
-  jq --arg assistance "$assistance" --arg today "$today" '
+  jq --arg today "$today" '
       .state = "INTERNAL_QUALIFIED" |
-      .humanAssist = [.humanAssist[] | select(. != $assistance)] |
+      .humanAssist = [] |
       .external.internalTrack.status = "completed" |
       .external.lastVerified = $today |
       .externalWait = null
@@ -6470,19 +6478,13 @@ release_advance() {
       fail "Draft-prepared candidate is missing its immutable internal release plan: $internal_plan"
     if ! validate_console_readiness_evidence "$game" "$active_release_state_file"; then
       readiness_report="$(release_doctor "$game" closed-test || true)"
-      classification=HUMAN_ASSIST
-      if jq -e '.external.appStatus == "published"' "$active_release_state_file" >/dev/null; then
-        classification=AUTO_PENDING
-      fi
+      classification=AUTO_PENDING
       jq -n --arg game "$game" --arg state "$state" --arg plan "$internal_plan" \
         --arg classification "$classification" --argjson readiness "$readiness_report" '
           {game: $game, state: $state, changed: false,
            classification: $classification, plan: $plan,
-           action: (if $classification == "HUMAN_ASSIST" then
-             "Complete the already-approved Play Console controls and first Draft-to-Published transition once, then give the agent the authenticated observation to record."
-           else
-             "Commit the generated non-secret Console observation receipt and canonical release-state update."
-           end), readiness: $readiness}'
+           action: "Operate the prepared Console controls through the authenticated browser, record canonical sanitized evidence, and resume this release.",
+           readiness: $readiness}'
       return 1
     fi
     internal_track="$(jq -r .publisherProfile.internalTrack "$automation_config")"
@@ -6526,8 +6528,8 @@ release_advance() {
           jq -n --arg game "$game" --arg plan "$closed_plan" \
             --argjson readiness "$readiness_report" '
               {game:$game,state:"CLOSED_TEST_PREPARED",changed:false,
-               classification:"HUMAN_ASSIST",plan:$plan,
-               action:"Complete the already-approved first Draft-to-Published Play Console control, then record the authenticated observation.",
+               classification:"AUTO_PENDING",plan:$plan,
+               action:"Operate the prepared first-publication control through the authenticated browser and record canonical sanitized evidence.",
                readiness:$readiness}'
           return 1
         fi
@@ -6545,8 +6547,8 @@ release_advance() {
         jq -n --arg game "$game" --arg plan "$closed_plan" \
           --argjson readiness "$readiness_report" '
             {game:$game,state:"CLOSED_TEST_PREPARED",changed:true,
-             classification:"HUMAN_ASSIST",plan:$plan,
-             action:"Complete the already-approved first Draft-to-Published Play Console control, then provide one authenticated observation.",
+             classification:"AUTO_PENDING",plan:$plan,
+             action:"Operate the prepared first-publication control through the authenticated browser and record canonical sanitized evidence.",
              readiness:$readiness}'
         return 1
       fi
@@ -6615,8 +6617,8 @@ release_advance() {
     jq -n --arg game "$game" --arg plan "$closed_plan" \
       --argjson readiness "$readiness_report" '
       {game: $game, state: "CLOSED_TEST_PREPARED", changed: true,
-       classification: "HUMAN_ASSIST", plan: $plan,
-       action: "Complete the already-approved first Draft-to-Published Play Console control, then provide one authenticated observation.",
+       classification: "AUTO_PENDING", plan: $plan,
+       action: "Operate the prepared first-publication control through the authenticated browser and record canonical sanitized evidence.",
        readiness: $readiness}'
     return 1
   fi

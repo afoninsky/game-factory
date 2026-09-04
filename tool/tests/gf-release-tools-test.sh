@@ -671,7 +671,8 @@ assert_jq "$listing_plan" '
   .repositoryReadiness.consoleOnlyPendingRepositoryInputs == [
     "contentRatingQuestionnaire: exact evidence-backed IARC answers",
     "contentRatingResult: observed IARC regional ratings and certificate"] and
-  .repositoryReadiness.consoleOnlyReadiness.privacyPolicy.status == "HUMAN_ASSIST" and
+  .repositoryReadiness.consoleAutomation == "authenticated_browser" and
+  .repositoryReadiness.consoleOnlyReadiness.privacyPolicy.status == "AUTO_PENDING" and
   .repositoryReadiness.consoleOnlyReadiness.contentRating.status == "AUTO_PENDING" and
   (.boundaries.consoleOnly | index(
     "the first app-level Draft-to-Published transition") != null) and
@@ -845,7 +846,7 @@ jq -n --arg contractSha "$route_contract_sha" \
     questionnaire:{path:$questionnairePath,sha256:$questionnaireSha,
       canonicalAnswersSha256:$answersSha},
     submittedAt:"2026-08-31T10:05:00Z",observedAt:"2026-08-31T10:06:00Z",
-    source:"owner_assisted_console",reference:"Fixture Play Console IARC result",
+    source:"agent_operated_console",reference:"Fixture Play Console IARC result",
     submissionAttestation:{exactQuestionnaireSubmitted:true,answersChangedInConsole:false},
     captures:{
       questionnaireSubmission:{kind:"redacted_screenshot",
@@ -904,7 +905,8 @@ assert_jq "$complete_plan" '
     "collectsOrSharesRequiredUserData":false,"dataTypeResponseIds":[]
   } and
   .repositoryReadiness.repositoryInputsComplete == true and
-  .repositoryReadiness.consoleOnlyReadiness.privacyPolicy.status == "HUMAN_ASSIST" and
+  .repositoryReadiness.consoleAutomation == "authenticated_browser" and
+  .repositoryReadiness.consoleOnlyReadiness.privacyPolicy.status == "AUTO_PENDING" and
   .repositoryReadiness.consoleOnlyReadiness.contentRating.status == "COMPLETE" and
   (.repositoryReadiness.contentRating.questionnaire.sha256 | test("^[0-9a-f]{64}$")) and
   (.repositoryReadiness.contentRating.questionnaire.canonicalAnswersSha256 |
@@ -927,9 +929,9 @@ assert_jq "$questionnaire_only_plan" '
   .repositoryReadiness.repositoryInputsComplete == false and
   .repositoryReadiness.consoleOnlyPendingRepositoryInputs == [
     "contentRatingResult: observed IARC regional ratings and certificate"] and
-  .repositoryReadiness.consoleOnlyReadiness.contentRating.status == "HUMAN_ASSIST" and
+  .repositoryReadiness.consoleOnlyReadiness.contentRating.status == "AUTO_PENDING" and
   .repositoryReadiness.contentRating.status == "questionnaire_prepared"
-' "prepared IARC questionnaire was not classified as one Console assistance step"
+' "prepared IARC questionnaire was not classified as agent-owned browser work"
 
 unpaired_data_safety_store="$test_root/unpaired-data-safety-store.json"
 jq 'del(.dataSafetyDeclaration)' "$complete_store" >"$unpaired_data_safety_store"

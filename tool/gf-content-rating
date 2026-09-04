@@ -221,7 +221,9 @@ validate_result_shape() {
       (.canonicalAnswersSha256 | test("^[0-9a-f]{64}$"))) and
     (.submittedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
     (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
-    .source == "owner_assisted_console" and (.reference | line) and
+    (.source as $source |
+      ["agent_operated_console", "owner_assisted_console"] | index($source) != null) and
+    (.reference | line) and
     (.submissionAttestation | type == "object" and
       ((keys | sort) == (["answersChangedInConsole", "exactQuestionnaireSubmitted"] | sort)) and
       .exactQuestionnaireSubmitted == true and .answersChangedInConsole == false) and

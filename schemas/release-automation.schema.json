@@ -95,7 +95,7 @@
           "type": ["string", "null"],
           "pattern": "^[^@\\s]+@[^@\\s]+$"
         },
-        "consoleAutomation": { "const": "human_assist" }
+        "consoleAutomation": { "const": "authenticated_browser" }
       }
     },
     "authorityDefaults": { "$ref": "#/$defs/authority" },

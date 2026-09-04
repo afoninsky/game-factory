@@ -143,9 +143,10 @@ these non-secret facts before the first uploadable release:
    prohibitions on production and scope expansion.
 
 After prototype GO, the agent creates the matching Play app and applicable
-configuration under that standing contract. When an initial Console control has
-no supported authenticated agent route, the owner supplies only
-`HUMAN_ASSIST`; the product values are not decided again. AdMob, UMP, Firebase,
+configuration under that standing contract through the authenticated browser
+when the Publisher API lacks the operation. The owner supplies `HUMAN_ASSIST`
+only for an actual authentication challenge; product values are not decided
+again. AdMob, UMP, Firebase,
 Billing, analytics, or another vendor service is created only when its capability
 was explicitly approved—not as default release scaffolding.
 

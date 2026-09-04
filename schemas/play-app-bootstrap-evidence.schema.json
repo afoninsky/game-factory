@@ -62,7 +62,10 @@
       "type": "string",
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
     },
-    "source": { "const": "owner_assisted_console" },
+    "source": {
+      "enum": ["agent_operated_console", "owner_assisted_console"],
+      "description": "New observations use agent_operated_console; owner_assisted_console is retained only for immutable historical evidence."
+    },
     "reference": {
       "type": "string",
       "minLength": 1,

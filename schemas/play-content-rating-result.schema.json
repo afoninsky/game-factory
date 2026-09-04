@@ -60,7 +60,10 @@
     },
     "submittedAt": { "$ref": "#/$defs/timestamp" },
     "observedAt": { "$ref": "#/$defs/timestamp" },
-    "source": { "const": "owner_assisted_console" },
+    "source": {
+      "enum": ["agent_operated_console", "owner_assisted_console"],
+      "description": "New observations use agent_operated_console; owner_assisted_console is retained only for immutable historical evidence."
+    },
     "reference": { "$ref": "#/$defs/line" },
     "submissionAttestation": {
       "type": "object",

@@ -71,7 +71,7 @@ These are product decisions, not conclusions inferred from the sessions.
 - Iterative product work and monotonic release work need separate state domains.
 - Feedback and mechanic changes must invalidate only their dependency closure.
 - The common path must be deep while development, preview, knowledge, and
-  delivery remain independently reusable.
+  delivery remain separately composable behind one entry contract.
 - Existing craft skills and release primitives should remain authoritative.
 - State must survive tasks, linked worktrees, and crashes without duplicating
   mutable Markdown state.
@@ -81,9 +81,10 @@ These are product decisions, not conclusions inferred from the sessions.
 ### One public skill with private modules
 
 This provides the smallest caller interface and strongest information hiding.
-It was rejected because preview, knowledge, development, and delivery are useful
-independent agent capabilities; making them private would underserve explicit
-composition and direct invocation.
+It was rejected because separate skill contexts let the router load only the
+affected responsibility and keep later release work out of an iterative product
+loop. The workers remain composable implementation units, not ordinary caller
+entrypoints.
 
 ### Two public routers and many stage workers
 
@@ -115,6 +116,16 @@ Existing `game-design`, `product-design`, playtest, balance, invariants, input,
 audio, game-feel, procedural, level, AI, coverage-audit, image generation, and
 Obsidian skills retain their methods. Games Factory skills route them and do not
 paraphrase their procedures.
+
+`games-factory` is the ordinary entrypoint for every game outcome. Worker
+descriptions accept only a router-selected `nextAction` or an explicit diagnosis
+of that worker, preventing direct prompts from bypassing durable goal and
+knowledge routing.
+
+Delivery treats API coverage and human authority as separate concerns. Required
+Console-only actions use the contract-bound authenticated browser route and are
+agent-owned `AUTO_PENDING`; the owner supplies `HUMAN_ASSIST` only when the live
+session requires authentication or account recovery.
 
 The public interface is a durable goal:
 
@@ -175,7 +186,7 @@ invalidated before the synchronization base advances or product work resumes.
 - Same-source web proof is slower than disposable HTML but prevents prototype
   drift and makes early feedback much faster than APK delivery.
 - Four workers require disciplined typed handoffs, but make preview, knowledge,
-  and delivery reusable outside the complete create path.
+  and delivery reusable at the affected point of any routed goal.
 - Dependency-based evidence takes more bookkeeping than commit-wide
   invalidation and should be introduced through receipts as affected tooling is
   touched, not through a second monolithic migration.
@@ -191,6 +202,8 @@ invalidated before the synchronization base advances or product work resumes.
 The router evaluation suite covers a new game through closed testing, an early
 core pivot, presentation-only feedback, a minor mechanic change, a core
 mechanic release, a subsequent release, `HUMAN_ASSIST`, and an unchanged-
-evidence retry. Tool-level workflow tests exercise the same route decisions
-without Play mutation. Preview, knowledge verification, immutable handoff, and
-release schema behavior have focused isolated tests.
+evidence retry. Delivery-specific cases cover authentication, missing browser
+tooling, non-delegable legal authority, and ambiguous mutation recovery.
+Tool-level workflow tests exercise the same route decisions without Play
+mutation. Preview, knowledge verification, immutable handoff, and release schema
+behavior have focused isolated tests.
