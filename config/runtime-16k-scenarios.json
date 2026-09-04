@@ -54,6 +54,131 @@
           "timeoutSeconds": 20
         }
       ]
+    },
+    "program-pulse": {
+      "version": 1,
+      "coverage": "launch-play-result-replay",
+      "steps": [
+        {
+          "id": "launch-ready",
+          "phase": "launch",
+          "action": "assert-semantic",
+          "value": "One Flip Ahead game ready",
+          "timeoutSeconds": 30
+        },
+        {
+          "id": "open-difficulty",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "DIFFICULTY",
+          "waitFor": "HARD difficulty",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "select-hard",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "HARD difficulty",
+          "waitFor": "PLAY",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "open-mode",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "PLAY",
+          "waitFor": "STEP. RING TO MOVE",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "select-step",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "STEP. RING TO MOVE",
+          "waitFor": "Service bell. Tap to move",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "tutorial-move-one",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Service bell. Tap to move",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "tutorial-move-two",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Turntable A points",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "tutorial-turn",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Turntable A points",
+          "waitFor": "Turntable A points",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "tutorial-complete",
+          "phase": "result",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Kitchen complete",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hard-move-one",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Service bell. Tap to move",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hard-move-two",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Service bell. Tap to move",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hard-first-strike",
+          "phase": "result",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Dish collision",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hard-second-strike",
+          "phase": "result",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Dish collision",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hard-final-strike",
+          "phase": "result",
+          "action": "tap-semantic",
+          "value": "Service bell. Tap to move",
+          "waitFor": "Shift over",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "replay-shift",
+          "phase": "replay",
+          "action": "tap-semantic",
+          "value": "PLAY AGAIN",
+          "waitFor": "Service bell. Tap to move",
+          "timeoutSeconds": 20
+        }
+      ]
     }
   }
 }
