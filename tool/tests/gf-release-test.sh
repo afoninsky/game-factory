@@ -1450,6 +1450,15 @@ bootstrap_committed_replay="$(run_release play-bootstrap-record init-game \
   --evidence "$bootstrap_evidence")"
 jq -e '.recorded == true and .changed == false and .commitRequired == false' \
   <<<"$bootstrap_committed_replay" >/dev/null
+cp -- "$init_state" "$fixture/.gf/init-state.before-publication.json"
+jq '.external.appStatus = "published"' "$init_state" > "$init_state.tmp"
+mv -f -- "$init_state.tmp" "$init_state"
+jq -e '
+  .external.appStatus == "published" and
+  .external.playBootstrap.appStatus == "draft"
+' <<<"$(run_release status init-game --json)" >/dev/null ||
+  fail 'historical Draft bootstrap evidence did not survive app publication'
+mv -f -- "$fixture/.gf/init-state.before-publication.json" "$init_state"
 chmod 0644 "$bootstrap_receipt"
 run_release status init-game --json >/dev/null ||
   fail 'safe 0644 Git-checkout mode invalidated committed Play bootstrap evidence'

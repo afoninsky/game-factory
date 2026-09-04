@@ -583,7 +583,8 @@ play_bootstrap_state_valid() {
   jq -e --arg playAppId "$play_id" --arg developerId "$developer_id" \
     --arg signingStatus "$signing_status" \
     --arg certificate "$certificate" '
-      .external.playAppId == $playAppId and .external.appStatus == "draft" and
+      .external.playAppId == $playAppId and
+      (.external.appStatus == "draft" or .external.appStatus == "published") and
       .external.playDeveloperId == $developerId and
       .external.playAppSigningStatus == $signingStatus and
       .external.playAppSigningCertificateSha256 == $certificate
