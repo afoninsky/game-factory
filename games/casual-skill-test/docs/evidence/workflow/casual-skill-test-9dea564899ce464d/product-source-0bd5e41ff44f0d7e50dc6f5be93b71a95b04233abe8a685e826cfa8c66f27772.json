@@ -1,0 +1,10 @@
+{
+  "game": "casual-skill-test",
+  "goalId": "casual-skill-test-9dea564899ce464d",
+  "kind": "product-source-fingerprint",
+  "platform": "product",
+  "productSourceSha256": "0bd5e41ff44f0d7e50dc6f5be93b71a95b04233abe8a685e826cfa8c66f27772",
+  "requestSha256": "191751bdd86524b8e029b16f6770689eb0b4b86aeac47ec38e088092d721101c",
+  "schemaVersion": 1,
+  "webSourceSha256": "e56f9a32e07dad40f47624e52f68a98fd0d754034b0973bd10ed172a28867172"
+}
