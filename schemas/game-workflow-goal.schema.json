@@ -1,0 +1,383 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/game-workflow-goal.schema.json",
+  "title": "Games Factory resumable goal journal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "game", "nextOccurrence", "activeGoal", "history"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "nextOccurrence": { "type": "integer", "minimum": 1 },
+    "activeGoal": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/goal" }
+      ]
+    },
+    "history": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/goal" }
+    }
+  },
+  "$defs": {
+    "evidenceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conclusion",
+        "kind",
+        "path",
+        "sha256",
+        "requestSha256",
+        "successCriteriaSha256",
+        "facets",
+        "upstream"
+      ],
+      "properties": {
+        "conclusion": {
+          "enum": [
+            "DECISION_APPROVED",
+            "IMPLEMENTED",
+            "WEB_VALIDATED",
+            "FEEDBACK_REVIEWED",
+            "VERIFIED",
+            "ANDROID_ACCEPTED",
+            "HANDOFF_READY",
+            "CLOSED_TEST_DELIVERED"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "decision-receipt",
+            "product-source",
+            "preview-artifact",
+            "feedback-receipt",
+            "verification-receipt",
+            "android-decision-receipt",
+            "handoff-receipt",
+            "release-state"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._/-]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "successCriteriaSha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/facet" }
+        },
+        "upstream": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "facet": {
+      "type": "string",
+      "enum": [
+        "player-promise",
+        "rules",
+        "balance-generation",
+        "controls",
+        "presentation-assets",
+        "content-onboarding",
+        "platform-lifecycle-save",
+        "identity",
+        "capabilities-dependencies",
+        "audience-markets-commercial",
+        "store-declarations",
+        "product-source",
+        "toolchain-packaging",
+        "artifact",
+        "signer",
+        "runtime-scenario",
+        "release-version-notes",
+        "tester-group",
+        "external-play-state",
+        "material-experience",
+        "feedback-required"
+      ]
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "phase",
+        "facets",
+        "successCriteriaSha256",
+        "successCriteriaNote"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "unclassified",
+            "defect-presentation",
+            "balance-content",
+            "minor-mechanic",
+            "core-mechanic",
+            "release-contract"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "RECEIVED",
+            "ASSESSED",
+            "DECISION_APPROVED",
+            "IMPLEMENTED",
+            "WEB_VALIDATED",
+            "FEEDBACK_REVIEWED",
+            "VERIFIED",
+            "ANDROID_ACCEPTED",
+            "HANDOFF_READY"
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/facet" }
+        },
+        "successCriteriaSha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          ]
+        },
+        "successCriteriaNote": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/knowledgeNote" }
+          ]
+        }
+      }
+    },
+    "knowledgeNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noteId", "pointer", "bodySha256"],
+      "properties": {
+        "noteId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "pointer": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+        "bodySha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "releaseSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "versionCode", "state", "file"],
+      "properties": {
+        "version": { "type": ["string", "null"] },
+        "versionCode": { "type": ["integer", "null"], "minimum": 1 },
+        "state": { "type": "string" },
+        "file": { "type": ["string", "null"] }
+      }
+    },
+    "releaseTarget": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["versionName", "versionCode"],
+          "properties": {
+            "versionName": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+            },
+            "versionCode": { "type": "integer", "minimum": 1 }
+          }
+        }
+      ]
+    },
+    "beginParameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["changeClass", "releaseTarget"],
+      "properties": {
+        "changeClass": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "enum": [
+                "unclassified",
+                "defect-presentation",
+                "balance-content",
+                "minor-mechanic",
+                "core-mechanic",
+                "release-contract"
+              ]
+            }
+          ]
+        },
+        "releaseTarget": { "$ref": "#/$defs/releaseTarget" }
+      }
+    },
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "occurrence",
+        "intent",
+        "target",
+        "requestSha256",
+        "requestSummary",
+        "beginParameters",
+        "extensions",
+        "status",
+        "outcome",
+        "reason",
+        "change",
+        "constraints",
+        "releaseBaseline",
+        "releaseTarget",
+        "evidence",
+        "startedAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$"
+        },
+        "occurrence": { "type": "integer", "minimum": 1 },
+        "intent": { "enum": ["create", "improve", "deliver"] },
+        "target": {
+          "enum": [
+            "design-approved",
+            "web-feedback-ready",
+            "playable-verified",
+            "android-accepted",
+            "closed-test-delivered"
+          ]
+        },
+        "requestSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestSummary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+        },
+        "beginParameters": { "$ref": "#/$defs/beginParameters" },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "requestSha256",
+              "requestSummary",
+              "fromTarget",
+              "toTarget",
+              "extendedAt"
+            ],
+            "properties": {
+              "requestSha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "requestSummary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000,
+                "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+              },
+              "fromTarget": {
+                "enum": [
+                  "design-approved",
+                  "web-feedback-ready",
+                  "playable-verified",
+                  "android-accepted"
+                ]
+              },
+              "toTarget": { "const": "closed-test-delivered" },
+              "extendedAt": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "status": {
+          "enum": [
+            "ACTIVE",
+            "FEEDBACK_REQUESTED",
+            "HUMAN_DECISION",
+            "HUMAN_ASSIST",
+            "WAIT_EXTERNAL",
+            "COMPLETED",
+            "STOPPED",
+            "BLOCKED"
+          ]
+        },
+        "outcome": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "enum": [
+                "design-approved",
+                "web-feedback-ready",
+                "playable-verified",
+                "android-accepted",
+                "closed-test-delivered"
+              ]
+            }
+          ]
+        },
+        "reason": { "type": ["string", "null"], "maxLength": 1000 },
+        "change": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/change" }
+          ]
+        },
+        "constraints": {
+          "type": "array",
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+          }
+        },
+        "releaseBaseline": { "$ref": "#/$defs/releaseSnapshot" },
+        "releaseTarget": { "$ref": "#/$defs/releaseTarget" },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/evidenceRef" }
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

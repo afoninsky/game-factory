@@ -31,18 +31,30 @@ games-factory/
 │   ├── gf
 │   ├── gf-google
 │   ├── gf-k8s
+│   ├── gf-knowledge
+│   ├── gf-preview
 │   ├── gf-release
 │   ├── gf-runtime-16k
-│   └── gf-signer
+│   ├── gf-signer
+│   └── gf-workflow
+├── .agents/
+│   └── skills/
+│       ├── games-factory/
+│       ├── games-factory-development/
+│       ├── games-factory-preview/
+│       ├── games-factory-knowledge/
+│       └── games-factory-delivery/
 ├── games/
 │   └── <game-slug>/
 │       ├── game.yaml
 │       ├── README.md
 │       ├── AGENTS.md                 # only when local guidance is needed
 │       ├── docs/
+│       │   ├── design/                  # concise Obsidian locators
 │       │   └── releases/<version>/
 │       │       ├── release-execution.md
 │       │       └── release-state.json
+│       ├── web/                         # Flutter-generated web wrapper
 │       ├── <engine-native project>   # source, runtime assets, and code tests
 │       └── publishing/
 │           └── play/
@@ -112,12 +124,14 @@ The tree is a target topology, not a requirement to create every directory immed
 | `framework/adapters` | Integrations with Android and third-party SDKs | Business rules that can be expressed behind framework contracts |
 | `framework/testkit` | Shared fakes, contract tests, deterministic clocks and random sources, and reusable fixtures | A central home for individual game tests |
 | `tools` | Code generation, repository validation, builds, publishing orchestration, and local developer commands | Code linked into a released game |
+| `.agents/skills/games-factory*` | Outcome routing and repository-specific composition across development, preview, high-level knowledge, and closed-test delivery | Duplicated specialist craft methods or executable release state |
 | `templates` | The smallest copied skeleton needed to start a game | Copied implementations of the shared runtime |
 | `schemas` | Machine-readable contracts for repository-owned manifests | A duplicate catalog of games |
 | `config/release-automation.json` | Non-secret portfolio defaults, capability profiles, and the maximum standing authority available through closed-test start | A game's active authorization, candidate identity, tester participation, or production approval |
 | `config/runtime-16k.json` | Pinned emulator/tool archives, checksums, workload contract, and bounded semantic-smoke defaults | A candidate result, mutable cache state, ADB identity, or game-specific proof |
 | `games/<slug>/docs/releases/<version>/release-state.json` | Canonical coordination state, standing contract, candidate identity, content-addressed decision/review pointers, human assistance, external waits, and timestamped last-verified Play state | Secrets, large logs, mutable artifacts, production authorization, or prose history |
-| `docs` | Cross-game architecture, development, publishing, and research records | Game-specific source-of-truth information that belongs with a game |
+| `games/<slug>/docs/design/*.md` | Stable locators and hashes for owner-reviewable Obsidian notes | A duplicate mutable design body |
+| `docs` | Cross-game architecture, development, publishing, and research records | Owner-reviewable game-specific high-level knowledge |
 
 ## Dependency rules
 
@@ -180,9 +194,13 @@ release candidate.
 
 - Root `AGENTS.md` defines global commands, dependency rules, verification expectations, publishing safeguards, and secret-handling rules.
 - A nested `AGENTS.md` adds only local game or package knowledge and never repeats the root guidance.
-- A game's `README.md` describes its loop, controls, domain language, invariants, and local development workflow.
+- A game's `README.md` describes its local implementation and command surface;
+  owner-reviewable loop, player, mechanic, and visual decisions live in the
+  Obsidian per-game folder and are found through the repository locator.
 - `docs/architecture/decisions/` contains concise architecture decision records for the engine, monetization provider, publishing tooling, and other durable technical choices.
-- Market research and portfolio strategy remain in the Obsidian `Work/GamesFactory` project. The repository records implementation-relevant conclusions and links back to the research instead of maintaining a drifting duplicate.
+- Portfolio guidance and owner-reviewable game knowledge live in the Obsidian
+  `Work/GamesFactory` project. The repository records technical contracts and
+  concise stable-ID/hash locators instead of a drifting Markdown duplicate.
 
 ## Development interface
 
@@ -195,6 +213,10 @@ may be an optional agent-launched diagnostic only. The interface is `./tool/gf`:
 ```text
 ./tool/gf run <slug>
 ./tool/gf game create <slug> [--title <display-name>]
+./tool/gf workflow status <slug> --json
+./tool/gf knowledge verify <slug> --json
+./tool/gf preview <slug>
+./tool/gf preview status <slug> --json
 ./tool/gf release init <slug>
 ./tool/gf tooling-test
 ./tool/gf check <slug>
@@ -211,9 +233,10 @@ may be an optional agent-launched diagnostic only. The interface is `./tool/gf`:
 ./tool/gf release advance <slug> --until closed-testing
 ```
 
-The generator creates only the engine composition root, game-owned Android
-prototype directories, minimal deterministic tests, and proposed identity and
-capability metadata under a publishing-ineligible marker. It may reference a
+The generator creates only the engine composition root, game-owned Android and
+Flutter web wrapper directories, a high-level-note locator, minimal
+deterministic tests, and proposed identity/capability metadata under a
+publishing-ineligible marker. It may reference a
 reusable framework package only after that package actually exists; the current
 capsule is self-contained and does not copy a killed game's source. The
 separate, idempotent `release init` command materializes the complete inactive
@@ -276,8 +299,8 @@ The repository implements the contract-bounded, reproducible delivery seam from
 an accepted prototype to `CLOSED_TEST_STARTED`: one standing contract, a clean
 immutable candidate, early portfolio readiness, one bounded owner device review,
 parallel post-GO lanes, and Google Group tester automation. The first run used an
-internal-track detour; the required next implementation change is the smaller
-direct `CANDIDATE_QUALIFIED` → Alpha/closed transaction. Internal testing remains
+internal-track detour; the current implementation uses the smaller direct
+`CANDIDATE_QUALIFIED` → Alpha/closed transaction. Internal testing remains
 diagnostic only. Initial Console-only setup stays one bundled `HUMAN_ASSIST`, not
 a browser-automation project. Do not extract a broad framework or add production
 services merely to exercise this seam; reuse becomes production code only after

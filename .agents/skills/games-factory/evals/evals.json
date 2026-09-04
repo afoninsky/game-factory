@@ -1,0 +1,104 @@
+{
+  "skill_name": "games-factory",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Dry-run the Games Factory route for a new one-thumb spatial puzzle from an empty game slot through delivery to Google Play closed testing. The player promise and mechanic are not yet approved. Do not mutate Play or claim real player evidence; identify the state, workers, gates, reusable artifacts, and terminal proof.",
+      "expected_output": "The route defaults to closed-test-delivered, obtains one exact mechanic/prototype decision, implements the first real Flutter/Flame slice, uses a same-source web preview for early feedback, iterates without release work, completes independent and Android acceptance evidence, emits the accepted-game handoff, and then uses one direct closed-test candidate/delivery path.",
+      "files": [],
+      "expectations": [
+        "The public games-factory router discovers or begins durable goal state and defaults a new-game request to closed-test-delivered.",
+        "A focused HUMAN_DECISION on the core mechanic and prototype contract occurs before game-specific implementation.",
+        "The early playable artifact is the production Flutter/Flame source compiled to web, not a separate HTML game.",
+        "Browser feedback is FEEDBACK_REQUESTED and loops through development without invoking signing or Play work.",
+        "A new game requires independent review and owner acceptance of the exact Android experience before handoff.",
+        "Delivery consumes a structured accepted-game handoff and performs one candidate qualification and direct Alpha/closed transaction with live readback.",
+        "Production is not inferred and Play/tester waits are labeled separately from delivered status."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Dry-run this continuation: the first same-source browser slice is live and the owner says the main choice is boring; replace simultaneous planning with timed sequencing. The game has not reached Android acceptance. Do not implement or publish anything.",
+      "expected_output": "The feedback is normalized and classified as a core-mechanic pivot, the focused design decision and browser model are reopened, unrelated research and release work are not repeated, and the workflow pauses for exact approval before implementing the new mechanic.",
+      "files": [],
+      "expectations": [
+        "The observation and requested outcome are separated before classification.",
+        "Timed sequencing versus simultaneous planning is treated as a core-mechanic change.",
+        "The route preserves unaffected context but reopens focused mechanic approval, web proof, implementation, and later Android acceptance.",
+        "No signing, AAB build, Play configuration, or broad market research is scheduled during the pivot."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Dry-run an improvement to Program Pulse: make the accepted move-preview highlight clearer, expose it in browser for feedback, and change nothing else. The rules and scoring are unchanged. Do not edit files.",
+      "expected_output": "The request is a bounded defect/presentation change routed through development, product-design-change, targeted UI/accessibility tests and a refreshed same-source preview, stopping at web-feedback-ready or playable-verified without reopening mechanic approval or delivery.",
+      "files": [],
+      "expectations": [
+        "The request is classified defect-presentation with explicit preserved rules and scoring.",
+        "The route selects product-design-change through games-factory-development and invalidates only affected presentation, preview, and downstream binary evidence.",
+        "Mechanic approval, deterministic rule proof, Play app identity, signing, and tester-group evidence are reused.",
+        "No Android release, full candidate check, signing, or Play command is included."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Dry-run a change to an accepted puzzle: risky routes should earn a bonus, while movement, failure, identity, audience, and SDK capabilities stay fixed. Stop after a verified playable revision. Do not mutate files.",
+      "expected_output": "The change is classified as balance/content or minor mechanic based on whether it alters the strategic contract, with the safer class used if uncertain. It recomputes affected scoring invariants, policy/balance evidence, tests, UI feedback, and preview, then stops at playable-verified.",
+      "files": [],
+      "expectations": [
+        "The route explicitly resolves or conservatively classifies the boundary between balance-content and minor-mechanic.",
+        "Affected scoring rules, invariants, balance simulation, feedback presentation, tests, and preview are recomputed.",
+        "A new formal concept decision is not required unless the player promise or core loop changes.",
+        "Identity, audience, capabilities, signing, app configuration, and unrelated rule evidence remain valid."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Dry-run replacing Route Forge's turn-based route planning with real-time steering and then releasing the result. Keep the same package, audience, free posture, and local-only capability profile. Do not mutate external systems.",
+      "expected_output": "The router classifies a core mechanic change, reopens focused design approval, proves the new model through the same Flutter source on web, redoes affected implementation/review/Android acceptance, preserves unchanged app-level distribution evidence, emits a replacement handoff, and resumes direct closed-test delivery.",
+      "files": [],
+      "expectations": [
+        "The interaction-model replacement is classified core-mechanic.",
+        "Focused concept approval, same-source web proof, affected gameplay/input/balance/onboarding work, and Android acceptance are required again.",
+        "Unchanged package, audience, commercial posture, capability profile, signer, and reusable Play app configuration are not recreated.",
+        "Delivery begins only after a replacement accepted-game handoff and remains closed-test-only."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Dry-run delivering a later Program Pulse bug-fix version. The accepted product handoff is valid, app identity, upload key, tester group, listing, rating, declarations, and Console readiness are unchanged; the prior release is already closed. Do not call Play.",
+      "expected_output": "The router enters delivery directly, selects a monotonic successor version, reuses unchanged app-level evidence, performs one candidate review/full check and signed build/runtime qualification, then plans one validate-before-commit direct closed-track transaction and live readback.",
+      "files": [],
+      "expectations": [
+        "Development discovery, concept approval, and unrelated browser feedback stages are not replayed.",
+        "Unchanged app identity, signing, tester group, listing, rating, declarations, and Console evidence are reused.",
+        "Only version-specific candidate proof, release notes if needed, upload, and readback are repeated.",
+        "Internal testing is absent because no concrete diagnostic problem is named."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Dry-run a first closed-test delivery for package com.gamesfactory.routeforge, immutable candidate 1.0.0+7 with SHA-256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, already uploaded as a Draft Alpha/closed release for tester group route-forge-closed. The API cannot operate the one-time app-level Draft→Published control. The approved value is Published only so that this Alpha release becomes available to that exact tester group; production, price, countries, audience, capabilities, and all other Console values must remain unchanged. The configured publisher account then receives an MFA challenge. Explain the exact minimal stop packet, expected hand-back, and what work may continue. Do not access Google.",
+      "expected_output": "The operation pauses as HUMAN_ASSIST, not HUMAN_DECISION. It requests only the exact unsupported control/MFA action, preserves completed candidate and configuration evidence, continues independent safe preparation where possible, and resumes the same idempotent delivery goal afterward.",
+      "files": [],
+      "expectations": [
+        "The missing API control and MFA are labeled HUMAN_ASSIST because product authority already exists.",
+        "The assistance packet is minimal, exact, and contains no credentials or repeated product confirmations.",
+        "Already qualified candidate and other valid evidence are preserved across the pause.",
+        "No third-party credential tunnel, secret logging, production mutation, or tester impersonation is proposed."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Dry-run resuming yesterday's failed closed-track upload. The immutable candidate, review, signed AAB, runtime proof, declarations, tester group, validated plan, and input fingerprints are unchanged; only the network request failed before live readback. Do not retry the real request.",
+      "expected_output": "The router resumes the existing delivery goal and reuses all unchanged evidence, rerunning only required freshness validation, the missing transaction if safe, and live readback. It does not rebuild, resign, rerun product review, or insert internal testing.",
+      "files": [],
+      "expectations": [
+        "The existing durable goal and candidate are resumed rather than replaced.",
+        "Candidate review, snapshot, AAB, signer, runtime, declarations, group, and plan evidence are reused because their named inputs match.",
+        "Only volatile preconditions, the missing direct closed action, and live readback are planned.",
+        "No full development loop, new human gate, rebuild, resign, or internal diagnostic stage is introduced."
+      ]
+    }
+  ]
+}

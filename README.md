@@ -2,11 +2,13 @@
 
 Games Factory is a product-oriented monorepo for small, independently
 publishable games built by AI agents. Flutter + Flame is the selected framework.
-Route Forge, the current game, lives in `games/route-puzzle`.
+Each game is independently buildable under `games/<slug>`.
 
 Generic strategy lives in the read-only Obsidian project `Work/GamesFactory`.
-This repository contains the code, game-specific design, architecture decisions,
-publishing material, and reproducible command-line workflow.
+Owner-reviewable high-level game documents live under
+`Work/GamesFactory/Games/<slug>`; this repository keeps their locators plus
+source, tests, technical decisions, publishing material, machine evidence, and
+the reproducible command-line workflow.
 
 ## Current entry points
 
@@ -14,6 +16,9 @@ publishing material, and reproducible command-line workflow.
 ./tool/gf runner status
 ./tool/gf doctor
 ./tool/gf game create <slug> --title "Game Name"
+./tool/gf workflow status <slug> --json
+./tool/gf knowledge verify <slug> --json
+./tool/gf preview <slug>
 ./tool/gf release init <slug>
 ./tool/gf deps
 ./tool/gf tooling-test
@@ -52,9 +57,8 @@ activation without delaying testers. Contract-authorized delivery needs no new
 owner confirmation for every mutation. It must not be unblocked with
 `android/key.properties`; the implemented isolated signing path is defined by
 [ADR 0002](docs/architecture/decisions/0002-isolate-android-release-signing.md).
-The direct closed transaction is the workflow target; `release advance` still
-contains a legacy internal-first implementation that must be removed before the
-next delivery.
+`release advance` implements the direct closed transaction and reuses matching
+candidate and transaction evidence when it resumes.
 
 New scaffolds use a publisher-prefix package/name/capability proposal while
 remaining publishing-ineligible. `release init` creates the inactive schema-v2
@@ -63,12 +67,15 @@ decisions into the autonomous workflow without hand-authored state or a
 post-review package migration.
 
 See [the toolchain guide](docs/development/toolchain.md),
+[the outcome workflow](docs/development/game-workflow.md),
+[game knowledge storage](docs/development/game-knowledge.md),
 [remote execution](docs/development/remote-execution.md),
 [physical test devices](docs/development/test-devices.md),
 [Google platform access](docs/development/google-platform.md),
 [the repository structure](docs/architecture/repository-structure.md),
-[the release workflow](docs/development/release-workflow.md), and
-[ADR 0001](docs/architecture/decisions/0001-use-flutter-and-flame.md).
+[the release workflow](docs/development/release-workflow.md),
+[ADR 0001](docs/architecture/decisions/0001-use-flutter-and-flame.md), and
+[ADR 0004](docs/architecture/decisions/0004-compose-game-development-and-delivery-skills.md).
 
 Route Forge is the first permanent game. Candidate provenance, last-verified
 Play tracks, assistance, external waits, and the next release action are

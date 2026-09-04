@@ -5,10 +5,12 @@ eligible and contains no approved game-specific mechanic yet.
 
 ## Boundaries
 
-- Record and approve the core mechanic and prototype contract in
-  `docs/design/brief.md` before implementing game-specific gameplay. Once its
-  decision receipt is recorded, keep that brief byte-stable; machine state and
-  immutable receipts own later lifecycle status.
+- Create and approve the core mechanic and prototype contract through the
+  `games-factory` workflow, storing its owner-reviewable brief through
+  `games-factory-knowledge`; `docs/design/brief.md` is its stable repository
+  locator. Keep the approved note content hash bound in that pointer and
+  decision receipt; machine state and immutable receipts own later lifecycle
+  status.
 - Keep deterministic rules and transitions in plain Dart. Flame owns the
   playable surface; Flutter owns semantic menus and overlays.
 - Treat the generated package/name/profile as an inactive proposal in the first
@@ -21,10 +23,16 @@ eligible and contains no approved game-specific mechanic yet.
 From the repository root, resolve the updated workspace once and then verify:
 
 ```bash
+./tool/gf workflow status @@SLUG@@ --json
 ./tool/gf deps
 ./tool/gf verify @@SLUG@@ --profile prototype
+./tool/gf preview @@SLUG@@
 ./tool/gf build @@SLUG@@ android
 ```
+
+`gf preview` compiles this same Flutter/Flame source for web on the Kubernetes
+runner and exposes the verified build from a private, locked-down Docker static
+server. It is the fast feedback artifact; it is not a separate web game.
 
 The Android ID `@@PACKAGE@@` is the publisher-prefix proposal. The scaffold is
 still publishing-ineligible and must never be uploaded to Play. Initialize the

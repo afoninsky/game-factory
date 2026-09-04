@@ -1,0 +1,807 @@
+#!/usr/bin/env python3
+"""Read-only verifier for Games Factory high-level Markdown ownership."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+from pathlib import Path
+from typing import Any
+
+
+DEFAULT_VAULT_ROOT = Path("/home/codex/vaults/obsidian")
+GAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+NOTE_ID_PURPOSE_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+SCALAR_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:[ \t]*(.*))?$")
+
+
+class KnowledgeError(Exception):
+    pass
+
+
+def usage() -> None:
+    print(
+        "Usage: ./tool/gf knowledge verify <game> [--json]\n"
+        "  GF_KNOWLEDGE_VAULT_ROOT  canonical absolute Obsidian vault root",
+        file=sys.stderr,
+    )
+
+
+def issue(code: str, message: str, locator: str | None = None) -> dict[str, str]:
+    result = {"code": code, "message": message}
+    if locator is not None:
+        result["locator"] = locator
+    return result
+
+
+def sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+def scalar_value(raw: str) -> str | None:
+    value = raw.strip()
+    if value in ("", "null", "~"):
+        return None
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        value = value[1:-1]
+    return value
+
+
+def parse_markdown(path: Path) -> tuple[dict[str, str | None], bytes]:
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise KnowledgeError(f"cannot read Markdown: {error.strerror or error}") from error
+    if not data.endswith(b"\n"):
+        raise KnowledgeError("Markdown must end with an LF newline")
+    if b"\r" in data:
+        raise KnowledgeError("Markdown must use LF line endings")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise KnowledgeError("Markdown must be valid UTF-8") from error
+
+    lines = text.split("\n")
+    if not lines or lines[0] != "---":
+        raise KnowledgeError("Markdown must begin with YAML frontmatter")
+    try:
+        end = lines.index("---", 1)
+    except ValueError as error:
+        raise KnowledgeError("Markdown frontmatter is not closed") from error
+    if end + 1 >= len(lines) or lines[end + 1] != "":
+        raise KnowledgeError("frontmatter must be followed by one separating blank line")
+
+    fields: dict[str, str | None] = {}
+    for line in lines[1:end]:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = SCALAR_RE.fullmatch(line)
+        if match is None:
+            continue
+        key = match.group(1)
+        if key in fields:
+            raise KnowledgeError(f"duplicate frontmatter key: {key}")
+        fields[key] = scalar_value(match.group(2) or "")
+
+    body = "\n".join(lines[end + 2 :]).encode("utf-8")
+    if not body.strip():
+        raise KnowledgeError("Markdown body must not be empty")
+    return fields, body
+
+
+def loose_note_id(path: Path) -> str | None:
+    """Extract only a frontmatter note ID so malformed duplicates cannot hide."""
+    try:
+        data = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    lines = data.splitlines()
+    if not lines or lines[0] != "---":
+        return None
+    for line in lines[1:]:
+        if line == "---":
+            return None
+        match = SCALAR_RE.fullmatch(line)
+        if match is not None and match.group(1) == "gf_note_id":
+            return scalar_value(match.group(2) or "")
+    return None
+
+
+def configured_vault_root() -> Path:
+    raw = os.environ.get("GF_KNOWLEDGE_VAULT_ROOT")
+    candidate = Path(raw) if raw else DEFAULT_VAULT_ROOT
+    if not candidate.is_absolute():
+        raise KnowledgeError("GF_KNOWLEDGE_VAULT_ROOT must be an absolute path")
+    if candidate.exists():
+        try:
+            if (
+                candidate.is_symlink()
+                or not candidate.is_dir()
+                or candidate.resolve(strict=True) != candidate
+            ):
+                raise KnowledgeError(
+                    "GF_KNOWLEDGE_VAULT_ROOT must be a canonical non-symlink directory"
+                )
+        except OSError as error:
+            raise KnowledgeError("cannot validate GF_KNOWLEDGE_VAULT_ROOT") from error
+    return candidate
+
+
+def validate_test_override(default_repo: Path) -> tuple[Path, Path, bool]:
+    vault_root = configured_vault_root()
+    configured = [
+        name
+        for name in (
+            "GF_KNOWLEDGE_REPO_ROOT",
+            "GF_KNOWLEDGE_TEST_VAULT_UNAVAILABLE",
+        )
+        if os.environ.get(name)
+    ]
+    if not configured:
+        return default_repo, vault_root, False
+
+    if not os.environ.get("GF_KNOWLEDGE_REPO_ROOT") or not os.environ.get(
+        "GF_KNOWLEDGE_VAULT_ROOT"
+    ):
+        raise KnowledgeError(
+            "isolated tests must set both GF_KNOWLEDGE_REPO_ROOT and "
+            "GF_KNOWLEDGE_VAULT_ROOT"
+        )
+
+    sentinel_raw = os.environ.get("GF_KNOWLEDGE_TEST_SENTINEL", "")
+    if not sentinel_raw:
+        raise KnowledgeError(
+            "test-only knowledge overrides require GF_KNOWLEDGE_TEST_SENTINEL"
+        )
+    sentinel = Path(sentinel_raw)
+    if not sentinel.is_absolute() or sentinel.name != ".gf-knowledge-test-sentinel":
+        raise KnowledgeError("invalid knowledge test sentinel")
+    root = sentinel.parent
+    if re.fullmatch(r"/tmp/gf-knowledge-test\.[A-Za-z0-9]{8}", str(root)) is None:
+        raise KnowledgeError("invalid knowledge test sentinel location")
+    try:
+        if sentinel.is_symlink() or root.is_symlink():
+            raise KnowledgeError("knowledge test sentinel paths cannot be symlinks")
+        sentinel_stat = sentinel.stat()
+        root_stat = root.stat()
+        if sentinel.resolve(strict=True) != sentinel or root.resolve(strict=True) != root:
+            raise KnowledgeError("knowledge test sentinel paths must be canonical")
+    except OSError as error:
+        raise KnowledgeError("invalid knowledge test sentinel") from error
+    if (
+        sentinel_stat.st_uid != os.getuid()
+        or root_stat.st_uid != os.getuid()
+        or stat.S_IMODE(sentinel_stat.st_mode) != 0o600
+        or stat.S_IMODE(root_stat.st_mode) != 0o700
+    ):
+        raise KnowledgeError("unsafe knowledge test sentinel ownership or permissions")
+    if sentinel.read_text(encoding="utf-8") != "games-factory-knowledge-test:v1\n":
+        raise KnowledgeError("invalid knowledge test sentinel content")
+
+    def fixture_root(name: str, default: Path) -> Path:
+        raw = os.environ.get(name)
+        if raw is None or raw == "":
+            return default
+        candidate = Path(raw)
+        try:
+            resolved = candidate.resolve(strict=True)
+        except OSError as error:
+            raise KnowledgeError(f"{name} must be an existing test directory") from error
+        if (
+            not candidate.is_absolute()
+            or candidate.is_symlink()
+            or not resolved.is_dir()
+            or resolved != candidate
+            or root not in candidate.parents
+        ):
+            raise KnowledgeError(
+                f"{name} must be a canonical directory inside the isolated test root"
+            )
+        return candidate
+
+    forced_unavailable = os.environ.get("GF_KNOWLEDGE_TEST_VAULT_UNAVAILABLE", "")
+    if forced_unavailable not in ("", "true"):
+        raise KnowledgeError("GF_KNOWLEDGE_TEST_VAULT_UNAVAILABLE must be true when set")
+    return (
+        fixture_root("GF_KNOWLEDGE_REPO_ROOT", default_repo),
+        fixture_root("GF_KNOWLEDGE_VAULT_ROOT", vault_root),
+        forced_unavailable == "true",
+    )
+
+
+def safe_regular_file(root: Path, path: Path) -> tuple[bool, str | None]:
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False, "path is not a regular non-symlink file"
+        if path.resolve(strict=True) != path:
+            return False, "path contains a symlink or is not canonical"
+        if root.resolve(strict=True) not in path.parents:
+            return False, "path escapes its storage root"
+    except OSError as error:
+        return False, f"cannot validate path: {error.strerror or error}"
+    return True, None
+
+
+def markdown_files(root: Path) -> tuple[list[Path], list[dict[str, str]]]:
+    files: list[Path] = []
+    problems: list[dict[str, str]] = []
+    if not root.is_dir():
+        return files, problems
+    for current, directories, names in os.walk(root, followlinks=False):
+        current_path = Path(current)
+        kept_directories: list[str] = []
+        for name in directories:
+            child = current_path / name
+            if child.is_symlink():
+                problems.append(
+                    issue("UNSAFE_SYMLINK", "symlinked knowledge directory", str(child))
+                )
+            else:
+                kept_directories.append(name)
+        directories[:] = kept_directories
+        for name in names:
+            if not name.endswith(".md"):
+                continue
+            child = current_path / name
+            if child.is_symlink():
+                problems.append(
+                    issue("UNSAFE_SYMLINK", "symlinked Markdown is not accepted", str(child))
+                )
+                continue
+            if child.is_file():
+                files.append(child)
+    return sorted(files), problems
+
+
+def repo_locator(repo_root: Path, path: Path) -> str:
+    try:
+        return path.relative_to(repo_root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def vault_locator(vault_root: Path, path: Path) -> str:
+    try:
+        return path.relative_to(vault_root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def field_issues(
+    fields: dict[str, str | None],
+    expected: dict[str, str | None],
+    locator: str,
+) -> list[dict[str, str]]:
+    problems: list[dict[str, str]] = []
+    for key, value in expected.items():
+        if fields.get(key) != value:
+            problems.append(
+                issue(
+                    "FRONTMATTER_MISMATCH",
+                    f"{key} must be {json.dumps(value)}; found {json.dumps(fields.get(key))}",
+                    locator,
+                )
+            )
+    return problems
+
+
+def duplicate_locations(files: list[Path], note_id: str) -> list[Path]:
+    return [path for path in files if loose_note_id(path) == note_id]
+
+
+def validate_full_copy(
+    path: Path,
+    locator: str,
+    root: Path,
+    game: str,
+    note_id: str,
+    pointer_locator: str,
+    source_sha: str,
+    sync_sha: str,
+    *,
+    fallback: bool,
+) -> tuple[str | None, list[dict[str, str]], dict[str, str | None]]:
+    problems: list[dict[str, str]] = []
+    safe, reason = safe_regular_file(root, path)
+    if not safe:
+        return None, [issue("UNSAFE_NOTE_PATH", reason or "unsafe path", locator)], {}
+    try:
+        fields, body = parse_markdown(path)
+    except KnowledgeError as error:
+        return None, [issue("INVALID_MARKDOWN", str(error), locator)], {}
+
+    expected = {
+        "status": "active",
+        "project": "GamesFactory",
+        "game": game,
+        "gf_note_id": note_id,
+        "gf_repository_pointer": pointer_locator,
+        "gf_source_content_sha256": source_sha,
+        "gf_sync_base_sha256": sync_sha,
+    }
+    problems.extend(field_issues(fields, expected, locator))
+    if not fields.get("type") or fields.get("type") == "games-factory-note-pointer":
+        problems.append(
+            issue("INVALID_NOTE_TYPE", "full copy must have a non-pointer type", locator)
+        )
+    if fallback and fields.get("storage_status") not in ("fallback-active", "reconciled"):
+        problems.append(
+            issue(
+                "INVALID_FALLBACK_STATUS",
+                "fallback storage_status must be fallback-active or reconciled",
+                locator,
+            )
+        )
+    return sha256_bytes(body), problems, fields
+
+
+def validate_pointer(
+    repo_root: Path,
+    vault_root: Path,
+    vault_available: bool,
+    game: str,
+    pointer: Path,
+    pointer_files: list[Path],
+    vault_files: list[Path],
+    fallback_files: list[Path],
+) -> dict[str, Any]:
+    pointer_locator = repo_locator(repo_root, pointer)
+    result: dict[str, Any] = {
+        "pointer": pointer_locator,
+        "noteId": None,
+        "status": "INVALID",
+        "current": False,
+        "storageStatus": None,
+        "activeLocator": None,
+        "bodySha256": None,
+        "syncBaseSha256": None,
+        "copies": {},
+        "changedSources": [],
+        "issues": [],
+    }
+    problems: list[dict[str, str]] = result["issues"]
+    safe, reason = safe_regular_file(repo_root, pointer)
+    if not safe:
+        problems.append(issue("UNSAFE_POINTER_PATH", reason or "unsafe path", pointer_locator))
+        return result
+    try:
+        fields, _ = parse_markdown(pointer)
+    except KnowledgeError as error:
+        problems.append(issue("INVALID_POINTER", str(error), pointer_locator))
+        return result
+
+    note_id = fields.get("gf_note_id")
+    vault_path = fields.get("vault_path")
+    source_sha = fields.get("gf_source_content_sha256")
+    sync_sha = fields.get("gf_sync_base_sha256")
+    status_value = fields.get("status")
+    result["noteId"] = note_id
+    result["syncBaseSha256"] = sync_sha
+
+    problems.extend(
+        field_issues(
+            fields,
+            {"type": "games-factory-note-pointer", "game": game},
+            pointer_locator,
+        )
+    )
+    expected_prefix = f"games-factory:{game}:"
+    purpose = note_id[len(expected_prefix) :] if note_id and note_id.startswith(expected_prefix) else ""
+    if not note_id or not note_id.startswith(expected_prefix) or not NOTE_ID_PURPOSE_RE.fullmatch(purpose):
+        problems.append(
+            issue(
+                "INVALID_NOTE_ID",
+                f"gf_note_id must match games-factory:{game}:<purpose>",
+                pointer_locator,
+            )
+        )
+    expected_vault_prefix = f"Work/GamesFactory/Games/{game}/"
+    if (
+        not vault_path
+        or not vault_path.startswith(expected_vault_prefix)
+        or "/" in vault_path[len(expected_vault_prefix) :]
+        or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md", vault_path[len(expected_vault_prefix) :])
+    ):
+        problems.append(
+            issue(
+                "INVALID_VAULT_PATH",
+                f"vault_path must name one Markdown file in {expected_vault_prefix}",
+                pointer_locator,
+            )
+        )
+    if status_value == "pending":
+        if source_sha is not None or sync_sha is not None:
+            problems.append(
+                issue(
+                    "INVALID_PENDING_POINTER",
+                    "pending pointer hashes must be null",
+                    pointer_locator,
+                )
+            )
+        problems.append(
+            issue(
+                "PENDING_POINTER",
+                "pointer has no verified canonical high-level note yet",
+                pointer_locator,
+            )
+        )
+    elif status_value not in ("active", "migrated"):
+        problems.append(
+            issue(
+                "INVALID_POINTER_STATUS",
+                "pointer status must be pending, active, or migrated",
+                pointer_locator,
+            )
+        )
+    else:
+        if not isinstance(source_sha, str) or not SHA256_RE.fullmatch(source_sha):
+            problems.append(
+                issue("INVALID_SOURCE_HASH", "invalid gf_source_content_sha256", pointer_locator)
+            )
+        if not isinstance(sync_sha, str) or not SHA256_RE.fullmatch(sync_sha):
+            problems.append(
+                issue("INVALID_SYNC_HASH", "invalid gf_sync_base_sha256", pointer_locator)
+            )
+        if status_value == "migrated":
+            migrated = fields.get("gf_migrated_body_sha256")
+            if not isinstance(migrated, str) or not SHA256_RE.fullmatch(migrated):
+                problems.append(
+                    issue(
+                        "INVALID_MIGRATION_HASH",
+                        "migrated pointer requires gf_migrated_body_sha256",
+                        pointer_locator,
+                    )
+                )
+
+    if not note_id or not NOTE_ID_PURPOSE_RE.fullmatch(purpose):
+        return result
+    pointer_duplicates = duplicate_locations(pointer_files, note_id)
+    if len(pointer_duplicates) != 1:
+        problems.append(
+            issue(
+                "DUPLICATE_POINTER_ID",
+                "gf_note_id appears in multiple repository pointers: "
+                + ", ".join(repo_locator(repo_root, path) for path in pointer_duplicates),
+                pointer_locator,
+            )
+        )
+    vault_matches = duplicate_locations(vault_files, note_id)
+    if len(vault_matches) > 1:
+        problems.append(
+            issue(
+                "DUPLICATE_VAULT_ID",
+                "gf_note_id appears in multiple vault notes: "
+                + ", ".join(vault_locator(vault_root, path) for path in vault_matches),
+                pointer_locator,
+            )
+        )
+    fallback_matches = duplicate_locations(fallback_files, note_id)
+    if len(fallback_matches) > 1:
+        problems.append(
+            issue(
+                "DUPLICATE_FALLBACK_ID",
+                "gf_note_id appears in multiple fallback notes: "
+                + ", ".join(repo_locator(repo_root, path) for path in fallback_matches),
+                pointer_locator,
+            )
+        )
+
+    if problems or not vault_path or not isinstance(source_sha, str) or not isinstance(sync_sha, str):
+        return result
+
+    expected_vault = vault_root / vault_path
+    vault_copy: Path | None = expected_vault if expected_vault.is_file() or expected_vault.is_symlink() else None
+    if vault_matches and expected_vault not in vault_matches:
+        problems.append(
+            issue(
+                "VAULT_LOCATOR_MISMATCH",
+                "gf_note_id exists at a different vault path than the pointer",
+                pointer_locator,
+            )
+        )
+    fallback_copy = fallback_matches[0] if len(fallback_matches) == 1 else None
+    if problems:
+        return result
+    if vault_copy is None and fallback_copy is None:
+        code = "VAULT_UNAVAILABLE" if not vault_available else "MISSING_CANONICAL_NOTE"
+        message = (
+            "vault is unavailable and no active filesystem fallback exists"
+            if not vault_available
+            else "neither the pointer's vault note nor an active fallback exists"
+        )
+        problems.append(issue(code, message, pointer_locator))
+        return result
+
+    vault_hash: str | None = None
+    vault_fields: dict[str, str | None] = {}
+    if vault_copy is not None:
+        vault_hash, copy_problems, vault_fields = validate_full_copy(
+            vault_copy,
+            vault_locator(vault_root, vault_copy),
+            vault_root,
+            game,
+            note_id,
+            pointer_locator,
+            source_sha,
+            sync_sha,
+            fallback=False,
+        )
+        problems.extend(copy_problems)
+        if vault_hash is not None:
+            result["copies"]["vault"] = {
+                "locator": vault_locator(vault_root, vault_copy),
+                "bodySha256": vault_hash,
+                "matchesSyncBase": vault_hash == sync_sha,
+            }
+    fallback_hash: str | None = None
+    fallback_fields: dict[str, str | None] = {}
+    if fallback_copy is not None:
+        fallback_root = repo_root / "games" / game / "docs" / "knowledge-fallback"
+        fallback_hash, copy_problems, fallback_fields = validate_full_copy(
+            fallback_copy,
+            repo_locator(repo_root, fallback_copy),
+            fallback_root,
+            game,
+            note_id,
+            pointer_locator,
+            source_sha,
+            sync_sha,
+            fallback=True,
+        )
+        problems.extend(copy_problems)
+        if fallback_hash is not None:
+            result["copies"]["fallback"] = {
+                "locator": repo_locator(repo_root, fallback_copy),
+                "bodySha256": fallback_hash,
+                "matchesSyncBase": fallback_hash == sync_sha,
+            }
+    if problems:
+        return result
+
+    vault_changed = vault_hash is not None and vault_hash != sync_sha
+    fallback_changed = fallback_hash is not None and fallback_hash != sync_sha
+    if vault_changed:
+        result["changedSources"].append("vault")
+    if fallback_changed:
+        result["changedSources"].append("fallback")
+
+    if vault_hash is not None and fallback_hash is not None:
+        if fallback_fields.get("storage_status") == "fallback-active":
+            result["status"] = "CONFLICT"
+            result["storageStatus"] = "RECONCILIATION_REQUIRED"
+            problems.append(
+                issue(
+                    "MULTIPLE_ACTIVE_COPIES",
+                    "vault note and fallback are both marked active",
+                    pointer_locator,
+                )
+            )
+            return result
+        if vault_changed and fallback_changed:
+            result["status"] = "CONFLICT"
+            result["storageStatus"] = "RECONCILIATION_REQUIRED"
+            problems.append(
+                issue(
+                    "DIVERGED_FROM_COMMON_BASE",
+                    "vault and fallback bodies both changed from gf_sync_base_sha256",
+                    pointer_locator,
+                )
+            )
+            return result
+        result["activeLocator"] = vault_locator(vault_root, vault_copy) if vault_copy else None
+        result["bodySha256"] = vault_hash
+        result["storageStatus"] = "VAULT_PRIMARY"
+    elif vault_hash is not None:
+        result["activeLocator"] = vault_locator(vault_root, vault_copy) if vault_copy else None
+        result["bodySha256"] = vault_hash
+        result["storageStatus"] = "VAULT_PRIMARY"
+    else:
+        if fallback_fields.get("storage_status") != "fallback-active":
+            result["status"] = "INVALID"
+            result["storageStatus"] = "UNRESOLVED"
+            problems.append(
+                issue(
+                    "INACTIVE_FALLBACK",
+                    "a fallback-only note must be marked fallback-active",
+                    repo_locator(repo_root, fallback_copy) if fallback_copy else pointer_locator,
+                )
+            )
+            return result
+        result["activeLocator"] = repo_locator(repo_root, fallback_copy) if fallback_copy else None
+        result["bodySha256"] = fallback_hash
+        if vault_available:
+            result["status"] = "CHANGED"
+            result["storageStatus"] = "RECONCILIATION_REQUIRED"
+            problems.append(
+                issue(
+                    "FALLBACK_PROMOTION_REQUIRED",
+                    "vault is available; promote and verify the active fallback before use",
+                    result["activeLocator"],
+                )
+            )
+            return result
+        result["storageStatus"] = "FALLBACK_ACTIVE"
+
+    if vault_changed or fallback_changed:
+        result["status"] = "CHANGED"
+        problems.append(
+            issue(
+                "BODY_CHANGED",
+                "semantic body differs from the last classified synchronization base",
+                result["activeLocator"],
+            )
+        )
+        return result
+
+    result["status"] = "CURRENT"
+    result["current"] = True
+    return result
+
+
+def verify(
+    repo_root: Path,
+    vault_root: Path,
+    game: str,
+    *,
+    forced_vault_unavailable: bool = False,
+) -> tuple[dict[str, Any], int]:
+    design_root = repo_root / "games" / game / "docs" / "design"
+    game_root = repo_root / "games" / game
+    if not game_root.is_dir() or game_root.is_symlink():
+        raise KnowledgeError(f"unknown or unsafe game: {game}")
+    if not design_root.is_dir() or design_root.is_symlink():
+        raise KnowledgeError(f"missing or unsafe design directory for {game}")
+
+    pointer_files: list[Path] = []
+    fallback_files: list[Path] = []
+    current_scan_issues: list[dict[str, str]] = []
+    current_pointers: list[Path] = []
+    for candidate_game in sorted((repo_root / "games").iterdir()):
+        if not candidate_game.is_dir() or candidate_game.is_symlink():
+            continue
+        candidate_design = candidate_game / "docs" / "design"
+        found, found_issues = markdown_files(candidate_design)
+        pointer_files.extend(found)
+        if candidate_game.name == game:
+            current_pointers = found
+            current_scan_issues.extend(found_issues)
+        candidate_fallback = candidate_game / "docs" / "knowledge-fallback"
+        found, found_issues = markdown_files(candidate_fallback)
+        fallback_files.extend(found)
+        if candidate_game.name == game:
+            current_scan_issues.extend(found_issues)
+
+    vault_games_root = vault_root / "Work" / "GamesFactory" / "Games"
+    vault_available = (
+        not forced_vault_unavailable
+        and vault_root.is_dir()
+        and not vault_root.is_symlink()
+        and os.access(vault_root, os.R_OK | os.X_OK)
+    )
+    vault_files: list[Path] = []
+    vault_scan_issues: list[dict[str, str]] = []
+    if vault_available:
+        vault_files, vault_scan_issues = markdown_files(vault_games_root)
+        expected_vault_game_root = vault_games_root / game
+        vault_scan_issues = [
+            problem
+            for problem in vault_scan_issues
+            if problem.get("locator", "").startswith(f"{expected_vault_game_root}/")
+        ]
+
+    documents = [
+        validate_pointer(
+            repo_root,
+            vault_root,
+            vault_available,
+            game,
+            path,
+            pointer_files,
+            vault_files,
+            fallback_files,
+        )
+        for path in current_pointers
+    ]
+    aggregate_issues = current_scan_issues + vault_scan_issues
+    if not current_pointers:
+        aggregate_issues.append(
+            issue("NO_POINTERS", "game design directory contains no Markdown pointers")
+        )
+
+    statuses = {document["status"] for document in documents}
+    if aggregate_issues or "INVALID" in statuses:
+        status_value = "INVALID"
+        exit_code = 2
+    elif "CONFLICT" in statuses:
+        status_value = "CONFLICT"
+        exit_code = 4
+    elif "CHANGED" in statuses:
+        status_value = "CHANGED"
+        exit_code = 3
+    else:
+        status_value = "VALID_CURRENT"
+        exit_code = 0
+    valid = status_value == "VALID_CURRENT"
+    report: dict[str, Any] = {
+        "schemaVersion": 1,
+        "game": game,
+        "status": status_value,
+        "valid": valid,
+        "current": valid,
+        "vaultAvailable": vault_available,
+        "documents": documents,
+        "issues": aggregate_issues,
+    }
+    return report, exit_code
+
+
+def render_text(report: dict[str, Any]) -> None:
+    print(f"knowledge: {report['status']} ({report['game']})")
+    for document in report["documents"]:
+        storage = document["storageStatus"] or "UNRESOLVED"
+        print(f"- {document['pointer']}: {document['status']} {storage}")
+        for problem in document["issues"]:
+            print(f"  {problem['code']}: {problem['message']}")
+    for problem in report["issues"]:
+        print(f"- {problem['code']}: {problem['message']}")
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if len(args) not in (2, 3) or args[0] != "verify":
+        usage()
+        return 2
+    game = args[1]
+    json_output = len(args) == 3 and args[2] == "--json"
+    if len(args) == 3 and not json_output:
+        usage()
+        return 2
+    if not GAME_RE.fullmatch(game):
+        print("error: invalid game slug", file=sys.stderr)
+        return 2
+
+    default_repo = Path(__file__).resolve().parent.parent
+    try:
+        repo_root, vault_root, forced_vault_unavailable = validate_test_override(
+            default_repo
+        )
+        report, exit_code = verify(
+            repo_root,
+            vault_root,
+            game,
+            forced_vault_unavailable=forced_vault_unavailable,
+        )
+    except KnowledgeError as error:
+        if json_output:
+            print(
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "game": game,
+                        "status": "INVALID",
+                        "valid": False,
+                        "current": False,
+                        "documents": [],
+                        "issues": [issue("COMMAND_ERROR", str(error))],
+                    },
+                    separators=(",", ":"),
+                )
+            )
+        else:
+            print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    if json_output:
+        print(json.dumps(report, separators=(",", ":"), sort_keys=True))
+    else:
+        render_text(report)
+    return exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

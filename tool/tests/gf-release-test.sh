@@ -21,7 +21,7 @@ assert_fails() {
   status=$?
   set -e
   ((status != 0)) || fail "command unexpectedly succeeded: $*"
-  grep -Fq "$expected" <<<"$output" ||
+  grep -Fq -- "$expected" <<<"$output" ||
     fail "failure did not contain '$expected': $output"
 }
 
@@ -66,9 +66,11 @@ mv -f -- "$fixture/config/release-automation.json.tmp" "$fixture/config/release-
 
 cat > "$fixture/games/test-game/game.yaml" <<'EOF'
 id: test-game
+publishing_eligible: true
 android_application_id: com.polarthread.testgame
 play_app_name: Test Game
 play_console_app_id: "123456789"
+play_app_signing_status: active
 play_support_email: play@example.com
 capability_profile: local_only_no_sdk
 debug_smoke_semantics: test-game game ready
@@ -93,8 +95,19 @@ cat > "$fixture/games/init-game/pubspec.yaml" <<'EOF'
 name: init_game
 version: 0.1.0+1
 EOF
-printf 'Approved design proposal pending owner receipt.\n' > \
-  "$fixture/games/init-game/docs/design/brief.md"
+cat > "$fixture/games/init-game/docs/design/brief.md" <<'EOF'
+---
+type: games-factory-note-pointer
+status: active
+game: init-game
+gf_note_id: games-factory:init-game:design-brief
+vault_path: Work/GamesFactory/Games/init-game/brief.md
+gf_source_content_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+gf_sync_base_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+---
+
+Approved design proposal pending owner receipt.
+EOF
 cat > "$fixture/games/init-game/android/app/build.gradle.kts" <<'EOF'
 android {
     defaultConfig {
@@ -122,6 +135,11 @@ cat > "$fixture/games/legacy-game/pubspec.yaml" <<'EOF'
 name: legacy_game
 version: 0.9.0+4
 EOF
+mkdir -p "$fixture/games/legacy-game/lib" "$fixture/games/test-game/lib"
+printf '%s\n' 'const reviewedLoop = "legacy";' > \
+  "$fixture/games/legacy-game/lib/reviewed-loop.dart"
+printf '%s\n' 'const reviewedLoop = "accepted";' > \
+  "$fixture/games/test-game/lib/reviewed-loop.dart"
 jq '
   .game = "legacy-game" |
   .versionName = "0.9.0" |
@@ -215,13 +233,28 @@ create_product_evidence() {
   local artifact_relative artifact_checksum artifact_receipt
   local contract_sha review_tmp review_sha review_relative decision_tmp decision_sha decision_relative
   local disposition_tmp disposition_sha disposition_relative candidate_tmp candidate_sha candidate_relative
+  local bound_source bound_source_relative bound_source_sha
   state="$fixture/games/$game/docs/releases/$version/release-state.json"
   brief="$fixture/games/$game/docs/design/brief.md"
   execution="$fixture/games/$game/docs/releases/$version/release-execution.md"
+  bound_source_relative="games/$game/lib/reviewed-loop.dart"
+  bound_source="$fixture/$bound_source_relative"
+  bound_source_sha="$(sha256sum "$bound_source" | awk '{print $1}')"
   source="$(printf '%064d' 0 | tr '0' c)"
   artifact="$fixture/.gf/artifacts/$game/$source/android/app-debug.apk"
   mkdir -p "$(dirname "$artifact")"
-  printf '%s\n' "Approved $game mechanic, scope, G1 criteria, and original assets." > "$brief"
+  printf '%s\n' \
+    '---' \
+    'type: games-factory-note-pointer' \
+    'status: active' \
+    "game: $game" \
+    "gf_note_id: games-factory:$game:design-brief" \
+    "vault_path: Work/GamesFactory/Games/$game/brief.md" \
+    'gf_source_content_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
+    'gf_sync_base_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' \
+    '---' \
+    '' \
+    "Approved $game mechanic, scope, G1 criteria, and original assets." > "$brief"
   printf 'debug artifact for %s\n' "$game" > "$artifact"
   artifact_sha="$(sha256sum "$artifact" | awk '{print $1}')"
   artifact_relative=".gf/artifacts/$game/$source/android/app-debug.apk"
@@ -290,7 +323,8 @@ create_product_evidence() {
   jq -n --arg game "$game" --arg version "$version" --argjson code "$version_code" \
     --arg brief "games/$game/docs/design/brief.md" --arg briefSha "$brief_sha" \
     --arg execution "games/$game/docs/releases/$version/release-execution.md" \
-    --arg executionSha "$execution_sha" --arg source "$source" \
+    --arg executionSha "$execution_sha" --arg boundSource "$bound_source_relative" \
+    --arg boundSourceSha "$bound_source_sha" --arg source "$source" \
     --arg artifact ".gf/artifacts/$game/$source/android/app-debug.apk" \
     --arg artifactSha "$artifact_sha" --arg package "$package" '
       {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
@@ -305,7 +339,8 @@ create_product_evidence() {
            sourceSha256:$source,package:$package,versionName:$version,versionCode:$code}},
        checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
          map({id:.,result:"PASS",detail:(. + " fixture passed")}),
-       evidence:[{path:$brief,sha256:$briefSha},{path:$execution,sha256:$executionSha}]}
+       evidence:[{path:$brief,sha256:$briefSha},{path:$execution,sha256:$executionSha},
+         {path:$boundSource,sha256:$boundSourceSha}]}
     ' > "$review_tmp"
   review_sha="$(sha256sum "$review_tmp" | awk '{print $1}')"
   review_relative="games/$game/docs/releases/$version/evidence/reviews/$review_sha.json"
@@ -336,7 +371,8 @@ create_product_evidence() {
   jq -n --arg game "$game" --arg version "$version" --argjson code "$version_code" \
     --arg brief "games/$game/docs/design/brief.md" --arg briefSha "$brief_sha" \
     --arg execution "games/$game/docs/releases/$version/release-execution.md" \
-    --arg executionSha "$execution_sha" --arg source "$source" \
+    --arg executionSha "$execution_sha" --arg boundSource "$bound_source_relative" \
+    --arg boundSourceSha "$bound_source_sha" --arg source "$source" \
     --arg artifact ".gf/artifacts/$game/$source/android/app-debug.apk" \
     --arg artifactSha "$artifact_sha" --arg package "$package" \
     --arg review "$review_relative" --arg reviewSha "$review_sha" \
@@ -357,7 +393,8 @@ create_product_evidence() {
        checks:["device_review","core_loop","retry_motivation","product_identity","audience",
          "commercial_model","capability_scope","closed_test_authority"] |
          map({id:.,result:"PASS",detail:(. + " explicitly approved")}),
-       evidence:[{path:$brief,sha256:$briefSha},{path:$execution,sha256:$executionSha}]}
+       evidence:[{path:$brief,sha256:$briefSha},{path:$execution,sha256:$executionSha},
+         {path:$boundSource,sha256:$boundSourceSha}]}
     ' > "$disposition_tmp"
   disposition_sha="$(sha256sum "$disposition_tmp" | awk '{print $1}')"
   disposition_relative="games/$game/docs/releases/$version/evidence/decisions/$disposition_sha.json"
@@ -413,6 +450,64 @@ printf 'sanitized authenticated Console readiness fixture\n' > "$capture"
 capture_sha="$(sha256sum "$capture" | awk '{print $1}')"
 chmod 0444 "$capture"
 fixture_contract_sha="$(jq -Sc .automationContract "$fixture_state" | sha256sum | awk '{print $1}')"
+test_bootstrap_observed_at="$(date -u -d '-180 seconds' +%Y-%m-%dT%H:%M:%SZ)"
+test_bootstrap_observed_date="${test_bootstrap_observed_at%%T*}"
+test_bootstrap_developer_id="$(sed -n 's/^play_developer_id=//p' \
+  "$fixture/config/google-publishing.conf")"
+test_bootstrap_certificate="$(sed -n \
+  's/^android_app_signing_classical_certificate_sha256:[[:space:]]*//p' \
+  "$fixture/games/test-game/game.yaml")"
+test_bootstrap_capture_dir="$fixture/.gf/releases/test-game/7/evidence/play-bootstrap/captures"
+mkdir -p "$test_bootstrap_capture_dir"
+printf 'redacted existing Play app bootstrap observation\n' > \
+  "$test_bootstrap_capture_dir/pending.txt"
+test_bootstrap_capture_sha="$(sha256sum "$test_bootstrap_capture_dir/pending.txt" | awk '{print $1}')"
+test_bootstrap_capture_relative=".gf/releases/test-game/7/evidence/play-bootstrap/captures/$test_bootstrap_capture_sha.txt"
+mv -f -- "$test_bootstrap_capture_dir/pending.txt" \
+  "$fixture/$test_bootstrap_capture_relative"
+chmod 0444 "$fixture/$test_bootstrap_capture_relative"
+test_bootstrap_pending="$fixture/.gf/test-game-play-bootstrap.pending.json"
+jq -n --arg contract "$fixture_contract_sha" \
+  --arg observedAt "$test_bootstrap_observed_at" \
+  --arg developerId "$test_bootstrap_developer_id" \
+  --arg certificate "$test_bootstrap_certificate" \
+  --arg capture "$test_bootstrap_capture_relative" \
+  --arg captureSha "$test_bootstrap_capture_sha" '
+    {"$schema":"../../../../../../../schemas/play-app-bootstrap-evidence.schema.json",
+     schemaVersion:1,kind:"google-play-app-bootstrap-observation",
+     game:"test-game",versionName:"1.2.3",versionCode:7,
+     contractSha256:$contract,package:"com.polarthread.testgame",
+     appName:"Test Game",commercialModel:"free",playDeveloperId:$developerId,
+     playAppId:"123456789",appStatus:"draft",
+     appSigning:{status:"active",classicalCertificateSha256:$certificate},
+     observedAt:$observedAt,source:"owner_assisted_console",
+     reference:"redacted fixture capture of the existing Play app bootstrap",
+     capture:{kind:"sanitized_dom",path:$capture,sha256:$captureSha,redacted:true}}
+  ' > "$test_bootstrap_pending"
+test_bootstrap_sha="$(sha256sum "$test_bootstrap_pending" | awk '{print $1}')"
+test_bootstrap_relative="games/test-game/docs/releases/1.2.3/evidence/play-bootstrap/$test_bootstrap_sha.json"
+mkdir -p "$(dirname "$fixture/$test_bootstrap_relative")"
+mv -f -- "$test_bootstrap_pending" "$fixture/$test_bootstrap_relative"
+chmod 0444 "$fixture/$test_bootstrap_relative"
+jq --arg evidence "$test_bootstrap_relative" --arg sha "$test_bootstrap_sha" \
+  --arg contract "$fixture_contract_sha" --arg developerId "$test_bootstrap_developer_id" \
+  --arg certificate "$test_bootstrap_certificate" \
+  --arg observedAt "$test_bootstrap_observed_at" --arg observedDate "$test_bootstrap_observed_date" \
+  --arg capture "$test_bootstrap_capture_relative" --arg captureSha "$test_bootstrap_capture_sha" '
+    .external.playDeveloperId = $developerId |
+    .external.playAppSigningStatus = "active" |
+    .external.playAppSigningCertificateSha256 = $certificate |
+    .external.lastVerified = $observedDate |
+    .external.playBootstrap = {
+      status:"recorded",evidence:$evidence,evidenceSha256:$sha,
+      contractSha256:$contract,playAppId:"123456789",
+      playDeveloperId:$developerId,appStatus:"draft",appSigningStatus:"active",
+      appSigningCertificateSha256:$certificate,observedAt:$observedAt,
+      source:"owner_assisted_console",
+      reference:"redacted fixture capture of the existing Play app bootstrap",
+      capture:{kind:"sanitized_dom",path:$capture,sha256:$captureSha,redacted:true}}
+  ' "$fixture_state" > "$fixture_state.tmp"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
 content_prepared_at="$(date -u -d '-120 seconds' +%Y-%m-%dT%H:%M:%SZ)"
 content_submitted_at="$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)"
 content_observed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -561,7 +656,8 @@ mv -f -- "$fixture_state.tmp" "$fixture_state"
 cat > "$fixture/tool/gf" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -n "${GF_RELEASE_TEST_CALL_LOG:-}" ]]; then
+if [[ -n "${GF_RELEASE_TEST_CALL_LOG:-}" ]] &&
+  [[ "${1:-}" != knowledge || "${2:-}" != verify ]]; then
   printf '%s\n' "$*" >> "$GF_RELEASE_TEST_CALL_LOG"
 fi
 has_argument() {
@@ -622,6 +718,41 @@ validate_release_apply_capability() {
       >> "$GF_RELEASE_TEST_CAPABILITY_LOG"
   fi
 }
+if [[ "${1:-}" == knowledge && "${2:-}" == verify && "${4:-}" == --json &&
+  $# -eq 4 ]]; then
+  knowledge_status="${GF_RELEASE_TEST_KNOWLEDGE_STATUS:-VALID_CURRENT}"
+  if [[ "${GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST:-0}" == 1 &&
+    -n "${GF_RELEASE_TEST_KNOWLEDGE_CALL_LOG:-}" ]]; then
+    knowledge_call_count="$(awk -v game="$3" '
+      $1 == game { count += 1 }
+      END { print count + 0 }
+    ' "$GF_RELEASE_TEST_KNOWLEDGE_CALL_LOG")"
+    if ((knowledge_call_count > 0)); then
+      knowledge_status=CHANGED
+    else
+      knowledge_status=VALID_CURRENT
+    fi
+  fi
+  if [[ -n "${GF_RELEASE_TEST_KNOWLEDGE_CALL_LOG:-}" ]]; then
+    printf '%s %s\n' "$3" "$knowledge_status" >> "$GF_RELEASE_TEST_KNOWLEDGE_CALL_LOG"
+  fi
+  case "$knowledge_status" in
+    VALID_CURRENT) knowledge_exit=0; knowledge_valid=true ;;
+    INVALID) knowledge_exit=2; knowledge_valid=false ;;
+    CHANGED) knowledge_exit=3; knowledge_valid=false ;;
+    CONFLICT) knowledge_exit=4; knowledge_valid=false ;;
+    *) exit 9 ;;
+  esac
+  jq -cn --arg game "$3" --arg status "$knowledge_status" \
+    --argjson valid "$knowledge_valid" \
+    --arg body "${GF_RELEASE_TEST_KNOWLEDGE_BODY_SHA:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}" '
+      {schemaVersion:1,game:$game,status:$status,valid:$valid,current:$valid,
+       vaultAvailable:true,
+       documents:[{noteId:("games-factory:" + $game + ":design-brief"),
+         pointer:("games/" + $game + "/docs/design/brief.md"),bodySha256:$body}],
+       issues:[]}'
+  exit "$knowledge_exit"
+fi
 if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == publish ]] &&
   has_argument --commit "$@"; then
   apply_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
@@ -878,6 +1009,10 @@ run_release() {
     GF_RELEASE_TEST_PLAY_PARTIAL="${GF_RELEASE_TEST_PLAY_PARTIAL:-}" \
     GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE="${GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE:-0}" \
     GF_RELEASE_TEST_TESTERS_PARTIAL="${GF_RELEASE_TEST_TESTERS_PARTIAL:-0}" \
+    GF_RELEASE_TEST_KNOWLEDGE_STATUS="${GF_RELEASE_TEST_KNOWLEDGE_STATUS:-VALID_CURRENT}" \
+    GF_RELEASE_TEST_KNOWLEDGE_BODY_SHA="${GF_RELEASE_TEST_KNOWLEDGE_BODY_SHA:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}" \
+    GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST="${GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST:-0}" \
+    GF_RELEASE_TEST_KNOWLEDGE_CALL_LOG="$fixture/.gf/knowledge-calls.log" \
     "$release_tool" "$@"
 }
 
@@ -889,8 +1024,26 @@ run_release_with_external_doctor() {
     GF_RELEASE_TEST_LISTING_READY="$fixture/.gf/listing-ready" \
     GF_RELEASE_TEST_LISTING_CHANGE="$fixture/.gf/listing-change" \
     GF_RELEASE_TEST_LISTING_STDERR="${GF_RELEASE_TEST_LISTING_STDERR:-0}" \
+    GF_RELEASE_TEST_KNOWLEDGE_STATUS="${GF_RELEASE_TEST_KNOWLEDGE_STATUS:-VALID_CURRENT}" \
+    GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST="${GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST:-0}" \
+    GF_RELEASE_TEST_KNOWLEDGE_CALL_LOG="$fixture/.gf/knowledge-calls.log" \
     "$release_tool" "$@"
 }
+
+: > "$fixture/.gf/gf-calls.log"
+: > "$fixture/.gf/knowledge-calls.log"
+GF_RELEASE_TEST_KNOWLEDGE_STATUS=CHANGED
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
+  run_release status test-game --json
+GF_RELEASE_TEST_KNOWLEDGE_STATUS=INVALID
+assert_fails 'knowledge must be VALID_CURRENT before release work; found INVALID' \
+  run_release advance test-game --until closed-testing
+unset GF_RELEASE_TEST_KNOWLEDGE_STATUS
+[[ "$(grep -c '^test-game CHANGED$' "$fixture/.gf/knowledge-calls.log")" == 1 &&
+  "$(grep -c '^test-game INVALID$' "$fixture/.gf/knowledge-calls.log")" == 1 ]] ||
+  fail 'release status/advance did not invoke the exact knowledge verification barrier'
+[[ ! -s "$fixture/.gf/gf-calls.log" ]] ||
+  fail 'changed or invalid high-level knowledge reached Play-facing release work'
 
 cp -- "$fixture/games/test-game/publishing/play/store.json" \
   "$fixture/.gf/test-game-store.valid.json"
@@ -975,6 +1128,15 @@ assert_fails 'Play app name of 1-30 characters' run_release init init-game
 [[ ! -e "$init_state" ]] || fail 'overlong Play app name created release authority'
 sed -i 's/^play_app_name: This Proposed Play App Name Is Too Long$/play_app_name: Init Game/' \
   "$fixture/games/init-game/game.yaml"
+cp -- "$fixture/games/init-game/docs/design/brief.md" \
+  "$fixture/.gf/init-game-design-pointer.valid.md"
+printf 'Legacy inline design brief is not executable workflow authority.\n' > \
+  "$fixture/games/init-game/docs/design/brief.md"
+assert_fails 'valid active or migrated game-design note pointer' \
+  run_release init init-game
+[[ ! -e "$init_state" ]] || fail 'legacy inline brief created release authority'
+mv -f -- "$fixture/.gf/init-game-design-pointer.valid.md" \
+  "$fixture/games/init-game/docs/design/brief.md"
 init_result="$(run_release init init-game)"
 jq -e '
   .changed == true and .state == "DESIGN_PENDING" and
@@ -1104,6 +1266,16 @@ jq -n --arg commit "$init_commit" --arg tree "$init_tree" --arg source "$init_so
        map({id:.,result:"PASS",detail:(. + " approved")}),
      evidence:[{path:$brief,sha256:$briefSha}]}
   ' > "$init_decision"
+init_state_sha_before_knowledge_block="$(sha256sum "$init_state" | awk '{print $1}')"
+init_manifest_sha_before_knowledge_block="$(sha256sum "$fixture/games/init-game/game.yaml" | awk '{print $1}')"
+GF_RELEASE_TEST_KNOWLEDGE_STATUS=CHANGED
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
+  run_release decision-record init-game --evidence "$init_decision"
+unset GF_RELEASE_TEST_KNOWLEDGE_STATUS
+[[ "$(sha256sum "$init_state" | awk '{print $1}')" == "$init_state_sha_before_knowledge_block" &&
+  "$(sha256sum "$fixture/games/init-game/game.yaml" | awk '{print $1}')" == \
+    "$init_manifest_sha_before_knowledge_block" ]] ||
+  fail 'changed knowledge allowed decision-record to mutate product state'
 decision_result="$(run_release decision-record init-game --evidence "$init_decision")"
 jq -e '.state == "DESIGN_APPROVED" and .publishingEligible == true' \
   <<<"$decision_result" >/dev/null
@@ -1146,6 +1318,15 @@ jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
        map({id:.,result:"PASS",detail:(. + " passed")}),
      evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha}]}
   ' > "$init_review"
+init_state_sha_before_review_block="$(sha256sum "$init_state" | awk '{print $1}')"
+init_review_sha="$(sha256sum "$init_review" | awk '{print $1}')"
+GF_RELEASE_TEST_KNOWLEDGE_STATUS=CONFLICT
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CONFLICT' \
+  run_release review-record init-game --evidence "$init_review"
+unset GF_RELEASE_TEST_KNOWLEDGE_STATUS
+[[ "$(sha256sum "$init_state" | awk '{print $1}')" == "$init_state_sha_before_review_block" &&
+  ! -e "$fixture/games/init-game/docs/releases/0.1.0/evidence/reviews/$init_review_sha.json" ]] ||
+  fail 'conflicting knowledge allowed review-record to record a product conclusion'
 review_result="$(run_release review-record init-game --evidence "$init_review")"
 jq -e '.state == "PROTOTYPE_READY" and .recorded == true' <<<"$review_result" >/dev/null
 git -C "$fixture" add games/init-game
@@ -1729,6 +1910,19 @@ if sed -n '/^release_advance() {/,/^}/p' "$release_tool" |
 fi
 
 snapshot_pointer="$fixture/.gf/releases/test-game/7/current-snapshot"
+snapshot_root="$fixture/.gf/releases/test-game/7/snapshots"
+[[ ! -e "$snapshot_pointer" && ! -e "$snapshot_root" ]] ||
+  fail 'snapshot knowledge-barrier fixture unexpectedly already exists'
+: > "$fixture/.gf/knowledge-calls.log"
+GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST=1
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
+  run_release snapshot test-game
+unset GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST
+[[ ! -e "$snapshot_pointer" && ! -e "$snapshot_root" ]] ||
+  fail 'knowledge changed during snapshot creation but candidate evidence was frozen'
+[[ "$(sed -n '1p' "$fixture/.gf/knowledge-calls.log")" == 'test-game VALID_CURRENT' &&
+  "$(sed -n '2p' "$fixture/.gf/knowledge-calls.log")" == 'test-game CHANGED' ]] ||
+  fail 'release snapshot did not reverify knowledge before freezing evidence'
 snapshot_symlink_target="$fixture/.gf/snapshot-pointer-sentinel"
 printf 'do not overwrite through current-snapshot\n' > "$snapshot_symlink_target"
 snapshot_symlink_sha="$(sha256sum "$snapshot_symlink_target" | awk '{print $1}')"
@@ -1977,6 +2171,32 @@ jq -e --arg commit "$direct_candidate_commit" '.gitCommit == $commit' \
 direct_plan_file="$(jq -r .plan <<<"$direct_plan")"
 git -C "$fixture" reset --soft "$direct_candidate_commit"
 : > "$fixture/.gf/gf-calls.log"
+: > "$fixture/.gf/knowledge-calls.log"
+GF_RELEASE_TEST_KNOWLEDGE_STATUS=CHANGED
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
+  run_release apply "$direct_plan_file"
+unset GF_RELEASE_TEST_KNOWLEDGE_STATUS
+[[ ! -s "$fixture/.gf/gf-calls.log" ]] ||
+  fail 'direct release apply reached Google when knowledge was already changed'
+: > "$fixture/.gf/gf-calls.log"
+: > "$fixture/.gf/knowledge-calls.log"
+GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST=1
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
+  run_release apply "$direct_plan_file"
+unset GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST
+[[ "$(sed -n '1p' "$fixture/.gf/knowledge-calls.log")" == 'test-game VALID_CURRENT' &&
+  "$(sed -n '2p' "$fixture/.gf/knowledge-calls.log")" == 'test-game CHANGED' &&
+  "$(wc -l < "$fixture/.gf/knowledge-calls.log")" == 2 ]] ||
+  fail 'direct release apply did not reverify knowledge immediately before mutation'
+if grep -Eq '^google .* --commit( |$)' "$fixture/.gf/gf-calls.log"; then
+  fail 'direct release apply mutated Google after knowledge changed'
+fi
+knowledge_blocked_result="$fixture/.gf/releases/test-game/7/results/closed-$artifact_sha.json"
+jq -e '.status == "applying"' "$knowledge_blocked_result" >/dev/null ||
+  fail 'knowledge change did not leave a recoverable pre-mutation apply journal'
+chmod u+w -- "$knowledge_blocked_result"
+rm -f -- "$knowledge_blocked_result"
+: > "$fixture/.gf/gf-calls.log"
 : > "$fixture/.gf/capability.log"
 run_release apply "$direct_plan_file" > "$fixture/.gf/direct-closed-apply.json"
 jq -e '
@@ -2141,6 +2361,13 @@ jq -e --arg sha "$artifact_sha" '
   (.candidate.runtimeEvidence | startswith(".gf/evidence/test-game/runtime-16k/")) and
   (.candidate.runtimeContractSha256 | test("^[0-9a-f]{64}$"))
 ' <<<"$candidate_state" >/dev/null
+: > "$fixture/.gf/gf-calls.log"
+assert_fails 'missing its immutable direct closed release plan' \
+  run_release advance test-game --until closed-testing
+if grep -Eq '^google play publish test-game internal|^google play promote' \
+  "$fixture/.gf/gf-calls.log"; then
+  fail 'qualified candidate with no direct closed plan silently invoked an internal-track fallback'
+fi
 plan_again="$(GF_RELEASE_TEST_INSPECTION_JSON="$inspection" run_release plan test-game \
   --track internal --artifact "$artifact")"
 [[ "$(jq -r .planSha256 <<<"$plan_again")" == "$(jq -r .planSha256 <<<"$plan")" ]]
@@ -2413,8 +2640,28 @@ closed_update_state_backup="$fixture/.gf/closed-update-state.backup.json"
 closed_update_pubspec_backup="$fixture/.gf/closed-update-pubspec.backup.yaml"
 cp -- "$fixture_state" "$closed_update_state_backup"
 cp -- "$fixture/games/test-game/pubspec.yaml" "$closed_update_pubspec_backup"
+: > "$fixture/.gf/gf-calls.log"
+: > "$fixture/.gf/knowledge-calls.log"
+GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST=1
+assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
+  run_release supersede test-game \
+    --closed-test-update 'tester reported restart-state regression' \
+    --change-class defect-presentation \
+    --facets platform-lifecycle-save,product-source
+unset GF_RELEASE_TEST_KNOWLEDGE_CHANGE_AFTER_FIRST
+[[ ! -e "$fixture/games/test-game/docs/releases/1.2.4" &&
+  "$(cmp -s "$fixture_state" "$closed_update_state_backup"; echo $?)" == 0 &&
+  "$(cmp -s "$fixture/games/test-game/pubspec.yaml" \
+    "$closed_update_pubspec_backup"; echo $?)" == 0 ]] ||
+  fail 'knowledge changed during supersession but successor state was mutated'
+[[ "$(sed -n '1p' "$fixture/.gf/knowledge-calls.log")" == 'test-game VALID_CURRENT' &&
+  "$(sed -n '2p' "$fixture/.gf/knowledge-calls.log")" == 'test-game CHANGED' &&
+  ! -s "$fixture/.gf/gf-calls.log" ]] ||
+  fail 'release supersede did not stop before Play inspection when knowledge changed'
 closed_update="$(run_release supersede test-game \
-  --closed-test-update 'tester reported restart-state regression')"
+  --closed-test-update 'tester reported restart-state regression' \
+  --change-class defect-presentation \
+  --facets platform-lifecycle-save,product-source)"
 jq -e '
   .changed == true and .classification == "AUTO_PENDING" and
   .previousVersion == {versionName:"1.2.3",versionCode:7} and
@@ -2437,6 +2684,260 @@ jq -e '
 rm -rf -- "$(dirname "$closed_update_successor")"
 mv -f -- "$closed_update_state_backup" "$fixture_state"
 mv -f -- "$closed_update_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+
+assert_fails 'requires a reason, --change-class, and --facets' \
+  run_release supersede test-game \
+  --closed-test-update 'unclassified closed-test observation'
+material_pubspec_backup="$fixture/.gf/material-update-pubspec.backup.yaml"
+cp -- "$fixture/games/test-game/pubspec.yaml" "$material_pubspec_backup"
+material_update="$(run_release supersede test-game \
+  --closed-test-update 'minor timing change alters the reviewed control feel' \
+  --change-class minor-mechanic \
+  --facets controls,material-experience,product-source)"
+material_state="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '
+  .classification == "AUTO_PENDING" and
+  .successor.state == "DESIGN_APPROVED" and
+  (.action | contains("new owner GO disposition"))
+' <<<"$material_update" >/dev/null ||
+  fail 'material-experience update did not route through renewed Android acceptance'
+jq -e --argjson oldDesign "$(jq -c .evidence.designDecision "$fixture_state")" '
+  .state == "DESIGN_APPROVED" and .automationContract.active == false and
+  .evidence.designDecision == $oldDesign and
+  .evidence.prototypeReview == null and
+  .evidence.prototypeDisposition == null and
+  .evidence.candidateReview == null and
+  .evidence.closedTestUpdateReview == null and
+  .external.closedTestUpdate.changeClass == "minor-mechanic" and
+  .external.closedTestUpdate.facets ==
+    ["controls","material-experience","product-source"] and
+  .external.playAppId == "123456789" and
+  .automationContract.testerGroup == "factory-testers@example.com" and
+  (.external | has("internalTrack") | not) and
+  (.external | has("closedTrack") | not)
+' "$material_state" >/dev/null ||
+  fail 'material-experience successor did not preserve design/app facts and clear stale acceptance'
+jq -e '.state == "DESIGN_APPROVED" and .automationContract.active == false' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'material-experience successor is not canonically valid at DESIGN_APPROVED'
+git -C "$fixture" add games/test-game/pubspec.yaml \
+  games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: open material-experience successor'
+material_commit="$(git -C "$fixture" rev-parse HEAD)"
+material_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
+material_source="$(fixture_review_digest test-game)"
+material_brief_relative='games/test-game/docs/design/brief.md'
+material_brief_sha="$(sha256sum "$fixture/$material_brief_relative" | awk '{print $1}')"
+material_loop_relative='games/test-game/lib/reviewed-loop.dart'
+material_loop_sha="$(sha256sum "$fixture/$material_loop_relative" | awk '{print $1}')"
+material_review="$fixture/.gf/material-prototype-review.json"
+jq -n --arg commit "$material_commit" --arg tree "$material_tree" \
+  --arg source "$material_source" --arg brief "$material_brief_relative" \
+  --arg briefSha "$material_brief_sha" --arg loop "$material_loop_relative" \
+  --arg loopSha "$material_loop_sha" --arg reviewedOn "$(date -u +%Y-%m-%d)" '
+    {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
+     schemaVersion:1,kind:"prototype-independent-review",game:"test-game",
+     versionName:"1.2.4",versionCode:8,reviewedOn:$reviewedOn,
+     reviewer:{identity:"fixture-material-reviewer",role:"independent_agent_reviewer",
+       independence:"separate reviewer of the renewed material experience"},
+     provenance:"native",result:"PASS",
+     binding:{brief:{path:$brief,sha256:$briefSha},contractSha256:null,
+       source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},artifact:null},
+     checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
+       map({id:.,result:"PASS",detail:(. + " passed for renewed prototype")}),
+     evidence:[{path:$brief,sha256:$briefSha},{path:$loop,sha256:$loopSha}]}
+  ' > "$material_review"
+material_review_result="$(run_release review-record test-game --evidence "$material_review")"
+jq -e '.recorded == true and .state == "PROTOTYPE_READY"' \
+  <<<"$material_review_result" >/dev/null ||
+  fail 'material-experience successor could not enter the renewed disposition state'
+jq -e '
+  .state == "PROTOTYPE_READY" and .automationContract.active == false and
+  .evidence.prototypeReview != null and .evidence.prototypeDisposition == null
+' <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'material-experience successor did not await a new Android owner disposition'
+rm -rf -- "$(dirname "$material_state")"
+mv -f -- "$material_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+git -C "$fixture" add -A games/test-game
+git -C "$fixture" commit -qm 'test: restore delivered baseline after material route'
+
+closed_complete_state_backup="$fixture/.gf/closed-complete-state.backup.json"
+closed_complete_pubspec_backup="$fixture/.gf/closed-complete-pubspec.backup.yaml"
+cp -- "$fixture_state" "$closed_complete_state_backup"
+cp -- "$fixture/games/test-game/pubspec.yaml" "$closed_complete_pubspec_backup"
+jq '.state = "CLOSED_TEST_COMPLETE"' "$closed_complete_state_backup" > "$fixture_state.tmp"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
+git -C "$fixture" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$fixture" commit -qm 'test: mark delivered closed-test baseline complete'
+jq -e '.state == "CLOSED_TEST_COMPLETE"' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'closed-test complete fixture is not canonically delivered'
+complete_successor="$(run_release supersede test-game \
+  --closed-test-update 'follow-up defect reported after observation completed' \
+  --change-class defect-presentation --facets product-source)"
+complete_state="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '.previousVersion == {versionName:"1.2.3",versionCode:7} and
+  .successor.state == "PROTOTYPE_ACCEPTED"' <<<"$complete_successor" >/dev/null ||
+  fail 'CLOSED_TEST_COMPLETE did not create a bounded successor'
+jq -e '.external.supersededFrom.state == "CLOSED_TEST_COMPLETE" and
+  .external.closedTestUpdate.changeClass == "defect-presentation"' \
+  "$complete_state" >/dev/null ||
+  fail 'completed closed-test successor lost its actual predecessor state'
+rm -rf -- "$(dirname "$complete_state")"
+mv -f -- "$closed_complete_state_backup" "$fixture_state"
+mv -f -- "$closed_complete_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+git -C "$fixture" add games/test-game/pubspec.yaml \
+  games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$fixture" commit -qm 'test: restore started closed-test baseline'
+
+assert_fails 'requires a nonempty single-line reason' \
+  run_release supersede test-game --core-mechanic-change $'replace loop\nwithout approval'
+core_change_state_sha="$(sha256sum "$fixture_state" | awk '{print $1}')"
+core_change_bootstrap="$(jq -c .external.playBootstrap "$fixture_state")"
+core_change_pubspec_backup="$fixture/.gf/core-change-pubspec.backup.yaml"
+core_change_manifest_backup="$fixture/.gf/core-change-game.backup.yaml"
+cp -- "$fixture/games/test-game/pubspec.yaml" "$core_change_pubspec_backup"
+cp -- "$fixture/games/test-game/game.yaml" "$core_change_manifest_backup"
+core_pre_supersede_head="$(git -C "$fixture" rev-parse HEAD)"
+core_delivered_candidate_commit="$(jq -r .candidate.gitCommit "$fixture_state")"
+[[ "$core_pre_supersede_head" != "$core_delivered_candidate_commit" ]] ||
+  fail 'core successor fixture did not advance beyond its delivered candidate baseline'
+: > "$fixture/.gf/gf-calls.log"
+core_change="$(run_release supersede test-game \
+  --core-mechanic-change 'replace reflex loop with deliberate route planning')"
+jq -e '
+  .changed == true and .classification == "HUMAN_DECISION" and
+  .previousVersion == {versionName:"1.2.3",versionCode:7} and
+  .successor == {
+    versionName:"1.2.4",versionCode:8,state:"DESIGN_PENDING",
+    stateFile:"games/test-game/docs/releases/1.2.4/release-state.json"} and
+  (.action | contains("new exact core-design decision"))
+' <<<"$core_change" >/dev/null ||
+  fail 'core-mechanic change did not return an exact renewed-decision contract'
+core_change_successor="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e --argjson bootstrap "$core_change_bootstrap" \
+  --arg candidateCommit "$core_delivered_candidate_commit" '
+  .state == "DESIGN_PENDING" and .versionName == "1.2.4" and
+  .versionCode == 8 and .automationContract.active == false and
+  .currentHumanDecision == null and .humanAssist == [] and
+  .externalWait == null and .candidate == null and
+  all(.evidence[]; . == null) and
+  .automationContract.testerGroup == "factory-testers@example.com" and
+  .external.appStatus == "published" and
+  .external.playAppId == "123456789" and
+  (.external.playDeveloperId | test("^[0-9]{19}$")) and
+  .external.playAppSigningStatus == "active" and
+  (.external.playAppSigningCertificateSha256 | test("^([0-9A-F]{2}:){31}[0-9A-F]{2}$")) and
+  .external.playBootstrap == $bootstrap and
+  (.external | has("internalTrack") | not) and
+  (.external | has("closedTrack") | not) and
+  (.external | has("generatedApks") | not) and
+  (.external | has("consoleReadiness") | not) and
+  (.external | has("lastVerified") | not) and
+  .external.supersededFrom.state == "CLOSED_TEST_STARTED" and
+  .external.supersededFrom.versionName == "1.2.3" and
+  .external.supersededFrom.versionCode == 7 and
+  .external.supersededFrom.sourceCommit == $candidateCommit and
+  .external.supersededFrom.reason ==
+    "core-mechanic change requires renewed design and prototype approval: replace reflex loop with deliberate route planning"
+' "$core_change_successor" >/dev/null ||
+  fail 'core-mechanic successor retained stale approval, candidate, or Play-track evidence'
+grep -Fxq 'publishing_eligible: false' "$fixture/games/test-game/game.yaml" ||
+  fail 'core-mechanic successor remained publishing eligible before renewed approval'
+jq -e '.state == "DESIGN_PENDING" and .automationContract.active == false' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'core-mechanic successor does not pass canonical release-state validation'
+core_change_doctor="$(run_release doctor test-game --profile closed-test || true)"
+jq -e '
+  any(.checks[]; .name == "play-app-bootstrap" and
+    (.status == "PASS" or .status == "AUTO_PENDING") and
+    (.detail | contains("Create App") | not)) and
+  any(.checks[]; .name == "tester-group" and .status == "PASS")
+' <<<"$core_change_doctor" >/dev/null ||
+  fail 'core-mechanic successor requested reusable Play app/bootstrap or tester setup again'
+[[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$core_change_state_sha" ]] ||
+  fail 'core-mechanic supersession changed historical closed-test evidence'
+[[ "$(grep -c '^google play status test-game$' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+  fail 'core-mechanic supersession did not use exactly one read-only Play inventory query'
+if grep -Eq '^google .* --commit( |$)' "$fixture/.gf/gf-calls.log"; then
+  fail 'core-mechanic supersession attempted a Play mutation'
+fi
+
+git -C "$fixture" add games/test-game/game.yaml games/test-game/pubspec.yaml \
+  games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: retain core-mechanic successor'
+workflow_goal_id='core-route-0123456789abcdef'
+workflow_goal_dir="$fixture/games/test-game/docs/evidence/workflow/$workflow_goal_id"
+mkdir -p "$workflow_goal_dir"
+workflow_decision_pending="$fixture/.gf/workflow-core-decision.json"
+jq -nS --arg goal "$workflow_goal_id" --arg observedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+  {schemaVersion:1,kind:"workflow-core-design-decision",ownerRole:"game-owner",
+   game:"test-game",goalId:$goal,occurrence:1,requestSha256:("b" * 64),
+   outcome:"APPROVE",observation:"Deliberate route planning is approved for the focused core revision.",
+   facets:["controls","material-experience","player-promise","rules"],
+   successCriteriaSha256:("c" * 64),
+   proposal:{noteId:"games-factory:test-game:design-brief",
+     pointer:"games/test-game/docs/design/brief.md",bodySha256:("a" * 64)},
+   checks:[
+     {id:"player-promise",result:"APPROVED"},
+     {id:"core-rules",result:"APPROVED"},
+     {id:"prototype-scope",result:"APPROVED"},
+     {id:"success-pivot-kill-criteria",result:"APPROVED"}],
+   observedAt:$observedAt}
+' > "$workflow_decision_pending"
+workflow_decision_sha="$(sha256sum "$workflow_decision_pending" | awk '{print $1}')"
+workflow_decision="$workflow_goal_dir/decision-$workflow_decision_sha.json"
+mv -f -- "$workflow_decision_pending" "$workflow_decision"
+wrong_workflow_goal_id='core-wrong-fedcba9876543210'
+wrong_workflow_goal_dir="$fixture/games/test-game/docs/evidence/workflow/$wrong_workflow_goal_id"
+mkdir -p "$wrong_workflow_goal_dir"
+wrong_workflow_pending="$fixture/.gf/workflow-core-decision-wrong.json"
+jq --arg goal "$wrong_workflow_goal_id" \
+  '.goalId = $goal | .proposal.bodySha256 = ("d" * 64)' \
+  "$workflow_decision" | jq -S . > "$wrong_workflow_pending"
+wrong_workflow_sha="$(sha256sum "$wrong_workflow_pending" | awk '{print $1}')"
+wrong_workflow_decision="$wrong_workflow_goal_dir/decision-$wrong_workflow_sha.json"
+mv -f -- "$wrong_workflow_pending" "$wrong_workflow_decision"
+git -C "$fixture" add games/test-game/docs/evidence/workflow
+git -C "$fixture" commit -qm 'test: retain goal-scoped core decision evidence'
+core_successor_sha_before_import="$(sha256sum "$core_change_successor" | awk '{print $1}')"
+assert_fails 'workflow decision no longer matches the current high-level proposal' \
+  run_release decision-import test-game --workflow-evidence "$wrong_workflow_decision"
+[[ "$(sha256sum "$core_change_successor" | awk '{print $1}')" == \
+  "$core_successor_sha_before_import" ]] ||
+  fail 'mismatched workflow decision changed the core successor'
+workflow_import="$(run_release decision-import test-game \
+  --workflow-evidence "$workflow_decision")"
+workflow_import_receipt="$fixture/$(jq -r .evidence <<<"$workflow_import")"
+jq -e --arg workflow "${workflow_decision#"$fixture/"}" \
+  --arg workflowSha "$workflow_decision_sha" '
+    .recorded == true and .outcome == "APPROVE" and .state == "DESIGN_APPROVED" and
+    .importedWorkflowDecision == {
+      goalId:"core-route-0123456789abcdef",evidence:$workflow,
+      evidenceSha256:$workflowSha}
+  ' <<<"$workflow_import" >/dev/null ||
+  fail 'goal-scoped workflow decision was not imported into the core successor'
+jq -e --arg workflow "${workflow_decision#"$fixture/"}" \
+  --arg workflowSha "$workflow_decision_sha" '
+    .kind == "core-design-decision" and .provenance == "native" and
+    .recordedVersion == "1.2.4" and .outcome == "APPROVE" and
+    any(.evidence[]; .path == $workflow and .sha256 == $workflowSha) and
+    ([.checks[].id] | sort) ==
+      ["core_mechanic","originality_assets","prototype_scope","success_pivot_kill"]
+  ' "$workflow_import_receipt" >/dev/null ||
+  fail 'workflow import did not derive the normal successor-bound decision receipt'
+jq -e '.state == "DESIGN_APPROVED" and .automationContract.active == false and
+  .evidence.designDecision != null' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'imported core decision did not leave a canonically valid DESIGN_APPROVED successor'
+grep -Fxq 'publishing_eligible: true' "$fixture/games/test-game/game.yaml" ||
+  fail 'imported core approval did not restore publishing eligibility'
+rm -rf -- "$(dirname "$core_change_successor")"
+rm -rf -- "$workflow_goal_dir" "$wrong_workflow_goal_dir"
+mv -f -- "$core_change_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+mv -f -- "$core_change_manifest_backup" "$fixture/games/test-game/game.yaml"
+git -C "$fixture" add -A games/test-game
+git -C "$fixture" commit -qm 'test: restore delivered baseline after core route'
 
 closed_started_state_backup="$fixture/.gf/closed-test-started-state.json"
 cp -- "$fixture_state" "$closed_started_state_backup"
@@ -2517,6 +3018,179 @@ jq -e '.ready == true and .technicalReady == true and
   any(.checks[]; .name == "play-listing-sync" and .status == "PASS") and
   any(.checks[]; .name == "tester-group-live" and .status == "PASS")' \
   <<<"$doctor" >/dev/null
+
+# A bounded successor may edit a file that the accepted prototype receipt bound
+# byte-for-byte. The predecessor acceptance remains immutable; a typed delta
+# review binds every changed product file before the full candidate review.
+delivered_candidate_commit="$(jq -r .candidate.gitCommit "$fixture_state")"
+delivered_candidate_source="$(jq -r .candidate.sourceSha256 "$fixture_state")"
+delivered_candidate_tree="$(git -C "$fixture" rev-parse "$delivered_candidate_commit^{tree}")"
+bounded_knowledge_body='eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
+bounded_brief="$fixture/games/test-game/docs/design/brief.md"
+sed \
+  -e "s/^gf_source_content_sha256: .*/gf_source_content_sha256: $bounded_knowledge_body/" \
+  -e "s/^gf_sync_base_sha256: .*/gf_sync_base_sha256: $bounded_knowledge_body/" \
+  "$bounded_brief" > "$bounded_brief.tmp"
+mv -f -- "$bounded_brief.tmp" "$bounded_brief"
+GF_RELEASE_TEST_KNOWLEDGE_BODY_SHA="$bounded_knowledge_body"
+printf '%s\n' 'const restartRegressionFixed = true;' >> \
+  "$fixture/games/test-game/lib/reviewed-loop.dart"
+git -C "$fixture" add games/test-game/docs/design/brief.md \
+  games/test-game/lib/reviewed-loop.dart
+git -C "$fixture" commit -qm 'fix: preserve restart state before release allocation'
+bounded_product_revision_commit="$(git -C "$fixture" rev-parse HEAD)"
+[[ "$bounded_product_revision_commit" != "$delivered_candidate_commit" ]] ||
+  fail 'bounded product revision did not advance beyond the delivered candidate'
+: > "$fixture/.gf/gf-calls.log"
+bounded_update="$(run_release supersede test-game \
+  --closed-test-update 'tester reported restart-state regression' \
+  --change-class defect-presentation \
+  --facets platform-lifecycle-save,product-source)"
+bounded_state="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '
+  .classification == "AUTO_PENDING" and
+  .successor.state == "PROTOTYPE_ACCEPTED"
+' <<<"$bounded_update" >/dev/null ||
+  fail 'bounded update did not create the expected accepted successor'
+jq -e --arg candidateCommit "$delivered_candidate_commit" \
+  --arg candidateTree "$delivered_candidate_tree" \
+  --arg candidateSource "$delivered_candidate_source" \
+  --arg revisionCommit "$bounded_product_revision_commit" '
+  .evidence.closedTestUpdateReview == null and
+  .external.closedTestUpdate.schemaVersion == 1 and
+  .external.closedTestUpdate.changeClass == "defect-presentation" and
+  .external.closedTestUpdate.facets ==
+    ["platform-lifecycle-save","product-source"] and
+  .external.closedTestUpdate.baseline.state == null and
+  (.external.closedTestUpdate.baseline.stateSha256 | test("^[0-9a-f]{64}$")) and
+  .external.supersededFrom.sourceCommit == $candidateCommit and
+  .external.closedTestUpdate.baseline.gitCommit == $candidateCommit and
+  .external.closedTestUpdate.baseline.gitTree == $candidateTree and
+  .external.closedTestUpdate.baseline.sourceSha256 == $candidateSource and
+  .external.closedTestUpdate.baseline.gitCommit != $revisionCommit and
+  .external.closedTestUpdate.baseline.productEvidence ==
+    (.evidence | {designDecision,prototypeReview,prototypeDisposition})
+' "$bounded_state" >/dev/null ||
+  fail 'bounded update lacks its exact predecessor/product-evidence baseline'
+jq -e '.state == "PROTOTYPE_ACCEPTED"' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'fresh bounded successor is not canonically resumable'
+git -C "$fixture" add games/test-game/pubspec.yaml \
+  games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: open bounded closed-test successor'
+
+bounded_verification_relative='games/test-game/docs/releases/1.2.4/targeted-verification.txt'
+printf '%s\n' \
+  'Restart-state regression test, lifecycle probe, and unchanged-loop comparison passed.' \
+  > "$fixture/$bounded_verification_relative"
+git -C "$fixture" add "$bounded_verification_relative"
+git -C "$fixture" commit -qm 'test: retain bounded update verification'
+bounded_review_commit="$(git -C "$fixture" rev-parse HEAD)"
+bounded_review_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
+bounded_review_source="$(fixture_review_digest test-game)"
+bounded_baseline_commit="$(jq -r \
+  .external.closedTestUpdate.baseline.gitCommit "$bounded_state")"
+bounded_baseline_sha="$(jq -cS .external.closedTestUpdate.baseline "$bounded_state" |
+  sha256sum | awk '{print $1}')"
+bounded_contract_sha="$(jq -Sc .automationContract "$bounded_state" |
+  sha256sum | awk '{print $1}')"
+bounded_old_pubspec_sha="$(git -C "$fixture" show \
+  "$bounded_baseline_commit:games/test-game/pubspec.yaml" | sha256sum | awk '{print $1}')"
+bounded_new_pubspec_sha="$(sha256sum "$fixture/games/test-game/pubspec.yaml" |
+  awk '{print $1}')"
+bounded_old_loop_sha="$(git -C "$fixture" show \
+  "$bounded_baseline_commit:games/test-game/lib/reviewed-loop.dart" |
+  sha256sum | awk '{print $1}')"
+bounded_new_loop_sha="$(sha256sum \
+  "$fixture/games/test-game/lib/reviewed-loop.dart" | awk '{print $1}')"
+bounded_old_brief_sha="$(git -C "$fixture" show \
+  "$bounded_baseline_commit:games/test-game/docs/design/brief.md" |
+  sha256sum | awk '{print $1}')"
+bounded_new_brief_sha="$(sha256sum "$bounded_brief" | awk '{print $1}')"
+bounded_verification_sha="$(sha256sum "$fixture/$bounded_verification_relative" |
+  awk '{print $1}')"
+bounded_review="$fixture/.gf/closed-test-update-review.json"
+jq -n --arg baseline "$bounded_baseline_sha" \
+  --arg contract "$bounded_contract_sha" --arg commit "$bounded_review_commit" \
+  --arg tree "$bounded_review_tree" --arg source "$bounded_review_source" \
+  --arg oldPubspec "$bounded_old_pubspec_sha" --arg newPubspec "$bounded_new_pubspec_sha" \
+  --arg oldLoop "$bounded_old_loop_sha" --arg newLoop "$bounded_new_loop_sha" \
+  --arg oldBrief "$bounded_old_brief_sha" --arg newBrief "$bounded_new_brief_sha" \
+  --arg verification "$bounded_verification_relative" \
+  --arg verificationSha "$bounded_verification_sha" \
+  --arg reviewedOn "$(date -u +%Y-%m-%d)" '
+    {"$schema":"../../../../../../../schemas/closed-test-update-review.schema.json",
+     schemaVersion:1,kind:"closed-test-update-review",game:"test-game",
+     versionName:"1.2.4",versionCode:8,changeClass:"defect-presentation",
+     facets:["platform-lifecycle-save","product-source"],
+     reason:"tester reported restart-state regression",reviewedOn:$reviewedOn,
+     reviewer:{identity:"fixture-delta-agent",role:"independent_agent_reviewer",
+       independence:"separate fixture reviewer of the bounded implementation delta"},
+     provenance:"native",result:"PASS",
+     binding:{baselineSha256:$baseline,contractSha256:$contract,
+       currentSource:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},
+       changedFiles:[
+         {path:"games/test-game/docs/design/brief.md",
+          beforeSha256:$oldBrief,afterSha256:$newBrief},
+         {path:"games/test-game/lib/reviewed-loop.dart",
+          beforeSha256:$oldLoop,afterSha256:$newLoop},
+         {path:"games/test-game/pubspec.yaml",
+          beforeSha256:$oldPubspec,afterSha256:$newPubspec}]},
+     checks:["scope_preserves_core_promise","targeted_regression","lifecycle",
+       "accessibility","capabilities","fallbacks"] |
+       map({id:.,result:"PASS",detail:(. + " passed for the bounded restart fix")}),
+     evidence:[{path:$verification,sha256:$verificationSha}]}
+  ' > "$bounded_review"
+bounded_review_missing_file="$fixture/.gf/closed-test-update-review-missing-file.json"
+jq '.binding.changedFiles |= map(select(.path != "games/test-game/pubspec.yaml"))' \
+  "$bounded_review" > "$bounded_review_missing_file"
+assert_fails 'does not bind the exact predecessor, changed files' \
+  run_release review-record test-game --evidence "$bounded_review_missing_file"
+bounded_review_result="$(run_release review-record test-game --evidence "$bounded_review")"
+jq -e '
+  .recorded == true and .kind == "closed-test-update-review" and
+  .state == "PROTOTYPE_ACCEPTED"
+' <<<"$bounded_review_result" >/dev/null ||
+  fail 'targeted closed-test update review was not retained'
+jq -e '.state == "PROTOTYPE_ACCEPTED" and
+  .evidence.closedTestUpdateReview != null' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'bounded successor did not become canonically valid after its targeted review'
+git -C "$fixture" add games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: retain targeted closed-test update review'
+
+bounded_candidate_commit="$(git -C "$fixture" rev-parse HEAD)"
+bounded_candidate_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
+bounded_candidate_source="$(fixture_review_digest test-game)"
+predecessor_candidate="$fixture/$(jq -r .evidence.candidateReview.path "$fixture_state")"
+bounded_candidate_review="$fixture/.gf/bounded-candidate-review.json"
+jq --arg commit "$bounded_candidate_commit" --arg tree "$bounded_candidate_tree" \
+  --arg source "$bounded_candidate_source" --arg contract "$bounded_contract_sha" \
+  --arg reviewedOn "$(date -u +%Y-%m-%d)" '
+    .versionName = "1.2.4" | .versionCode = 8 | .reviewedOn = $reviewedOn |
+    .binding.contractSha256 = $contract |
+    .binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source} |
+    .binding.artifact = null
+  ' "$predecessor_candidate" > "$bounded_candidate_review"
+bounded_candidate_result="$(run_release review-record test-game \
+  --evidence "$bounded_candidate_review")"
+jq -e '.recorded == true and .state == "MVP_FROZEN"' \
+  <<<"$bounded_candidate_result" >/dev/null ||
+  fail 'bounded update did not reach candidate-ready MVP_FROZEN'
+jq -e --argjson bootstrap "$core_change_bootstrap" '
+  .state == "MVP_FROZEN" and .evidence.closedTestUpdateReview != null and
+  .evidence.candidateReview != null and
+  .automationContract.testerGroup == "factory-testers@example.com" and
+  .external.playBootstrap == $bootstrap and
+  .external.playAppSigningStatus == "active" and
+  (.external | has("consoleReadiness") | not)
+' <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'candidate-ready update failed to reuse unrelated app/signer/tester evidence'
+if grep -Eq '^google .* --commit( |$)' "$fixture/.gf/gf-calls.log"; then
+  fail 'bounded update review performed an external Play mutation'
+fi
+git -C "$fixture" add games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: retain bounded successor candidate handoff'
 
 printf 'dirty\n' >> "$fixture/games/test-game/pubspec.yaml"
 if run_release snapshot test-game >/dev/null 2>&1; then

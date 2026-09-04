@@ -1,0 +1,2606 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+schema="$repo_root/schemas/game-workflow-goal.schema.json"
+decision_schema="$repo_root/schemas/game-workflow-decision.schema.json"
+feedback_schema="$repo_root/schemas/game-workflow-feedback.schema.json"
+verification_schema="$repo_root/schemas/game-workflow-verification.schema.json"
+preview_tool="$repo_root/tool/gf-preview"
+release_tool="$repo_root/tool/gf-release"
+knowledge_tool="$repo_root/tool/gf-knowledge"
+k8s_tool="$repo_root/tool/gf-k8s"
+state_root=""
+lock_fd=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf workflow begin <game> --intent <create|improve|deliver> --request-summary <text> [--request-sha256 <sha256>] [--goal <outcome>] [--change-class <class>] [--constraint <text>]... [--release-version <semver+code>] [--json]
+  ./tool/gf workflow extend <game> --goal closed-test-delivered --request-summary <text> [--json]
+  ./tool/gf workflow classify <game> --change-class <class> --facets <comma-list> --success-criteria-sha256 <sha256> [--json]
+  ./tool/gf workflow progress <game> --phase <phase> [--evidence <kind>:<relative-path>:<sha256>]... [--json]
+  ./tool/gf workflow record-decision <game> --outcome APPROVE --observation <text> [--proposal-note-id <id>] [--json]
+  ./tool/gf workflow record-feedback <game> --outcome <PASS|ITERATE|PIVOT|KILL> --provenance <game-owner|target-player|agent-review|mixed> --observation <text> [--note-id <id>] [--json]
+  ./tool/gf workflow record-verification <game> --check <id>:<relative-path>:<sha256> [--check ...] [--json]
+  ./tool/gf workflow invalidate <game> (--facets <comma-list> | --stale) --reason <text> [--json]
+  ./tool/gf workflow transition <game> --status <status> [--outcome <outcome>] [--reason <text>] [--evidence <kind>:<relative-path>:<sha256>]... [--json]
+  ./tool/gf workflow resume <game> [--json]
+  ./tool/gf workflow status <game> [--goal <outcome>] [--json]
+
+Outcomes:
+  design-approved | web-feedback-ready | playable-verified |
+  android-accepted | closed-test-delivered
+
+Change classes:
+  unclassified | defect-presentation | balance-content | minor-mechanic |
+  core-mechanic | release-contract
+
+Change phases:
+  RECEIVED | ASSESSED | DECISION_APPROVED | IMPLEMENTED | WEB_VALIDATED |
+  FEEDBACK_REVIEWED | VERIFIED | ANDROID_ACCEPTED | HANDOFF_READY
+
+Evidence kinds:
+  decision-receipt | product-source | preview-artifact | feedback-receipt |
+  verification-receipt | android-decision-receipt | handoff-receipt |
+  release-state
+
+The journal contains only resumable orchestration state. Product decisions,
+release authority, artifacts, and evidence remain in their canonical stores.
+IMPLEMENTED creates its current product-source fingerprint receipt itself;
+other phases require their exact content-addressed evidence.
+USAGE
+}
+
+activate_workflow_test_overrides() {
+  local configured=() name sentinel sentinel_root resolved command_name
+  for name in GF_WORKFLOW_REPO_ROOT GF_WORKFLOW_STATE_ROOT \
+    GF_WORKFLOW_PREVIEW_COMMAND GF_WORKFLOW_RELEASE_COMMAND \
+    GF_WORKFLOW_KNOWLEDGE_COMMAND GF_WORKFLOW_K8S_COMMAND; do
+    [[ -z "${!name:-}" ]] || configured+=("$name")
+  done
+  ((${#configured[@]} > 0)) || return 0
+  sentinel="${GF_WORKFLOW_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only workflow overrides require GF_WORKFLOW_TEST_SENTINEL: ${configured[*]}"
+  for command_name in realpath stat id; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required to validate the workflow test sentinel"
+  done
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid workflow test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-workflow-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-workflow-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" &&
+    "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "invalid workflow test sentinel location, owner, or permissions"
+  grep -Fxq 'games-factory-workflow-test:v1' "$sentinel" ||
+    fail "invalid workflow test sentinel content"
+
+  if [[ -n "${GF_WORKFLOW_REPO_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_WORKFLOW_REPO_ROOT" 2>/dev/null)" ||
+      fail "GF_WORKFLOW_REPO_ROOT must resolve inside the isolated test root"
+    [[ "$GF_WORKFLOW_REPO_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_WORKFLOW_REPO_ROOT" &&
+      ! -L "$GF_WORKFLOW_REPO_ROOT" && -d "$GF_WORKFLOW_REPO_ROOT" ]] ||
+      fail "GF_WORKFLOW_REPO_ROOT must be a canonical directory inside the isolated test root"
+    repo_root="$GF_WORKFLOW_REPO_ROOT"
+    schema="$repo_root/schemas/game-workflow-goal.schema.json"
+    decision_schema="$repo_root/schemas/game-workflow-decision.schema.json"
+    feedback_schema="$repo_root/schemas/game-workflow-feedback.schema.json"
+    verification_schema="$repo_root/schemas/game-workflow-verification.schema.json"
+    preview_tool="$repo_root/tool/gf-preview"
+    knowledge_tool="$repo_root/tool/gf-knowledge"
+    k8s_tool="$repo_root/tool/gf-k8s"
+  fi
+  if [[ -n "${GF_WORKFLOW_STATE_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_WORKFLOW_STATE_ROOT" 2>/dev/null)" ||
+      fail "GF_WORKFLOW_STATE_ROOT must resolve inside the isolated test root"
+    [[ "$GF_WORKFLOW_STATE_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_WORKFLOW_STATE_ROOT" &&
+      ! -L "$GF_WORKFLOW_STATE_ROOT" && -d "$GF_WORKFLOW_STATE_ROOT" ]] ||
+      fail "GF_WORKFLOW_STATE_ROOT must be a canonical directory inside the isolated test root"
+    state_root="$GF_WORKFLOW_STATE_ROOT"
+  fi
+  if [[ -n "${GF_WORKFLOW_PREVIEW_COMMAND:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_WORKFLOW_PREVIEW_COMMAND" 2>/dev/null)" ||
+      fail "GF_WORKFLOW_PREVIEW_COMMAND must resolve inside the isolated test root"
+    [[ "$GF_WORKFLOW_PREVIEW_COMMAND" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_WORKFLOW_PREVIEW_COMMAND" &&
+      ! -L "$GF_WORKFLOW_PREVIEW_COMMAND" && -f "$GF_WORKFLOW_PREVIEW_COMMAND" &&
+      -x "$GF_WORKFLOW_PREVIEW_COMMAND" ]] ||
+      fail "GF_WORKFLOW_PREVIEW_COMMAND must be a canonical executable inside the isolated test root"
+    preview_tool="$GF_WORKFLOW_PREVIEW_COMMAND"
+  fi
+  if [[ -n "${GF_WORKFLOW_RELEASE_COMMAND:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_WORKFLOW_RELEASE_COMMAND" 2>/dev/null)" ||
+      fail "GF_WORKFLOW_RELEASE_COMMAND must resolve inside the isolated test root"
+    [[ "$GF_WORKFLOW_RELEASE_COMMAND" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_WORKFLOW_RELEASE_COMMAND" &&
+      ! -L "$GF_WORKFLOW_RELEASE_COMMAND" &&
+      -f "$GF_WORKFLOW_RELEASE_COMMAND" && -x "$GF_WORKFLOW_RELEASE_COMMAND" ]] ||
+      fail "GF_WORKFLOW_RELEASE_COMMAND must be a canonical executable inside the isolated test root"
+    release_tool="$GF_WORKFLOW_RELEASE_COMMAND"
+  fi
+  if [[ -n "${GF_WORKFLOW_KNOWLEDGE_COMMAND:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_WORKFLOW_KNOWLEDGE_COMMAND" 2>/dev/null)" ||
+      fail "GF_WORKFLOW_KNOWLEDGE_COMMAND must resolve inside the isolated test root"
+    [[ "$GF_WORKFLOW_KNOWLEDGE_COMMAND" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_WORKFLOW_KNOWLEDGE_COMMAND" &&
+      ! -L "$GF_WORKFLOW_KNOWLEDGE_COMMAND" &&
+      -f "$GF_WORKFLOW_KNOWLEDGE_COMMAND" &&
+      -x "$GF_WORKFLOW_KNOWLEDGE_COMMAND" ]] ||
+      fail "GF_WORKFLOW_KNOWLEDGE_COMMAND must be a canonical executable inside the isolated test root"
+    knowledge_tool="$GF_WORKFLOW_KNOWLEDGE_COMMAND"
+  fi
+  if [[ -n "${GF_WORKFLOW_K8S_COMMAND:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_WORKFLOW_K8S_COMMAND" 2>/dev/null)" ||
+      fail "GF_WORKFLOW_K8S_COMMAND must resolve inside the isolated test root"
+    [[ "$GF_WORKFLOW_K8S_COMMAND" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_WORKFLOW_K8S_COMMAND" &&
+      ! -L "$GF_WORKFLOW_K8S_COMMAND" &&
+      -f "$GF_WORKFLOW_K8S_COMMAND" && -x "$GF_WORKFLOW_K8S_COMMAND" ]] ||
+      fail "GF_WORKFLOW_K8S_COMMAND must be a canonical executable inside the isolated test root"
+    k8s_tool="$GF_WORKFLOW_K8S_COMMAND"
+  fi
+}
+
+activate_workflow_test_overrides
+
+command -v jq >/dev/null 2>&1 || fail "jq is required"
+command -v flock >/dev/null 2>&1 || fail "flock is required"
+command -v realpath >/dev/null 2>&1 || fail "realpath is required"
+command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is required"
+[[ -r "$schema" ]] || fail "missing workflow schema: $schema"
+[[ -r "$decision_schema" ]] || fail "missing decision receipt schema: $decision_schema"
+[[ -r "$feedback_schema" ]] || fail "missing feedback receipt schema: $feedback_schema"
+[[ -r "$verification_schema" ]] || fail "missing verification receipt schema: $verification_schema"
+
+if [[ -z "$state_root" ]]; then
+  git_common_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    fail "Games Factory workflow state requires a Git worktree"
+  [[ "$git_common_dir" == /* && -d "$git_common_dir" && ! -L "$git_common_dir" ]] ||
+    fail "unsafe Git common directory: $git_common_dir"
+  state_root="$git_common_dir/games-factory/workflows"
+  mkdir -p -- "$state_root"
+  chmod 0700 "$git_common_dir/games-factory" "$state_root" 2>/dev/null || true
+fi
+
+validate_game() {
+  [[ "$1" =~ ^[a-z]([a-z0-9-]*[a-z0-9])?$ && "$1" != *--* ]] ||
+    fail "invalid game slug: $1"
+}
+
+validate_sha() {
+  [[ "$1" =~ ^[0-9a-f]{64}$ ]] || fail "$2 must be a lowercase SHA-256"
+}
+
+validate_goal() {
+  case "$1" in
+    design-approved|web-feedback-ready|playable-verified|android-accepted|closed-test-delivered) ;;
+    *) fail "invalid workflow goal: $1" ;;
+  esac
+}
+
+validate_intent() {
+  case "$1" in
+    create|improve|deliver) ;;
+    *) fail "intent must be create, improve, or deliver" ;;
+  esac
+}
+
+validate_change_class() {
+  case "$1" in
+    unclassified|defect-presentation|balance-content|minor-mechanic|core-mechanic|release-contract) ;;
+    *) fail "invalid change class: $1" ;;
+  esac
+}
+
+validate_status() {
+  case "$1" in
+    ACTIVE|FEEDBACK_REQUESTED|HUMAN_DECISION|HUMAN_ASSIST|WAIT_EXTERNAL|COMPLETED|STOPPED|BLOCKED) ;;
+    *) fail "invalid workflow status: $1" ;;
+  esac
+}
+
+validate_change_phase() {
+  case "$1" in
+    RECEIVED|ASSESSED|DECISION_APPROVED|IMPLEMENTED|WEB_VALIDATED|FEEDBACK_REVIEWED|VERIFIED|ANDROID_ACCEPTED|HANDOFF_READY) ;;
+    *) fail "invalid change phase: $1" ;;
+  esac
+}
+
+validate_facet() {
+  case "$1" in
+    player-promise|rules|balance-generation|controls|presentation-assets|content-onboarding|platform-lifecycle-save|identity|capabilities-dependencies|audience-markets-commercial|store-declarations|product-source|toolchain-packaging|artifact|signer|runtime-scenario|release-version-notes|tester-group|external-play-state|material-experience|feedback-required) ;;
+    *) fail "invalid workflow facet: $1" ;;
+  esac
+}
+
+validate_evidence_kind() {
+  case "$1" in
+    decision-receipt|product-source|preview-artifact|feedback-receipt|verification-receipt|android-decision-receipt|handoff-receipt|release-state) ;;
+    *) fail "invalid workflow evidence kind: $1" ;;
+  esac
+}
+
+validate_evidence_ref() {
+  local path="$1" sha="$2" candidate resolved actual
+  [[ "$path" =~ ^[A-Za-z0-9._/-]+$ && "$path" != /* &&
+    "$path" != .. && "$path" != ../* && "$path" != */../* &&
+    "$path" != */.. ]] ||
+    fail "evidence path must be safe and repository-relative"
+  validate_sha "$sha" evidence-sha256
+  candidate="$repo_root/$path"
+  [[ -f "$candidate" && ! -L "$candidate" ]] ||
+    fail "evidence must be a regular non-symlink file: $path"
+  resolved="$(realpath -e -- "$candidate" 2>/dev/null)" ||
+    fail "cannot resolve evidence: $path"
+  [[ "$resolved" == "$repo_root/"* ]] || fail "evidence escapes repository: $path"
+  actual="$(sha256sum -- "$resolved")"
+  actual="${actual%% *}"
+  [[ "$actual" == "$sha" ]] || fail "evidence SHA-256 mismatch: $path"
+}
+
+parse_evidence_spec() {
+  local spec="$1" output_kind="$2" output_path="$3" output_sha="$4"
+  local parsed_kind remainder parsed_path parsed_sha
+  parsed_kind="${spec%%:*}"
+  remainder="${spec#*:}"
+  [[ "$remainder" != "$spec" && "$remainder" == *:* ]] ||
+    fail "--evidence requires kind:relative-path:sha256"
+  parsed_path="${remainder%:*}"
+  parsed_sha="${remainder##*:}"
+  validate_evidence_kind "$parsed_kind"
+  validate_evidence_ref "$parsed_path" "$parsed_sha"
+  printf -v "$output_kind" '%s' "$parsed_kind"
+  printf -v "$output_path" '%s' "$parsed_path"
+  printf -v "$output_sha" '%s' "$parsed_sha"
+}
+
+current_product_source_sha() {
+  local game="$1" platform="${2:-product}" result
+  case "$platform" in web|product) ;; *) return 1 ;; esac
+  [[ -x "$k8s_tool" ]] || return 1
+  result="$("$k8s_tool" product-source-sha "$game" "$platform" 2>/dev/null)" || return 1
+  [[ "$result" =~ ^[0-9a-f]{64}$ ]] || return 1
+  printf '%s\n' "$result"
+}
+
+require_current_product_source_sha() {
+  local game="$1" platform="${2:-product}" result
+  result="$(current_product_source_sha "$game" "$platform")" ||
+    fail "cannot determine the current $platform source SHA-256 for $game"
+  printf '%s\n' "$result"
+}
+
+product_source_binding_for_ref() {
+  local game="$1" goal_json="$2" path="$3" expected="$4" actual file
+  local goal_id request fingerprint web_fingerprint
+  file="$repo_root/$path"
+  [[ -f "$file" && ! -L "$file" ]] || return 1
+  actual="$(sha256sum -- "$file" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]] || return 1
+  goal_id="$(jq -r .id <<<"$goal_json")"
+  request="$(jq -r .requestSha256 <<<"$goal_json")"
+  fingerprint="$(jq -r '.productSourceSha256 // empty' "$file" 2>/dev/null)"
+  web_fingerprint="$(jq -r '.webSourceSha256 // empty' "$file" 2>/dev/null)"
+  [[ "$fingerprint" =~ ^[0-9a-f]{64}$ &&
+    "$web_fingerprint" =~ ^[0-9a-f]{64}$ &&
+    "$path" == "games/$game/docs/evidence/workflow/$goal_id/product-source-$fingerprint.json" ]] ||
+    return 1
+  jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+    --arg fingerprint "$fingerprint" --arg webFingerprint "$web_fingerprint" '
+      (keys | sort) == (["game","goalId","kind","platform",
+        "productSourceSha256","requestSha256","schemaVersion",
+        "webSourceSha256"] | sort) and
+      .schemaVersion == 1 and .kind == "product-source-fingerprint" and
+      .game == $game and .goalId == $goal and .requestSha256 == $request and
+      .platform == "product" and .productSourceSha256 == $fingerprint and
+      .webSourceSha256 == $webFingerprint
+    ' "$file" >/dev/null 2>&1 || return 1
+  jq -cn --arg path "$path" --arg receiptSha256 "$expected" \
+    --arg productSourceSha256 "$fingerprint" --arg webSourceSha256 "$web_fingerprint" \
+    '{receiptPath:$path,receiptSha256:$receiptSha256,
+      productSourceSha256:$productSourceSha256,webSourceSha256:$webSourceSha256}'
+}
+
+product_source_binding_for_goal() {
+  local game="$1" goal_json="$2" record path expected
+  record="$(jq -ce '
+      [.evidence[] | select(.conclusion == "IMPLEMENTED" and
+        .kind == "product-source")] |
+      if length == 1 then .[0] else error("expected one product source") end
+    ' <<<"$goal_json" 2>/dev/null)" || return 1
+  path="$(jq -r .path <<<"$record")"
+  expected="$(jq -r .sha256 <<<"$record")"
+  product_source_binding_for_ref "$game" "$goal_json" "$path" "$expected"
+}
+
+preview_binding_for_goal() {
+  local game="$1" goal_json="$2" preview_json="$3" record product path sha
+  local source_sha product_sha
+  record="$(jq -ce '
+      [.evidence[] | select(.conclusion == "WEB_VALIDATED" and
+        .kind == "preview-artifact")] |
+      if length == 1 then .[0] else error("expected one preview artifact") end
+    ' <<<"$goal_json" 2>/dev/null)" || return 1
+  product="$(product_source_binding_for_goal "$game" "$goal_json" 2>/dev/null)" ||
+    return 1
+  path="$(jq -r .path <<<"$record")"
+  sha="$(jq -r .sha256 <<<"$record")"
+  source_sha="$(jq -r '.sourceSha256 // empty' <<<"$preview_json")"
+  product_sha="$(jq -r '.productSourceSha256 // empty' <<<"$preview_json")"
+  [[ "$source_sha" =~ ^[0-9a-f]{64}$ && "$product_sha" =~ ^[0-9a-f]{64}$ ]] ||
+    return 1
+  jq -e --arg game "$game" --arg path "$repo_root/$path" --arg sha "$sha" \
+    --arg productSha "$(jq -r .webSourceSha256 <<<"$product")" '
+      .game == $game and .artifact.path == $path and .artifact.sha256 == $sha and
+      .productSourceSha256 == $productSha
+    ' <<<"$preview_json" >/dev/null 2>&1 || return 1
+  jq -cn --arg sourceSha256 "$source_sha" --arg productSourceSha256 "$product_sha" \
+    --arg artifactPath "$path" --arg artifactSha256 "$sha" \
+    '{sourceSha256:$sourceSha256,productSourceSha256:$productSourceSha256,
+      artifactPath:$artifactPath,artifactSha256:$artifactSha256}'
+}
+
+ensure_product_source_receipt() {
+  local game="$1" goal_json="$2" fingerprint web_fingerprint goal_id request directory path file
+  local payload actual
+  fingerprint="$(require_current_product_source_sha "$game" product)"
+  web_fingerprint="$(require_current_product_source_sha "$game" web)"
+  goal_id="$(jq -r .id <<<"$goal_json")"
+  request="$(jq -r .requestSha256 <<<"$goal_json")"
+  directory="$repo_root/games/$game/docs/evidence/workflow/$goal_id"
+  path="games/$game/docs/evidence/workflow/$goal_id/product-source-$fingerprint.json"
+  file="$repo_root/$path"
+  mkdir -p -- "$directory"
+  payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+    --arg request "$request" --arg fingerprint "$fingerprint" \
+    --arg webFingerprint "$web_fingerprint" '
+      {schemaVersion:1,kind:"product-source-fingerprint",game:$game,
+       goalId:$goal,requestSha256:$request,platform:"product",
+       productSourceSha256:$fingerprint,webSourceSha256:$webFingerprint}
+    ')"
+  if [[ -e "$file" ]]; then
+    [[ -f "$file" && ! -L "$file" ]] ||
+      fail "unsafe product-source receipt: $path"
+    jq -e --argjson expected "$payload" '. == $expected' "$file" >/dev/null 2>&1 ||
+      fail "existing product-source receipt conflicts with the current goal: $path"
+  else
+    printf '%s\n' "$payload" | atomic_write_json "$file"
+  fi
+  actual="$(sha256sum -- "$file" | awk '{print $1}')"
+  jq -cn --arg path "$path" --arg sha "$actual" \
+    '{kind:"product-source",path:$path,sha256:$sha}'
+}
+
+validate_evidence_semantics() {
+  local game="$1" conclusion="$2" kind="$3" path="$4"
+  local goal_json="$5" preview_json="$6" release_json="$7" file
+  local goal_id occurrence request actual_sha product_binding preview_binding current_product preview_product
+  local current_web
+  local criteria check_path check_sha decision_knowledge proposal feedback_knowledge note
+  file="$repo_root/$path"
+  actual_sha="$(sha256sum "$file" | awk '{print $1}')"
+  goal_id="$(jq -r .id <<<"$goal_json")"
+  occurrence="$(jq -r .occurrence <<<"$goal_json")"
+  request="$(jq -r .requestSha256 <<<"$goal_json")"
+  case "$conclusion:$kind" in
+    DECISION_APPROVED:decision-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/decision-$actual_sha.json" ]] ||
+        fail "DECISION_APPROVED requires its canonical goal-scoped content-addressed receipt"
+      decision_knowledge="$(knowledge_status "$game")"
+      jq -e '.valid == true and .current == true' <<<"$decision_knowledge" >/dev/null ||
+        fail "DECISION_APPROVED requires VALID_CURRENT high-level knowledge"
+      success_criteria_binding_current "$goal_json" "$decision_knowledge" ||
+        fail "core decision success criteria no longer bind current knowledge"
+      proposal="$(jq -c .proposal "$file" 2>/dev/null || true)"
+      jq -e --argjson proposal "$proposal" '
+          [.documents[] | select(.noteId == $proposal.noteId and
+            .pointer == $proposal.pointer and .bodySha256 == $proposal.bodySha256)] |
+          length == 1
+        ' <<<"$decision_knowledge" >/dev/null 2>&1 ||
+        fail "core decision no longer binds the current approved proposal"
+      criteria="$(jq -c .change.successCriteriaSha256 <<<"$goal_json")"
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" \
+        --argjson facets "$(jq -c '.change.facets | sort' <<<"$goal_json")" \
+        --argjson criteria "$criteria" '
+          (keys | sort) == (["checks","facets","game","goalId","kind",
+            "observation","observedAt","occurrence","outcome","ownerRole",
+            "proposal","requestSha256","schemaVersion",
+            "successCriteriaSha256"] | sort) and
+          .schemaVersion == 1 and .kind == "workflow-core-design-decision" and
+          .ownerRole == "game-owner" and .game == $game and .goalId == $goal and
+          .occurrence == $occurrence and .requestSha256 == $request and
+          .outcome == "APPROVE" and (.facets | sort) == $facets and
+          .successCriteriaSha256 == $criteria and
+          (.observation | type == "string" and length > 0 and length <= 500 and
+            (explode | all(. >= 32 and . != 127))) and
+          (.proposal | keys | sort) == (["bodySha256","noteId","pointer"] | sort) and
+          (.proposal.bodySha256 | test("^[0-9a-f]{64}$")) and
+          (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+          ([.checks[].id] | sort) == ["core-rules","player-promise",
+            "prototype-scope","success-pivot-kill-criteria"] and
+          all(.checks[]; .result == "APPROVED" and
+            (keys | sort) == (["id","result"] | sort))
+        ' "$file" >/dev/null 2>&1 ||
+        fail "decision receipt does not prove this goal's approved core design: $path"
+      ;;
+    IMPLEMENTED:product-source)
+      product_binding="$(product_source_binding_for_ref "$game" "$goal_json" \
+        "$path" "$actual_sha")" ||
+        fail "IMPLEMENTED requires the canonical product-source fingerprint receipt"
+      current_product="$(require_current_product_source_sha "$game")"
+      [[ "$(jq -r .productSourceSha256 <<<"$product_binding")" == "$current_product" ]] ||
+        fail "IMPLEMENTED product-source receipt is stale"
+      ;;
+    WEB_VALIDATED:preview-artifact)
+      jq -e --arg path "$repo_root/$path" --arg sha "$(sha256sum "$file" | awk '{print $1}')" '
+          .health == "healthy" and .sourceCurrent == true and
+          .artifact.health == "verified" and .artifact.path == $path and
+          .artifact.sha256 == $sha
+        ' <<<"$preview_json" >/dev/null 2>&1 ||
+        fail "WEB_VALIDATED requires the current healthy preview artifact"
+      preview_product="$(jq -r .productSourceSha256 <<<"$preview_json")"
+      if jq -e '.change == null' <<<"$goal_json" >/dev/null; then
+        current_web="$(require_current_product_source_sha "$game" web)"
+        [[ "$preview_product" == "$current_web" ]] ||
+          fail "WEB_VALIDATED preview does not represent the current web source"
+      else
+        product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" ||
+          fail "WEB_VALIDATED requires the current IMPLEMENTED product-source receipt"
+        [[ "$preview_product" == "$(jq -r .webSourceSha256 <<<"$product_binding")" ]] ||
+          fail "WEB_VALIDATED preview does not represent the IMPLEMENTED web source"
+      fi
+      ;;
+    FEEDBACK_REVIEWED:feedback-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/feedback-$actual_sha.json" ]] ||
+        fail "FEEDBACK_REVIEWED requires its canonical goal-scoped content-addressed receipt"
+      product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" ||
+        fail "FEEDBACK_REVIEWED requires the exact IMPLEMENTED product-source receipt"
+      jq -e '.health == "healthy" and .sourceCurrent == true and
+          .artifact.health == "verified"' <<<"$preview_json" >/dev/null 2>&1 ||
+        fail "FEEDBACK_REVIEWED requires a healthy current preview"
+      preview_binding="$(preview_binding_for_goal "$game" "$goal_json" "$preview_json")" ||
+        fail "FEEDBACK_REVIEWED requires the exact current preview receipt"
+      note="$(jq -c '.knowledgeNote // null' "$file" 2>/dev/null || true)"
+      if [[ "$note" != null ]]; then
+        feedback_knowledge="$(knowledge_status "$game")"
+        jq -e --argjson note "$note" '
+            .valid == true and .current == true and
+            ([.documents[] | select(.noteId == $note.noteId and
+              .pointer == $note.pointer and .bodySha256 == $note.bodySha256)] |
+              length == 1)
+          ' <<<"$feedback_knowledge" >/dev/null 2>&1 ||
+          fail "feedback receipt no longer binds its current high-level note"
+      fi
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" \
+        --argjson productSource "$product_binding" --argjson preview "$preview_binding" '
+          (keys | sort) == (["game","goalId","kind","knowledgeNote","observation",
+            "observedAt","occurrence","outcome","preview","productSource",
+            "provenance","requestSha256","schemaVersion"] | sort) and
+          .schemaVersion == 1 and .game == $game and .goalId == $goal and
+          .occurrence == $occurrence and
+          .requestSha256 == $request and
+          .kind == "browser-feedback-disposition" and
+          .productSource == $productSource and .preview == $preview and
+          (.provenance | keys) == ["actorRole"] and
+          (.provenance.actorRole == "game-owner" or
+           .provenance.actorRole == "target-player" or
+           .provenance.actorRole == "agent-review" or
+           .provenance.actorRole == "mixed") and
+          ((.provenance.actorRole == "agent-review") or .knowledgeNote != null) and
+          (.observedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")) and
+          (.outcome == "PASS" or .outcome == "ITERATE" or
+           .outcome == "PIVOT" or .outcome == "KILL") and
+          (.observation | type == "string" and length > 0 and length <= 500 and
+            (explode | all(. >= 32 and . != 127)))
+        ' "$file" >/dev/null 2>&1 ||
+        fail "feedback receipt is not bound to this goal and disposition: $path"
+      if jq -e '.change.classification == "core-mechanic" or
+          (.change.facets | index("feedback-required") != null)' \
+        <<<"$goal_json" >/dev/null; then
+        jq -e '(.provenance.actorRole == "game-owner" or
+            .provenance.actorRole == "target-player" or
+            .provenance.actorRole == "mixed") and .knowledgeNote != null' \
+          "$file" >/dev/null ||
+          fail "material feedback requires a human player provenance and current note"
+      fi
+      ;;
+    VERIFIED:verification-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/verification-$actual_sha.json" ]] ||
+        fail "VERIFIED requires its canonical goal-scoped content-addressed receipt"
+      product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" ||
+        fail "VERIFIED requires the exact IMPLEMENTED product-source receipt"
+      current_product="$(require_current_product_source_sha "$game")"
+      [[ "$(jq -r .productSourceSha256 <<<"$product_binding")" == "$current_product" ]] ||
+        fail "VERIFIED product-source receipt is stale"
+      decision_knowledge="$(knowledge_status "$game")"
+      success_criteria_binding_current "$goal_json" "$decision_knowledge" ||
+        fail "VERIFIED success criteria no longer bind current knowledge"
+      criteria="$(jq -c '.change.successCriteriaSha256' <<<"$goal_json")"
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" \
+        --argjson productSource "$product_binding" --argjson criteria "$criteria" '
+          (keys | sort) == (["checks","game","goalId","kind","occurrence",
+            "productSource","requestSha256","result","schemaVersion",
+            "successCriteriaSha256"] | sort) and
+          .schemaVersion == 1 and .game == $game and .goalId == $goal and
+          .occurrence == $occurrence and
+          .requestSha256 == $request and .kind == "playable-verification" and
+          .productSource == $productSource and
+          .successCriteriaSha256 == $criteria and
+          .result == "PASS" and (.checks | type == "array" and length > 0) and
+          ([.checks[].id] | length == (unique | length)) and
+          all(.checks[];
+            (keys | sort) == (["evidence","id","result"] | sort) and
+            .result == "PASS" and (.id | test("^[a-z0-9][a-z0-9-]{0,63}$")) and
+            (.evidence | keys | sort) == (["path","sha256"] | sort) and
+            (.evidence.path | type == "string" and length > 0) and
+            (.evidence.sha256 | test("^[0-9a-f]{64}$")))
+        ' "$file" >/dev/null 2>&1 ||
+        fail "verification receipt is not a passing proof for this goal: $path"
+      while IFS=$'\t' read -r check_path check_sha; do
+        validate_evidence_ref "$check_path" "$check_sha"
+      done < <(jq -r '.checks[] | [.evidence.path,.evidence.sha256] | @tsv' "$file")
+      ;;
+    ANDROID_ACCEPTED:android-decision-receipt)
+      [[ "$path" == games/"$game"/docs/releases/*/evidence/decisions/*.json ]] ||
+        fail "ANDROID_ACCEPTED requires a canonical prototype disposition receipt"
+      jq -e --arg game "$game" '
+          .schemaVersion == 1 and .game == $game and
+          .kind == "prototype-disposition" and .outcome == "GO" and
+          (.binding.reviewedArtifact.kind == "debug-apk") and
+          (.binding.reviewedArtifact.sha256 | test("^[0-9a-f]{64}$"))
+        ' "$file" >/dev/null 2>&1 ||
+        fail "Android decision receipt does not bind a reviewed GO artifact: $path"
+      jq -e --arg path "$path" --arg sha "$actual_sha" '
+          .valid == true and .evidence.prototypeDisposition.path == $path and
+          .evidence.prototypeDisposition.sha256 == $sha
+        ' <<<"$release_json" >/dev/null 2>&1 ||
+        fail "Android decision receipt is not the current canonical prototype disposition"
+      ;;
+    HANDOFF_READY:release-state)
+      jq -e --arg file "$path" '
+          .valid == true and .state == "MVP_FROZEN" and .file == $file
+        ' <<<"$release_json" >/dev/null 2>&1 ||
+        fail "HANDOFF_READY requires the canonical MVP_FROZEN release state"
+      ;;
+    HANDOFF_READY:handoff-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/handoff-$actual_sha.json" ]] ||
+        fail "HANDOFF_READY snapshot path is not canonical"
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" \
+        --arg releasePath "$(jq -r .file <<<"$release_json")" \
+        --arg version "$(jq -r .version <<<"$release_json")" \
+        --argjson code "$(jq -r .versionCode <<<"$release_json")" '
+          (keys | sort) == (["game","goalId","kind","occurrence",
+            "releaseState","requestSha256","schemaVersion"] | sort) and
+          .schemaVersion == 1 and .kind == "accepted-game-handoff" and
+          .game == $game and .goalId == $goal and .requestSha256 == $request and
+          .occurrence == $occurrence and
+          (.releaseState | keys | sort) == (["path","sha256","state",
+            "versionCode","versionName"] | sort) and
+          .releaseState.path == $releasePath and
+          (.releaseState.sha256 | test("^[0-9a-f]{64}$")) and
+          .releaseState.state == "MVP_FROZEN" and
+          .releaseState.versionName == $version and
+          .releaseState.versionCode == $code
+        ' "$file" >/dev/null 2>&1 ||
+        fail "accepted-game handoff receipt is invalid"
+      validate_evidence_ref "$(jq -r .releaseState.path "$file")" \
+        "$(jq -r .releaseState.sha256 "$file")"
+      ;;
+    CLOSED_TEST_DELIVERED:release-state)
+      jq -e --arg file "$path" '
+          .valid == true and
+          (.state == "CLOSED_TEST_STARTED" or .state == "CLOSED_TEST_OBSERVING" or
+           .state == "CLOSED_TEST_COMPLETE") and .file == $file
+        ' <<<"$release_json" >/dev/null 2>&1 ||
+        fail "closed delivery evidence must be the current canonical closed release state"
+      ;;
+    *) fail "$kind evidence cannot prove $conclusion" ;;
+  esac
+}
+
+evidence_refs_current() {
+  [[ "$(stale_evidence_records "$1" "$2" "$3" | jq length)" -eq 0 ]]
+}
+
+phase_rank() {
+  case "$1" in
+    DECISION_APPROVED) printf '10\n' ;;
+    IMPLEMENTED) printf '20\n' ;;
+    WEB_VALIDATED) printf '30\n' ;;
+    FEEDBACK_REVIEWED) printf '40\n' ;;
+    VERIFIED) printf '50\n' ;;
+    ANDROID_ACCEPTED) printf '60\n' ;;
+    HANDOFF_READY) printf '70\n' ;;
+    CLOSED_TEST_DELIVERED) printf '80\n' ;;
+    *) printf '0\n' ;;
+  esac
+}
+
+evidence_facets_for() {
+  local conclusion="$1" goal_json="$2"
+  case "$conclusion" in
+    DECISION_APPROVED)
+      jq -c '[.change.facets[]? | select(. == "player-promise" or . == "rules" or
+        . == "identity" or . == "capabilities-dependencies" or
+        . == "audience-markets-commercial")] | unique' <<<"$goal_json"
+      ;;
+    IMPLEMENTED)
+      jq -c '((.change.facets // []) + ["product-source"]) | unique' <<<"$goal_json"
+      ;;
+    WEB_VALIDATED)
+      jq -c '([.change.facets[]? | select(. == "rules" or
+        . == "balance-generation" or . == "controls" or
+        . == "presentation-assets" or . == "content-onboarding" or
+        . == "product-source" or . == "toolchain-packaging")] +
+        ["product-source"]) | unique' <<<"$goal_json"
+      ;;
+    FEEDBACK_REVIEWED)
+      jq -c '[.change.facets[]? | select(. == "player-promise" or . == "rules" or
+        . == "balance-generation" or . == "controls" or
+        . == "presentation-assets" or . == "content-onboarding" or
+        . == "feedback-required")] | unique' <<<"$goal_json"
+      ;;
+    VERIFIED)
+      jq -c '((.change.facets // []) + ["product-source"]) | unique' <<<"$goal_json"
+      ;;
+    ANDROID_ACCEPTED)
+      jq -c '([.change.facets[]? | select(. == "controls" or
+        . == "presentation-assets" or . == "platform-lifecycle-save" or
+        . == "material-experience" or . == "toolchain-packaging")] +
+        ["product-source","artifact"]) | unique' <<<"$goal_json"
+      ;;
+    HANDOFF_READY|CLOSED_TEST_DELIVERED)
+      jq -c '(.change.facets // []) + ["product-source","artifact",
+        "runtime-scenario","release-version-notes","tester-group"] | unique' \
+        <<<"$goal_json"
+      ;;
+  esac
+}
+
+evidence_ref_is_current() {
+  local path="$1" expected="$2" candidate resolved actual
+  [[ "$path" =~ ^[A-Za-z0-9._/-]+$ && "$path" != /* &&
+    "$path" != .. && "$path" != ../* && "$path" != */../* &&
+    "$path" != */.. && "$expected" =~ ^[0-9a-f]{64}$ ]] || return 1
+  candidate="$repo_root/$path"
+  [[ -f "$candidate" && ! -L "$candidate" ]] || return 1
+  resolved="$(realpath -e -- "$candidate" 2>/dev/null)" || return 1
+  [[ "$resolved" == "$repo_root/"* ]] || return 1
+  actual="$(sha256sum -- "$resolved" | awk '{print $1}')"
+  [[ "$actual" == "$expected" ]]
+}
+
+evidence_record_semantically_current() {
+  local game="$1" goal_json="$2" preview_json="$3" current_product="$4" record="$5"
+  local conclusion kind file product_binding preview_binding criteria check_path check_sha
+  local path actual_sha goal_id occurrence request knowledge proposal current_web
+  conclusion="$(jq -r .conclusion <<<"$record")"
+  kind="$(jq -r .kind <<<"$record")"
+  path="$(jq -r .path <<<"$record")"
+  actual_sha="$(jq -r .sha256 <<<"$record")"
+  file="$repo_root/$path"
+  goal_id="$(jq -r .id <<<"$goal_json")"
+  occurrence="$(jq -r .occurrence <<<"$goal_json")"
+  request="$(jq -r .requestSha256 <<<"$goal_json")"
+  case "$conclusion:$kind" in
+    DECISION_APPROVED:decision-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/decision-$actual_sha.json" ]] ||
+        return 1
+      proposal="$(jq -c .proposal "$file" 2>/dev/null || true)"
+      knowledge="$(knowledge_status "$game")"
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" --argjson proposal "$proposal" '
+          .game == $game and .goalId == $goal and .occurrence == $occurrence and
+          .requestSha256 == $request and .proposal == $proposal
+        ' "$file" >/dev/null 2>&1 &&
+        jq -e --argjson proposal "$proposal" '
+          .valid == true and .current == true and
+          ([.documents[] | select(.noteId == $proposal.noteId and
+            .pointer == $proposal.pointer and .bodySha256 == $proposal.bodySha256)] |
+            length == 1)
+        ' <<<"$knowledge" >/dev/null 2>&1
+      ;;
+    IMPLEMENTED:product-source)
+      [[ "$current_product" =~ ^[0-9a-f]{64}$ ]] || return 1
+      product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" || return 1
+      [[ "$(jq -r .productSourceSha256 <<<"$product_binding")" == "$current_product" ]]
+      ;;
+    WEB_VALIDATED:preview-artifact)
+      if jq -e '.change == null' <<<"$goal_json" >/dev/null; then
+        current_web="$(current_product_source_sha "$game" web 2>/dev/null || true)"
+        [[ "$current_web" =~ ^[0-9a-f]{64}$ ]] || return 1
+        jq -e --arg game "$game" --arg path "$repo_root/$path" \
+          --arg sha "$actual_sha" --arg web "$current_web" '
+            .game == $game and .health == "healthy" and .sourceCurrent == true and
+            .artifact.health == "verified" and .artifact.path == $path and
+            .artifact.sha256 == $sha and .productSourceSha256 == $web
+          ' <<<"$preview_json" >/dev/null 2>&1
+      else
+        product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" || return 1
+        [[ "$current_product" == "$(jq -r .productSourceSha256 <<<"$product_binding")" ]] ||
+          return 1
+        preview_binding_for_goal "$game" "$goal_json" "$preview_json" >/dev/null
+      fi
+      ;;
+    FEEDBACK_REVIEWED:feedback-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/feedback-$actual_sha.json" ]] ||
+        return 1
+      product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" || return 1
+      preview_binding="$(preview_binding_for_goal "$game" "$goal_json" "$preview_json")" ||
+        return 1
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" --argjson productSource "$product_binding" \
+        --argjson preview "$preview_binding" '
+          .game == $game and .goalId == $goal and .occurrence == $occurrence and
+          .requestSha256 == $request and .productSource == $productSource and
+          .preview == $preview
+        ' "$file" >/dev/null 2>&1 || return 1
+      note="$(jq -c '.knowledgeNote // null' "$file" 2>/dev/null || true)"
+      if [[ "$note" != null ]]; then
+        knowledge="$(knowledge_status "$game")"
+        jq -e --argjson note "$note" '
+            .valid == true and .current == true and
+            ([.documents[] | select(.noteId == $note.noteId and
+              .pointer == $note.pointer and .bodySha256 == $note.bodySha256)] |
+              length == 1)
+          ' <<<"$knowledge" >/dev/null 2>&1
+      fi
+      ;;
+    VERIFIED:verification-receipt)
+      [[ "$path" == "games/$game/docs/evidence/workflow/$goal_id/verification-$actual_sha.json" ]] ||
+        return 1
+      product_binding="$(product_source_binding_for_goal "$game" "$goal_json")" || return 1
+      [[ "$current_product" == "$(jq -r .productSourceSha256 <<<"$product_binding")" ]] ||
+        return 1
+      criteria="$(jq -c '.change.successCriteriaSha256' <<<"$goal_json")"
+      jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
+        --argjson occurrence "$occurrence" --argjson productSource "$product_binding" \
+        --argjson criteria "$criteria" '
+          .game == $game and .goalId == $goal and .occurrence == $occurrence and
+          .requestSha256 == $request and .productSource == $productSource and
+          .successCriteriaSha256 == $criteria and
+          (.checks | type == "array" and length > 0) and
+          all(.checks[]; (.evidence.path | type == "string") and
+            (.evidence.sha256 | test("^[0-9a-f]{64}$")))
+        ' "$file" >/dev/null 2>&1 || return 1
+      while IFS=$'\t' read -r check_path check_sha; do
+        evidence_ref_is_current "$check_path" "$check_sha" || return 1
+      done < <(jq -r '.checks[] | [.evidence.path,.evidence.sha256] | @tsv' "$file")
+      ;;
+    *) return 0 ;;
+  esac
+}
+
+stale_evidence_records() {
+  local game="$1" goal_json="$2" preview_json="$3" result='[]'
+  local record path expected actual current_product hashes record_request criteria_current
+  current_product="$(current_product_source_sha "$game" 2>/dev/null || true)"
+  hashes="$(jq -c '[.evidence[].sha256] | unique' <<<"$goal_json")"
+  criteria_current="$(jq -c '.change.successCriteriaSha256 // null' <<<"$goal_json")"
+  while IFS= read -r record; do
+    [[ -n "$record" ]] || continue
+    path="$(jq -r .path <<<"$record")"
+    expected="$(jq -r .sha256 <<<"$record")"
+    actual=''
+    if [[ -f "$repo_root/$path" && ! -L "$repo_root/$path" ]]; then
+      actual="$(sha256sum -- "$repo_root/$path" | awk '{print $1}')"
+    fi
+    record_request="$(jq -r .requestSha256 <<<"$record")"
+    if [[ "$actual" != "$expected" ||
+      "$record_request" != "$(jq -r .requestSha256 <<<"$goal_json")" ]] ||
+      ! jq -e --argjson record "$record" --argjson hashes "$hashes" '
+          all($record.upstream[]; . as $sha | $hashes | index($sha) != null)
+        ' >/dev/null 2>&1 <<<null ||
+      { [[ "$(jq -r .conclusion <<<"$record")" == VERIFIED ]] &&
+        [[ "$(jq -c .successCriteriaSha256 <<<"$record")" != "$criteria_current" ]]; } ||
+      ! evidence_record_semantically_current "$game" "$goal_json" "$preview_json" \
+        "$current_product" "$record"; then
+      result="$(jq -c --argjson record "$record" '. + [$record]' <<<"$result")"
+    fi
+  done < <(jq -c '.evidence[]?' <<<"$goal_json")
+  jq -c 'unique_by(.conclusion,.kind,.path,.sha256)' <<<"$result"
+}
+
+default_goal() {
+  case "$1" in
+    create|deliver) printf '%s\n' closed-test-delivered ;;
+    improve) printf '%s\n' playable-verified ;;
+  esac
+}
+
+journal_path() {
+  printf '%s/%s.json\n' "$state_root" "$1"
+}
+
+lock_game() {
+  local game="$1" lock_path
+  mkdir -p -- "$state_root"
+  chmod 0700 "$state_root" 2>/dev/null || true
+  lock_path="$state_root/$game.lock"
+  exec {lock_fd}>"$lock_path"
+  flock -x "$lock_fd"
+}
+
+validate_journal() {
+  local file="$1" game="$2"
+  jq -e --arg game "$game" '
+      (keys | sort) == (["activeGoal","game","history","nextOccurrence","schemaVersion"] | sort) and
+      .schemaVersion == 1 and .game == $game and
+      (.nextOccurrence | type == "number" and . >= 1 and floor == .) and
+      (.history | type == "array") and
+      (([.activeGoal] + .history | map(select(. != null))) as $goals |
+        ([$goals[].id] | length == (unique | length)) and
+        ([$goals[].occurrence] | length == (unique | length)) and
+        (([$goals[].occurrence] | max // 0) < .nextOccurrence)) and
+      all(([.activeGoal] + .history)[]; . == null or (
+        ((keys | sort) == (["beginParameters","change","constraints","evidence",
+          "extensions","id","intent","occurrence","outcome","reason",
+          "releaseBaseline","releaseTarget","requestSha256","requestSummary",
+          "startedAt","status","target","updatedAt"] | sort)) and
+        (.id | test("^[a-z0-9-]+-[0-9a-f]{16}$")) and
+        (.occurrence | type == "number" and . >= 1 and floor == .) and
+        (.intent as $intent | ["create","improve","deliver"] | index($intent) != null) and
+        (.target as $target | ["design-approved","web-feedback-ready","playable-verified","android-accepted","closed-test-delivered"] | index($target) != null) and
+        (.requestSha256 | test("^[0-9a-f]{64}$")) and
+        (.requestSummary | type == "string" and length > 0 and length <= 2000 and
+          (explode | all(. >= 32 and . != 127))) and
+        ((.beginParameters | keys | sort) == (["changeClass","releaseTarget"] | sort)) and
+        (.beginParameters.changeClass == null or
+          (.beginParameters.changeClass as $class | ["unclassified","defect-presentation","balance-content","minor-mechanic","core-mechanic","release-contract"] | index($class) != null)) and
+        (.beginParameters.releaseTarget == null or (
+          (.beginParameters.releaseTarget | keys | sort) == (["versionCode","versionName"] | sort) and
+          (.beginParameters.releaseTarget.versionName | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+          (.beginParameters.releaseTarget.versionCode | type == "number" and . >= 1 and floor == .))) and
+        (.extensions | type == "array" and all(.[];
+          (keys | sort) == (["extendedAt","fromTarget","requestSha256",
+            "requestSummary","toTarget"] | sort) and
+          (.requestSha256 | test("^[0-9a-f]{64}$")) and
+          (.requestSummary | type == "string" and length > 0 and length <= 2000 and
+            (explode | all(. >= 32 and . != 127))) and
+          (.fromTarget == "design-approved" or
+           .fromTarget == "web-feedback-ready" or
+           .fromTarget == "playable-verified" or
+           .fromTarget == "android-accepted") and
+          .toTarget == "closed-test-delivered" and
+          (.extendedAt | type == "string" and length > 0))) and
+        (.status as $status | ["ACTIVE","FEEDBACK_REQUESTED","HUMAN_DECISION","HUMAN_ASSIST","WAIT_EXTERNAL","COMPLETED","STOPPED","BLOCKED"] | index($status) != null) and
+        (.outcome == null or (.outcome as $outcome | ["design-approved","web-feedback-ready","playable-verified","android-accepted","closed-test-delivered"] | index($outcome) != null)) and
+        (.reason == null or (.reason | type == "string" and length <= 1000)) and
+        (.change == null or
+          (((.change | keys | sort) == (["classification","facets","phase",
+              "successCriteriaNote","successCriteriaSha256"] | sort)) and
+           (.change.classification as $class | ["unclassified","defect-presentation","balance-content","minor-mechanic","core-mechanic","release-contract"] | index($class) != null) and
+           (.change.phase as $phase | ["RECEIVED","ASSESSED","DECISION_APPROVED","IMPLEMENTED","WEB_VALIDATED","FEEDBACK_REVIEWED","VERIFIED","ANDROID_ACCEPTED","HANDOFF_READY"] | index($phase) != null) and
+           (.change.facets | type == "array" and length == (unique | length)) and
+           all(.change.facets[]; . as $facet | ["player-promise","rules","balance-generation","controls","presentation-assets","content-onboarding","platform-lifecycle-save","identity","capabilities-dependencies","audience-markets-commercial","store-declarations","product-source","toolchain-packaging","artifact","signer","runtime-scenario","release-version-notes","tester-group","external-play-state","material-experience","feedback-required"] | index($facet) != null) and
+           (.change.successCriteriaSha256 == null or
+             (.change.successCriteriaSha256 | test("^[0-9a-f]{64}$"))) and
+           (.change.successCriteriaNote == null or
+             (((.change.successCriteriaNote | keys | sort) ==
+                (["bodySha256","noteId","pointer"] | sort)) and
+              (.change.successCriteriaNote.noteId | type == "string" and length > 0) and
+              (.change.successCriteriaNote.pointer | test("^[A-Za-z0-9._/-]+$")) and
+              (.change.successCriteriaNote.bodySha256 | test("^[0-9a-f]{64}$")))))) and
+        (.constraints | type == "array" and length <= 20 and length == (unique | length)) and
+        all(.constraints[]; type == "string" and length > 0 and length <= 500 and
+          (explode | all(. >= 32 and . != 127))) and
+        ((.releaseBaseline | keys | sort) == (["file","state","version","versionCode"] | sort)) and
+        (.releaseBaseline.version == null or (.releaseBaseline.version | type == "string")) and
+        (.releaseBaseline.versionCode == null or
+          (.releaseBaseline.versionCode | type == "number" and . >= 1 and floor == .)) and
+        (.releaseBaseline.state | type == "string") and
+        (.releaseBaseline.file == null or (.releaseBaseline.file | type == "string")) and
+        (.releaseTarget == null or (
+          (.releaseTarget | keys | sort) == (["versionCode","versionName"] | sort) and
+          (.releaseTarget.versionName | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+          (.releaseTarget.versionCode | type == "number" and . >= 1 and floor == .))) and
+        (.evidence | type == "array" and all(.[];
+          (keys | sort) == (["conclusion","facets","kind","path","requestSha256","sha256","successCriteriaSha256","upstream"] | sort) and
+          (.conclusion as $conclusion | ["DECISION_APPROVED","IMPLEMENTED","WEB_VALIDATED","FEEDBACK_REVIEWED","VERIFIED","ANDROID_ACCEPTED","HANDOFF_READY","CLOSED_TEST_DELIVERED"] | index($conclusion) != null) and
+          (.kind as $kind | ["decision-receipt","product-source","preview-artifact","feedback-receipt","verification-receipt","android-decision-receipt","handoff-receipt","release-state"] | index($kind) != null) and
+          (.path | test("^[A-Za-z0-9._/-]+$")) and
+          (.sha256 | test("^[0-9a-f]{64}$")) and
+          (.requestSha256 | test("^[0-9a-f]{64}$")) and
+          (.successCriteriaSha256 == null or (.successCriteriaSha256 | test("^[0-9a-f]{64}$"))) and
+          (.facets | type == "array" and length == (unique | length)) and
+          all(.facets[]; . as $facet | ["player-promise","rules","balance-generation","controls","presentation-assets","content-onboarding","platform-lifecycle-save","identity","capabilities-dependencies","audience-markets-commercial","store-declarations","product-source","toolchain-packaging","artifact","signer","runtime-scenario","release-version-notes","tester-group","external-play-state","material-experience","feedback-required"] | index($facet) != null) and
+          (.upstream | type == "array" and length == (unique | length)) and
+          all(.upstream[]; test("^[0-9a-f]{64}$")))) and
+        (.startedAt | type == "string" and length > 0) and
+        (.updatedAt | type == "string" and length > 0)
+      ))
+    ' "$file" >/dev/null || fail "invalid workflow journal: $file"
+}
+
+atomic_write_json() {
+  local destination="$1" temporary
+  temporary="$(mktemp "$(dirname "$destination")/.workflow.tmp.XXXXXXXX")"
+  jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  mv -f -- "$temporary" "$destination"
+}
+
+write_content_addressed_receipt() {
+  local directory="$1" prefix="$2" payload="$3" canonical digest path file temporary actual
+  mkdir -p -- "$repo_root/$directory"
+  canonical="$(jq -cS . <<<"$payload")"
+  digest="$(printf '%s\n' "$canonical" | sha256sum | awk '{print $1}')"
+  path="$directory/$prefix-$digest.json"
+  file="$repo_root/$path"
+  if [[ -e "$file" ]]; then
+    [[ -f "$file" && ! -L "$file" ]] || fail "unsafe workflow receipt: $path"
+    actual="$(sha256sum -- "$file" | awk '{print $1}')"
+    [[ "$actual" == "$digest" && "$(jq -cS . "$file")" == "$canonical" ]] ||
+      fail "content-addressed workflow receipt conflicts with its filename: $path"
+  else
+    temporary="$(mktemp "$repo_root/$directory/.receipt.XXXXXXXX")"
+    printf '%s\n' "$canonical" >"$temporary"
+    chmod 0600 "$temporary"
+    mv -f -- "$temporary" "$file"
+  fi
+  jq -cn --arg path "$path" --arg sha "$digest" '{path:$path,sha256:$sha}'
+}
+
+read_or_initialize_journal() {
+  local game="$1" file
+  file="$(journal_path "$game")"
+  if [[ ! -e "$file" ]]; then
+    jq -n --arg game "$game" \
+      '{schemaVersion:1,game:$game,nextOccurrence:1,activeGoal:null,history:[]}' |
+      atomic_write_json "$file"
+  fi
+  [[ -f "$file" && ! -L "$file" ]] || fail "unsafe workflow journal: $file"
+  validate_journal "$file" "$game"
+  printf '%s\n' "$file"
+}
+
+current_release() {
+  local game="$1" directory version_file version version_name release_file result error
+  directory="$repo_root/games/$game"
+  [[ -d "$directory" ]] || {
+    jq -n '{version:null,versionCode:null,state:"NONE",file:null,valid:true,error:null,
+      evidence:{},supersededFrom:null,automationContract:null}'
+    return
+  }
+  version_file="$directory/pubspec.yaml"
+  version=""
+  if [[ -f "$version_file" ]]; then
+    version="$(sed -n 's/^version:[[:space:]]*\([0-9][0-9.]*\)+[0-9][0-9]*[[:space:]]*$/\1/p' "$version_file" | head -1)"
+  fi
+  release_file=""
+  if [[ -n "$version" && -f "$directory/docs/releases/$version/release-state.json" ]]; then
+    release_file="$directory/docs/releases/$version/release-state.json"
+  elif [[ -d "$directory/docs/releases" ]]; then
+    version_name="$(find "$directory/docs/releases" -mindepth 2 -maxdepth 2 \
+      -type f -name release-state.json -printf '%h\n' 2>/dev/null |
+      sed 's#.*/##' | LC_ALL=C sort -V | tail -1)"
+    [[ -z "$version_name" ]] || release_file="$directory/docs/releases/$version_name/release-state.json"
+  fi
+  if [[ -z "$release_file" ]]; then
+    jq -n '{version:null,versionCode:null,state:"NONE",file:null,valid:true,error:null,
+      evidence:{},supersededFrom:null,automationContract:null}'
+    return
+  fi
+  if [[ ! -x "$release_tool" ]]; then
+    jq -n --arg file "${release_file#"$repo_root"/}" \
+      '{version:null,versionCode:null,state:"INVALID",file:$file,valid:false,
+        error:"canonical release validator is unavailable",evidence:{},
+        supersededFrom:null,automationContract:null}'
+    return
+  fi
+  if ! result="$($release_tool status "$game" --json 2>&1)"; then
+    error="$(head -1 <<<"$result")"
+    jq -n --arg file "${release_file#"$repo_root"/}" --arg error "$error" \
+      '{version:null,versionCode:null,state:"INVALID",file:$file,valid:false,error:$error,
+        evidence:{},supersededFrom:null,automationContract:null}'
+    return
+  fi
+  jq -e '(.state | type == "string") and
+      (.versionName | type == "string") and
+      (.versionCode | type == "number" and . >= 1 and floor == .)' \
+    <<<"$result" >/dev/null 2>&1 ||
+    fail "canonical release status returned malformed JSON for $game"
+  jq -c --arg file "${release_file#"$repo_root"/}" '
+      {version:.versionName,versionCode:.versionCode,state:.state,file:$file,
+       valid:true,error:null,evidence:(.evidence // {}),
+       supersededFrom:(.external.supersededFrom // null),
+       automationContract:(.automationContract // null)}
+    ' <<<"$result"
+}
+
+preview_status() {
+  local game="$1" result
+  if [[ ! -x "$preview_tool" ]]; then
+    jq -n '{status:"UNAVAILABLE",healthy:false}'
+    return
+  fi
+  if result="$($preview_tool status "$game" --json 2>/dev/null)" &&
+    jq -e 'type == "object"' <<<"$result" >/dev/null 2>&1; then
+    jq -c . <<<"$result"
+  else
+    jq -n '{status:"ABSENT",healthy:false}'
+  fi
+}
+
+knowledge_status() {
+  local game="$1" result exit_code=0
+  if [[ ! -d "$repo_root/games/$game" ]]; then
+    jq -n --arg game "$game" \
+      '{schemaVersion:1,game:$game,status:"ABSENT",valid:false,current:false,
+        documents:[],issues:[{code:"GAME_ABSENT",message:"game source does not exist yet"}]}'
+    return
+  fi
+  if [[ ! -x "$knowledge_tool" ]]; then
+    jq -n --arg game "$game" \
+      '{schemaVersion:1,game:$game,status:"INVALID",valid:false,current:false,
+        documents:[],issues:[{code:"VERIFIER_UNAVAILABLE",
+          message:"canonical knowledge verifier is unavailable"}]}'
+    return
+  fi
+  result="$($knowledge_tool verify "$game" --json 2>/dev/null)" || exit_code=$?
+  if jq -e --arg game "$game" '
+      type == "object" and .schemaVersion == 1 and .game == $game and
+      (.status | type == "string") and (.valid | type == "boolean") and
+      (.current | type == "boolean") and (.documents | type == "array") and
+      (.issues | type == "array")
+    ' <<<"$result" >/dev/null 2>&1; then
+    jq -c --argjson commandExitCode "$exit_code" \
+      '. + {commandExitCode:$commandExitCode}' <<<"$result"
+  else
+    jq -n --arg game "$game" --argjson commandExitCode "$exit_code" \
+      '{schemaVersion:1,game:$game,status:"INVALID",valid:false,current:false,
+        commandExitCode:$commandExitCode,documents:[],
+        issues:[{code:"MALFORMED_VERIFIER_OUTPUT",
+          message:"canonical knowledge verifier returned malformed output"}]}'
+  fi
+}
+
+success_criteria_binding_current() {
+  local goal_json="$1" knowledge_json="$2"
+  jq -e --argjson knowledge "$knowledge_json" '
+      . as $goal |
+      ($goal.change.successCriteriaSha256 | type == "string" and
+        test("^[0-9a-f]{64}$")) and
+      $goal.change.successCriteriaNote.bodySha256 ==
+        $goal.change.successCriteriaSha256 and
+      ([ $knowledge.documents[] | select(
+        .noteId == $goal.change.successCriteriaNote.noteId and
+        .pointer == $goal.change.successCriteriaNote.pointer and
+        .bodySha256 == $goal.change.successCriteriaNote.bodySha256)] | length == 1)
+    ' <<<"$goal_json" >/dev/null 2>&1
+}
+
+knowledge_block_route() {
+  local knowledge_json="$1" status action reason
+  status="$(jq -r '.status // "INVALID"' <<<"$knowledge_json")"
+  case "$status" in
+    CHANGED)
+      action=classify-note-changes
+      reason="High-level game knowledge changed outside the proved workflow inputs; classify its impact before handoff or delivery."
+      ;;
+    CONFLICT)
+      action=reconcile-knowledge-conflict
+      reason="Vault and fallback knowledge conflict; reconcile their common-base divergence before handoff or delivery."
+      ;;
+    *)
+      action=repair-knowledge-contract
+      reason="High-level game knowledge is missing, unsafe, duplicated, or invalid; repair and verify it before handoff or delivery."
+      ;;
+  esac
+  jq -n --arg action "$action" --arg reason "$reason" \
+    '{status:"BLOCKED",targetReached:false,
+      nextAction:{skill:"games-factory-knowledge",action:$action,reason:$reason}}'
+}
+
+route_active_goal() {
+  local game="$1" goal_json="$2" release_json="$3" preview_json="$4" knowledge_json="$5"
+  local target workflow_status outcome classification change_phase release_state game_exists
+  local material_experience feedback_required preview_current feedback_outcome
+  local release_valid release_version release_code target_version target_code feedback_path
+  local decision_path
+  local baseline_state baseline_version baseline_code successor_from_version successor_from_code
+  local knowledge_valid
+  target="$(jq -r .target <<<"$goal_json")"
+  workflow_status="$(jq -r .status <<<"$goal_json")"
+  outcome="$(jq -r '.outcome // empty' <<<"$goal_json")"
+  classification="$(jq -r '.change.classification // empty' <<<"$goal_json")"
+  change_phase="$(jq -r '.change.phase // empty' <<<"$goal_json")"
+  material_experience="$(jq -r '(.change.facets // []) | index("material-experience") != null' <<<"$goal_json")"
+  feedback_required="$(jq -r '(.change.facets // []) | index("feedback-required") != null' <<<"$goal_json")"
+  preview_current=false
+  jq -e '.health == "healthy" and .sourceCurrent == true and
+      .artifact.health == "verified"' <<<"$preview_json" >/dev/null 2>&1 &&
+    preview_current=true
+  target_version="$(jq -r '.releaseTarget.versionName // empty' <<<"$goal_json")"
+  target_code="$(jq -r '.releaseTarget.versionCode // 0' <<<"$goal_json")"
+  release_state="$(jq -r .state <<<"$release_json")"
+  release_valid="$(jq -r '.valid // false' <<<"$release_json")"
+  release_version="$(jq -r '.version // empty' <<<"$release_json")"
+  release_code="$(jq -r '.versionCode // 0' <<<"$release_json")"
+  baseline_state="$(jq -r '.releaseBaseline.state // "NONE"' <<<"$goal_json")"
+  baseline_version="$(jq -r '.releaseBaseline.version // empty' <<<"$goal_json")"
+  baseline_code="$(jq -r '.releaseBaseline.versionCode // 0' <<<"$goal_json")"
+  successor_from_version="$(jq -r '.supersededFrom.versionName // empty' <<<"$release_json")"
+  successor_from_code="$(jq -r '.supersededFrom.versionCode // 0' <<<"$release_json")"
+  knowledge_valid="$(jq -r '(.valid == true and .current == true)' <<<"$knowledge_json")"
+  decision_path="$(jq -r '[.evidence[] | select(
+      .conclusion == "DECISION_APPROVED" and .kind == "decision-receipt")] |
+      last.path // empty' <<<"$goal_json")"
+  game_exists=false
+  [[ -d "$repo_root/games/$game" ]] && game_exists=true
+
+  if [[ "$workflow_status" != ACTIVE ]]; then
+    local pause_reason pause_action pause_skill
+    pause_reason="$(jq -r '.reason // "Resume condition was not recorded."' <<<"$goal_json")"
+    case "$workflow_status" in
+      FEEDBACK_REQUESTED) pause_skill=games-factory-development; pause_action=resume-after-feedback ;;
+      HUMAN_DECISION) pause_skill=games-factory; pause_action=resume-after-decision ;;
+      HUMAN_ASSIST) pause_skill=games-factory; pause_action=resume-after-assist ;;
+      WAIT_EXTERNAL) pause_skill=games-factory-delivery; pause_action=resume-after-external-wait ;;
+      BLOCKED) pause_skill=games-factory; pause_action=repair-and-resume ;;
+      *) pause_skill=""; pause_action="" ;;
+    esac
+    jq -n --arg status "$workflow_status" --arg outcome "$outcome" \
+      --arg target "$target" --arg skill "$pause_skill" --arg action "$pause_action" \
+      --arg reason "$pause_reason" '
+        {status:$status,targetReached:($outcome == $target),
+         nextAction:(if ($skill | length) == 0 then null
+           else {skill:$skill,action:$action,reason:$reason} end)}
+      '
+    return
+  fi
+
+  if [[ "$game_exists" == false ]]; then
+    jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"scaffold-game",reason:"The requested game has no repository source yet."}}'
+    return
+  fi
+
+  if [[ "$knowledge_valid" != true ]]; then
+    knowledge_block_route "$knowledge_json"
+    return
+  fi
+
+  if [[ -n "$classification" ]]; then
+    if [[ "$classification" == unclassified || "$change_phase" == RECEIVED ]]; then
+      jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"classify-change",reason:"The feedback or requested delta has not been impact-classified."}}'
+      return
+    fi
+    if [[ "$change_phase" == ASSESSED &&
+      "$baseline_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
+      if [[ "$release_valid" != true ]]; then
+        jq -n --arg reason "$(jq -r '.error // "canonical release state is invalid"' <<<"$release_json")" \
+          '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"repair-release-state",reason:$reason}}'
+        return
+      fi
+      if [[ ( "$release_version" != "$baseline_version" ||
+          "$release_code" -ne "$baseline_code" ) &&
+        ( "$successor_from_version" != "$baseline_version" ||
+          "$successor_from_code" -ne "$baseline_code" ) ]]; then
+        jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"reconcile-successor-lineage",reason:"The active version changed without a successor link to the goal baseline."}}'
+        return
+      fi
+    fi
+    if [[ "$classification" != release-contract ]] &&
+      ! jq -e --argjson knowledge "$knowledge_json" '
+        . as $goal |
+        (($goal.change.facets | type == "array" and length > 0) and
+         ($goal.change.successCriteriaSha256 | type == "string" and
+           test("^[0-9a-f]{64}$")) and
+         $goal.change.successCriteriaNote.bodySha256 ==
+           $goal.change.successCriteriaSha256 and
+         ([ $knowledge.documents[] | select(
+           .noteId == $goal.change.successCriteriaNote.noteId and
+           .pointer == $goal.change.successCriteriaNote.pointer and
+           .bodySha256 == $goal.change.successCriteriaNote.bodySha256)] | length == 1))
+        ' <<<"$goal_json" >/dev/null; then
+      jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"classify-change",reason:"Resolve the affected facets and bind exact success criteria before implementation."}}'
+      return
+    fi
+    case "$change_phase" in
+      ASSESSED)
+        case "$classification" in
+          core-mechanic)
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"obtain-core-mechanic-decision",reason:"A core mechanic change reopens the focused design decision before implementation."}}'
+            ;;
+          release-contract)
+            jq -n '{status:"HUMAN_DECISION",targetReached:false,nextAction:{skill:"games-factory",action:"scope-release-contract-migration",reason:"This release-contract change is detected but intentionally has no executable successor here. Scope a separate migration with exact authority before any product or Play mutation."}}'
+            ;;
+          *)
+            jq -n --arg class "$classification" '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"implement-bounded-revision",reason:("Only the evidence dependency closure for " + $class + " should be recomputed.")}}'
+            ;;
+        esac
+        ;;
+      DECISION_APPROVED)
+        if [[ "$classification" == core-mechanic &&
+          "$release_state" == DESIGN_PENDING &&
+          ! "$baseline_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
+          jq -n --arg evidence "$repo_root/$decision_path" \
+            '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"import-goal-decision",reason:"Import the exact goal-scoped approval into the local DESIGN_PENDING release record so later delivery can reuse it without another owner decision.",inputs:{workflowEvidence:$evidence}}}'
+        elif [[ "$target" == design-approved ]]; then
+          jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The focused design decision is durably approved."}}'
+        elif [[ "$classification" == release-contract ]]; then
+          jq -n '{status:"HUMAN_DECISION",targetReached:false,nextAction:{skill:"games-factory",action:"scope-release-contract-migration",reason:"A release-contract journal must not be advanced through a product-design receipt or handoff. Scope its separate migration first."}}'
+        else
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"implement-bounded-revision",reason:"The focused product decision is recorded; implement only the approved revision."}}'
+        fi
+        ;;
+      IMPLEMENTED)
+        jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        ;;
+      WEB_VALIDATED)
+        if [[ "$preview_current" != true ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"The recorded browser conclusion is stale or no longer running for the current product source."}}'
+        elif [[ "$target" == web-feedback-ready ]]; then
+          jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The changed shared source has current browser validation."}}'
+        elif [[ "$classification" == core-mechanic || "$feedback_required" == true ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"collect-browser-feedback",reason:"Ask the owner the focused browser question and record PASS, ITERATE, PIVOT, or KILL before verification."}}'
+        else
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"verify-revision",reason:"Run the proportional changed-surface checks and independent review."}}'
+        fi
+        ;;
+      FEEDBACK_REVIEWED)
+        feedback_path="$(jq -r '[.evidence[] | select(.conclusion == "FEEDBACK_REVIEWED")] | last.path // empty' <<<"$goal_json")"
+        feedback_outcome=""
+        [[ -z "$feedback_path" ]] ||
+          feedback_outcome="$(jq -r '.outcome // empty' "$repo_root/$feedback_path" 2>/dev/null || true)"
+        case "$feedback_outcome" in
+          PASS)
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"verify-revision",reason:"The browser feedback disposition is PASS; verify the represented revision proportionally."}}'
+            ;;
+          ITERATE)
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"implement-feedback-revision",reason:"The browser feedback disposition is ITERATE; revise the bounded affected conclusions and republish."}}'
+            ;;
+          PIVOT)
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"reclassify-feedback-pivot",reason:"The browser feedback disposition is PIVOT; reclassify the changed promise or loop before further implementation."}}'
+            ;;
+          KILL)
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory",action:"record-stop",reason:"The browser feedback disposition is KILL; record the terminal stop."}}'
+            ;;
+          *)
+            jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory",action:"repair-feedback-receipt",reason:"The recorded browser feedback disposition is unreadable."}}'
+            ;;
+        esac
+        ;;
+      VERIFIED)
+        if [[ "$preview_current" != true ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Playable verification requires a healthy preview of the current browser-representable product source."}}'
+        elif [[ ( "$classification" == core-mechanic || "$feedback_required" == true ) &&
+          "$(jq -r '[.evidence[] | select(.conclusion == "FEEDBACK_REVIEWED")] | length' <<<"$goal_json")" -eq 0 ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"collect-browser-feedback",reason:"Material browser feedback has not been dispositioned for this revision."}}'
+        else
+          case "$target" in
+          design-approved|web-feedback-ready|playable-verified)
+            jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The requested revision is implemented and proportionally verified."}}'
+            ;;
+          android-accepted)
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"obtain-android-experience-acceptance",reason:"The requested terminal outcome requires exact Android experience evidence."}}'
+            ;;
+          closed-test-delivered)
+            if [[ "$baseline_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ &&
+              "$release_version" == "$baseline_version" &&
+              "$release_code" -eq "$baseline_code" ]]; then
+              if [[ "$classification" == core-mechanic ]]; then
+                jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"open-core-successor",reason:"The local core revision is verified. Now open its monotonic DESIGN_PENDING release successor, then import the exact goal-scoped decision without asking again."}}'
+              else
+                jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"open-bounded-successor",reason:"The local bounded revision is verified. Now open its monotonic closed-test successor; no Play mutation or unrelated product stage was needed before this delivery target."}}'
+              fi
+            elif [[ "$classification" == core-mechanic &&
+              "$release_state" == DESIGN_PENDING ]]; then
+              jq -n --arg evidence "$repo_root/$decision_path" \
+                '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"import-goal-decision",reason:"Import the exact goal-scoped core decision into the clean DESIGN_PENDING successor with release decision-import; do not ask the owner again.",inputs:{workflowEvidence:$evidence}}}'
+            elif [[ "$classification" == core-mechanic || "$material_experience" == true ]]; then
+              jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"obtain-android-experience-acceptance",reason:"A core experience change requires renewed Android acceptance before delivery."}}'
+            else
+              jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"prepare-delivery-handoff",reason:"Reuse the accepted experience where impact analysis permits and bind the verified revision for delivery."}}'
+            fi
+            ;;
+          esac
+        fi
+        ;;
+      ANDROID_ACCEPTED)
+        if [[ "$target" == android-accepted ]]; then
+          jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The exact changed Android experience is accepted."}}'
+        else
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"prepare-delivery-handoff",reason:"Bind the accepted revision and unchanged distribution inputs for delivery."}}'
+        fi
+        ;;
+      HANDOFF_READY)
+        if [[ "$release_valid" != true ]]; then
+          jq -n --arg reason "$(jq -r '.error // "canonical release state is invalid"' <<<"$release_json")" \
+            '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"repair-release-state",reason:$reason}}'
+        elif [[ "$target" == closed-test-delivered ]]; then
+          if [[ "$release_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]] &&
+            [[ -n "$target_version" && "$release_version" == "$target_version" &&
+              "$release_code" -eq "$target_code" ]]; then
+            jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"A newer canonical release record proves the changed revision reached the configured closed track."}}'
+          else
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"advance",reason:"A valid accepted-game handoff is ready for monotonic delivery."}}'
+          fi
+        else
+          jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The accepted handoff exceeds the requested product outcome."}}'
+        fi
+        ;;
+      *)
+        jq -n --arg phase "$change_phase" '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory",action:"repair-state",reason:("Unsupported change phase: " + $phase)}}'
+        ;;
+    esac
+    return
+  fi
+
+  if [[ "$release_valid" != true ]]; then
+    jq -n --arg reason "$(jq -r '.error // "canonical release state is invalid"' <<<"$release_json")" \
+      '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"repair-release-state",reason:$reason}}'
+    return
+  fi
+
+  case "$release_state" in
+    NONE|DESIGN_PENDING)
+      jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"shape-and-approve-direction",reason:"No approved mechanic and prototype contract are recorded."}}'
+      ;;
+    DESIGN_APPROVED)
+      if [[ "$target" == design-approved ]]; then
+        jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The persisted design decision satisfies the requested target."}}'
+      else
+        jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"build-first-playable-slice",reason:"Implement the first bounded shared-code slice, then publish the Flutter web build for feedback."}}'
+      fi
+      ;;
+    PROTOTYPE_READY)
+      case "$target" in
+        design-approved)
+          jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The persisted prototype verification satisfies the requested target."}}'
+          ;;
+        web-feedback-ready)
+          if [[ "$preview_current" == true ]]; then
+            jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The current same-source browser preview is healthy."}}'
+          else
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish",reason:"The verified prototype has no healthy same-source browser preview."}}'
+          fi
+          ;;
+        *)
+          if [[ "$preview_current" != true ]]; then
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish",reason:"The browser-representable prototype needs a healthy same-source preview before Android acceptance."}}'
+          else
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"obtain-android-experience-acceptance",reason:"The no-change continuation reuses its approved design and current verified same-source preview; proceed to Android acceptance without replaying browser feedback."}}'
+          fi
+          ;;
+      esac
+      ;;
+    PROTOTYPE_ACCEPTED)
+      case "$target" in
+        web-feedback-ready|playable-verified)
+          if [[ "$preview_current" == true ]]; then
+            jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The accepted product has a healthy preview of the current browser-representable source."}}'
+          else
+            jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish",reason:"The accepted product needs a current healthy browser preview for this requested outcome."}}'
+          fi
+          ;;
+        design-approved|android-accepted)
+          jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The persisted accepted prototype satisfies the requested product target."}}'
+          ;;
+        *)
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"prepare-delivery-handoff",reason:"Bind the accepted product evidence and runtime scenario before delivery."}}'
+          ;;
+      esac
+      ;;
+    MVP_FROZEN)
+      jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"qualify-candidate",reason:"The accepted handoff is ready for one candidate qualification path."}}'
+      ;;
+    CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
+      jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"resume-closed-test-delivery",reason:"Reuse the immutable qualified evidence and resume only the missing delivery action."}}'
+      ;;
+    CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
+      if [[ "$target" == closed-test-delivered &&
+        ( -z "$target_version" ||
+          ( "$release_version" == "$target_version" && "$release_code" -eq "$target_code" ) ) ]]; then
+        jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"Canonical release state records a verified closed-track delivery."}}'
+      elif [[ "$target" == closed-test-delivered ]]; then
+        jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"reconcile-release-version-drift",reason:"Canonical closed-release state no longer matches the exact goal-bound version. Inspect and restore consistent state without allocating or mutating a different version."}}'
+      elif [[ "$target" == web-feedback-ready || "$target" == playable-verified ]] &&
+        [[ "$preview_current" != true ]]; then
+        jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish",reason:"This requested browser-representable outcome needs a current healthy preview; historical release state is insufficient."}}'
+      else
+        jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The delivered product also satisfies the earlier requested target."}}'
+      fi
+      ;;
+    STOPPED)
+      jq -n '{status:"STOPPED",targetReached:false,nextAction:null}'
+      ;;
+    *)
+      jq -n --arg state "$release_state" '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory",action:"repair-state",reason:("Unsupported release state: " + $state)}}'
+      ;;
+  esac
+}
+
+render_status() {
+  local game="$1" goal_override="$2" as_json="$3" file goal release preview knowledge route output
+  local evidence_current=true
+  file="$(journal_path "$game")"
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    validate_journal "$file" "$game"
+    goal="$(jq -c .activeGoal "$file")"
+  else
+    goal=null
+  fi
+  release="$(current_release "$game")"
+  preview="$(preview_status "$game")"
+  knowledge="$(knowledge_status "$game")"
+
+  if [[ "$goal" == null ]]; then
+    if [[ -n "$goal_override" ]]; then
+      route="$(jq -n '{status:"IDLE",targetReached:false,nextAction:{skill:"games-factory",action:"begin-goal",reason:"No active durable goal exists for the requested target."}}')"
+    else
+      route="$(jq -n '{status:"IDLE",targetReached:false,nextAction:null}')"
+    fi
+  else
+    if [[ -n "$goal_override" && "$(jq -r .target <<<"$goal")" != "$goal_override" ]]; then
+      fail "--goal conflicts with the active durable goal; finish or stop it before beginning another"
+    fi
+    goal_override="$(jq -r .target <<<"$goal")"
+    evidence_refs_current "$game" "$goal" "$preview" || evidence_current=false
+    if [[ "$evidence_current" != true &&
+      "$(jq -r .status <<<"$goal")" == ACTIVE ]]; then
+      route="$(jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-development",action:"invalidate-stale-evidence",reason:"Run workflow invalidate --stale with the observed reason, then recompute only the removed downstream closure."}}')"
+    else
+      route="$(route_active_goal "$game" "$goal" "$release" "$preview" "$knowledge")"
+    fi
+  fi
+
+  output="$(jq -n --arg game "$game" --arg journal "${file#"$repo_root"/}" \
+    --argjson goal "$goal" --argjson release "$release" --argjson preview "$preview" \
+    --argjson knowledge "$knowledge" \
+    --argjson route "$route" --arg requestedTarget "$goal_override" \
+    --argjson evidenceCurrent "$evidence_current" \
+    --argjson gameExists "$([[ -d "$repo_root/games/$game" ]] && echo true || echo false)" '
+      {
+        schemaVersion:1,
+        game:$game,
+        journal:$journal,
+        activeGoal:$goal,
+        requestedTarget:(if ($requestedTarget | length) == 0 then null else $requestedTarget end),
+        observed:{gameExists:$gameExists,release:$release,preview:$preview,
+          knowledge:$knowledge,
+          evidenceCurrent:$evidenceCurrent},
+        warnings:([if ($release.valid == false and $goal != null and
+            $goal.change != null and $goal.change.phase != "HANDOFF_READY")
+          then "Canonical release state is invalid; development may continue, but handoff and delivery remain fail-closed until it is repaired."
+          else empty end,
+          if ($knowledge.valid != true and $goal != null)
+          then "High-level game knowledge is not current; resolve its changed facts before consuming or recording product conclusions."
+          else empty end]),
+        status:$route.status,
+        targetReached:$route.targetReached,
+        nextAction:$route.nextAction
+      }
+    ')"
+  if [[ "$as_json" == true ]]; then
+    jq -S . <<<"$output"
+  else
+    jq -r '
+      "game: \(.game)",
+      "status: \(.status)",
+      "target: \(.requestedTarget // "none")",
+      "release: \(.observed.release.state)",
+      "knowledge: \(.observed.knowledge.status)",
+      (if .targetReached then "target reached: yes" else "target reached: no" end),
+      (if .nextAction == null then "next: none" else
+        "next: \(.nextAction.skill) / \(.nextAction.action) — \(.nextAction.reason)" end)
+    ' <<<"$output"
+  fi
+}
+
+begin_goal() {
+  local game="$1"
+  shift
+  local intent="" target="" request_sha="" request_summary="" change_class="" release_version="" as_json=false
+  local change_class_explicit=false release_version_explicit=false
+  local constraint constraints='[]'
+  while (($# > 0)); do
+    case "$1" in
+      --intent) (($# >= 2)) || fail "--intent requires a value"; intent="$2"; shift 2 ;;
+      --goal) (($# >= 2)) || fail "--goal requires a value"; target="$2"; shift 2 ;;
+      --request-summary) (($# >= 2)) || fail "--request-summary requires text"; request_summary="$2"; shift 2 ;;
+      --request-sha256) (($# >= 2)) || fail "--request-sha256 requires a value"; request_sha="$2"; shift 2 ;;
+      --change-class)
+        (($# >= 2)) || fail "--change-class requires a value"
+        change_class="$2"
+        change_class_explicit=true
+        shift 2
+        ;;
+      --constraint)
+        (($# >= 2)) || fail "--constraint requires text"
+        constraint="$2"
+        [[ -n "$constraint" && ${#constraint} -le 500 &&
+          ! "$constraint" =~ [[:cntrl:]] ]] ||
+          fail "constraint must be 1..500 characters without control characters"
+        constraints="$(jq -c --arg value "$constraint" \
+          '. + [$value] | unique' <<<"$constraints")"
+        [[ "$(jq length <<<"$constraints")" -le 20 ]] ||
+          fail "at most 20 constraints may be persisted"
+        shift 2
+        ;;
+      --release-version)
+        (($# >= 2)) || fail "--release-version requires semver+code"
+        release_version="$2"
+        release_version_explicit=true
+        shift 2
+        ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow begin option: $1" ;;
+    esac
+  done
+  [[ -n "$intent" && -n "$request_summary" ]] ||
+    fail "workflow begin requires --intent and --request-summary"
+  validate_intent "$intent"
+  [[ ${#request_summary} -le 2000 && ! "$request_summary" =~ [[:cntrl:]] ]] ||
+    fail "request summary must be 1..2000 characters without control characters"
+  local derived_request_sha
+  derived_request_sha="$(printf '%s' "$request_summary" | sha256sum | awk '{print $1}')"
+  if [[ -n "$request_sha" ]]; then
+    validate_sha "$request_sha" request-sha256
+    [[ "$request_sha" == "$derived_request_sha" ]] ||
+      fail "request-sha256 does not match the exact request summary"
+  else
+    request_sha="$derived_request_sha"
+  fi
+  [[ -n "$target" ]] || target="$(default_goal "$intent")"
+  validate_goal "$target"
+  [[ -z "$release_version" || "$intent" == deliver ]] ||
+    fail "--release-version is valid only for a deliver intent"
+  [[ -z "$release_version" || "$target" == closed-test-delivered ]] ||
+    fail "--release-version is valid only for a closed-test-delivered goal"
+  if [[ "$intent" == create ]]; then
+    [[ -n "$change_class" ]] || change_class=core-mechanic
+  elif [[ "$intent" == improve ]]; then
+    [[ -n "$change_class" ]] || change_class=unclassified
+  fi
+  [[ -z "$change_class" ]] || validate_change_class "$change_class"
+  if [[ "$intent" != create && ! -d "$repo_root/games/$game" ]]; then
+    fail "$intent requires an existing game: $game"
+  fi
+
+  lock_game "$game"
+  local file now id id_digest occurrence existing existing_status="" temporary baseline
+  local observed_release default_facets release_target='null' version_file version_value
+  local reuse_existing_defaults=false begin_parameters
+  local initial_phase initial_evidence
+  local source_ref source_path source_sha source_facets goal_stub
+  file="$(read_or_initialize_journal "$game")"
+  existing="$(jq -c .activeGoal "$file")"
+  if [[ "$existing" != null ]]; then
+    existing_status="$(jq -r .status <<<"$existing")"
+    case "$existing_status" in
+      COMPLETED|STOPPED) ;;
+      *) reuse_existing_defaults=true ;;
+    esac
+  fi
+  observed_release="$(current_release "$game")"
+  if [[ "$change_class_explicit" != true && "$intent" == deliver ]]; then
+    if [[ "$reuse_existing_defaults" == true ]]; then
+      change_class="$(jq -r '.beginParameters.changeClass // empty' <<<"$existing")"
+    else
+      case "$(jq -r .state <<<"$observed_release")" in
+        NONE|DESIGN_PENDING)
+          change_class=core-mechanic
+          ;;
+      esac
+    fi
+  fi
+  if [[ "$release_version_explicit" != true && "$reuse_existing_defaults" == true ]]; then
+    release_target="$(jq -c .beginParameters.releaseTarget <<<"$existing")"
+  else
+    if [[ "$intent" == deliver && "$target" == closed-test-delivered &&
+      -f "$repo_root/games/$game/pubspec.yaml" ]]; then
+      version_file="$repo_root/games/$game/pubspec.yaml"
+      version_value="$(sed -n 's/^version:[[:space:]]*//p' "$version_file" | head -1)"
+      if [[ "$release_version_explicit" == true ]]; then
+        [[ "$version_value" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[1-9][0-9]*$ &&
+          "$release_version" == "$version_value" ]] ||
+          fail "--release-version must match the game's already allocated version"
+      elif [[ "$version_value" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[1-9][0-9]*$ ]]; then
+        release_version="$version_value"
+      fi
+    elif [[ "$release_version_explicit" == true ]]; then
+      fail "--release-version requires an already allocated game version"
+    fi
+    if [[ -n "$release_version" ]]; then
+      [[ "$release_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+        fail "release version must be semantic version plus a positive version code"
+      release_target="$(jq -cn --arg versionName "${BASH_REMATCH[1]}" \
+        --argjson versionCode "${BASH_REMATCH[2]}" \
+        '{versionName:$versionName,versionCode:$versionCode}')"
+    fi
+  fi
+  begin_parameters="$(jq -cn --arg class "$change_class" \
+    --argjson releaseTarget "$release_target" '
+      {changeClass:(if ($class | length) == 0 then null else $class end),
+       releaseTarget:$releaseTarget}
+    ')"
+  if [[ "$existing" != null ]]; then
+    if [[ "$existing_status" == COMPLETED && "$intent" == deliver &&
+      "$target" == closed-test-delivered &&
+      "$(jq -r .target <<<"$existing")" != closed-test-delivered ]]; then
+      fail "the current product goal is complete but undelivered; use workflow extend to preserve its proved revision"
+    fi
+    if [[ "$(jq -r .intent <<<"$existing")" == "$intent" &&
+      "$(jq -r .target <<<"$existing")" == "$target" &&
+      "$(jq -r .requestSha256 <<<"$existing")" == "$request_sha" &&
+      "$(jq -r .requestSummary <<<"$existing")" == "$request_summary" ]] &&
+      jq -e --argjson expected "$constraints" '.constraints == $expected' \
+        <<<"$existing" >/dev/null &&
+      jq -e --argjson expected "$begin_parameters" '.beginParameters == $expected' \
+        <<<"$existing" >/dev/null &&
+      [[ "$existing_status" != COMPLETED && "$existing_status" != STOPPED ]]; then
+      render_status "$game" "$target" "$as_json"
+      return
+    fi
+    case "$existing_status" in
+      COMPLETED|STOPPED) ;;
+      *) fail "another workflow goal is unfinished; resume or transition it before beginning a new goal" ;;
+    esac
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  occurrence="$(jq -r .nextOccurrence "$file")"
+  id_digest="$(printf '%s:%s' "$request_sha" "$occurrence" | sha256sum | awk '{print $1}')"
+  id="$game-${id_digest:0:16}"
+  default_facets='[]'
+  if [[ "$change_class" == core-mechanic ]]; then
+    default_facets='["feedback-required","material-experience","player-promise","rules"]'
+  fi
+  initial_phase=""
+  initial_evidence='[]'
+  if [[ -n "$change_class" ]]; then
+    if [[ "$change_class" == unclassified ]]; then
+      initial_phase=RECEIVED
+    else
+      initial_phase=ASSESSED
+    fi
+  fi
+  if [[ "$change_class" == core-mechanic && "$intent" != improve ]]; then
+    case "$(jq -r .state <<<"$observed_release")" in
+      PROTOTYPE_READY)
+        initial_phase=IMPLEMENTED
+        goal_stub="$(jq -cn --arg id "$id" --arg request "$request_sha" \
+          '{id:$id,requestSha256:$request,evidence:[]}')"
+        source_ref="$(ensure_product_source_receipt "$game" "$goal_stub")"
+        source_path="$(jq -r .path <<<"$source_ref")"
+        source_sha="$(jq -r .sha256 <<<"$source_ref")"
+        source_facets="$(jq -c '. + ["product-source"] | unique' <<<"$default_facets")"
+        initial_evidence="$(jq -cn --arg path "$source_path" --arg sha "$source_sha" \
+          --arg request "$request_sha" --argjson facets "$source_facets" '
+            [{conclusion:"IMPLEMENTED",kind:"product-source",path:$path,
+              sha256:$sha,requestSha256:$request,successCriteriaSha256:null,
+              facets:$facets,upstream:[]}]
+          ')"
+        ;;
+    esac
+  fi
+  baseline="$(jq -c '{version,versionCode,state,file}' <<<"$observed_release")"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-begin.tmp.XXXXXXXX")"
+  jq --arg id "$id" --argjson occurrence "$occurrence" \
+    --arg intent "$intent" --arg target "$target" \
+    --arg request "$request_sha" --arg requestSummary "$request_summary" \
+    --arg now "$now" --arg class "$change_class" --arg initialPhase "$initial_phase" \
+    --argjson constraints "$constraints" --argjson baseline "$baseline" \
+    --argjson beginParameters "$begin_parameters" \
+    --argjson releaseTarget "$release_target" --argjson defaultFacets "$default_facets" \
+    --argjson initialEvidence "$initial_evidence" '
+      if .activeGoal != null then .history += [.activeGoal] else . end |
+      .activeGoal = {
+        id:$id,occurrence:$occurrence,intent:$intent,target:$target,
+        requestSha256:$request,
+        requestSummary:$requestSummary,
+        beginParameters:$beginParameters,
+        extensions:[],
+        status:"ACTIVE",outcome:null,reason:null,
+        change:(if ($class | length) == 0 then null else {
+          classification:$class,
+          phase:$initialPhase,
+          facets:$defaultFacets,successCriteriaSha256:null,successCriteriaNote:null
+        } end),
+        constraints:$constraints,
+        releaseBaseline:$baseline,
+        releaseTarget:$releaseTarget,
+        evidence:$initialEvidence,startedAt:$now,updatedAt:$now
+      } |
+      .nextOccurrence = ($occurrence + 1)
+    ' "$file" | jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "$target" "$as_json"
+}
+
+extend_goal() {
+  local game="$1"
+  shift
+  local target="" request_summary="" as_json=false request_sha
+  while (($# > 0)); do
+    case "$1" in
+      --goal) (($# >= 2)) || fail "--goal requires a value"; target="$2"; shift 2 ;;
+      --request-summary) (($# >= 2)) || fail "--request-summary requires text"; request_summary="$2"; shift 2 ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow extend option: $1" ;;
+    esac
+  done
+  [[ "$target" == closed-test-delivered ]] ||
+    fail "workflow extend currently supports only --goal closed-test-delivered"
+  [[ -n "$request_summary" && ${#request_summary} -le 2000 &&
+    ! "$request_summary" =~ [[:cntrl:]] ]] ||
+    fail "extension request summary must be 1..2000 characters without control characters"
+  request_sha="$(printf '%s' "$request_summary" | sha256sum | awk '{print $1}')"
+
+  lock_game "$game"
+  local file goal status prior_target now temporary preview knowledge
+  file="$(read_or_initialize_journal "$game")"
+  goal="$(jq -c .activeGoal "$file")"
+  [[ "$goal" != null ]] || fail "workflow extend requires a completed product goal"
+  status="$(jq -r .status <<<"$goal")"
+  if [[ "$status" == ACTIVE && "$(jq -r .target <<<"$goal")" == "$target" ]] &&
+    jq -e --arg request "$request_sha" \
+      '.extensions[-1].requestSha256 == $request' <<<"$goal" >/dev/null; then
+    render_status "$game" "$target" "$as_json"
+    return
+  fi
+  [[ "$status" == COMPLETED ]] || fail "workflow extend requires a COMPLETED product goal"
+  prior_target="$(jq -r .target <<<"$goal")"
+  [[ "$prior_target" != closed-test-delivered ]] ||
+    fail "closed-test-delivered is already the completed target"
+  jq -e '.outcome == .target' <<<"$goal" >/dev/null ||
+    fail "workflow extend requires a goal completed at its requested target"
+  preview="$(preview_status "$game")"
+  evidence_refs_current "$game" "$goal" "$preview" ||
+    fail "the completed product evidence is stale; it cannot be extended"
+  knowledge="$(knowledge_status "$game")"
+  jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null ||
+    fail "workflow extend requires VALID_CURRENT high-level knowledge"
+  if jq -e '.change != null' <<<"$goal" >/dev/null; then
+    success_criteria_binding_current "$goal" "$knowledge" ||
+      fail "workflow extend requires current classified success criteria"
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-extend.tmp.XXXXXXXX")"
+  jq --arg target "$target" --arg request "$request_sha" \
+    --arg requestSummary "$request_summary" --arg fromTarget "$prior_target" \
+    --arg now "$now" '
+      .activeGoal.extensions += [{requestSha256:$request,
+        requestSummary:$requestSummary,fromTarget:$fromTarget,toTarget:$target,
+        extendedAt:$now}] |
+      .activeGoal.target = $target |
+      .activeGoal.status = "ACTIVE" |
+      .activeGoal.outcome = null |
+      .activeGoal.reason = null |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . >"$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "$target" "$as_json"
+}
+
+classify_goal() {
+  local game="$1"
+  shift
+  local class="" facets="" criteria="" as_json=false
+  while (($# > 0)); do
+    case "$1" in
+      --change-class) (($# >= 2)) || fail "--change-class requires a value"; class="$2"; shift 2 ;;
+      --facets) (($# >= 2)) || fail "--facets requires a value"; facets="$2"; shift 2 ;;
+      --success-criteria-sha256) (($# >= 2)) || fail "--success-criteria-sha256 requires a value"; criteria="$2"; shift 2 ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow classify option: $1" ;;
+    esac
+  done
+  [[ -n "$class" ]] || fail "workflow classify requires --change-class"
+  validate_change_class "$class"
+  [[ "$class" != unclassified ]] || fail "classify must resolve to a material change class"
+  [[ -n "$criteria" ]] || fail "workflow classify requires --success-criteria-sha256"
+  validate_sha "$criteria" success-criteria-sha256
+  [[ -n "$facets" ]] || fail "workflow classify requires nonempty --facets"
+  [[ "$facets" =~ ^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$ ]] ||
+    fail "facets must be a comma-separated list of lowercase identifiers"
+  local facet_value
+  local -a facet_values
+  IFS=, read -r -a facet_values <<<"$facets"
+  for facet_value in "${facet_values[@]}"; do
+    validate_facet "$facet_value"
+  done
+  lock_game "$game"
+  local file now temporary facets_json preserve_existing=false knowledge criteria_note
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE"' "$file" >/dev/null ||
+    fail "classification requires an active workflow goal"
+  knowledge="$(knowledge_status "$game")"
+  jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null ||
+    fail "workflow classify requires VALID_CURRENT high-level knowledge"
+  criteria_note="$(jq -c --arg sha "$criteria" '
+      [.documents[] | select(.bodySha256 == $sha)] |
+      if length == 1 then .[0] | {noteId,pointer,bodySha256} else empty end
+    ' <<<"$knowledge")"
+  [[ -n "$criteria_note" ]] ||
+    fail "success-criteria-sha256 must identify exactly one current high-level note"
+  if jq -e --arg class "$class" '
+      .activeGoal.change.classification == $class and
+      ((.activeGoal.change.facets | length) == 0 or
+       .activeGoal.change.successCriteriaSha256 == null)
+    ' "$file" >/dev/null; then
+    preserve_existing=true
+  fi
+  facets_json="$(jq -Rn --arg value "$facets" '$value | split(",") | unique')"
+  if [[ "$class" == core-mechanic ]]; then
+    facets_json="$(jq -c '. + ["feedback-required","material-experience","player-promise","rules"] | unique' <<<"$facets_json")"
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-classify.tmp.XXXXXXXX")"
+  jq --arg class "$class" --arg criteria "$criteria" --arg now "$now" \
+    --argjson facets "$facets_json" --argjson preserve "$preserve_existing" \
+    --argjson criteriaNote "$criteria_note" '
+      .activeGoal.change = {
+        classification:$class,
+        phase:(if $preserve then .activeGoal.change.phase else "ASSESSED" end),
+        facets:$facets,
+        successCriteriaSha256:$criteria,
+        successCriteriaNote:$criteriaNote
+      } |
+      .activeGoal.evidence = (if $preserve then .activeGoal.evidence else [] end) |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "" "$as_json"
+}
+
+invalidate_goal() {
+  local game="$1"
+  shift
+  local facets_csv="" stale=false reason="" as_json=false facet
+  local -a facet_values
+  while (($# > 0)); do
+    case "$1" in
+      --facets) (($# >= 2)) || fail "--facets requires a value"; facets_csv="$2"; shift 2 ;;
+      --stale) stale=true; shift ;;
+      --reason) (($# >= 2)) || fail "--reason requires text"; reason="$2"; shift 2 ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow invalidate option: $1" ;;
+    esac
+  done
+  [[ -n "$reason" && ${#reason} -le 1000 && ! "$reason" =~ [[:cntrl:]] ]] ||
+    fail "invalidate requires a 1..1000 character single-line --reason"
+  if [[ "$stale" == true ]]; then
+    [[ -z "$facets_csv" ]] || fail "choose --stale or --facets, not both"
+  else
+    [[ "$facets_csv" =~ ^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$ ]] ||
+      fail "invalidate requires --stale or a comma-separated --facets list"
+    IFS=, read -r -a facet_values <<<"$facets_csv"
+    for facet in "${facet_values[@]}"; do validate_facet "$facet"; done
+  fi
+
+  lock_game "$game"
+  local file goal selected invalid_facets affected_rank retained new_phase class preview
+  local now temporary
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE" and
+      .activeGoal.change != null' "$file" >/dev/null ||
+    fail "invalidation requires an active classified development goal"
+  goal="$(jq -c .activeGoal "$file")"
+  class="$(jq -r .change.classification <<<"$goal")"
+  if [[ "$stale" == true ]]; then
+    preview="$(preview_status "$game")"
+    selected="$(stale_evidence_records "$game" "$goal" "$preview")"
+    [[ "$(jq length <<<"$selected")" -gt 0 ]] || fail "no stale evidence exists"
+    invalid_facets="$(jq -c '[.[].facets[]] | unique' <<<"$selected")"
+  else
+    invalid_facets="$(jq -Rn --arg value "$facets_csv" '$value | split(",") | unique')"
+    selected="$(jq -c --argjson invalid "$invalid_facets" '
+        [.evidence[] | select(.facets as $recordFacets |
+          any($recordFacets[]; . as $facet | $invalid | index($facet) != null))]
+      ' <<<"$goal")"
+  fi
+  affected_rank="$(jq -r '
+      [{DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
+        FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
+        HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80}[.[].conclusion]] | min // 0
+    ' <<<"$selected")"
+  if [[ "$affected_rank" -eq 0 ]]; then
+    if jq -e 'any(.[]; . == "artifact" or . == "signer" or
+        . == "runtime-scenario")' <<<"$invalid_facets" >/dev/null; then
+      affected_rank=60
+    elif jq -e 'any(.[]; . == "release-version-notes" or . == "tester-group" or
+        . == "external-play-state" or . == "store-declarations")' \
+        <<<"$invalid_facets" >/dev/null; then
+      affected_rank=70
+    elif [[ "$class" == core-mechanic || "$class" == release-contract ]] &&
+      jq -e 'any(.[]; . == "player-promise" or . == "rules" or . == "identity" or
+        . == "capabilities-dependencies" or . == "audience-markets-commercial")' \
+        <<<"$invalid_facets" >/dev/null; then
+      affected_rank=10
+    else
+      affected_rank=20
+    fi
+  fi
+  retained="$(jq -c --argjson rank "$affected_rank" '
+      [.evidence[] | select(
+        ({DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
+          FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
+          HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80}[.conclusion] // 0) < $rank)]
+    ' <<<"$goal")"
+  new_phase="$(jq -r '
+      ([.[] | {conclusion,
+        rank:({DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
+          FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
+          HANDOFF_READY:70}[.conclusion] // 0)}] | sort_by(.rank) | last.conclusion) // empty
+    ' <<<"$retained")"
+  if [[ -z "$new_phase" ]]; then
+    [[ "$class" == unclassified ]] && new_phase=RECEIVED || new_phase=ASSESSED
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-invalidate.tmp.XXXXXXXX")"
+  jq --arg phase "$new_phase" --arg reason "$reason" --arg now "$now" \
+    --argjson retained "$retained" --argjson invalidFacets "$invalid_facets" '
+      .activeGoal.change.phase = $phase |
+      .activeGoal.change.facets = ((.activeGoal.change.facets + $invalidFacets) | unique) |
+      .activeGoal.evidence = $retained |
+      .activeGoal.status = "ACTIVE" | .activeGoal.outcome = null |
+      .activeGoal.reason = ("Evidence invalidated: " + $reason) |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . >"$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "" "$as_json"
+}
+
+progress_goal() {
+  local game="$1"
+  shift
+  local phase="" as_json=false evidence_spec kind path sha current_phase class allowed=false
+  local expected_kind=""
+  local evidence='[]'
+  while (($# > 0)); do
+    case "$1" in
+      --phase)
+        (($# >= 2)) || fail "--phase requires a value"
+        phase="$2"
+        shift 2
+        ;;
+      --evidence)
+        (($# >= 2)) || fail "--evidence requires kind:relative-path:sha256"
+        evidence_spec="$2"
+        parse_evidence_spec "$evidence_spec" kind path sha
+        evidence="$(jq -c --arg kind "$kind" --arg path "$path" --arg sha "$sha" \
+          '. + [{kind:$kind,path:$path,sha256:$sha}] | unique_by(.kind,.path,.sha256)' \
+          <<<"$evidence")"
+        shift 2
+        ;;
+      --json)
+        as_json=true
+        shift
+        ;;
+      *) fail "unknown workflow progress option: $1" ;;
+    esac
+  done
+  [[ -n "$phase" ]] || fail "workflow progress requires --phase"
+  validate_change_phase "$phase"
+  if [[ "$phase" == IMPLEMENTED ]]; then
+    [[ "$(jq length <<<"$evidence")" -eq 0 ]] ||
+      fail "IMPLEMENTED creates its product-source receipt; do not supply --evidence"
+  else
+    case "$phase" in
+      DECISION_APPROVED) expected_kind="decision-receipt" ;;
+      WEB_VALIDATED) expected_kind="preview-artifact" ;;
+      FEEDBACK_REVIEWED) expected_kind="feedback-receipt" ;;
+      VERIFIED) expected_kind="verification-receipt" ;;
+      ANDROID_ACCEPTED) expected_kind="android-decision-receipt" ;;
+      HANDOFF_READY) expected_kind="release-state" ;;
+      *) fail "unsupported evidence-bearing workflow phase: $phase" ;;
+    esac
+    jq -e --arg kind "$expected_kind" \
+      'length == 1 and .[0].kind == $kind' <<<"$evidence" >/dev/null ||
+      fail "$phase requires exactly one $expected_kind evidence reference"
+  fi
+
+  lock_game "$game"
+  local file now temporary goal release preview knowledge release_target='null' existing_target
+  local facets criteria request upstream retained typed_evidence rank
+  local handoff_dir handoff_payload handoff_receipt handoff_relative handoff_sha
+  local release_state_path release_state_sha goal_id occurrence feedback_path feedback_outcome
+  local feedback_required prior_product current_product
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '
+      .activeGoal != null and .activeGoal.status == "ACTIVE" and
+      .activeGoal.change != null
+    ' "$file" >/dev/null ||
+    fail "progress requires an active classified change goal"
+  current_phase="$(jq -r .activeGoal.change.phase "$file")"
+  class="$(jq -r .activeGoal.change.classification "$file")"
+  goal="$(jq -c .activeGoal "$file")"
+  feedback_required="$(jq -r '.change.facets | index("feedback-required") != null' <<<"$goal")"
+  feedback_path="$(jq -r '[.evidence[] | select(
+      .conclusion == "FEEDBACK_REVIEWED" and .kind == "feedback-receipt")] |
+      last.path // empty' <<<"$goal")"
+  feedback_outcome=""
+  [[ -z "$feedback_path" ]] ||
+    feedback_outcome="$(jq -r '.outcome // empty' "$repo_root/$feedback_path" 2>/dev/null || true)"
+  case "$current_phase:$phase" in
+    IMPLEMENTED:WEB_VALIDATED|WEB_VALIDATED:FEEDBACK_REVIEWED|WEB_VALIDATED:IMPLEMENTED|VERIFIED:ANDROID_ACCEPTED|VERIFIED:HANDOFF_READY|ANDROID_ACCEPTED:HANDOFF_READY)
+      allowed=true
+      ;;
+    WEB_VALIDATED:VERIFIED)
+      [[ "$feedback_required" == false && "$class" != core-mechanic ]] && allowed=true
+      ;;
+    FEEDBACK_REVIEWED:IMPLEMENTED)
+      if [[ "$feedback_outcome" == ITERATE ]]; then
+        prior_product="$(product_source_binding_for_goal "$game" "$goal" | \
+          jq -r .productSourceSha256)" ||
+          fail "ITERATE requires the prior product-source binding"
+        current_product="$(require_current_product_source_sha "$game")"
+        [[ "$current_product" != "$prior_product" ]] ||
+          fail "ITERATE requires a changed current product-source fingerprint"
+        allowed=true
+      fi
+      ;;
+    FEEDBACK_REVIEWED:VERIFIED)
+      [[ "$feedback_outcome" == PASS ]] && allowed=true
+      ;;
+    ASSESSED:IMPLEMENTED)
+      [[ "$class" != core-mechanic && "$class" != release-contract ]] &&
+        allowed=true
+      ;;
+    DECISION_APPROVED:IMPLEMENTED)
+      [[ "$class" == core-mechanic ]] && allowed=true
+      ;;
+    ASSESSED:DECISION_APPROVED)
+      [[ "$class" == core-mechanic ]] && allowed=true
+      ;;
+  esac
+  [[ "$allowed" == true ]] ||
+    fail "invalid change phase transition for $class: $current_phase -> $phase"
+
+  if [[ "$phase" == IMPLEMENTED ]]; then
+    jq -e '(.change.facets | type == "array" and length > 0) and
+      (.change.successCriteriaSha256 | type == "string" and
+        test("^[0-9a-f]{64}$"))' <<<"$goal" >/dev/null ||
+      fail "IMPLEMENTED requires a complete classification with facets and success criteria"
+  fi
+
+  release="$(current_release "$game")"
+  preview="$(preview_status "$game")"
+  knowledge="$(knowledge_status "$game")"
+  if ! jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null; then
+    fail "workflow progress requires VALID_CURRENT high-level knowledge; found $(jq -r .status <<<"$knowledge")"
+  fi
+  if [[ "$phase" == IMPLEMENTED ]]; then
+    success_criteria_binding_current "$goal" "$knowledge" ||
+      fail "IMPLEMENTED success criteria no longer identify one current high-level note"
+  fi
+  if [[ "$phase" == IMPLEMENTED ]]; then
+    evidence="$(ensure_product_source_receipt "$game" "$goal" | jq -cs .)"
+  fi
+  while IFS= read -r evidence_spec; do
+    kind="$(jq -r .kind <<<"$evidence_spec")"
+    path="$(jq -r .path <<<"$evidence_spec")"
+    sha="$(jq -r .sha256 <<<"$evidence_spec")"
+    validate_evidence_semantics "$game" "$phase" "$kind" "$path" \
+      "$goal" "$preview" "$release"
+  done < <(jq -c '.[]' <<<"$evidence")
+
+  if [[ "$phase" == HANDOFF_READY ]]; then
+    release_target="$(jq -c '{versionName:.version,versionCode:.versionCode}' <<<"$release")"
+    existing_target="$(jq -c .releaseTarget <<<"$goal")"
+    if [[ "$existing_target" != null && "$existing_target" != "$release_target" ]]; then
+      fail "MVP_FROZEN version does not match the goal-bound release version"
+    fi
+    release_state_path="$(jq -r '.[] | select(.kind == "release-state") | .path' <<<"$evidence")"
+    release_state_sha="$(jq -r '.[] | select(.kind == "release-state") | .sha256' <<<"$evidence")"
+    [[ -n "$release_state_path" && -n "$release_state_sha" ]] ||
+      fail "HANDOFF_READY requires one canonical release-state input"
+    goal_id="$(jq -r .id <<<"$goal")"
+    occurrence="$(jq -r .occurrence <<<"$goal")"
+    request="$(jq -r .requestSha256 <<<"$goal")"
+    handoff_dir="games/$game/docs/evidence/workflow/$goal_id"
+    handoff_payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+      --argjson occurrence "$occurrence" --arg request "$request" \
+      --arg path "$release_state_path" \
+      --arg sha "$release_state_sha" --arg version "$(jq -r .version <<<"$release")" \
+      --argjson code "$(jq -r .versionCode <<<"$release")" '
+        {schemaVersion:1,kind:"accepted-game-handoff",game:$game,goalId:$goal,
+         occurrence:$occurrence,requestSha256:$request,
+         releaseState:{path:$path,sha256:$sha,state:"MVP_FROZEN",
+           versionName:$version,versionCode:$code}}
+      ')"
+    handoff_receipt="$(write_content_addressed_receipt \
+      "$handoff_dir" handoff "$handoff_payload")"
+    handoff_relative="$(jq -r .path <<<"$handoff_receipt")"
+    handoff_sha="$(jq -r .sha256 <<<"$handoff_receipt")"
+    validate_evidence_semantics "$game" HANDOFF_READY handoff-receipt \
+      "$handoff_relative" "$goal" "$preview" "$release"
+    evidence="$(jq -n --arg path "$handoff_relative" --arg sha "$handoff_sha" \
+      '[{kind:"handoff-receipt",path:$path,sha256:$sha}]')"
+  fi
+
+  rank="$(phase_rank "$phase")"
+  retained="$(jq -c --argjson rank "$rank" '
+      [.evidence[] | select(
+       ({DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
+         FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
+         HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80}[.conclusion] // 0) < $rank)]
+    ' <<<"$goal")"
+  upstream="$(jq -c '[.[].sha256] | unique' <<<"$retained")"
+  facets="$(evidence_facets_for "$phase" "$goal")"
+  criteria="$(jq -c '.change.successCriteriaSha256' <<<"$goal")"
+  request="$(jq -r .requestSha256 <<<"$goal")"
+  typed_evidence="$(jq -c --arg conclusion "$phase" --arg request "$request" \
+    --argjson criteria "$criteria" --argjson facets "$facets" \
+    --argjson upstream "$upstream" '
+      map(. + {conclusion:$conclusion,requestSha256:$request,
+        successCriteriaSha256:$criteria,facets:$facets,upstream:$upstream})
+    ' <<<"$evidence")"
+
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-progress.tmp.XXXXXXXX")"
+  jq --arg phase "$phase" --arg now "$now" --argjson retained "$retained" \
+    --argjson evidence "$typed_evidence" \
+    --argjson releaseTarget "$release_target" '
+      .activeGoal.change.phase = $phase |
+      .activeGoal.releaseTarget =
+        (if $releaseTarget == null then .activeGoal.releaseTarget
+         elif .activeGoal.releaseTarget == null then $releaseTarget
+         else .activeGoal.releaseTarget end) |
+      .activeGoal.evidence = (($retained + $evidence) |
+        unique_by(.conclusion,.kind,.path,.sha256)) |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "" "$as_json"
+}
+
+record_decision() {
+  local game="$1"
+  shift
+  local outcome="" observation="" proposal_note_id="" as_json=false
+  while (($# > 0)); do
+    case "$1" in
+      --outcome) (($# >= 2)) || fail "--outcome requires a value"; outcome="$2"; shift 2 ;;
+      --observation) (($# >= 2)) || fail "--observation requires text"; observation="$2"; shift 2 ;;
+      --proposal-note-id) (($# >= 2)) || fail "--proposal-note-id requires a value"; proposal_note_id="$2"; shift 2 ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow record-decision option: $1" ;;
+    esac
+  done
+  [[ "$outcome" == APPROVE ]] || fail "record-decision currently accepts only APPROVE"
+  [[ -n "$observation" && ${#observation} -le 500 &&
+    ! "$observation" =~ [[:cntrl:]] ]] ||
+    fail "decision observation must be 1..500 characters without control characters"
+  [[ -n "$proposal_note_id" ]] ||
+    proposal_note_id="games-factory:$game:design-brief"
+
+  lock_game "$game"
+  local file goal goal_id occurrence request facets criteria knowledge proposal
+  local payload directory receipt path sha observed_at
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE" and
+      .activeGoal.change.classification == "core-mechanic" and
+      .activeGoal.change.phase == "ASSESSED" and
+      (.activeGoal.change.facets | length > 0) and
+      (.activeGoal.change.successCriteriaSha256 | type == "string")' \
+    "$file" >/dev/null ||
+    fail "record-decision requires a completely classified active core goal at ASSESSED"
+  goal="$(jq -c .activeGoal "$file")"
+  goal_id="$(jq -r .id <<<"$goal")"
+  occurrence="$(jq -r .occurrence <<<"$goal")"
+  request="$(jq -r .requestSha256 <<<"$goal")"
+  facets="$(jq -c '.change.facets | sort' <<<"$goal")"
+  criteria="$(jq -r .change.successCriteriaSha256 <<<"$goal")"
+  knowledge="$(knowledge_status "$game")"
+  jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null ||
+    fail "record-decision requires VALID_CURRENT high-level knowledge"
+  success_criteria_binding_current "$goal" "$knowledge" ||
+    fail "record-decision requires the current classified success-criteria note"
+  proposal="$(jq -c --arg note "$proposal_note_id" '
+      [.documents[] | select(.noteId == $note)] |
+      if length == 1 then .[0] |
+        {noteId,pointer,bodySha256}
+      else empty end
+    ' <<<"$knowledge")"
+  [[ -n "$proposal" ]] ||
+    fail "record-decision requires one current proposal note: $proposal_note_id"
+  observed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+    --argjson occurrence "$occurrence" --arg request "$request" \
+    --arg observation "$observation" --arg criteria "$criteria" \
+    --arg observedAt "$observed_at" --argjson facets "$facets" \
+    --argjson proposal "$proposal" '
+      {schemaVersion:1,kind:"workflow-core-design-decision",
+       ownerRole:"game-owner",game:$game,goalId:$goal,occurrence:$occurrence,
+       requestSha256:$request,outcome:"APPROVE",observation:$observation,
+       facets:$facets,successCriteriaSha256:$criteria,proposal:$proposal,
+       checks:[
+         {id:"player-promise",result:"APPROVED"},
+         {id:"core-rules",result:"APPROVED"},
+         {id:"prototype-scope",result:"APPROVED"},
+         {id:"success-pivot-kill-criteria",result:"APPROVED"}
+       ],observedAt:$observedAt}
+    ')"
+  directory="games/$game/docs/evidence/workflow/$goal_id"
+  receipt="$(write_content_addressed_receipt "$directory" decision "$payload")"
+  path="$(jq -r .path <<<"$receipt")"
+  sha="$(jq -r .sha256 <<<"$receipt")"
+  flock -u "$lock_fd"
+  if [[ "$as_json" == true ]]; then
+    jq -n --arg path "$path" --arg sha "$sha" \
+      --arg evidenceSpec "decision-receipt:$path:$sha" \
+      '{kind:"decision-receipt",path:$path,sha256:$sha,evidenceSpec:$evidenceSpec}'
+  else
+    printf 'decision-receipt:%s:%s\n' "$path" "$sha"
+  fi
+}
+
+record_feedback() {
+  local game="$1"
+  shift
+  local outcome="" provenance="" observation="" note_id="" as_json=false
+  while (($# > 0)); do
+    case "$1" in
+      --outcome) (($# >= 2)) || fail "--outcome requires a value"; outcome="$2"; shift 2 ;;
+      --provenance) (($# >= 2)) || fail "--provenance requires a value"; provenance="$2"; shift 2 ;;
+      --observation) (($# >= 2)) || fail "--observation requires text"; observation="$2"; shift 2 ;;
+      --note-id) (($# >= 2)) || fail "--note-id requires a value"; note_id="$2"; shift 2 ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow record-feedback option: $1" ;;
+    esac
+  done
+  case "$outcome" in PASS|ITERATE|PIVOT|KILL) ;; *) fail "feedback outcome must be PASS, ITERATE, PIVOT, or KILL" ;; esac
+  case "$provenance" in game-owner|target-player|agent-review|mixed) ;;
+    *) fail "feedback provenance must be game-owner, target-player, agent-review, or mixed" ;;
+  esac
+  if [[ "$provenance" != agent-review && -z "$note_id" ]]; then
+    fail "$provenance feedback requires --note-id for its current high-level note"
+  fi
+  [[ -n "$observation" && ${#observation} -le 500 &&
+    ! "$observation" =~ [[:cntrl:]] ]] ||
+    fail "feedback observation must be 1..500 characters without control characters"
+
+  lock_game "$game"
+  local file goal goal_id occurrence request preview product_binding preview_binding
+  local current_product
+  local payload directory receipt path sha knowledge note='null' observed_at
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE" and
+      .activeGoal.change.phase == "WEB_VALIDATED"' "$file" >/dev/null ||
+    fail "record-feedback requires an active WEB_VALIDATED goal"
+  goal="$(jq -c .activeGoal "$file")"
+  goal_id="$(jq -r .id <<<"$goal")"
+  occurrence="$(jq -r .occurrence <<<"$goal")"
+  request="$(jq -r .requestSha256 <<<"$goal")"
+  preview="$(preview_status "$game")"
+  jq -e '.health == "healthy" and .sourceCurrent == true and
+      .artifact.health == "verified"' <<<"$preview" >/dev/null 2>&1 ||
+    fail "record-feedback requires a healthy current preview"
+  product_binding="$(product_source_binding_for_goal "$game" "$goal")" ||
+    fail "record-feedback requires the current product-source receipt"
+  current_product="$(require_current_product_source_sha "$game")"
+  [[ "$(jq -r .productSourceSha256 <<<"$product_binding")" == "$current_product" ]] ||
+    fail "record-feedback requires the current product-source receipt"
+  preview_binding="$(preview_binding_for_goal "$game" "$goal" "$preview")" ||
+    fail "record-feedback could not bind the current preview receipt"
+  knowledge="$(knowledge_status "$game")"
+  jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null ||
+    fail "record-feedback requires VALID_CURRENT high-level knowledge"
+  if [[ -n "$note_id" ]]; then
+    note="$(jq -c --arg note "$note_id" '
+        [.documents[] | select(.noteId == $note)] |
+        if length == 1 then .[0] | {noteId,pointer,bodySha256} else empty end
+      ' <<<"$knowledge")"
+    [[ -n "$note" ]] || fail "record-feedback requires one current note: $note_id"
+  fi
+  observed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+    --argjson occurrence "$occurrence" --arg request "$request" \
+    --arg outcome "$outcome" --arg observation "$observation" \
+    --arg provenance "$provenance" --arg observedAt "$observed_at" \
+    --argjson note "$note" --argjson productSource "$product_binding" \
+    --argjson preview "$preview_binding" '
+      {schemaVersion:1,kind:"browser-feedback-disposition",game:$game,
+       goalId:$goal,occurrence:$occurrence,requestSha256:$request,
+       outcome:$outcome,observation:$observation,
+       provenance:{actorRole:$provenance},observedAt:$observedAt,
+       knowledgeNote:$note,
+       productSource:$productSource,preview:$preview}
+    ')"
+  directory="games/$game/docs/evidence/workflow/$goal_id"
+  receipt="$(write_content_addressed_receipt "$directory" feedback "$payload")"
+  path="$(jq -r .path <<<"$receipt")"
+  sha="$(jq -r .sha256 <<<"$receipt")"
+  flock -u "$lock_fd"
+  if [[ "$as_json" == true ]]; then
+    jq -n --arg path "$path" --arg sha "$sha" \
+      --arg evidenceSpec "feedback-receipt:$path:$sha" \
+      '{kind:"feedback-receipt",path:$path,sha256:$sha,evidenceSpec:$evidenceSpec}'
+  else
+    printf 'feedback-receipt:%s:%s\n' "$path" "$sha"
+  fi
+}
+
+record_verification() {
+  local game="$1"
+  shift
+  local as_json=false spec check_id remainder check_path check_sha checks='[]'
+  while (($# > 0)); do
+    case "$1" in
+      --check)
+        (($# >= 2)) || fail "--check requires id:relative-path:sha256"
+        spec="$2"
+        check_id="${spec%%:*}"
+        remainder="${spec#*:}"
+        [[ "$remainder" != "$spec" && "$remainder" == *:* ]] ||
+          fail "--check requires id:relative-path:sha256"
+        check_path="${remainder%:*}"
+        check_sha="${remainder##*:}"
+        [[ "$check_id" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] ||
+          fail "check id must be a lowercase identifier of at most 64 characters"
+        validate_evidence_ref "$check_path" "$check_sha"
+        jq -e --arg id "$check_id" 'all(.[]; .id != $id)' <<<"$checks" >/dev/null ||
+          fail "duplicate verification check id: $check_id"
+        checks="$(jq -c --arg id "$check_id" --arg path "$check_path" \
+          --arg sha "$check_sha" '
+            . + [{id:$id,result:"PASS",evidence:{path:$path,sha256:$sha}}] |
+            sort_by(.id)
+          ' <<<"$checks")"
+        shift 2
+        ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow record-verification option: $1" ;;
+    esac
+  done
+  [[ "$(jq length <<<"$checks")" -gt 0 ]] ||
+    fail "record-verification requires at least one --check"
+
+  lock_game "$game"
+  local file goal goal_id occurrence request product_binding criteria payload knowledge
+  local current_product
+  local directory receipt path sha
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE" and
+      (.activeGoal.change.phase == "IMPLEMENTED" or
+       .activeGoal.change.phase == "WEB_VALIDATED" or
+       .activeGoal.change.phase == "FEEDBACK_REVIEWED")' "$file" >/dev/null ||
+    fail "record-verification requires an implemented active goal"
+  goal="$(jq -c .activeGoal "$file")"
+  goal_id="$(jq -r .id <<<"$goal")"
+  occurrence="$(jq -r .occurrence <<<"$goal")"
+  request="$(jq -r .requestSha256 <<<"$goal")"
+  knowledge="$(knowledge_status "$game")"
+  jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null ||
+    fail "record-verification requires VALID_CURRENT high-level knowledge"
+  success_criteria_binding_current "$goal" "$knowledge" ||
+    fail "record-verification requires the current classified success-criteria note"
+  product_binding="$(product_source_binding_for_goal "$game" "$goal")" ||
+    fail "record-verification requires the current product-source receipt"
+  current_product="$(require_current_product_source_sha "$game")"
+  [[ "$(jq -r .productSourceSha256 <<<"$product_binding")" == "$current_product" ]] ||
+    fail "record-verification requires the current product-source receipt"
+  criteria="$(jq -c '.change.successCriteriaSha256' <<<"$goal")"
+  payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+    --argjson occurrence "$occurrence" --arg request "$request" \
+    --argjson productSource "$product_binding" --argjson criteria "$criteria" \
+    --argjson checks "$checks" '
+      {schemaVersion:1,kind:"playable-verification",game:$game,
+       goalId:$goal,occurrence:$occurrence,requestSha256:$request,result:"PASS",
+       productSource:$productSource,successCriteriaSha256:$criteria,checks:$checks}
+    ')"
+  directory="games/$game/docs/evidence/workflow/$goal_id"
+  receipt="$(write_content_addressed_receipt "$directory" verification "$payload")"
+  path="$(jq -r .path <<<"$receipt")"
+  sha="$(jq -r .sha256 <<<"$receipt")"
+  flock -u "$lock_fd"
+  if [[ "$as_json" == true ]]; then
+    jq -n --arg path "$path" --arg sha "$sha" \
+      --arg evidenceSpec "verification-receipt:$path:$sha" \
+      '{kind:"verification-receipt",path:$path,sha256:$sha,evidenceSpec:$evidenceSpec}'
+  else
+    printf 'verification-receipt:%s:%s\n' "$path" "$sha"
+  fi
+}
+
+transition_goal() {
+  local game="$1"
+  shift
+  local status="" outcome="" reason="" as_json=false evidence_spec kind path sha
+  local evidence='[]'
+  while (($# > 0)); do
+    case "$1" in
+      --status) (($# >= 2)) || fail "--status requires a value"; status="$2"; shift 2 ;;
+      --outcome) (($# >= 2)) || fail "--outcome requires a value"; outcome="$2"; shift 2 ;;
+      --reason) (($# >= 2)) || fail "--reason requires text"; reason="$2"; shift 2 ;;
+      --evidence)
+        (($# >= 2)) || fail "--evidence requires kind:relative-path:sha256"
+        evidence_spec="$2"
+        parse_evidence_spec "$evidence_spec" kind path sha
+        evidence="$(jq -c --arg kind "$kind" --arg path "$path" --arg sha "$sha" \
+          '. + [{kind:$kind,path:$path,sha256:$sha}] | unique_by(.kind,.path,.sha256)' \
+          <<<"$evidence")"
+        shift 2
+        ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow transition option: $1" ;;
+    esac
+  done
+  [[ -n "$status" ]] || fail "workflow transition requires --status"
+  validate_status "$status"
+  [[ -z "$outcome" ]] || validate_goal "$outcome"
+  if [[ "$status" == COMPLETED && -z "$outcome" ]]; then
+    fail "COMPLETED requires --outcome"
+  fi
+  if [[ "$status" != ACTIVE && "$status" != COMPLETED && -z "$reason" ]]; then
+    fail "$status requires --reason"
+  fi
+  lock_game "$game"
+  local file current target now temporary route release preview knowledge evidence_count proof_goal
+  local conclusion request criteria facets upstream typed_evidence goal feedback_path feedback_outcome
+  file="$(read_or_initialize_journal "$game")"
+  current="$(jq -r '.activeGoal.status // empty' "$file")"
+  [[ -n "$current" ]] || fail "transition requires an active workflow goal"
+  case "$current" in
+    COMPLETED|STOPPED) fail "$current workflow goal is terminal" ;;
+  esac
+  feedback_path="$(jq -r '[.activeGoal.evidence[] | select(
+      .conclusion == "FEEDBACK_REVIEWED" and .kind == "feedback-receipt")] |
+      last.path // empty' "$file")"
+  feedback_outcome=""
+  [[ -z "$feedback_path" ]] ||
+    feedback_outcome="$(jq -r '.outcome // empty' "$repo_root/$feedback_path" 2>/dev/null || true)"
+  if [[ "$feedback_outcome" == KILL && "$status" != STOPPED ]]; then
+    fail "KILL feedback permits only the terminal STOPPED transition"
+  fi
+  if [[ "$status" == COMPLETED ]]; then
+    target="$(jq -r .activeGoal.target "$file")"
+    [[ "$outcome" == "$target" ]] ||
+      fail "COMPLETED outcome must equal the requested target: $target"
+  fi
+  if [[ -n "$outcome" ]]; then
+    release="$(current_release "$game")"
+    preview="$(preview_status "$game")"
+    knowledge="$(knowledge_status "$game")"
+    goal="$(jq -c .activeGoal "$file")"
+    case "$outcome" in
+      design-approved) conclusion=DECISION_APPROVED ;;
+      web-feedback-ready) conclusion=WEB_VALIDATED ;;
+      playable-verified) conclusion=VERIFIED ;;
+      android-accepted) conclusion=ANDROID_ACCEPTED ;;
+      closed-test-delivered) conclusion=CLOSED_TEST_DELIVERED ;;
+    esac
+    while IFS= read -r evidence_spec; do
+      kind="$(jq -r .kind <<<"$evidence_spec")"
+      path="$(jq -r .path <<<"$evidence_spec")"
+      validate_evidence_semantics "$game" "$conclusion" "$kind" "$path" \
+        "$goal" "$preview" "$release"
+    done < <(jq -c '.[]' <<<"$evidence")
+    request="$(jq -r .requestSha256 <<<"$goal")"
+    criteria="$(jq -c '.change.successCriteriaSha256 // null' <<<"$goal")"
+    facets="$(evidence_facets_for "$conclusion" "$goal")"
+    upstream="$(jq -c '[.evidence[].sha256] | unique' <<<"$goal")"
+    typed_evidence="$(jq -c --arg conclusion "$conclusion" --arg request "$request" \
+      --argjson criteria "$criteria" --argjson facets "$facets" \
+      --argjson upstream "$upstream" '
+        map(. + {conclusion:$conclusion,requestSha256:$request,
+          successCriteriaSha256:$criteria,facets:$facets,upstream:$upstream})
+      ' <<<"$evidence")"
+    proof_goal="$(jq -c --arg outcome "$outcome" --argjson evidence "$typed_evidence" \
+      '.activeGoal | .status = "ACTIVE" | .target = $outcome | .outcome = null |
+       .evidence = ((.evidence + $evidence) |
+         unique_by(.conclusion,.kind,.path,.sha256))' \
+      "$file")"
+    evidence_refs_current "$game" "$proof_goal" "$preview" ||
+      fail "the current evidence closure is stale for outcome $outcome"
+    route="$(route_active_goal "$game" "$proof_goal" "$release" "$preview" "$knowledge")"
+    jq -e '.targetReached == true' <<<"$route" >/dev/null ||
+      fail "the current canonical state does not prove outcome $outcome"
+    evidence_count="$(jq --arg conclusion "$conclusion" --argjson evidence "$typed_evidence" \
+      '[((.activeGoal.evidence + $evidence) |
+        unique_by(.conclusion,.kind,.path,.sha256))[] |
+        select(.conclusion == $conclusion)] | length' \
+      "$file")"
+    ((evidence_count > 0)) || fail "outcome $outcome requires its typed content-addressed evidence"
+  else
+    typed_evidence='[]'
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-transition.tmp.XXXXXXXX")"
+  jq --arg status "$status" --arg outcome "$outcome" --arg reason "$reason" \
+    --arg now "$now" --argjson evidence "$typed_evidence" '
+      .activeGoal.status = $status |
+      .activeGoal.outcome = (if ($outcome | length) == 0 then null else $outcome end) |
+      .activeGoal.reason = (if ($reason | length) == 0 then null else $reason end) |
+      .activeGoal.evidence = ((.activeGoal.evidence + $evidence) |
+        unique_by(.conclusion,.kind,.path,.sha256)) |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "" "$as_json"
+}
+
+resume_goal() {
+  local game="$1" as_json=false
+  shift
+  [[ $# -eq 0 || ( $# -eq 1 && "$1" == --json ) ]] || fail "resume accepts only --json"
+  [[ $# -eq 0 ]] || as_json=true
+  lock_game "$game"
+  local file status now temporary
+  file="$(read_or_initialize_journal "$game")"
+  status="$(jq -r '.activeGoal.status // empty' "$file")"
+  case "$status" in
+    FEEDBACK_REQUESTED|HUMAN_DECISION|HUMAN_ASSIST|WAIT_EXTERNAL|BLOCKED) ;;
+    *) fail "only a paused workflow goal can be resumed; current status: ${status:-none}" ;;
+  esac
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-resume.tmp.XXXXXXXX")"
+  jq --arg now "$now" '
+      .activeGoal.status = "ACTIVE" |
+      .activeGoal.outcome = null |
+      .activeGoal.reason = null |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  render_status "$game" "" "$as_json"
+}
+
+(($# >= 2)) || {
+  usage >&2
+  exit 2
+}
+command_name="$1"
+game="$2"
+shift 2
+validate_game "$game"
+
+case "$command_name" in
+  begin) begin_goal "$game" "$@" ;;
+  extend) extend_goal "$game" "$@" ;;
+  classify) classify_goal "$game" "$@" ;;
+  invalidate) invalidate_goal "$game" "$@" ;;
+  progress) progress_goal "$game" "$@" ;;
+  record-decision) record_decision "$game" "$@" ;;
+  record-feedback) record_feedback "$game" "$@" ;;
+  record-verification) record_verification "$game" "$@" ;;
+  transition) transition_goal "$game" "$@" ;;
+  resume) resume_goal "$game" "$@" ;;
+  status)
+    goal=""
+    as_json=false
+    while (($# > 0)); do
+      case "$1" in
+        --goal) (($# >= 2)) || fail "--goal requires a value"; goal="$2"; validate_goal "$goal"; shift 2 ;;
+        --json) as_json=true; shift ;;
+        *) fail "unknown workflow status option: $1" ;;
+      esac
+    done
+    render_status "$game" "$goal" "$as_json"
+    ;;
+  -h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

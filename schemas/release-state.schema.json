@@ -312,6 +312,12 @@
             { "type": "null" },
             { "$ref": "#/$defs/evidencePointer" }
           ]
+        },
+        "closedTestUpdateReview": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/evidencePointer" }
+          ]
         }
       }
     },
@@ -522,7 +528,6 @@
               "appStatus",
               "internalTrack",
               "closedTrack",
-              "generatedApks",
               "consoleReadiness"
             ],
             "properties": {
@@ -532,7 +537,7 @@
                 "required": ["name", "status", "versionCode"],
                 "properties": {
                   "name": { "const": "internal" },
-                  "status": { "const": "completed" },
+                  "status": { "enum": ["pending", "completed"] },
                   "versionCode": { "type": "integer", "minimum": 1 }
                 }
               },
@@ -632,7 +637,25 @@
                   }
                 }
               }
-            }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "internalTrack": {
+                    "properties": { "status": { "const": "pending" } }
+                  }
+                },
+                "not": { "required": ["generatedApks"] }
+              },
+              {
+                "required": ["generatedApks"],
+                "properties": {
+                  "internalTrack": {
+                    "properties": { "status": { "const": "completed" } }
+                  }
+                }
+              }
+            ]
           }
         }
       }

@@ -2,15 +2,24 @@
 
 ## Knowledge boundaries
 
-- Generic portfolio, product, monetization, and release guidance lives in the
-  Obsidian project `Work/GamesFactory`. Treat it as read-only unless the owner
-  explicitly authorizes a note change.
-- Generic documents are context and checklist inputs, not authority over
-  framework-specific implementation or workflow ordering.
-- This repository owns implementation-specific decisions, selected-game
-  designs, ADRs, publishing material, and technical operating instructions.
-- When they overlap, avoid copying generic text; record the concrete project
-  decision and any intentional adaptation here.
+- Generic portfolio, product, and monetization guidance lives in the Obsidian
+  project `Work/GamesFactory`. Treat generic notes as read-only unless the owner
+  explicitly authorizes a change. The former delivery runbooks 04 and 05 are
+  superseded pointers, not executable workflow authority.
+- Owner-reviewable high-level material for a selected game lives under
+  `Work/GamesFactory/Games/<slug>/`: briefs, player/experience and visual
+  decisions, feedback, playtest conclusions, naming/commercial research,
+  high-level reviews, and owner-facing game ADRs. Use
+  `.agents/skills/games-factory-knowledge/SKILL.md`; use its per-game filesystem
+  fallback only when the vault is unavailable.
+- This repository owns source, tests, schemas, technical configuration and
+  documentation, machine state, receipts, publishing material, binaries,
+  generated web output, screenshots, logs, and implementation/infrastructure/
+  security/signing/tooling ADRs. A concise repository pointer may locate a
+  high-level note but must not duplicate its mutable body.
+- Direct Obsidian edits are authoritative high-level input after their impact
+  is classified. They never manufacture a product decision, release authority,
+  player evidence, or lifecycle transition.
 
 ## Product purpose and game-design mandate
 
@@ -53,6 +62,9 @@
   semantic or accessibility-heavy UI.
 - Keep vendor SDK types behind capability adapters. Extract shared production
   code only after at least two games demonstrate the same stable requirement.
+- Interactive prototypes use the same Flutter/Flame production source compiled
+  to web; never build a separate HTML game. Static comparison images remain
+  acceptable design evidence.
 
 ## Working agreement
 
@@ -63,15 +75,20 @@
   commands require an explicit slug and a linked worktree rejects another
   game's slug. Keep the worktree until its retained `.gf` release evidence has
   reached closed testing or has been deliberately archived.
-- Use `./tool/gf` as the repository entry point. Before handing off a change,
-  run `./tool/gf check <game>`. It runs the repository's offline shell/tooling suites
-  on the NAS before dispatching manifest, dependency, formatting, analysis, and
-  game tests to Kubernetes. Add the Android build for Android or shared
-  gameplay, rendering, framework, or packaging changes. Android is the only
-  required product and release target. Run web or Linux builds only as optional
-  diagnostics when a change specifically affects those backends or when a
-  shared-code portability check is useful; their failures block a gate only
-  when they expose a defect that also affects the required Android path.
+- Use `./tool/gf` as the repository entry point. Start or resume outcome work
+  through `./tool/gf workflow status <game> --json`. During development
+  iteration, run only the distinguishing game tests, analysis, and affected
+  review needed by the current change; do not run signing, Play, or the full
+  candidate suite. Use `./tool/gf preview <game>` for the early shared-source
+  browser loop. Before a prototype handoff, run its scoped verification. Before
+  freezing a release candidate, run one canonical `./tool/gf check <game>`; it
+  runs the repository's offline shell/tooling suites on the NAS before
+  dispatching manifest, dependency, formatting, analysis, and game tests to
+  Kubernetes. Add the Android build for Android or shared gameplay, rendering,
+  framework, or packaging changes. Android remains the required product and
+  release target; web is a required feedback surface where the core interaction
+  is representable, but a web-only defect blocks Android only when it exposes a
+  shared defect or the requested preview outcome fails. Linux remains optional.
 - The NAS-hosted VM owns Git source, agent orchestration, formatting, cheap
   manifest checks, artifact inspection, and physical-device ADB. Kubernetes is
   the mandatory default for dependency resolution, analysis, tests, `check`,
@@ -103,11 +120,10 @@
   game tests by explicit bounded frames or durations.
 - Keep changes scoped and update the relevant game README or ADR when behavior
   or a durable technical decision changes.
-- Before game-specific gameplay starts, obtain owner approval for the core
-  mechanic recorded in the game brief. Follow
-  `docs/development/release-workflow.md`; use the read-only Obsidian release
-  template as an advisory checklist and adapt its ordering when the repository
-  workflow provides a faster or safer evidence path.
+- Before game-specific gameplay starts, obtain owner approval for the exact core
+  mechanic and prototype contract in the high-level game brief. Follow the
+  `games-factory` skill router and `docs/development/release-workflow.md`; the
+  superseded Obsidian runbooks are pointers only.
 - Google account identity, authentication, permission boundaries, and supported
   commands are defined in `docs/development/google-platform.md` and
   `config/google-publishing.conf`. Use `./tool/gf google`; do not improvise
@@ -165,10 +181,10 @@
 - The normal delivery path is `CANDIDATE_QUALIFIED` directly to
   `CLOSED_TEST_STARTED`: one pre-release full check, one signed AAB and runtime
   smoke, one Play edit for upload plus the completed Alpha/closed release and
-  exact tester group, then live readback. Internal testing is not a
-  stage or prerequisite; use it only to investigate a concrete Play-delivery
-  problem. Post-activation Play-generated-APK exercise is diagnostic and must
-  not delay tester availability.
+  exact tester group, then live readback. Internal testing is not a state, stage,
+  or prerequisite; use it only to investigate a concrete Play-delivery problem.
+  Post-activation Play-generated-APK exercise is diagnostic and must not delay
+  tester availability.
 - The closed-testing contract never authorizes production publication, a paid
   service or free/paid change, a different package, wider audience or markets,
   a new SDK/data/permission capability, invented declaration facts, or recruiting

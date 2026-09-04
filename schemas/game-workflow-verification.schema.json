@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/game-workflow-verification.schema.json",
+  "title": "Games Factory playable verification receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "game",
+    "goalId",
+    "occurrence",
+    "requestSha256",
+    "result",
+    "productSource",
+    "successCriteriaSha256",
+    "checks"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "playable-verification" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "goalId": { "type": "string", "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$" },
+    "occurrence": { "type": "integer", "minimum": 1 },
+    "requestSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "result": { "const": "PASS" },
+    "productSource": { "$ref": "#/$defs/productSource" },
+    "successCriteriaSha256": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/sha256" }
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/check" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "safePath": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+    "productSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receiptPath", "receiptSha256", "productSourceSha256", "webSourceSha256"],
+      "properties": {
+        "receiptPath": { "$ref": "#/$defs/safePath" },
+        "receiptSha256": { "$ref": "#/$defs/sha256" },
+        "productSourceSha256": { "$ref": "#/$defs/sha256" },
+        "webSourceSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "result", "evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+        "result": { "const": "PASS" },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "sha256"],
+          "properties": {
+            "path": { "$ref": "#/$defs/safePath" },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        }
+      }
+    }
+  }
+}

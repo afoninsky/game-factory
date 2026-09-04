@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/game-workflow-feedback.schema.json",
+  "title": "Games Factory browser feedback disposition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "game",
+    "goalId",
+    "occurrence",
+    "requestSha256",
+    "outcome",
+    "observation",
+    "provenance",
+    "observedAt",
+    "knowledgeNote",
+    "productSource",
+    "preview"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "browser-feedback-disposition" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "goalId": { "type": "string", "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$" },
+    "occurrence": { "type": "integer", "minimum": 1 },
+    "requestSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "outcome": { "enum": ["PASS", "ITERATE", "PIVOT", "KILL"] },
+    "observation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actorRole"],
+      "properties": {
+        "actorRole": {
+          "enum": ["game-owner", "target-player", "agent-review", "mixed"]
+        }
+      }
+    },
+    "observedAt": { "type": "string", "format": "date-time" },
+    "knowledgeNote": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/knowledgeNote" }
+      ]
+    },
+    "productSource": { "$ref": "#/$defs/productSource" },
+    "preview": { "$ref": "#/$defs/preview" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "safePath": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+    "productSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["receiptPath", "receiptSha256", "productSourceSha256", "webSourceSha256"],
+      "properties": {
+        "receiptPath": { "$ref": "#/$defs/safePath" },
+        "receiptSha256": { "$ref": "#/$defs/sha256" },
+        "productSourceSha256": { "$ref": "#/$defs/sha256" },
+        "webSourceSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceSha256",
+        "productSourceSha256",
+        "artifactPath",
+        "artifactSha256"
+      ],
+      "properties": {
+        "sourceSha256": { "$ref": "#/$defs/sha256" },
+        "productSourceSha256": { "$ref": "#/$defs/sha256" },
+        "artifactPath": { "$ref": "#/$defs/safePath" },
+        "artifactSha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "knowledgeNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noteId", "pointer", "bodySha256"],
+      "properties": {
+        "noteId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "pointer": { "$ref": "#/$defs/safePath" },
+        "bodySha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

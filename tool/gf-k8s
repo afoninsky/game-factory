@@ -16,7 +16,6 @@ gf_cleanup_run_id=""
 gf_cleanup_partial=""
 gf_remote_active=false
 runner_lock_fd=""
-runner_lock_path=""
 
 fail() {
   echo "error: $*" >&2
@@ -29,6 +28,7 @@ Usage:
   ./tool/gf-k8s apply
   ./tool/gf-k8s status
   ./tool/gf-k8s source-sha
+  ./tool/gf-k8s product-source-sha <game> <web|product>
   ./tool/gf-k8s runtime-smoke-16k <preflight|bootstrap>
   ./tool/gf-k8s runtime-smoke-16k run <game> --artifact <signed-aab>
   ./tool/gf-k8s runtime-smoke-16k run-apk <game> --artifact <play-generated-apk>
@@ -88,7 +88,6 @@ release_runner_lock() {
     flock --unlock "$runner_lock_fd" >/dev/null 2>&1 || true
     eval "exec ${runner_lock_fd}>&-"
     runner_lock_fd=""
-    runner_lock_path=""
   fi
 }
 
@@ -111,7 +110,6 @@ lease_runner_pod() {
         if kubectl -n "$namespace" wait --for=condition=Ready \
           "pod/$candidate" --timeout=1s >/dev/null 2>&1; then
           runner_lock_fd="$candidate_fd"
-          runner_lock_path="$root/$candidate.lock"
           printf -v "$output_name" '%s' "$candidate"
           return
         fi
@@ -269,6 +267,65 @@ source_snapshot_sha() (
   create_source_archive "$archive" "$file_list"
   sha="$(sha256sum "$archive" | awk '{print $1}')"
   printf '%s\n' "$sha"
+)
+
+product_source_snapshot_sha() (
+  local game="$1" platform="$2" temp_dir archive file_list path snapshot_root target
+  local -a source_paths
+  [[ "$game" =~ ^[a-z]([a-z0-9-]*[a-z0-9])?$ && "$game" != *--* ]] ||
+    fail "invalid game slug: $game"
+  case "$platform" in
+    web|product) ;;
+    *) fail "product-source-sha platform must be web or product" ;;
+  esac
+  [[ -f "$repo_root/games/$game/pubspec.yaml" ]] || fail "unknown game: $game"
+  temp_dir="$(mktemp -d /tmp/games-factory-product-source.XXXXXXXX)"
+  trap 'rm -rf -- "$temp_dir"' EXIT
+  file_list="$temp_dir/source-files"
+  archive="$temp_dir/source.tar"
+  snapshot_root="$temp_dir/snapshot"
+  mkdir -p "$snapshot_root"
+  : >"$file_list"
+  source_paths=(
+    "games/$game/analysis_options.yaml"
+    "games/$game/pubspec.yaml"
+    "games/$game/pubspec.lock"
+    "games/$game/lib"
+    "games/$game/assets"
+    "games/$game/web"
+    framework
+    .flutter-version pubspec.yaml pubspec.lock
+    tool/gf tool/gf-game tool/gf-k8s
+    tools/k8s/bootstrap.sh tools/k8s/kustomization.yaml
+    tools/k8s/runner.yaml tools/k8s/runner-pool.yaml
+  )
+  if [[ "$platform" == product ]]; then
+    source_paths+=("games/$game/android")
+  fi
+  while IFS= read -r -d '' path; do
+    [[ -f "$repo_root/$path" || -L "$repo_root/$path" ]] || continue
+    is_forbidden_source_path "$path" &&
+      fail "refusing to fingerprint credential-like source path: $path"
+    target="$snapshot_root/$path"
+    mkdir -p "$(dirname "$target")"
+    if [[ "$path" == "games/$game/pubspec.yaml" ]]; then
+      [[ "$(grep -c '^version:' "$repo_root/$path")" == 1 ]] ||
+        fail "game pubspec must contain exactly one top-level version"
+      sed 's/^version:.*/version: 0.0.0+0/' "$repo_root/$path" >"$target"
+      chmod --reference="$repo_root/$path" "$target"
+    else
+      cp -P -- "$repo_root/$path" "$target"
+    fi
+    printf '%s\0' "$path" >>"$file_list"
+  done < <(
+    cd "$repo_root"
+    git ls-files --cached --others --exclude-standard -z -- "${source_paths[@]}"
+  )
+  [[ -s "$file_list" ]] || fail "the product-source fingerprint input is empty"
+  tar --create --file "$archive" --directory "$snapshot_root" \
+    --no-recursion --sort=name --mtime='UTC 1970-01-01' \
+    --owner=0 --group=0 --numeric-owner --null --files-from "$file_list"
+  sha256sum "$archive" | awk '{print $1}'
 )
 
 dependency_fingerprint() {
@@ -484,6 +541,10 @@ case "${1:-}" in
   source-sha)
     [[ $# -eq 1 ]] || fail "source-sha takes no arguments"
     source_snapshot_sha
+    ;;
+  product-source-sha)
+    [[ $# -eq 3 ]] || fail "product-source-sha requires a game and web or product platform"
+    product_source_snapshot_sha "$2" "$3"
     ;;
   runtime-smoke-16k)
     [[ $# -ge 2 ]] || fail "runtime-smoke-16k requires a subcommand"

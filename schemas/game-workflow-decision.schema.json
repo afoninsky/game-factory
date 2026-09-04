@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/game-workflow-decision.schema.json",
+  "title": "Games Factory goal-scoped core design decision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "ownerRole",
+    "game",
+    "goalId",
+    "occurrence",
+    "requestSha256",
+    "outcome",
+    "observation",
+    "facets",
+    "successCriteriaSha256",
+    "proposal",
+    "checks",
+    "observedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "workflow-core-design-decision" },
+    "ownerRole": { "const": "game-owner" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "goalId": { "type": "string", "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$" },
+    "occurrence": { "type": "integer", "minimum": 1 },
+    "requestSha256": { "$ref": "#/$defs/sha256" },
+    "outcome": { "const": "APPROVE" },
+    "observation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "facets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+    },
+    "successCriteriaSha256": { "$ref": "#/$defs/sha256" },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noteId", "pointer", "bodySha256"],
+      "properties": {
+        "noteId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "pointer": { "$ref": "#/$defs/safePath" },
+        "bodySha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "result"],
+        "properties": {
+          "id": {
+            "enum": [
+              "player-promise",
+              "core-rules",
+              "prototype-scope",
+              "success-pivot-kill-criteria"
+            ]
+          },
+          "result": { "const": "APPROVED" }
+        }
+      }
+    },
+    "observedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "safePath": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" }
+  }
+}

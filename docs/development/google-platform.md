@@ -414,10 +414,10 @@ package, version, artifact SHA-256, upload-certificate evidence, track, status,
 and tester group. The lower-level `release snapshot`, `release plan`, and
 `release apply` commands remain audit/recovery primitives.
 
-The current CLI still implements an internal-first transition. Direct
-candidate-to-closed planning and application, plus the compact success handoff,
-are the remaining implementation work; until then, the old detour is historical
-behavior rather than the intended delivery contract.
+The current CLI implements direct candidate-to-Alpha/closed planning and
+application as the normal path, with live readback and a compact success
+handoff. The retained internal-track commands are explicit diagnostics for a
+concrete Play-delivery question; they are not a lifecycle stage or fallback.
 
 `release apply` accepts only the exact canonical nonsymlink plan returned under
 `.gf/releases/<game>/<versionCode>/plans/`; copied or renamed plans are rejected.
@@ -426,11 +426,14 @@ Safe reads and disposable validation retry transient timeouts, HTTP 429, and
 HTTP 5xx at most three times with 1/2/4-second backoff. An uncertain commit is
 never blindly repeated: reconcile the existing action journal against live Play
 state and preserve the original error if the exact outcome cannot be proven.
-If a historical Play-consumed code lacks current reproducible/runtime evidence,
-`release supersede` preserves it and creates the next monotonic patch successor
-at `PROTOTYPE_ACCEPTED` without another product decision. The agent commits the
-successor, runs and records its candidate review, commits that transition, and
-then resumes `release advance --until closed-testing`.
+For the narrow no-argument qualified-evidence recovery, when a historical
+Play-consumed code lacks current reproducible/runtime evidence, `release
+supersede` preserves it and creates the next monotonic patch successor at
+`PROTOTYPE_ACCEPTED` without another product decision. This is not the
+product-change interface; already-delivered feedback uses the typed bounded or
+core-mechanic supersession forms in the release workflow. The agent commits the
+recovery successor, runs and records its candidate review, commits that
+transition, and then resumes `release advance --until closed-testing`.
 
 Advanced states are evidence-derived. `CANDIDATE_QUALIFIED` and later require a
 concrete candidate and exact candidate-review receipt. `CLOSED_TEST_STARTED` and

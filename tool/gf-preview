@@ -1,0 +1,842 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+gf_command="$repo_root/tool/gf"
+runner_tool="$repo_root/tool/gf-k8s"
+state_root=""
+docker_command="docker"
+curl_command="curl"
+browser_command=""
+preview_image_default='nginxinc/nginx-unprivileged:1.30.4-alpine@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83'
+preview_image="${GF_PREVIEW_IMAGE:-$preview_image_default}"
+bind_address="${GF_PREVIEW_BIND_ADDRESS:-}"
+port_min="${GF_PREVIEW_PORT_MIN:-43000}"
+port_max="${GF_PREVIEW_PORT_MAX:-48999}"
+game_lock_fd=""
+port_lock_fd=""
+extract_staging=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf preview <game>
+  ./tool/gf preview status <game> [--json]
+  ./tool/gf preview stop <game>
+
+Builds the game's real Flutter/Flame source for web on the Kubernetes runner,
+verifies the returned artifact, and serves only that extracted build from a
+locked-down Docker container on a private host address. One stable preview is
+managed per game. This command does not create a separate web implementation.
+
+Configuration:
+  GF_PREVIEW_BIND_ADDRESS  RFC1918 or loopback IPv4 address (auto-detected)
+  GF_PREVIEW_PORT_MIN      first preview port (default: 43000)
+  GF_PREVIEW_PORT_MAX      last preview port (default: 48999)
+  GF_PREVIEW_IMAGE         digest-pinned static-server image
+USAGE
+}
+
+activate_test_overrides() {
+  local configured=() name sentinel sentinel_root resolved
+  for name in GF_PREVIEW_REPO_ROOT GF_PREVIEW_STATE_ROOT \
+    GF_PREVIEW_GF_COMMAND GF_PREVIEW_RUNNER_TOOL GF_PREVIEW_DOCKER_COMMAND \
+    GF_PREVIEW_CURL_COMMAND GF_PREVIEW_BROWSER_COMMAND; do
+    [[ -z "${!name:-}" ]] || configured+=("$name")
+  done
+  ((${#configured[@]} > 0)) || return 0
+
+  sentinel="${GF_PREVIEW_TEST_SENTINEL:-}"
+  [[ -n "$sentinel" ]] ||
+    fail "test-only preview overrides require GF_PREVIEW_TEST_SENTINEL: ${configured[*]}"
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "invalid preview test sentinel"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-preview-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-preview-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" &&
+    "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "invalid preview test sentinel location, ownership, or permissions"
+  grep -Fxq 'games-factory-preview-test:v1' "$sentinel" ||
+    fail "invalid preview test sentinel content"
+
+  if [[ -n "${GF_PREVIEW_REPO_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_PREVIEW_REPO_ROOT" 2>/dev/null)" ||
+      fail "GF_PREVIEW_REPO_ROOT must resolve inside the isolated test root"
+    [[ "$GF_PREVIEW_REPO_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_PREVIEW_REPO_ROOT" &&
+      ! -L "$GF_PREVIEW_REPO_ROOT" && -d "$GF_PREVIEW_REPO_ROOT" ]] ||
+      fail "GF_PREVIEW_REPO_ROOT must be a canonical directory inside the isolated test root"
+    repo_root="$GF_PREVIEW_REPO_ROOT"
+  fi
+  if [[ -n "${GF_PREVIEW_STATE_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_PREVIEW_STATE_ROOT" 2>/dev/null)" ||
+      fail "GF_PREVIEW_STATE_ROOT must resolve inside the isolated test root"
+    [[ "$GF_PREVIEW_STATE_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_PREVIEW_STATE_ROOT" &&
+      ! -L "$GF_PREVIEW_STATE_ROOT" && -d "$GF_PREVIEW_STATE_ROOT" ]] ||
+      fail "GF_PREVIEW_STATE_ROOT must be a canonical directory inside the isolated test root"
+    state_root="$GF_PREVIEW_STATE_ROOT"
+  fi
+
+  validate_test_tool_override() {
+    local variable="$1" destination="$2" value="${!1:-}"
+    [[ -n "$value" ]] || return 0
+    resolved="$(realpath -e -- "$value" 2>/dev/null)" ||
+      fail "$variable must resolve inside the isolated test root"
+    [[ "$value" == "$sentinel_root/"* && "$resolved" == "$value" &&
+      ! -L "$value" && -f "$value" && -x "$value" ]] ||
+      fail "$variable must be a canonical executable inside the isolated test root"
+    printf -v "$destination" '%s' "$value"
+  }
+
+  validate_test_tool_override GF_PREVIEW_GF_COMMAND gf_command
+  validate_test_tool_override GF_PREVIEW_RUNNER_TOOL runner_tool
+  validate_test_tool_override GF_PREVIEW_DOCKER_COMMAND docker_command
+  validate_test_tool_override GF_PREVIEW_CURL_COMMAND curl_command
+  validate_test_tool_override GF_PREVIEW_BROWSER_COMMAND browser_command
+}
+
+activate_test_overrides
+
+cleanup() {
+  if [[ -n "$extract_staging" && "$extract_staging" == "$state_root/"* &&
+    -d "$extract_staging" ]]; then
+    rm -rf -- "$extract_staging"
+  fi
+  if [[ -n "$port_lock_fd" ]]; then
+    flock --unlock "$port_lock_fd" >/dev/null 2>&1 || true
+    eval "exec ${port_lock_fd}>&-"
+  fi
+  if [[ -n "$game_lock_fd" ]]; then
+    flock --unlock "$game_lock_fd" >/dev/null 2>&1 || true
+    eval "exec ${game_lock_fd}>&-"
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+require_base_tools() {
+  local command_name
+  for command_name in cmp date find flock install jq mv realpath sha256sum stat tar unlink; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      fail "$command_name is required for browser previews"
+  done
+  [[ -x "$gf_command" ]] || fail "missing executable Games Factory command: $gf_command"
+  [[ -x "$runner_tool" ]] || fail "missing executable runner helper: $runner_tool"
+  command -v "$docker_command" >/dev/null 2>&1 ||
+    fail "docker is required for browser previews"
+  command -v "$curl_command" >/dev/null 2>&1 ||
+    fail "curl is required for browser previews"
+}
+
+initialize_state_root() {
+  local common resolved
+  if [[ -z "$state_root" ]]; then
+    common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+      fail "cannot resolve the shared Git directory for preview state"
+    resolved="$(realpath -e -- "$common" 2>/dev/null)" ||
+      fail "cannot resolve the shared Git directory for preview state"
+    [[ "$resolved" == "$common" && ! -L "$common" && -d "$common" &&
+      "$(stat -c %u -- "$common")" == "$(id -u)" ]] ||
+      fail "shared Git directory is unsafe for preview state"
+    state_root="$common/games-factory/previews"
+  fi
+  mkdir -p -- "$state_root"
+  chmod 0700 -- "$state_root"
+  resolved="$(realpath -e -- "$state_root")"
+  [[ "$resolved" == "$state_root" && ! -L "$state_root" &&
+    "$(stat -c %u -- "$state_root")" == "$(id -u)" ]] ||
+    fail "preview state root is unsafe: $state_root"
+}
+
+validate_slug() {
+  local game="$1"
+  [[ "$game" =~ ^[a-z]([a-z0-9-]*[a-z0-9])?$ && "$game" != *--* &&
+    ${#game} -le 40 ]] || fail "invalid game slug: $game"
+}
+
+assert_worktree_affinity() {
+  local game="$1" git_dir common marker bound
+  git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir 2>/dev/null)" ||
+    return 0
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ||
+    return 0
+  [[ "$git_dir" != "$common" ]] || return 0
+  marker="$repo_root/.gf/worktree-game"
+  [[ -f "$marker" && ! -L "$marker" &&
+    "$(realpath -e -- "$marker" 2>/dev/null)" == "$marker" &&
+    "$(stat -c %u -- "$marker")" == "$(id -u)" ]] ||
+    fail "linked worktree is not game-bound; run ./tool/gf worktree bind $game"
+  bound="$(<"$marker")"
+  [[ "$bound" == "$game" ]] ||
+    fail "this worktree is bound to $bound, not $game"
+}
+
+require_known_game() {
+  local game="$1"
+  assert_worktree_affinity "$game"
+  [[ -f "$repo_root/games/$game/pubspec.yaml" ]] || fail "unknown game: $game"
+  [[ -f "$repo_root/games/$game/web/index.html" ]] ||
+    fail "game has no Flutter web wrapper: $game"
+}
+
+lock_game() {
+  local game="$1"
+  exec {game_lock_fd}>"$state_root/$game.lock"
+  flock "$game_lock_fd"
+}
+
+lock_ports() {
+  exec {port_lock_fd}>"$state_root/.ports.lock"
+  flock "$port_lock_fd"
+}
+
+is_safe_bind_address() {
+  local address="$1" a b c d
+  IFS=. read -r a b c d <<<"$address"
+  [[ "$a" =~ ^(0|[1-9][0-9]{0,2})$ &&
+    "$b" =~ ^(0|[1-9][0-9]{0,2})$ &&
+    "$c" =~ ^(0|[1-9][0-9]{0,2})$ &&
+    "$d" =~ ^(0|[1-9][0-9]{0,2})$ ]] || return 1
+  ((10#$a <= 255 && 10#$b <= 255 && 10#$c <= 255 && 10#$d <= 255)) ||
+    return 1
+  ((10#$a == 10 || 10#$a == 127 ||
+    (10#$a == 172 && 10#$b >= 16 && 10#$b <= 31) ||
+    (10#$a == 192 && 10#$b == 168)))
+}
+
+resolve_bind_address() {
+  local candidate
+  if [[ -z "$bind_address" ]]; then
+    candidate="$(ip -4 route get 1.1.1.1 2>/dev/null |
+      sed -n 's/.*[[:space:]]src[[:space:]]\([0-9.]*\).*/\1/p' | head -1)"
+    if ! is_safe_bind_address "$candidate"; then
+      candidate="$(ip -4 -o address show scope global 2>/dev/null |
+        awk '{print $4}' | cut -d/ -f1 |
+        while IFS= read -r address; do
+          if is_safe_bind_address "$address"; then
+            printf '%s\n' "$address"
+            break
+          fi
+        done)"
+    fi
+    bind_address="$candidate"
+  fi
+  is_safe_bind_address "$bind_address" ||
+    fail "preview bind address must be an RFC1918 or loopback IPv4 address; refusing ${bind_address:-empty}"
+  [[ "$bind_address" != 0.0.0.0 ]] || fail "wildcard preview binds are forbidden"
+}
+
+validate_configuration() {
+  [[ "$preview_image" =~ ^[^[:space:]@]+@sha256:[0-9a-f]{64}$ ]] ||
+    fail "GF_PREVIEW_IMAGE must be pinned by sha256 digest"
+  [[ "$port_min" =~ ^[0-9]+$ && "$port_max" =~ ^[0-9]+$ &&
+    "$port_min" -ge 1024 && "$port_max" -le 65535 &&
+    "$port_min" -le "$port_max" ]] ||
+    fail "preview port range must be within 1024..65535"
+  resolve_bind_address
+}
+
+receipt_path() {
+  printf '%s/%s/state.json\n' "$state_root" "$1"
+}
+
+container_name() {
+  printf 'games-factory-preview-%s\n' "$1"
+}
+
+valid_receipt() {
+  local game="$1" receipt="$2"
+  [[ -f "$receipt" && ! -L "$receipt" ]] || return 1
+  jq -e --arg game "$game" --arg stateRoot "$state_root/" '
+    .schemaVersion == 1 and .game == $game and
+    (.state == "running" or .state == "stopped") and
+    (.container.name | type == "string") and
+    (.container.image | type == "string") and
+    (.container.contentRoot | type == "string" and startswith($stateRoot)) and
+    (.bindAddress | type == "string") and
+    (.port | type == "number") and
+    (.url | type == "string") and
+    (.sourceSha256 | type == "string" and test("^[0-9a-f]{64}$")) and
+    (.productSourceSha256 | type == "string" and test("^[0-9a-f]{64}$")) and
+    (.artifact.path | type == "string") and
+    (.artifact.sha256 | type == "string" and test("^[0-9a-f]{64}$"))
+  ' "$receipt" >/dev/null 2>&1
+}
+
+atomic_write_json() {
+  local destination="$1" value="$2" directory temporary
+  directory="$(dirname "$destination")"
+  mkdir -p -- "$directory"
+  chmod 0700 -- "$directory"
+  temporary="$(mktemp "$directory/.state.json.XXXXXXXX")"
+  printf '%s\n' "$value" >"$temporary"
+  chmod 0600 "$temporary"
+  jq -e . "$temporary" >/dev/null || {
+    rm -f -- "$temporary"
+    fail "refusing to store invalid preview state"
+  }
+  mv -f -- "$temporary" "$destination"
+}
+
+quarantine_invalid_receipt() {
+  local game="$1" state_file="$2" directory digest quarantine temporary
+  directory="$state_root/$game"
+  [[ -f "$state_file" && ! -L "$state_file" &&
+    "$(realpath -e -- "$state_file" 2>/dev/null)" == "$state_file" &&
+    "$(stat -c %u -- "$state_file")" == "$(id -u)" ]] ||
+    fail "invalid preview receipt is unsafe and cannot be quarantined: $state_file"
+  digest="$(sha256sum "$state_file" | awk '{print $1}')"
+  quarantine="$directory/invalid-receipt-$digest.json"
+  if [[ -e "$quarantine" ]]; then
+    [[ -f "$quarantine" && ! -L "$quarantine" &&
+      "$(realpath -e -- "$quarantine" 2>/dev/null)" == "$quarantine" ]] ||
+      fail "preview receipt quarantine path is unsafe: $quarantine"
+    cmp -s -- "$state_file" "$quarantine" ||
+      fail "preview receipt quarantine conflicts with existing evidence: $quarantine"
+  else
+    temporary="$(mktemp "$directory/.invalid-receipt.XXXXXXXX")"
+    install -m 0600 "$state_file" "$temporary"
+    mv -- "$temporary" "$quarantine"
+  fi
+  echo "warning: quarantined invalid preview receipt as $quarantine" >&2
+}
+
+artifact_health() {
+  local game="$1" artifact="$2" expected_sha="$3" expected_source="$4"
+  local relative actual sidecar_line source_from_path
+  [[ "$artifact" == "$repo_root/"* && -f "$artifact" && ! -L "$artifact" &&
+    -f "$artifact.sha256" && ! -L "$artifact.sha256" ]] || {
+    printf 'missing\n'
+    return
+  }
+  [[ "$(realpath -e -- "$artifact")" == "$artifact" &&
+    "$(realpath -e -- "$artifact.sha256")" == "$artifact.sha256" ]] || {
+    printf 'unsafe\n'
+    return
+  }
+  relative="${artifact#"$repo_root/"}"
+  if [[ "$relative" =~ ^\.gf/artifacts/$game/([0-9a-f]{64})/web/web-release\.tar\.gz$ ]]; then
+    source_from_path="${BASH_REMATCH[1]}"
+  else
+    printf 'unsafe\n'
+    return
+  fi
+  [[ "$source_from_path" == "$expected_source" ]] || {
+    printf 'source-mismatch\n'
+    return
+  }
+  sidecar_line="$(<"$artifact.sha256")"
+  [[ "$sidecar_line" == "$expected_sha  $relative" ]] || {
+    printf 'receipt-mismatch\n'
+    return
+  }
+  actual="$(sha256sum "$artifact" | awk '{print $1}')"
+  [[ "$actual" == "$expected_sha" ]] || {
+    printf 'checksum-mismatch\n'
+    return
+  }
+  printf 'verified\n'
+}
+
+verify_returned_artifact() {
+  local game="$1" artifact="$2" expected_source="$3" actual_sha health
+  [[ "$artifact" == "$repo_root/"* && -f "$artifact" ]] ||
+    fail "runner returned an artifact outside this repository: $artifact"
+  actual_sha="$(sha256sum "$artifact" | awk '{print $1}')"
+  health="$(artifact_health "$game" "$artifact" "$actual_sha" "$expected_source")"
+  [[ "$health" == verified ]] ||
+    fail "returned web artifact failed verification ($health): $artifact"
+  printf '%s\n' "$actual_sha"
+}
+
+validate_archive() {
+  local artifact="$1" entry normalized type entries=0
+  while IFS= read -r entry; do
+    ((entries += 1))
+    normalized="${entry#./}"
+    [[ "$normalized" == web || "$normalized" == web/ ||
+      "$normalized" == web/* ]] ||
+      fail "web artifact contains a path outside build/web: $entry"
+    [[ "/$normalized/" != *'/../'* && "$normalized" != /* &&
+      "$normalized" != *\\* ]] ||
+      fail "web artifact contains an unsafe path: $entry"
+  done < <(tar -tzf "$artifact")
+  ((entries > 0)) || fail "web artifact is empty"
+  while IFS= read -r type; do
+    [[ "$type" == - || "$type" == d ]] ||
+      fail "web artifact contains a link or special file"
+  done < <(tar -tvzf "$artifact" | cut -c1)
+}
+
+extract_artifact() {
+  local game="$1" artifact="$2" artifact_sha="$3" output_name="$4"
+  local game_root content_parent resolved_content
+  game_root="$state_root/$game"
+  content_parent="$game_root/content"
+  resolved_content="$content_parent/$artifact_sha/web"
+  mkdir -p -- "$content_parent"
+  [[ ! -L "$game_root" && ! -L "$content_parent" ]] ||
+    fail "preview content root is unsafe for $game"
+  chmod 0700 -- "$game_root" "$content_parent"
+  if [[ -d "$resolved_content" && ! -L "$resolved_content" &&
+    -f "$resolved_content/index.html" && -f "$resolved_content/flutter_bootstrap.js" &&
+    -f "$resolved_content/main.dart.js" &&
+    -z "$(find "$resolved_content" -type l -print -quit)" ]]; then
+    printf -v "$output_name" '%s' "$resolved_content"
+    return
+  fi
+  [[ ! -e "$content_parent/$artifact_sha" &&
+    ! -L "$content_parent/$artifact_sha" ]] ||
+    fail "existing extracted preview content is incomplete or unsafe"
+  validate_archive "$artifact"
+  extract_staging="$(mktemp -d "$game_root/.extract.XXXXXXXX")"
+  tar --extract --gzip --file "$artifact" --directory "$extract_staging" \
+    --no-same-owner --no-same-permissions
+  [[ -d "$extract_staging/web" && ! -L "$extract_staging/web" &&
+    -f "$extract_staging/web/index.html" &&
+    -f "$extract_staging/web/flutter_bootstrap.js" &&
+    -f "$extract_staging/web/main.dart.js" &&
+    -z "$(find "$extract_staging" -type l -print -quit)" ]] ||
+    fail "extracted artifact is not a complete Flutter web build"
+  chmod -R u=rwX,go=rX -- "$extract_staging/web"
+  mkdir -- "$content_parent/$artifact_sha"
+  mv -- "$extract_staging/web" "$resolved_content"
+  rmdir -- "$extract_staging"
+  extract_staging=""
+  printf -v "$output_name" '%s' "$resolved_content"
+}
+
+docker_inspect() {
+  "$docker_command" inspect "$1" 2>/dev/null
+}
+
+container_is_managed_for_game() {
+  local game="$1" name="$2" inspect
+  inspect="$(docker_inspect "$name")" || return 1
+  jq -e --arg game "$game" '
+    length == 1 and
+    .[0].Config.Labels["com.games-factory.preview"] == "true" and
+    .[0].Config.Labels["com.games-factory.game"] == $game
+  ' <<<"$inspect" >/dev/null 2>&1
+}
+
+container_matches_receipt() {
+  local receipt="$1" inspect="$2"
+  local game name image content bind port source product_source artifact_sha
+  game="$(jq -r .game <<<"$receipt")"
+  name="$(jq -r .container.name <<<"$receipt")"
+  image="$(jq -r .container.image <<<"$receipt")"
+  content="$(jq -r .container.contentRoot <<<"$receipt")"
+  bind="$(jq -r .bindAddress <<<"$receipt")"
+  port="$(jq -r .port <<<"$receipt")"
+  source="$(jq -r .sourceSha256 <<<"$receipt")"
+  product_source="$(jq -r .productSourceSha256 <<<"$receipt")"
+  artifact_sha="$(jq -r .artifact.sha256 <<<"$receipt")"
+  jq -e --arg game "$game" --arg name "$name" --arg image "$image" \
+    --arg content "$content" --arg bind "$bind" --arg port "$port" \
+    --arg source "$source" --arg productSource "$product_source" \
+    --arg artifactSha "$artifact_sha" '
+    length == 1 and .[0].Name == ("/" + $name) and
+    .[0].Config.Image == $image and .[0].Config.User == "101:101" and
+    .[0].Config.Labels["com.games-factory.preview"] == "true" and
+    .[0].Config.Labels["com.games-factory.game"] == $game and
+    .[0].Config.Labels["com.games-factory.source-sha256"] == $source and
+    .[0].Config.Labels["com.games-factory.product-source-sha256"] == $productSource and
+    .[0].Config.Labels["com.games-factory.artifact-sha256"] == $artifactSha and
+    .[0].HostConfig.ReadonlyRootfs == true and
+    (. [0].HostConfig.CapDrop | index("ALL")) != null and
+    any(.[0].HostConfig.SecurityOpt[]?; startswith("no-new-privileges")) and
+    .[0].HostConfig.RestartPolicy.Name == "unless-stopped" and
+    (.[0].Mounts | length) == 1 and
+    any(.[0].Mounts[]?; .Type == "bind" and .Source == $content and
+      .Destination == "/usr/share/nginx/html" and .RW == false) and
+    (.[0].HostConfig.Tmpfs["/tmp"] | contains("noexec") and
+      contains("nosuid") and contains("nodev")) and
+    .[0].HostConfig.PortBindings["8080/tcp"][0].HostIp == $bind and
+    .[0].HostConfig.PortBindings["8080/tcp"][0].HostPort == $port
+  ' <<<"$inspect" >/dev/null 2>&1
+}
+
+http_healthy() {
+  "$curl_command" --fail --silent --show-error --max-time 3 "$1" >/dev/null 2>&1
+}
+
+status_json() {
+  local game="$1" state_file receipt artifact_state inspect health runtime_state
+  local running=false container_state=false url current_source='' current_product_source=''
+  local source_current=false archive_source_current=false
+  state_file="$(receipt_path "$game")"
+  if [[ ! -e "$state_file" ]]; then
+    jq -cn --arg game "$game" \
+      '{schemaVersion:1,game:$game,state:"stopped",health:"absent",container:{running:false},artifact:{health:"absent"}}'
+    return
+  fi
+  if ! valid_receipt "$game" "$state_file"; then
+    jq -cn --arg game "$game" \
+      '{schemaVersion:1,game:$game,state:"unknown",health:"invalid-receipt",container:{running:false},artifact:{health:"unknown"}}'
+    return
+  fi
+  receipt="$(<"$state_file")"
+  current_source="$($runner_tool source-sha 2>/dev/null || true)"
+  [[ "$current_source" =~ ^[0-9a-f]{64}$ ]] || current_source=''
+  current_product_source="$($runner_tool product-source-sha "$game" web 2>/dev/null || true)"
+  [[ "$current_product_source" =~ ^[0-9a-f]{64}$ ]] || current_product_source=''
+  if [[ -n "$current_source" && "$current_source" == "$(jq -r .sourceSha256 <<<"$receipt")" ]]; then
+    archive_source_current=true
+  fi
+  if [[ -n "$current_product_source" && "$current_product_source" == "$(jq -r .productSourceSha256 <<<"$receipt")" ]]; then
+    source_current=true
+  fi
+  artifact_state="$(artifact_health "$game" "$(jq -r .artifact.path <<<"$receipt")" \
+    "$(jq -r .artifact.sha256 <<<"$receipt")" \
+    "$(jq -r .sourceSha256 <<<"$receipt")")"
+  runtime_state="$(jq -r .state <<<"$receipt")"
+  health=stopped
+  if inspect="$(docker_inspect "$(jq -r .container.name <<<"$receipt")")"; then
+    container_state=true
+    if container_matches_receipt "$receipt" "$inspect"; then
+      if jq -e '.[0].State.Running == true' <<<"$inspect" >/dev/null; then
+        url="$(jq -r .url <<<"$receipt")"
+        if http_healthy "$url"; then
+          running=true
+          runtime_state=running
+          if [[ "$artifact_state" != verified ]]; then
+            health='artifact-drift'
+          elif [[ -z "$current_product_source" ]]; then
+            health='source-unverified'
+          elif [[ "$source_current" != true ]]; then
+            health='stale-source'
+          else
+            health=healthy
+          fi
+        else
+          health=unreachable
+        fi
+      else
+        health=stopped
+        runtime_state=stopped
+      fi
+    else
+      health=container-drift
+      runtime_state=unknown
+    fi
+  elif [[ "$runtime_state" == running ]]; then
+    health=missing-container
+    runtime_state=stopped
+  fi
+  jq -cn --argjson receipt "$receipt" --arg state "$runtime_state" \
+    --arg health "$health" --arg artifactHealth "$artifact_state" \
+    --arg currentSourceSha256 "$current_source" \
+    --arg currentProductSourceSha256 "$current_product_source" \
+    --argjson sourceCurrent "$source_current" --argjson running "$running" \
+    --argjson archiveSourceCurrent "$archive_source_current" \
+    --argjson containerPresent "$container_state" '
+      $receipt |
+      .state = $state |
+      .health = $health |
+      .artifact.health = $artifactHealth |
+      .currentSourceSha256 =
+        (if ($currentSourceSha256 | length) == 0 then null else $currentSourceSha256 end) |
+      .currentProductSourceSha256 =
+        (if ($currentProductSourceSha256 | length) == 0 then null else $currentProductSourceSha256 end) |
+      .sourceCurrent = $sourceCurrent |
+      .archiveSourceCurrent = $archiveSourceCurrent |
+      .container.running = $running |
+      .container.present = $containerPresent
+    '
+}
+
+print_human_status() {
+  local status="$1"
+  jq -r '"preview: \(.state) (\(.health))\n" +
+    (if .url then "url: \(.url)\nsource-archive: \(.sourceSha256)\nproduct-source: \(.productSourceSha256)\nartifact-sha256: \(.artifact.sha256)" else "" end)' \
+    <<<"$status"
+}
+
+port_reserved_by_other_game() {
+  local game="$1" address="$2" port="$3" receipt
+  while IFS= read -r -d '' receipt; do
+    [[ "$receipt" != "$(receipt_path "$game")" ]] || continue
+    jq -e --arg address "$address" --argjson port "$port" '
+      .bindAddress == $address and .port == $port
+    ' "$receipt" >/dev/null 2>&1 && return 0
+  done < <(find "$state_root" -mindepth 2 -maxdepth 2 -type f -name state.json -print0)
+  return 1
+}
+
+allocate_port() {
+  local game="$1" old_receipt="$2" output_name="$3"
+  local candidate start span offset existing_port existing_bind
+  if [[ -n "$old_receipt" ]]; then
+    existing_port="$(jq -r .port <<<"$old_receipt")"
+    existing_bind="$(jq -r .bindAddress <<<"$old_receipt")"
+    if [[ "$existing_bind" == "$bind_address" && "$existing_port" -ge "$port_min" &&
+      "$existing_port" -le "$port_max" ]]; then
+      printf -v "$output_name" '%s' "$existing_port"
+      return
+    fi
+  fi
+  span=$((port_max - port_min + 1))
+  start=$((port_min + $(cksum <<<"$game" | awk '{print $1}') % span))
+  for ((offset = 0; offset < span; offset++)); do
+    candidate=$((port_min + (start - port_min + offset) % span))
+    port_reserved_by_other_game "$game" "$bind_address" "$candidate" && continue
+    if [[ -z "$("$docker_command" ps --quiet --filter "publish=$candidate" 2>/dev/null)" ]]; then
+      printf -v "$output_name" '%s' "$candidate"
+      return
+    fi
+  done
+  fail "no unreserved preview port remains in $port_min..$port_max"
+}
+
+run_container() {
+  local game="$1" name="$2" content_root="$3" source="$4"
+  local product_source="$5" artifact_sha="$6" address="$7" port="$8" image="$9"
+  "$docker_command" run --detach --name "$name" \
+    --label com.games-factory.preview=true \
+    --label "com.games-factory.game=$game" \
+    --label "com.games-factory.source-sha256=$source" \
+    --label "com.games-factory.product-source-sha256=$product_source" \
+    --label "com.games-factory.artifact-sha256=$artifact_sha" \
+    --user 101:101 --read-only --cap-drop ALL \
+    --security-opt no-new-privileges \
+    --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777 \
+    --mount "type=bind,src=$content_root,dst=/usr/share/nginx/html,readonly" \
+    --publish "$address:$port:8080/tcp" \
+    --restart unless-stopped --pull missing "$image" >/dev/null
+}
+
+remove_managed_container() {
+  local game="$1" name="$2"
+  if docker_inspect "$name" >/dev/null; then
+    container_is_managed_for_game "$game" "$name" ||
+      fail "refusing to replace unmanaged container named $name"
+    "$docker_command" rm --force "$name" >/dev/null
+  fi
+}
+
+wait_for_http() {
+  local url="$1" attempt
+  for ((attempt = 0; attempt < 40; attempt++)); do
+    http_healthy "$url" && return 0
+    sleep 0.25
+  done
+  return 1
+}
+
+browser_smoke() {
+  local url="$1" profile dom
+  if [[ -z "$browser_command" ]]; then
+    browser_command="$(command -v chromium 2>/dev/null ||
+      command -v chromium-browser 2>/dev/null ||
+      command -v google-chrome 2>/dev/null || true)"
+  fi
+  [[ -n "$browser_command" && -x "$browser_command" ]] ||
+    fail "Chromium is required for the Flutter browser-runtime smoke"
+  profile="$(mktemp -d /tmp/gf-preview-browser.XXXXXXXX)"
+  dom="$profile/dom.html"
+  if ! timeout 25s "$browser_command" --headless=new --disable-gpu \
+    --disable-dev-shm-usage --no-first-run --no-default-browser-check \
+    --no-proxy-server \
+    --user-data-dir="$profile/profile" --virtual-time-budget=8000 \
+    --run-all-compositor-stages-before-draw --dump-dom "$url" \
+    >"$dom" 2>"$profile/browser.log"; then
+    rm -rf -- "$profile"
+    return 1
+  fi
+  if ! grep -Eq '<(flutter-view|flt-glass-pane|flt-scene-host|flt-semantics-host)([ >])' "$dom"; then
+    rm -rf -- "$profile"
+    return 1
+  fi
+  rm -rf -- "$profile"
+}
+
+rollback_container() {
+  local receipt="$1"
+  [[ -n "$receipt" ]] || return 0
+  run_container "$(jq -r .game <<<"$receipt")" \
+    "$(jq -r .container.name <<<"$receipt")" \
+    "$(jq -r .container.contentRoot <<<"$receipt")" \
+    "$(jq -r .sourceSha256 <<<"$receipt")" \
+    "$(jq -r .productSourceSha256 <<<"$receipt")" \
+    "$(jq -r .artifact.sha256 <<<"$receipt")" \
+    "$(jq -r .bindAddress <<<"$receipt")" \
+    "$(jq -r .port <<<"$receipt")" \
+    "$(jq -r .container.image <<<"$receipt")" >/dev/null 2>&1 || true
+}
+
+start_preview() {
+  local game="$1" state_file old_receipt="" old_running=false current_source current_product_source
+  local status artifact source_after product_source_after artifact_sha content_root name port url now receipt inspect
+  require_known_game "$game"
+  validate_configuration
+  state_file="$(receipt_path "$game")"
+  if [[ -e "$state_file" ]]; then
+    if valid_receipt "$game" "$state_file"; then
+      old_receipt="$(<"$state_file")"
+    else
+      quarantine_invalid_receipt "$game" "$state_file"
+    fi
+  fi
+
+  current_source="$("$runner_tool" source-sha)"
+  [[ "$current_source" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "runner returned an invalid source snapshot SHA-256"
+  current_product_source="$("$runner_tool" product-source-sha "$game" web)"
+  [[ "$current_product_source" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "runner returned an invalid product-source SHA-256"
+  if [[ -n "$old_receipt" &&
+    "$(jq -r .productSourceSha256 <<<"$old_receipt")" == "$current_product_source" &&
+    "$(jq -r .container.image <<<"$old_receipt")" == "$preview_image" &&
+    "$(jq -r .bindAddress <<<"$old_receipt")" == "$bind_address" ]]; then
+    status="$(status_json "$game")"
+    if [[ "$(jq -r .health <<<"$status")" == healthy ]]; then
+      echo "preview: reused verified build"
+      print_human_status "$status"
+      return
+    fi
+  fi
+
+  "$gf_command" build "$game" web
+  artifact="$("$runner_tool" latest "$game" web)"
+  source_after="$("$runner_tool" source-sha)"
+  product_source_after="$("$runner_tool" product-source-sha "$game" web)"
+  [[ "$source_after" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "runner returned an invalid post-build source snapshot SHA-256"
+  [[ "$product_source_after" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "runner returned an invalid post-build product-source SHA-256"
+  [[ "$current_product_source" == "$product_source_after" ]] ||
+    fail "product build inputs changed while the web preview was building; retry"
+  [[ "$artifact" =~ /([0-9a-f]{64})/web/web-release\.tar\.gz$ ]] ||
+    fail "returned web artifact path does not identify its source snapshot"
+  [[ "${BASH_REMATCH[1]}" == "$source_after" ]] ||
+    fail "source changed while the web preview was building; retry from a stable worktree"
+  artifact_sha="$(verify_returned_artifact "$game" "$artifact" "$source_after")"
+  extract_artifact "$game" "$artifact" "$artifact_sha" content_root
+
+  name="$(container_name "$game")"
+  if docker_inspect "$name" >/dev/null; then
+    container_is_managed_for_game "$game" "$name" ||
+      fail "container name is already used by an unmanaged workload: $name"
+    if [[ -n "$old_receipt" ]] &&
+      jq -e '.[0].State.Running == true' <<<"$(docker_inspect "$name")" >/dev/null; then
+      old_running=true
+    fi
+  fi
+  lock_ports
+  allocate_port "$game" "$old_receipt" port
+  url="http://$bind_address:$port/"
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  receipt="$(jq -cnS --arg game "$game" --arg name "$name" \
+    --arg image "$preview_image" --arg contentRoot "$content_root" \
+    --arg bindAddress "$bind_address" --argjson port "$port" --arg url "$url" \
+    --arg sourceSha256 "$source_after" --arg artifactPath "$artifact" \
+    --arg productSourceSha256 "$product_source_after" \
+    --arg artifactSha256 "$artifact_sha" --arg startedAt "$now" '
+      {schemaVersion:1,game:$game,state:"running",health:"healthy",
+       bindAddress:$bindAddress,port:$port,url:$url,sourceSha256:$sourceSha256,
+       productSourceSha256:$productSourceSha256,
+       artifact:{path:$artifactPath,sha256:$artifactSha256,health:"verified"},
+       container:{name:$name,image:$image,contentRoot:$contentRoot,
+                  running:true,present:true},
+       checks:{http:"passed",flutterRuntime:"passed"},startedAt:$startedAt}
+    ')"
+  remove_managed_container "$game" "$name"
+  if ! run_container "$game" "$name" "$content_root" "$source_after" \
+    "$product_source_after" "$artifact_sha" "$bind_address" "$port" "$preview_image"; then
+    [[ "$old_running" == false ]] || rollback_container "$old_receipt"
+    fail "Docker could not start the preview container"
+  fi
+  inspect="$(docker_inspect "$name")" || true
+  if [[ -z "$inspect" ]] || ! container_matches_receipt "$receipt" "$inspect"; then
+    remove_managed_container "$game" "$name"
+    [[ "$old_running" == false ]] || rollback_container "$old_receipt"
+    fail "preview container does not match its locked-down runtime contract"
+  fi
+  if ! wait_for_http "$url"; then
+    remove_managed_container "$game" "$name"
+    [[ "$old_running" == false ]] || rollback_container "$old_receipt"
+    fail "preview container did not become reachable at $url"
+  fi
+  if ! browser_smoke "$url"; then
+    remove_managed_container "$game" "$name"
+    [[ "$old_running" == false ]] || rollback_container "$old_receipt"
+    fail "Flutter did not initialize during the browser-runtime smoke at $url"
+  fi
+
+  atomic_write_json "$state_file" "$receipt"
+  echo "preview: started verified build"
+  print_human_status "$receipt"
+}
+
+stop_preview() {
+  local game="$1" state_file name receipt="" now updated
+  state_file="$(receipt_path "$game")"
+  name="$(container_name "$game")"
+  if [[ -e "$state_file" ]]; then
+    if valid_receipt "$game" "$state_file"; then
+      receipt="$(<"$state_file")"
+      name="$(jq -r .container.name <<<"$receipt")"
+    else
+      quarantine_invalid_receipt "$game" "$state_file"
+      unlink -- "$state_file"
+    fi
+  fi
+  remove_managed_container "$game" "$name"
+  if [[ -n "$receipt" ]]; then
+    now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    updated="$(jq -cS --arg stoppedAt "$now" '
+      .state = "stopped" | .health = "stopped" |
+      .container.running = false | .container.present = false |
+      .stoppedAt = $stoppedAt
+    ' <<<"$receipt")"
+    atomic_write_json "$state_file" "$updated"
+  fi
+  echo "preview: stopped"
+}
+
+require_base_tools
+initialize_state_root
+
+case "${1:-}" in
+  status)
+    [[ $# -eq 2 || ($# -eq 3 && "$3" == --json) ]] ||
+      fail "preview status requires a game and optional --json"
+    validate_slug "$2"
+    lock_game "$2"
+    status="$(status_json "$2")"
+    if [[ "${3:-}" == --json ]]; then
+      jq -cS . <<<"$status"
+    else
+      print_human_status "$status"
+    fi
+    ;;
+  stop)
+    [[ $# -eq 2 ]] || fail "preview stop requires a game"
+    validate_slug "$2"
+    lock_game "$2"
+    stop_preview "$2"
+    ;;
+  -h|--help|help|"")
+    usage
+    ;;
+  *)
+    [[ $# -eq 1 ]] || fail "preview requires exactly one game slug"
+    validate_slug "$1"
+    lock_game "$1"
+    start_preview "$1"
+    ;;
+esac

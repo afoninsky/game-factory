@@ -4,10 +4,12 @@
 
 The NAS is the source and orchestration host. Kubernetes is the mandatory
 execution host for dependency resolution, static analysis, tests, `check`, and
-all invoked compilation. Android is the only required build and release target;
-web and Linux compilation are optional diagnostics for relevant backend or
-shared-code changes. Physical-device ADB remains on the NAS so wireless-debugging
-credentials never enter the cluster.
+all invoked compilation. Android is the only required build and release target.
+Web compilation from the same Flutter/Flame source is required for early
+concept/feedback validation when the interaction is browser-representable, but
+is not an Android release-qualification gate. Linux compilation remains an
+optional diagnostic. Physical-device ADB remains on the NAS so wireless-
+debugging credentials never enter the cluster.
 
 `./tool/gf` performs the routing. There is no local override or automatic local
 fallback: runner failure is a command failure. Cheap host-only manifest,
@@ -136,6 +138,14 @@ and independently re-inspects it with pinned NAS `aapt2`/`apksigner` before ADB.
 Qualification drift, checksum drift, identity mismatch, symlinks, or custom-root escape
 fail before a device mutation. Local run logs under `.gf/runs/` identify the Pod,
 invocation, and source checksum when a remote command fails.
+
+For a web preview, `./tool/gf preview <game>` accepts only the returned,
+checksum-verified web archive, extracts its `build/web` tree into
+content-addressed host storage, and serves that tree from the managed private
+Docker adapter. The preview receipt binds both the runner archive and the
+game-specific product-source fingerprint. It is required evidence for a
+browser-representable preview/feedback outcome, not an alternate implementation
+or an Android candidate-qualification result.
 
 Each worker cache is rebuildable Longhorn state rather than source or release data.
 Source stays on the NAS and returned artifacts stay local; loss of the runner

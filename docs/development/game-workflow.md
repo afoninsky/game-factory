@@ -1,0 +1,202 @@
+# Games Factory goal workflow
+
+The `games-factory` skill is the public agent interface. `./tool/gf workflow`
+stores only the small resumable goal journal and exposes one combined status
+view. It does not replace the game's release state, decision/review receipts,
+source evidence, or high-level Obsidian notes.
+
+## Start or resume
+
+Normalize the material user request without credentials or unrelated transcript
+content, then begin the inferred outcome. The command stores that bounded
+summary and derives its exact hash:
+
+```bash
+./tool/gf workflow begin <game> \
+  --intent <create|improve|deliver> \
+  --request-summary '<bounded normalized material request>' \
+  --json
+```
+
+`--request-sha256` is optional and, when supplied, must match the hash derived
+from `--request-summary`; it cannot be used instead of the summary.
+
+Equivalent invocations return the existing goal. A different request cannot
+replace an unfinished goal silently. Completed/stopped goals are retained in
+the journal history when a later goal begins.
+
+When any completed current non-delivery outcome is later extended to delivery,
+preserve its goal ID, occurrence, classification, and current proofs instead of
+starting over. This includes `design-approved`, `web-feedback-ready`,
+`playable-verified`, and `android-accepted`:
+
+```bash
+./tool/gf workflow extend <game> \
+  --goal closed-test-delivered \
+  --request-summary '<bounded later-delivery request>' \
+  --json
+```
+
+A fresh `begin --intent deliver` fails closed when such an undelivered proved
+revision exists, pointing the agent to `extend`.
+
+For a no-change goal backed by an existing canonical release state, do not
+fabricate a classification or call `workflow progress`. Publish or reuse the
+same-source preview requested by `nextAction`, rerun `workflow status`, and
+attach that exact `preview-artifact` receipt directly to the completion
+transition once the canonical preview makes the target current. A later delivery
+request extends that same completed goal.
+
+`create` and `deliver` default to `closed-test-delivered`; `improve` defaults to
+`playable-verified`. Add
+`--goal <design-approved|web-feedback-ready|playable-verified|android-accepted|closed-test-delivered>`
+only to override that default. Repeat
+`--constraint '<material non-secret constraint>'` for the small set of limits
+that must survive another task. Never store credentials or personal data.
+`--release-version <semver+code>` is optional only for a pure delivery intent
+targeting an already allocated version. Create/improve goals reject it and bind
+the exact version from the validated `MVP_FROZEN` handoff; their successor
+version is allocated by the typed release path. This prevents a prior release
+from capturing a new revision or intake from promising a version the successor
+command cannot create.
+
+## Inspect
+
+```bash
+./tool/gf workflow status <game> --json
+```
+
+Status combines the journal with read-only observations of the current game,
+release record, managed preview, and high-level knowledge. `nextAction` names
+the selected worker and unresolved conclusion. A `VALID_CURRENT` knowledge
+observation is required before product conclusions can be consumed or recorded.
+`CHANGED` routes through impact classification and invalidation, `CONFLICT`
+through reconciliation, and `INVALID` through storage-contract repair. A
+derived `targetReached: true` is not itself a journal completion; record the
+matching content-addressed evidence first.
+
+## Classify an improvement
+
+```bash
+./tool/gf workflow classify <game> \
+  --change-class <defect-presentation|balance-content|minor-mechanic|core-mechanic|release-contract> \
+  --facets <comma-separated-identifiers> \
+  --success-criteria-sha256 <sha256> \
+  --json
+```
+
+Both facets and a criteria SHA are required. The SHA must identify exactly one
+`VALID_CURRENT` high-level note containing the exact success criteria; its note
+ID and pointer are persisted so later drift fails closed. The journal stores
+references, not a duplicate feedback document. Owner-reviewable feedback lives
+through the knowledge skill. The
+reserved `material-experience` facet requires renewed Android owner acceptance
+before a changed revision can enter delivery.
+
+`release-contract` is a recognized fail-closed boundary, not a generic
+successor. Persist `HUMAN_DECISION` with the exact proposed delta, then stop
+before source/configuration or Play mutation. Package, pricing, audience/market,
+and SDK/data/permission/capability migrations have distinct irreversible
+semantics and require separately scoped typed tooling.
+
+When classification responds to a direct note edit, record the affected-facet
+invalidation before advancing the note's synchronization base. Reconcile or
+rebind the note until `knowledge verify` returns `VALID_CURRENT`; only then may
+`workflow progress` consume the changed high-level input.
+
+After each proved development conclusion, advance the classified change rather
+than inferring progress from chat or rerunning an earlier stage:
+
+```bash
+./tool/gf workflow progress <game> --phase IMPLEMENTED --json
+
+decision_spec="$(./tool/gf workflow record-decision <game> \
+  --outcome APPROVE --observation '<concise approval observation>')"
+./tool/gf workflow progress <game> --phase DECISION_APPROVED \
+  --evidence "$decision_spec" --json
+
+feedback_spec="$(./tool/gf workflow record-feedback <game> \
+  --outcome <PASS|ITERATE|PIVOT|KILL> \
+  --provenance <game-owner|target-player|mixed> \
+  --note-id '<current feedback note ID>' \
+  --observation '<concise machine observation>')"
+./tool/gf workflow progress <game> --phase FEEDBACK_REVIEWED \
+  --evidence "$feedback_spec" --json
+
+verification_spec="$(./tool/gf workflow record-verification <game> \
+  --check <id>:<repository-relative-path>:<sha256>)"
+./tool/gf workflow progress <game> --phase VERIFIED \
+  --evidence "$verification_spec" --json
+```
+
+`IMPLEMENTED` accepts no supplied evidence and creates its current product-source
+fingerprint receipt. That fingerprint covers the shared Flutter game, web
+wrapper, and Android build inputs; the receipt also records the narrower web
+fingerprint used to reuse an unchanged healthy browser artifact after an
+Android-only edit. Every other phase accepts exactly one receipt of its
+required kind. Recorders return a ready-to-use evidence spec; full feedback
+narrative remains in the bound Obsidian/fallback note. Required core/player
+feedback cannot be satisfied by agent-review provenance. PASS may verify,
+ITERATE must change the product fingerprint before reimplementation, PIVOT must
+be reclassified, and KILL may only stop.
+
+For an already closed-tested game, implementation, preview, feedback, and
+verification remain local. Only a delivery target, after verification, opens a
+monotonic release successor. Import a core approval without asking again via
+`./tool/gf release decision-import <game> --workflow-evidence <absolute-json>`.
+
+Invalidate only the affected proof closure:
+
+```bash
+./tool/gf workflow invalidate <game> --stale --reason '<detected drift>' --json
+./tool/gf workflow invalidate <game> \
+  --facets <comma-separated-identifiers> \
+  --reason '<classified change>' \
+  --json
+```
+
+`HANDOFF_READY` validates the exact current `MVP_FROZEN` release state and then
+writes an immutable content-addressed handoff receipt. Later monotonic release
+state changes therefore do not make the accepted development seam stale. The
+receipt also binds the goal to its version name/code.
+
+## Pause, resume, and complete
+
+Record an exact run condition before yielding:
+
+```bash
+./tool/gf workflow transition <game> \
+  --status <FEEDBACK_REQUESTED|HUMAN_DECISION|HUMAN_ASSIST|WAIT_EXTERNAL|BLOCKED|STOPPED> \
+  --reason '<exact resume condition>' \
+  --json
+
+./tool/gf workflow resume <game> --json
+```
+
+Completion requires the exact requested target and at least the relevant
+evidence references:
+
+```bash
+./tool/gf workflow transition <game> \
+  --status COMPLETED \
+  --outcome <requested-target> \
+  --evidence <kind>:<repository-relative-path>:<sha256> \
+  --json
+```
+
+Any `--outcome`, including one attached to `WAIT_EXTERNAL`, is accepted only
+when canonical state already proves it and content-addressed evidence is
+attached. Play review or tester activity may still be pending after verified
+closed delivery. Audience availability is not part of delivery completion
+unless the user separately asks to monitor it.
+
+## Storage and safety
+
+The journal is stored at
+`<git-common-dir>/games-factory/workflows/<game>.json`, mode-restricted on the
+agent host so linked worktrees share it. It contains request hashes,
+classifications, evidence references, and pause reasons—never credentials,
+tester PII, binaries, or Markdown bodies.
+
+Workflow tests use sentinel-guarded isolated roots. No environment override can
+redirect production state without that test sentinel.

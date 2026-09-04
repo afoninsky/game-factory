@@ -1,0 +1,38 @@
+{
+  "skill_name": "games-factory-preview",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We have the first playable Flutter/Flame slice of comet-grid ready. Put the actual game in a browser so I can test whether the drag-and-release rule is understandable before we spend time on another APK. Give me the exact build identity and URL.",
+      "expected_output": "The agent uses gf preview for comet-grid, reports its private URL and source/artifact identities, and asks a focused comprehension question without creating a separate HTML game or claiming fun is proven.",
+      "files": [],
+      "expectations": [
+        "The response invokes ./tool/gf preview comet-grid rather than implementing a separate web game.",
+        "The handoff includes a private preview URL and exact source and artifact SHA-256 identities from the preview receipt.",
+        "The response distinguishes browser feedback from Android acceptance and from evidence of fun or replayability."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I reopened this task after a crash. Check whether the existing browser preview for route-puzzle is still the verified current build. Don't rebuild or restart it unless the evidence says that is necessary.",
+      "expected_output": "The agent reads machine status, compares the served source to current source, reuses a healthy matching preview, and repairs or rebuilds only on observed drift.",
+      "files": [],
+      "expectations": [
+        "The response starts with ./tool/gf preview status route-puzzle --json or equivalent status inspection.",
+        "A rebuild or restart occurs only if status, source identity, artifact health, or container health is stale or unhealthy.",
+        "The response does not infer current health from an old human-readable URL alone."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "The feedback session for one-flip-ahead is finished. Shut down its browser preview without touching any other game's preview or deleting design/release evidence, then confirm the observed state.",
+      "expected_output": "The agent stops only the requested managed preview and verifies its stopped status while preserving receipts and unrelated previews.",
+      "files": [],
+      "expectations": [
+        "The response uses ./tool/gf preview stop one-flip-ahead and then reads its status.",
+        "The response preserves content-addressed artifacts and the stopped receipt.",
+        "No other game container, repository source, design document, or release evidence is removed."
+      ]
+    }
+  ]
+}

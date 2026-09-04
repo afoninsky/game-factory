@@ -1,12 +1,12 @@
 # Game delivery and release workflow
 
-The Obsidian note
-`Work/GamesFactory/05 Game release execution runbook template.md` is portfolio
-guidance and an outcome checklist. It is read-only unless the owner explicitly
-authorizes an update. Repository code, commands, game-specific decisions, and
-the machine-readable release state here are authoritative for execution. A
-per-release Markdown log may explain deviations, but it must not duplicate or
-override machine state.
+The Obsidian notes `Work/GamesFactory/04 Agentic game delivery runbook.md` and
+`Work/GamesFactory/05 Game release execution runbook template.md` are
+superseded pointers. Use `.agents/skills/games-factory/SKILL.md` as the public
+agent entrypoint and this document plus repository commands/schemas as the
+technical release authority. The machine-readable release state is canonical
+for execution. A per-release Markdown log may explain deviations, but it must
+not duplicate or override machine state.
 
 ## Authority model
 
@@ -69,7 +69,8 @@ force the gameplay to fit that name.
 
 Before `release init` binds the proposed identity and the core-design decision
 receipt makes it implementation-ready, the agent must retain a dated naming
-screen in the game brief or a linked file under `games/<slug>/docs/design/`. The
+screen in the game's Obsidian high-level folder (or its documented filesystem
+fallback) and bind its stable ID/hash through the repository pointer. The
 screen must:
 
 - derive name candidates from the documented gameplay and player vocabulary;
@@ -161,6 +162,11 @@ never inferred from a broad goal. First-time Play Console controls can be
 `HUMAN_ASSIST` only after their durable choices are already bound in the
 contract.
 
+There is no generic `gf release supersede` mode for post-delivery contract
+changes. Record the exact boundary as `HUMAN_DECISION` and stop; an owner choice
+does not make delivery resumable until the distinct package, pricing,
+audience/market, or capability migration has separately scoped typed tooling.
+
 With the current `consoleAutomation: human_assist` configuration, a new game
 has two distinct Play-app lifecycle assists after prototype GO. First, the
 owner operates
@@ -175,13 +181,13 @@ created app identity first.
 ## Implemented boundary
 
 The Flutter/Flame toolchain, Kubernetes execution path, isolated Android signer,
-Google/1Password host interface, Play testing-track publishing, generated-APK
-download and runtime qualification, API-supported listing/assets/Data Safety and
-tester synchronization, and immutable release-plan interface are implemented.
-The current release orchestrator still carries a legacy internal-first
-implementation. It must be simplified to the direct closed-track flow defined
-below before the next delivery; documentation must not present that detour as a
-required quality gate. Per-version `release-state.json`,
+Google/1Password host interface, direct Play closed-track publishing,
+generated-APK download and runtime qualification, API-supported
+listing/assets/Data Safety and tester synchronization, and immutable
+release-plan interface are implemented. The release orchestrator uses the
+direct closed-track flow defined below. Its retained internal-track path exists
+only for an explicitly justified Play-delivery diagnostic; it is not a normal
+quality gate. Per-version `release-state.json`,
 queried through `release status`, is the only source for a game's current
 candidate, last-verified Play tracks, assistance, external waits, and next
 action. Mutating commands revalidate the external facts they consume.
@@ -200,7 +206,7 @@ Use named outcomes instead of translating between unrelated S/G numbers:
 | --- | --- |
 | `DESIGN_PENDING` | Factory readiness and inactive release-state initialization may run, but game-specific implementation and external release work are not authorized. |
 | `DESIGN_APPROVED` | `HUMAN_DECISION`: mechanic, player promise, prototype scope, non-goals, and behavioral success/kill criteria. The design packet also records the exact market-screened public-name proposal derived from that gameplay; the proposed identity/profile remain inactive until prototype GO. |
-| `PROTOTYPE_READY` | Cheap deterministic grey-box proves the rules, meaningful decisions, challenge, failure/retry, and completion path. Do not add persistence, store assets, broad settings, or production integrations merely to reach this outcome. |
+| `PROTOTYPE_READY` | A cheap deterministic slice in the real Flutter/Flame source proves the rules, meaningful decisions, challenge, failure/retry, and completion path. Compile that same source to web for focused early feedback when the interaction is browser-representable; do not add persistence, store assets, broad settings, or production integrations merely to reach this outcome. |
 | `PROTOTYPE_ACCEPTED` | Integrated Android prototype passes independent contract/accessibility/lifecycle/fallback review, then one bounded physical-device review of the exact proposed-identity APK ends in `HUMAN_DECISION` GO/PIVOT/KILL. GO approves and activates that exact release contract. |
 | `MVP_FROZEN` | Approved loop is hardened; product, capability, asset, save/lifecycle, layout, and fallback inventories agree; independent review passes before freeze. |
 | `CANDIDATE_QUALIFIED` | Clean committed source is retained immutably; the exact AAB is built and signed once; its build receipt proves the deterministic source hash and upload certificate; package/version/hash/ABI/16-KB evidence are bound in a release plan with no drift. |
@@ -252,8 +258,9 @@ external review time, not days of agent/user ping-pong. Use these rules:
 - reuse immutable build, signing, runtime, listing, and Play receipts when their
   bound inputs have not changed. Rerun only the invalidated proof and its
   dependants;
-- do not run optional platforms, broad soak tests, or cosmetic investigations
-  unless they can expose a defect on the required Android path; and
+- do not run Linux builds, broad soak tests, or cosmetic investigations unless
+  they can expose a relevant defect. Build web at the bounded feedback points
+  selected by development, not as another candidate-grade platform gate; and
 - give progress updates on state changes, failures, or required action. A
   healthy long-running command does not need repeated process inspection.
 
@@ -319,7 +326,7 @@ reason to run the rest of the pipeline speculatively.
 
 | Window | Run concurrently | Join or serialized dependency |
 | --- | --- | --- |
-| Design approval → prototype handoff | Deterministic gameplay/tests; UI integration; inactive runner/Pixel/KVM doctor; off-tree drafts for listing, privacy, support, and declarations. | Join at independent prototype review and the exact device build. Do not change the reviewed tree while owner feedback is pending. |
+| Design approval → prototype handoff | Deterministic gameplay/tests; first real Flutter/Flame slice; private same-source web preview and focused feedback; UI integration; inactive runner/Pixel/KVM doctor; off-tree drafts for listing, privacy, support, and declarations. | Iterate in web without release work, then join at independent prototype review and the exact device build. Do not change the reviewed tree while owner feedback is pending. |
 | Immediately after prototype GO | Product hardening; store/compliance/privacy inputs; Play-app bootstrap/Console access; signer, Google, runner, and KVM readiness. | Join before candidate review. `review_source_sha` covers the game's publishing inputs and signer identity in `game.yaml`, so late commits would deliberately invalidate review. |
 | Frozen candidate | Independent source/spec assessment, the game-specific full check, and non-mutating infrastructure probes may overlap. Other games continue on separate runner Pods. | Join the exact review/check evidence, then snapshot → Android build/sign → runtime for this game. Different games' signing and KVM runtime Jobs remain independent. |
 | Qualified candidate | Prepare the already-approved Console packet and inspect listing/tester diffs while the exact AAB runtime smoke finishes. | Join candidate, listing/Console readiness, and tester-group evidence before one direct closed-track transaction. |
@@ -527,8 +534,7 @@ the live closed version, group, and status. Internal testing is
 available only when a concrete Play-delivery defect needs diagnosis. It is not a
 stage, quality gate, or prerequisite in the delivery pipeline.
 
-The lower-level candidate-to-closed audit/recovery sequence is explicit once
-the direct-track implementation lands:
+The lower-level candidate-to-closed audit/recovery sequence is:
 
 ```bash
 ./tool/gf release snapshot <game>
@@ -549,9 +555,10 @@ canonical nonsymlink file at
 a copied, renamed, edited, or symlinked plan is not authority. One per-game
 release lock serializes planning, application, reconciliation, and state writes.
 Concurrent retries therefore converge on one external commit and one immutable
-result rather than racing two Play edits. Until the CLI accepts this direct
-closed plan, `release advance` is a known implementation gap; do not describe
-its legacy internal-first behavior as the required runbook.
+result rather than racing two Play edits. `release advance` accepts this direct
+closed plan and uses it as the default path. Select the internal plan only to
+answer a concrete Play-delivery diagnostic question, and record that reason;
+never introduce it as a lifecycle stage or precautionary gate.
 
 The read-only build-receipt validator is the single provenance gate reused by
 planning and the runtime lane. It checks the complete schema, current contract,
@@ -768,24 +775,72 @@ runbook steps.
 
 Tester feedback starts a new bounded update task under the same active contract.
 For a defect that does not change the approved mechanic or contract, the agent
-starts the successor with:
+first implements and verifies the playable revision without allocating a Play
+version. Once delivery is the active target and the revision is clean and
+committed, it creates the successor with:
 
 ```bash
 ./tool/gf release supersede <game> \
-  --closed-test-update '<single-line evidence-based feedback reason>'
+  --closed-test-update '<single-line evidence-based feedback reason>' \
+  --change-class <defect-presentation|balance-content|minor-mechanic> \
+  --facets <comma-separated-impact-facets>
 ```
 
-The command accepts only an exact qualified `CLOSED_TEST_STARTED` version,
+The command accepts only an exact qualified `CLOSED_TEST_STARTED`,
+`CLOSED_TEST_OBSERVING`, or `CLOSED_TEST_COMPLETE` version,
 selects `max(live codes)+1`, preserves the active contract and prior product
-decisions, and resets only candidate/track evidence. The agent then implements
-the smallest fix, runs targeted regression checks, performs one independent
-candidate review/full check, builds and qualifies one new AAB, and runs the same
-resumable advance path to the existing closed track. It reports the replacement
-version and Play status and stops again. No design or device-approval gate is
-reopened unless the fix materially changes the reviewed experience. Unchanged
-app-level Console controls must be reconciled or re-observed by automation; ask
-for one bundled Console assist only if the current evidence model genuinely
-blocks replacement delivery.
+decisions, records the validated development change class and facets, and resets
+only candidate/track evidence. Its immutable delta baseline is the delivered
+candidate commit, tree, and source hash—not the already-edited current HEAD.
+The agent then records a native `closed-test-update-review` through
+`release review-record`. That typed receipt binds the immutable delivered
+baseline, the complete Git-derived changed-file set with before/after hashes,
+the unchanged contract, current source, change class, and targeted regression,
+lifecycle, accessibility, capability, fallback, and core-promise checks. Only
+then may the normal independent candidate review/full check move the successor
+to `MVP_FROZEN`; an old prototype hash is accepted only against the exact
+baseline named by this update, never as a generic current-file hash bypass.
+The agent builds and qualifies one new AAB and runs the same resumable advance
+path to the existing closed track. It reports the replacement version and Play
+status and stops again. No design or device-approval gate is reopened unless
+the fix materially changes the reviewed experience. Unchanged app-level
+Console controls must be reconciled or re-observed by automation; ask for one
+bundled Console assist only if the current evidence model genuinely blocks
+replacement delivery. If the facets include `material-experience`, the successor
+instead opens at `DESIGN_APPROVED` with its approved design retained and release
+authority inactive. It clears prototype review/disposition and requires a new
+independent Android prototype review plus owner GO before the targeted update
+and candidate receipts can freeze the release. Contract-changing facets and a
+changed player promise use their dedicated decision paths, not this bounded
+successor.
+
+A core-mechanic change deliberately invalidates the earlier product approval.
+The development workflow records its goal-scoped owner approval and implements,
+previews, and verifies the revision before allocating a new Play version. Once
+delivery is the active target and the revision is clean and committed, create
+the monotonic successor from the delivered candidate baseline, then import that
+exact approval into the successor:
+
+```bash
+./tool/gf release supersede <game> \
+  --core-mechanic-change '<single-line evidence-based reason>'
+./tool/gf release decision-import <game> \
+  --workflow-evidence /absolute/path/to/goal-scoped-decision.json
+```
+
+This read-only Play reconciliation selects `max(live codes)+1`, preserves the
+historical release and a `supersededFrom` audit pointer, and opens the successor
+at `DESIGN_PENDING`. It makes the automation contract inactive, restores
+`publishing_eligible: false`, and clears prior design/prototype/disposition,
+candidate, track, generated-APK, and Console-readiness evidence. Unchanged Play
+app/bootstrap and app-signing identity plus the configured tester group remain
+available; creating the app, observing bootstrap, or provisioning signing is not
+repeated. The already revised owner-reviewable proposal must remain
+`VALID_CURRENT`; the import converts its still-current goal-scoped decision into
+a normal successor-bound core-design receipt. The already-current implementation
+is not repeated; the agent performs only successor binding/import, independent
+Android review and owner acceptance, and the candidate proof made stale by the
+new mechanic. The command itself performs no Play mutation.
 
 ## Evidence and repository ownership
 
@@ -796,9 +851,12 @@ blocks replacement delivery.
   upload/app-signing certificate references, device/API/page size, contract
   SHA-256 and schema version, external configuration date, and meaningful
   logs/screenshots.
-- Android is the required product and release target. Web/Linux builds are
-  optional diagnostics and block only when they expose a defect that also
-  affects Android.
+- Android is the required product and release target. A same-source web build
+  and private browser preview are required for early concept/feedback
+  validation whenever the interaction is browser-representable, but they are
+  not Android release-qualification gates. Linux builds remain optional
+  diagnostics. A web-only failure blocks Android delivery only when it exposes
+  a shared-code defect.
 - Git source, orchestration, formatting, physical-device ADB, release plans,
   and cheap preflights stay on the NAS. Dependency resolution, analysis, tests,
   compilation, and KVM emulator work run on Kubernetes; there is no silent NAS

@@ -1,0 +1,10 @@
+{
+  "name": "One Flip Ahead",
+  "short_name": "One Flip Ahead",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "description": "One Flip Ahead deterministic puzzle game.",
+  "prefer_related_applications": false
+}

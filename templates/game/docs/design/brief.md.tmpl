@@ -1,66 +1,18 @@
-# @@TITLE@@ prototype brief
+---
+type: games-factory-note-pointer
+status: pending
+game: @@SLUG@@
+gf_note_id: "games-factory:@@SLUG@@:design-brief"
+vault_path: "Work/GamesFactory/Games/@@SLUG@@/brief.md"
+gf_source_content_sha256: null
+gf_sync_base_sha256: null
+---
 
-Lifecycle status: read the generated per-version `release-state.json`. This brief
-is the proposed contract and becomes immutable once its decision is recorded.
+# @@TITLE@@ design brief
 
-## Player promise
-
-TODO: one sentence describing what the player repeatedly decides and why it is
-interesting.
-
-## Core mechanic
-
-TODO: record the deterministic rules, controls, failure/retry path, and
-completion or replay path that the owner approves.
-
-## Portfolio and income fit
-
-- Expected session length: TODO; define a short path to a meaningful result.
-- Immediate replay driver: TODO; explain what the player expects to understand,
-  improve, discover, or do differently on the next attempt.
-- Long-term replayability: TODO; identify the mastery curve and the generated,
-  procedural, or cheaply recombined source of continued variation.
-- Development and maintenance cost: TODO; justify why a solo operator and
-  agents can build and maintain it without a backend, large art burden, or
-  hand-authored content treadmill.
-- Natural monetization boundaries: TODO; identify completed-round boundaries
-  and genuinely useful, player-initiated rewarded offers. Ads must not interrupt
-  active play, delay a promised action, or manufacture frustration.
-- Retention and trust protection: TODO; explain why monetization remains
-  optional or bounded and why the unmonetized game is complete and replayable.
-
-The factory is testing whether small Android games can generate durable hobby
-income. The prototype must therefore prove short-session voluntary replay pull,
-not only that its rules function. Do not use coercive streak loss, artificial
-waiting, manipulative variable rewards, or ad-driven difficulty.
-
-## Prototype contract
-
-- In scope: TODO
-- Non-goals: Play app creation, release signing, persistence, store assets, and
-  production SDK integrations unless the approved mechanic specifically needs
-  one. The generated package/name/profile are inactive proposals in this packet,
-  not external release state.
-- Success evidence: TODO; include observable voluntary replay and a player
-  explanation of what they intend to improve or try differently.
-- Kill criteria: TODO; include weak replay pull, excessive production cost, or
-  monetization boundaries that would damage the play experience.
-
-Game-specific implementation begins only after the owner records the
-`HUMAN_DECISION` and `release decision-record` transitions machine state to
-`DESIGN_APPROVED`. Do not edit the approved brief to mirror later state; a
-material brief change requires a new decision, while receipts and release state
-record prototype disposition and current progress.
-
-## Prototype disposition
-
-After the agent independently reviews the integrated prototype, it builds and
-verifies the exact current-source debug APK, runs the technical smoke on the
-agent-managed Pixel, and leaves that identified build ready. The owner's second
-normal product interaction is qualitative device feedback ending in GO, PIVOT,
-or KILL. The first design decision approves the proposed name/package and
-default profile without creating external state; GO activates that exact
-identity, audience, commercial posture, capability profile, and authority through
-`CLOSED_TEST_STARTED`; candidate review and routine internal/closed work then
-remain agent-owned. A material product or contract change reopens the affected
-decision instead of adding confirmation prompts to unchanged work.
+Create and maintain the owner-reviewable design at
+`Work/GamesFactory/Games/@@SLUG@@/brief.md` through
+`.agents/skills/games-factory-knowledge/SKILL.md`. Update this locator's hashes
+after the note is verified. If the vault is unavailable, use the same
+`gf_note_id` under `games/@@SLUG@@/docs/knowledge-fallback/`; never create a
+second mutable copy or infer design approval from note content.

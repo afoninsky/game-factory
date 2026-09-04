@@ -53,8 +53,8 @@ usage() {
 Usage:
   ./tool/gf game create <slug> [--title <display-name>]
 
-Creates a deterministic Android-only Flutter/Flame debug prototype with the
-publisher-prefix package proposed for the design packet. The game remains
+Creates a deterministic Flutter/Flame debug prototype for Android and web from
+the publisher-prefix package proposed for the design packet. The game remains
 publishing-ineligible and the command creates no release authority or external
 state. It does not resolve dependencies, provision credentials, or call an
 external service.

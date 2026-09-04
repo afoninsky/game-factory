@@ -54,16 +54,19 @@ missing-command error rather than requiring an IDE.
 ./tool/gf release advance route-puzzle --until closed-testing
 ```
 
-`check` is the canonical handoff proof. It first runs every offline shell/tooling
-suite on the NAS, including release, signer, Google, scaffold, device, and
-runtime tests, then dispatches manifest/lockfile validation, formatting, static
-analysis, and game tests to Kubernetes. `tooling-test` runs only the first half
-for a focused tooling diagnostic. Android is the only required product and
-release target. Android or shared gameplay, rendering, framework, and packaging
-changes also need the Android `build` command. Web and Linux builds are optional
-portability diagnostics for changes relevant to those backends; do not run them
-routinely or treat a backend-only failure as a release blocker. A failure that
-exposes a shared-code defect affecting Android remains blocking.
+`check` is the canonical comprehensive exact-source check used once per release
+candidate, not the accepted-game handoff by itself. It first runs every offline
+shell/tooling suite on the NAS, including release, signer, Google, scaffold,
+device, and runtime tests, then dispatches manifest/lockfile validation,
+formatting, static analysis, and game tests to Kubernetes. `tooling-test` runs
+only the first half for a focused tooling diagnostic. Android is the required
+product and release target. Android or shared gameplay, rendering, framework,
+and packaging changes also need the Android `build` command. A same-source web
+build and private preview are required for early concept/feedback validation
+when the interaction is browser-representable, but are not Android
+release-qualification gates. Linux builds remain optional portability
+diagnostics. A web-only failure blocks Android delivery only when it exposes a
+shared-code defect or leaves a required preview outcome unproved.
 
 The host Android debug-build command routes compilation through Kubernetes.
 After the APK and checksum return, the NAS independently inspects them and writes
@@ -71,15 +74,15 @@ a content-bound host qualification. The record is attributed to
 `gf-device-host`, not `gf-k8s`; physical-device commands revalidate that exact
 APK and qualification before allowing ADB installation.
 
-`game create` produces the smallest deterministic Android-only Flutter/Flame
-prototype capsule and adds it to the Dart workspace. It derives the proposed
-public name, publisher-prefix package, and capability profile but keeps the
-game publishing-ineligible; those proposals grant no external authority. It
-does not resolve dependencies, provision a credential, contact an external
-service, or implement a game mechanic. Complete the brief, run `release init`
-to create the inactive schema-v2 contract, and record the core-design decision.
-Only an approved design receipt makes the proposal implementation-ready. Then
-use `deps` and the prototype verification profile.
+`game create` produces the smallest deterministic Flutter/Flame prototype
+capsule for Android and web from one source and adds it to the Dart workspace.
+It derives the proposed public name, publisher-prefix package, and capability
+profile but keeps the game publishing-ineligible; those proposals grant no
+external authority. It does not resolve dependencies, provision a credential,
+contact an external service, or implement a game mechanic. Complete the brief,
+run `release init` to create the inactive schema-v2 contract, and record the
+core-design decision. Only an approved design receipt makes the proposal
+implementation-ready. Then use `deps` and the prototype verification profile.
 
 `verify` is a fail-closed, non-publishing readiness composition:
 
@@ -235,8 +238,10 @@ plan binds those to the version, retained receipt with upload-certificate
 evidence, release contract, track, and tester group. Routine Kubernetes builds
 may still use a deterministic dirty Git-visible snapshot, but such a transient
 snapshot is never an uploadable release candidate.
-The direct closed plan is the required target interface; the current
-internal-first CLI is a known implementation gap, not a runbook requirement.
+
+The direct closed plan is the required target interface and the implemented
+normal path. Internal-track operations remain explicit diagnostics for a
+concrete Play-delivery question; they are not a default prerequisite.
 
 ## Host notes
 
@@ -292,5 +297,6 @@ ephemeral ADB identity and clean it up with the job. The configured physical
 Android device is controlled only from the NAS. Future Apple builds belong on
 the MacBook; Windows
 desktop builds belong on the gaming PC. Neither remote host is needed for the
-current Android development path. Web and Linux compilation remain available
-only as optional diagnostics on Kubernetes.
+current Android development path. Same-source web compilation remains required
+for browser-representable concept and early-feedback outcomes, while Linux
+compilation is an optional diagnostic. Both run on Kubernetes when invoked.
