@@ -1,50 +1,23 @@
-import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
+import 'ui/shardsway_screen.dart';
+import 'ui/shardsway_theme.dart';
+
 void main() {
-  runApp(const CasualSkillTestApp());
+  runApp(const ShardswayApp());
 }
 
-class CasualSkillTestApp extends StatelessWidget {
-  const CasualSkillTestApp({super.key});
+class ShardswayApp extends StatelessWidget {
+  const ShardswayApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      restorationScopeId: 'shardsway',
       title: 'Shardsway',
-      home: const CasualSkillTestPrototype(),
+      theme: buildShardswayTheme(),
+      home: const ShardswayScreen(),
     );
   }
 }
-
-class CasualSkillTestPrototype extends StatefulWidget {
-  const CasualSkillTestPrototype({super.key});
-
-  @override
-  State<CasualSkillTestPrototype> createState() =>
-      _CasualSkillTestPrototypeState();
-}
-
-class _CasualSkillTestPrototypeState extends State<CasualSkillTestPrototype> {
-  final CasualSkillTestPrototypeGame game = CasualSkillTestPrototypeGame();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Semantics(
-        label: 'Shardsway game ready',
-        container: true,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            GameWidget<CasualSkillTestPrototypeGame>(game: game),
-            const Center(child: Text('Prototype ready')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class CasualSkillTestPrototypeGame extends FlameGame {}

@@ -20,31 +20,12 @@ default_android:
   apksigner_sha256: b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0
   apksigner_jar_sha256: 3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec
   debug_signer_certificate_sha256: f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf
-  android_version: 16
-  api_level: 36
+  android_version: 17
+  api_level: 37
   display_px: 1080x2400
   physical_density_dpi: 420
   primary_abi: arm64-v8a
   page_size_bytes: 4096
 
-# Owner-facing review handoffs use the foldable HONOR while automated debugging
-# and non-retaining smoke tests remain pinned to default_android above.
-review_android:
-  label: Honor V5 (HONOR MBH-N49)
-  control_host: codex NAS VM
-  availability: on_demand
-  agent_managed: true
-  transport: wifi
-  manual_wireless_debugging: true
-  adb_serial: adb-AWRT025910000565-YnzDhX._adb-tls-connect._tcp
-  endpoint_hint: 192.168.1.129:45827
-  hardware_serial: AWRT025910000565
-  product_device: HNMBHX
-  manufacturer: HONOR
-  model: MBH-N49
-  android_version: 16
-  api_level: 36
-  outer_display_px: 1060x2376
-  physical_density_dpi: 480
-  primary_abi: arm64-v8a
-  page_size_bytes: 4096
+# No separate review profile is configured for this factory exercise, so the
+# device-review command deliberately falls back to the default Pixel above.

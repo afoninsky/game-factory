@@ -3,18 +3,16 @@
 ## Android device roles
 
 The default automated game-test device is **Pixel 7a (Google lynx)** running
-Android 16 / API 36. It is paired only with the NAS `codex` host for Wireless
+Android 17 / API 37. It is paired only with the NAS `codex` host for Wireless
 debugging and is configured as an always-on, agent-managed target in
 `config/test-devices.yaml`. ADB private keys remain host-local and ignored by
 Git; they never enter Kubernetes.
 
-Owner-facing prototype handoffs use the **Honor V5 (HONOR MBH-N49)** review
-profile. It is an on-demand, agent-managed Wireless Debugging target: the owner
-may need to enable Wireless Debugging, but the agent owns discovery, identity
-verification, installation, launch, technical smoke, and retained review
-evidence. `device install` and `device smoke` use the Pixel; `device review` and
-all `device handoff` operations use the HONOR. A repository without a separate
-review profile falls back to its default device for compatibility.
+Owner-facing prototype handoffs use the configured `review_android` profile
+when one exists. This factory exercise intentionally has no separate review
+profile, so `device review` and all handoff operations fall back to the same
+always-on Pixel. The agent owns discovery, identity verification, installation,
+launch, technical smoke, and retained review evidence.
 
 The endpoint is a discovery hint and may rotate when Wireless debugging restarts.
 The CLI uses the retained identity, attempts mDNS and the configured endpoint,

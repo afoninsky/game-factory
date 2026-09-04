@@ -1,22 +1,31 @@
 # Shardsway
 
-Status: `DESIGN_PENDING` debug prototype scaffold. It is not publishing
-eligible and contains no approved game-specific mechanic yet.
+Status: approved prototype implementation. The release contract remains
+inactive until the owner reviews the exact Pixel 7 build and records GO.
+
+## Core loop
+
+Hold anywhere to grow a halo through the inward-moving shard field. Each shard
+crossed by the halo fills one of four notches. Release to bank the captured set
+for `10 × count²` points, then survive a short recovery window. A shard reaching
+the core ends the run. The same deterministic rules power Android, web, and
+tests.
+
+Idle play, permanent holding, and rapid empty pulses cannot score. Deliberate
+multi-shard captures have the highest verified return, while waiting too long
+fills the halo and leaves the core exposed.
 
 ## Boundaries
 
-- Create and approve the core mechanic and prototype contract through the
-  `games-factory` workflow, storing its owner-reviewable brief through
+- The approved owner-reviewable brief is stored through
   `games-factory-knowledge`; `docs/design/brief.md` is its stable repository
-  locator. Keep the approved note content hash bound in that pointer and
-  decision receipt; machine state and immutable receipts own later lifecycle
-  status.
+  locator. The pointer and decision receipt bind the exact approved content
+  hash; machine state and immutable receipts own later lifecycle status.
 - Keep deterministic rules and transitions in plain Dart. Flame owns the
   playable surface; Flutter owns semantic menus and overlays.
-- Treat the generated package/name/profile as an inactive proposal in the first
-  design packet. Do not create Play state, signing material, SDKs, accounts,
-  data collection, billing, ads, analytics, or store configuration before it is
-  approved.
+- The approved package/name/profile remains externally inactive until prototype
+  GO. No data collection, ads, analytics, billing, accounts, network services,
+  or third-party SDKs are in scope.
 
 ## Commands
 
@@ -34,7 +43,7 @@ From the repository root, resolve the updated workspace once and then verify:
 runner and exposes the verified build from a private, locked-down Docker static
 server. It is the fast feedback artifact; it is not a separate web game.
 
-The Android ID `com.polarthread.casual_skill_test` is the publisher-prefix proposal. The scaffold is
-still publishing-ineligible and must never be uploaded to Play. Initialize the
-inactive release state and record the owner design decision before enabling it;
-the later reviewed-prototype GO activates external authority.
+The Android ID `com.polarthread.casual_skill_test` is the approved permanent
+publisher identity. The later reviewed-prototype GO activates the already
+recorded closed-testing automation contract; until then it must not be uploaded
+to Play.
