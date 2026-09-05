@@ -1,10 +1,11 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import 'route_forge.dart';
+import 'route_forge_feedback_native.dart'
+    if (dart.library.js_interop) 'route_forge_feedback_web.dart'
+    as feedback_backend;
 
 abstract interface class ForgeSeedSource {
   int nextSeed();
@@ -37,10 +38,6 @@ abstract interface class ForgeFeedback {
 }
 
 class SystemForgeFeedback implements ForgeFeedback {
-  static const MethodChannel _channel = MethodChannel(
-    'games_factory/route_forge_feedback',
-  );
-
   @override
   void play(
     ForgeFeedbackEvent event, {
@@ -50,27 +47,11 @@ class SystemForgeFeedback implements ForgeFeedback {
     if (!soundEnabled && !hapticsEnabled) {
       return;
     }
-    unawaited(
-      _play(event, soundEnabled: soundEnabled, hapticsEnabled: hapticsEnabled),
+    feedback_backend.play(
+      event.name,
+      soundEnabled: soundEnabled,
+      hapticsEnabled: hapticsEnabled,
     );
-  }
-
-  Future<void> _play(
-    ForgeFeedbackEvent event, {
-    required bool soundEnabled,
-    required bool hapticsEnabled,
-  }) async {
-    try {
-      await _channel.invokeMethod<void>('play', <String, Object>{
-        'event': event.name,
-        'soundEnabled': soundEnabled,
-        'hapticsEnabled': hapticsEnabled,
-      });
-    } on MissingPluginException {
-      // Android is the prototype target; desktop/web remain build surfaces.
-    } on PlatformException {
-      // Feedback failure must never block a puzzle transition.
-    }
   }
 }
 

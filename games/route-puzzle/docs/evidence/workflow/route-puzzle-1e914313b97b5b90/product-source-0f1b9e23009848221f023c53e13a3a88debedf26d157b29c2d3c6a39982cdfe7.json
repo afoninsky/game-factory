@@ -1,0 +1,10 @@
+{
+  "game": "route-puzzle",
+  "goalId": "route-puzzle-1e914313b97b5b90",
+  "kind": "product-source-fingerprint",
+  "platform": "product",
+  "productSourceSha256": "0f1b9e23009848221f023c53e13a3a88debedf26d157b29c2d3c6a39982cdfe7",
+  "requestSha256": "c327799a2c6bcda3382928bc64f48fd9c0ca8be087b91c02387547ccb91bd188",
+  "schemaVersion": 1,
+  "webSourceSha256": "d677ccc5a7db15299236810ddacf2b61e639db5c17e760546c2144f10af5b331"
+}
