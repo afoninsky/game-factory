@@ -89,6 +89,11 @@ The catalogue is then available at <http://192.168.1.110:8080>. There is no
 authentication in this MVP, so do not forward this port from the router or bind
 it to an untrusted/public interface.
 
+Playable responses keep a restrictive content policy. Flutter CanvasKit may
+fetch its framework-managed glyph fallback files directly from
+`fonts.gstatic.com`, so that exact origin is allowed for font fetches; other
+remote script, media, image, and connection origins remain blocked.
+
 ## Kubernetes ingress
 
 `k8s/ingress.yaml` exposes the NAS-hosted service through the cluster's nginx

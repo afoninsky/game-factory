@@ -25,3 +25,4 @@ flutter:
     - assets/images/food-dishes-v1.png
     - assets/images/food-dishes-v2.png
     - assets/images/food-dishes-v3.png
+    - android/app/src/main/res/raw/

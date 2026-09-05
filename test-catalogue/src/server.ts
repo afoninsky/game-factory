@@ -25,7 +25,7 @@ const htmlHeaders = {
 
 const playHeaders = {
   "cache-control": "public, max-age=31536000, immutable",
-  "content-security-policy": "default-src 'self' blob: data:; base-uri 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; object-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'self'",
+  "content-security-policy": "default-src 'self' blob: data:; base-uri 'self'; connect-src 'self' https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' blob: data:; media-src 'self' blob: data:; object-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; frame-ancestors 'self'",
   "referrer-policy": "no-referrer",
   "x-content-type-options": "nosniff",
 };

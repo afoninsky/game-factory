@@ -48,3 +48,13 @@ From the repository root, resolve the updated workspace once and then verify:
 ./tool/gf preview program-pulse
 ./tool/gf build program-pulse android
 ```
+
+## Platform feedback
+
+The checked-in kitchen WAV files under Android's `res/raw` directory are the
+single audio source for both artifacts. Android plays them through its native
+game-audio channel; web packages the same files as Flutter assets and plays
+them through browser media elements after a valid user gesture. Browser
+autoplay policy may defer the music start until that gesture, but web retains
+the same music, sound, settings, pause/resume, variation, and ducking semantics.
+Haptics remain capability-dependent on both platforms.
