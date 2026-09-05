@@ -1,17 +1,26 @@
 # Test catalogue
 
 The test catalogue is a read-only Bun web service for retained Games Factory
-builds. It discovers games from `games/*/game.yaml`, discovers browser versions
-from verified web artifacts in `.gf/artifacts`, and reads changelogs directly
-from Git. A valid web build is enough to make a version playable: Google Play
-state, a release contract, an APK, and catalogue publication are not required.
+builds. It discovers games from `games/*/game.yaml`, discovers browser and debug
+APK versions from verified artifacts in `.gf/artifacts`, and reads changelogs
+directly from Git. It also scans explicitly bound game worktrees below
+`GF_WORKTREES_ROOT`; the worktree branch and available platforms are shown on
+every discovered build. A valid web build is enough to make a version playable:
+Google Play state, a release contract, and catalogue publication are not
+required.
 
 The filesystem gate is intentionally narrow. The service accepts
 `.gf/artifacts/<game>/<source-sha>/web/web-release.tar.gz` only when its adjacent
 `.sha256` sidecar is valid, its paths are safe, and its `web/version.json`
 contains a valid SemVer and build number. It extracts accepted archives into
 ephemeral runtime storage and never writes to the repository. Discovery happens
-at startup, so restart the service after producing a new web build.
+at startup, so restart the service after producing a new web or APK build.
+
+Debug APKs are exposed directly from the same read-only repository or worktree
+only when the checksum sidecar and Games Factory host-qualification receipt
+match the artifact, game, source hash, package, SemVer, and build number. A
+worktree must contain `.gf/worktree-game` and the matching game manifest before
+the catalogue considers it a source.
 
 The public identity is SemVer (`0.1.2`). Android `versionCode` remains visible
 as build detail and is verified during publication; it is not part of the
@@ -36,14 +45,16 @@ bun run start
 The local default is <http://127.0.0.1:8080>. Set `HOST=0.0.0.0` only when the
 service must be reachable from another machine.
 
-## Optionally publish a matching APK
+## Optionally publish an immutable artifact pair
 
-Publication is needed only to attach a downloadable APK to a browser version.
-It is an offline preparation step and the only command that writes catalogue
-state. Both input artifacts must live inside the repository, have valid
-`.sha256` sidecars, and match the selected release state. APK identity is checked
-with the pinned Android `aapt2`; the web archive receives the same strict safety
-and completeness checks as automatic filesystem discovery.
+Publication is needed only to bind a browser build and APK to an immutable
+release-state-backed version. A host-qualified debug APK in a bound worktree is
+already downloadable without publication. Publication is an offline preparation
+step and the only command that writes catalogue state. Both input artifacts must
+live inside the repository, have valid `.sha256` sidecars, and match the selected
+release state. APK identity is checked with the pinned Android `aapt2`; the web
+archive receives the same strict safety and completeness checks as automatic
+filesystem discovery.
 
 ```sh
 ./tool/gf catalogue publish \
@@ -67,6 +78,8 @@ docker run --rm --read-only --cap-drop ALL \
   --security-opt no-new-privileges \
   --tmpfs /tmp:size=2g,mode=1777 \
   -v "$PWD:/repo:ro" \
+  -v "$(dirname "$PWD"):/worktrees:ro" \
+  -e GF_WORKTREES_ROOT=/worktrees \
   -p 127.0.0.1:8080:8080 \
   games-factory-test-catalogue
 ```
@@ -86,6 +99,8 @@ every host interface:
 
 ```sh
 GF_CATALOGUE_BIND_ADDRESS=192.168.1.110 \
+GF_PRIMARY_REPO_HOST_ROOT=/home/codex/projects/games-factory \
+GF_WORKTREES_HOST_ROOT=/home/codex/projects \
   docker compose -f test-catalogue/compose.yaml up -d --build
 ```
 

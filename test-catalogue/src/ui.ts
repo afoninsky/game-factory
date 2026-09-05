@@ -90,7 +90,7 @@ export function renderHome(catalogue: Catalogue): string {
       <div class="card-body">
         <div class="eyebrow">${escapeHtml(game.status)}</div>
         <h2>${escapeHtml(game.name)}</h2>
-        <p>${game.versions.length} recorded ${game.versions.length === 1 ? "release" : "releases"}, ${playable.length} ready for browser testing.</p>
+        <p>${game.versions.length} discovered ${game.versions.length === 1 ? "build" : "builds"}, ${playable.length} ready for browser testing.</p>
         <a class="btn btn-primary" href="/games/${encodeURIComponent(game.slug)}${latest ? `/versions/${encodeURIComponent(latest.version)}` : ""}">Open game</a>
       </div>
     </article>`;
@@ -99,9 +99,24 @@ export function renderHome(catalogue: Catalogue): string {
 }
 
 function availabilityLabel(version: CatalogueVersion): string {
-  if (version.availability === "available") return version.manifest ? "Ready" : "Web ready";
+  if (version.manifest) return "Published · Web + APK";
+  if (version.filesystemWeb && version.filesystemApk) return "Web + APK";
+  if (version.filesystemWeb) return "Web only";
+  if (version.filesystemApk) return "APK only";
   if (version.availability === "quarantined") return "Quarantined";
   return "Not published";
+}
+
+function artifactOrigin(version: CatalogueVersion): string | undefined {
+  return version.filesystemWeb?.origin.label ?? version.filesystemApk?.origin.label;
+}
+
+function artifactSources(version: CatalogueVersion): string {
+  const sources = [
+    version.filesystemWeb ? `web ${version.filesystemWeb.sourceSha256.slice(0, 8)}` : undefined,
+    version.filesystemApk ? `APK ${version.filesystemApk.sourceSha256.slice(0, 8)}` : undefined,
+  ].filter((value): value is string => Boolean(value));
+  return sources.length > 0 ? ` · ${sources.map(escapeHtml).join(" · ")}` : "";
 }
 
 function renderChanges(changes: ChangeEntry[], version: CatalogueVersion): string {
@@ -111,21 +126,25 @@ function renderChanges(changes: ChangeEntry[], version: CatalogueVersion): strin
 }
 
 export function renderGame(catalogue: Catalogue, game: CatalogueGame, selected: CatalogueVersion, changes: ChangeEntry[]): string {
-  const options = game.versions.map((version) => `<option value="${escapeHtml(version.version)}" ${version.version === selected.version ? "selected" : ""}>v${escapeHtml(version.version)} — ${availabilityLabel(version)}</option>`).join("");
+  const options = game.versions.map((version) => {
+    const origin = artifactOrigin(version);
+    return `<option value="${escapeHtml(version.version)}" ${version.version === selected.version ? "selected" : ""}>v${escapeHtml(version.version)} — ${availabilityLabel(version)}${origin ? ` — ${escapeHtml(origin)}` : ""}</option>`;
+  }).join("");
   const issue = catalogue.issueUrl
     ? `<a class="btn btn-outline-secondary" href="${escapeHtml(catalogue.issueUrl)}" target="_blank" rel="noopener noreferrer">${icon("bug")} Report a bug</a>`
     : `<button class="btn btn-outline-secondary" disabled title="Git origin is not a supported GitHub repository">${icon("bug")} Report a bug</button>`;
-  const download = selected.availability === "available" && selected.manifest
+  const download = selected.manifest || selected.filesystemApk
     ? `<a class="btn btn-primary" href="/downloads/${encodeURIComponent(game.slug)}/${encodeURIComponent(selected.version)}/apk">${icon("download")} Download APK</a>`
     : "";
   const actions = `${download}${issue}`;
   const player = selected.availability === "available"
     ? `<iframe id="game-player" title="Play ${escapeHtml(game.name)} version ${escapeHtml(selected.version)}" src="/play/${encodeURIComponent(game.slug)}/${encodeURIComponent(selected.version)}/" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads"></iframe>`
-    : `<div class="player-unavailable"><span class="unavailable-icon">!</span><h2>${availabilityLabel(selected)}</h2><p>${escapeHtml(selected.problem ?? "No verified browser build and APK have been published for this release.")}</p></div>`;
+    : `<div class="player-unavailable"><span class="unavailable-icon">!</span><h2>Browser build unavailable</h2><p>${escapeHtml(selected.problem ?? (selected.filesystemApk ? "The verified APK is ready to download, but this build has no verified web artifact." : "No verified browser build has been published for this version."))}</p></div>`;
   const separateWindow = selected.availability === "available"
     ? `<a class="new-window-link" href="/play/${encodeURIComponent(game.slug)}/${encodeURIComponent(selected.version)}/" target="_blank" rel="noopener noreferrer" title="Open game in a separate window">${icon("external")} Open in new window</a>`
     : "";
   const latestChange = changes[0];
+  const origin = artifactOrigin(selected);
   const changeSummary = latestChange
     ? `<span class="latest-change"><code>${escapeHtml(latestChange.hash.slice(0, 8))}</code> ${escapeHtml(latestChange.subject)}</span><span>${changes.length} ${changes.length === 1 ? "commit" : "commits"}</span>`
     : `<span>${changes.length} commits${selected.gitCommit ? ` · <code>${escapeHtml(selected.gitCommit.slice(0, 12))}</code>` : ""}</span>`;
@@ -138,10 +157,10 @@ export function renderGame(catalogue: Catalogue, game: CatalogueGame, selected: 
       <label for="version-select">Test version</label>
       <select id="version-select" class="form-select" data-game="${escapeHtml(game.slug)}">${options}</select>
       <span class="version-state state-${selected.availability}">${availabilityLabel(selected)}</span>
-      <span class="build-detail">Build ${selected.versionCode} · ${escapeHtml(selected.lifecycle.replaceAll("_", " ").toLowerCase())} · ${generatedTime(selected)}</span>
+      <span class="build-detail">Build ${selected.versionCode} · ${origin ? `${escapeHtml(origin)} · ` : ""}${generatedTime(selected)}${artifactSources(selected)}</span>
     </section>
     <section class="player-card card">
-      <div class="player-toolbar"><span>Browser build · v${escapeHtml(selected.version)}</span><div class="player-actions">${separateWindow}
+      <div class="player-toolbar"><span>Browser build · v${escapeHtml(selected.version)}${origin ? ` · ${escapeHtml(origin)}` : ""}</span><div class="player-actions">${separateWindow}
         <button class="icon-button" id="reload-player" type="button" aria-label="Reload game" ${selected.availability !== "available" ? "disabled" : ""}>${icon("reload")}</button>
         <button class="icon-button" id="expand-player" type="button" aria-label="Enter fullscreen" ${selected.availability !== "available" ? "disabled" : ""}>${icon("expand")}</button>
       </div></div>

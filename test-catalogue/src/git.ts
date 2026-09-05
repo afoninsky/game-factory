@@ -45,6 +45,23 @@ export function issueUrlFromOrigin(repoRoot: string): string | undefined {
   }
 }
 
+export function repositoryBranch(repoRoot: string): string | undefined {
+  try {
+    return runGit(repoRoot, ["branch", "--show-current"]) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function repositoryHead(repoRoot: string, revision = "HEAD"): string | undefined {
+  try {
+    const head = runGit(repoRoot, ["rev-parse", revision]);
+    return /^[0-9a-f]{40}$/.test(head) ? head : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function isCommit(repoRoot: string, commit: string): boolean {
   if (!/^[0-9a-f]{40}$/.test(commit)) return false;
   try {
