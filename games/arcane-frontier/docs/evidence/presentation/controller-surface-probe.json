@@ -1,0 +1,26 @@
+{
+  "date": "2026-09-05",
+  "browser": "152.0.7977.75",
+  "kind": "read-only-controller-api-surface-probe",
+  "catalogue": {
+    "url": "https://games.internal.afoninsky.xyz/games/arcane-frontier/versions/0.1.0",
+    "secureContext": true,
+    "api": "function",
+    "policyAllowsGamepad": true,
+    "result": {
+      "slots": 4,
+      "connected": 0
+    }
+  },
+  "embeddedGame": {
+    "url": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.0/",
+    "secureContext": true,
+    "api": "function",
+    "policyAllowsGamepad": true,
+    "result": {
+      "slots": 4,
+      "connected": 0
+    }
+  },
+  "hardwareControllerTest": false
+}
