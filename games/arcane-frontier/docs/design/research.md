@@ -5,7 +5,7 @@ game: arcane-frontier
 gf_note_id: "games-factory:arcane-frontier:design-research"
 vault_path: "Work/GamesFactory/Games/arcane-frontier/research.md"
 gf_source_content_sha256: "a251e477532c92af7cb33301efdbb72a27cbfd84b608454ab47dcc2fe6aafb01"
-gf_sync_base_sha256: "8e7b9613fbabc4aa61cc728783d45e4821c0ff9cbb8259ddea76478b399e6222"
+gf_sync_base_sha256: "d8766cbfcfca56fdb76a3d02be74141a548247a543ae04a7b64fa32748438414"
 ---
 
 # Arcane Frontier research locator

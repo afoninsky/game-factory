@@ -2,7 +2,7 @@
 
 Research date: 2026-09-05. Technical research only; implementation and model selection are not authorized by this report. Product direction and prototype acceptance remain in the game’s high-level notes. Findings below distinguish inspected facts from proposed engineering choices.
 
-Accepted design input selects illustrated non-pixel 2D and simultaneous action steps. The owner-facing decision is located by [presentation and timing](../../games/arcane-frontier/docs/design/presentation-and-timing.md). The technical implications are intents derived from a common pre-step state, explicit deterministic conflict resolution, concurrent presentation, and atomic step commits. Simulation waits between committed actions; cosmetic animation can continue independently. The detailed conflict table remains to be specified. These are architectural implications, not completed implementations or measured costs.
+Accepted design input selects illustrated non-pixel 2D and simultaneous action steps. The owner-facing decision is located by [presentation and timing](../../games/arcane-frontier/docs/design/presentation-and-timing.md). The technical implications are intents derived from a common pre-step state, explicit deterministic conflict resolution, concurrent presentation, and atomic step commits. Simulation waits between committed actions; cosmetic animation can continue independently. The detailed one-caster P0 contract is now proposed in the design note, with manual [fixture walkthroughs](arcane-frontier-step-fixtures.md). These are specification evidence, not runtime proof. These are architectural implications, not completed implementations or measured costs.
 
 ## Feasibility finding
 
