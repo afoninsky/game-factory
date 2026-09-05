@@ -189,6 +189,10 @@ proves navigation, inspection, input, submission, readback, and profile
 preservation before mutation. A missing controller is a bounded tooling failure,
 not a reason to delegate forms to the owner. Preserve the session across
 authentication, resume the same action, and validate every resulting live value.
+Use `./tool/gf browser start`, `probe`, and `access --json` to establish this
+host capability before asking for authentication. Controller commands run
+through `./tool/gf browser with-session -- ...`; the supervised browser and its
+non-repository profile survive agent commands and task pauses.
 
 ## Agent commands
 

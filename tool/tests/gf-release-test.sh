@@ -3,6 +3,18 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 release_tool="$repo_root/tool/gf-release"
+focus=all
+if [[ $# -gt 0 ]]; then
+  [[ $# -eq 2 && "$1" == --focus ]] || {
+    echo 'Usage: gf-release-test.sh [--focus receipt-reuse]' >&2
+    exit 2
+  }
+  focus="$2"
+  [[ "$focus" == receipt-reuse ]] || {
+    echo "unknown release-test focus: $focus" >&2
+    exit 2
+  }
+fi
 fixture="$(mktemp -d /tmp/gf-release-test.XXXXXXXX)"
 test_sentinel="$fixture/.gf-release-tools-test-sentinel"
 trap 'chmod -R u+w -- "$fixture" 2>/dev/null || true; rm -r -- "$fixture"' EXIT
@@ -797,6 +809,9 @@ if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == listing &&
   listing_content_sha="${listing_confirmation##*:}"
   validate_release_apply_capability update_play_listing "$listing_content_sha" \
     '["submit_evidence_derived_test_declarations","update_play_listing"]' listing
+  jq -n --arg content "$listing_content_sha" \
+    '{committed:true,apiContentSha256:$content}'
+  exit
 fi
 if [[ "$*" == "runtime-smoke-16k contract-sha" ]]; then
   printf '%s\n' "${GF_RELEASE_TEST_RUNTIME_CONTRACT_SHA:-$(printf '%064d' 0 | tr '0' b)}"
@@ -1032,6 +1047,17 @@ run_release_with_external_doctor() {
 
 : > "$fixture/.gf/gf-calls.log"
 : > "$fixture/.gf/knowledge-calls.log"
+if [[ "$focus" == receipt-reuse ]]; then
+  run_release status test-game --json >/dev/null
+  mkdir -p "$fixture/games/test-game/docs/evidence/workflow/focused-goal"
+  printf '%s\n' '{"kind":"workflow-test-receipt"}' > \
+    "$fixture/games/test-game/docs/evidence/workflow/focused-goal/receipt.json"
+  git -C "$fixture" add games/test-game/docs/evidence/workflow
+  git -C "$fixture" commit -qm 'test: record post-review workflow receipt'
+  run_release status test-game --json >/dev/null
+  printf 'gf release focused receipt-reuse tests passed\n'
+  exit 0
+fi
 GF_RELEASE_TEST_KNOWLEDGE_STATUS=CHANGED
 assert_fails 'knowledge must be VALID_CURRENT before release work; found CHANGED' \
   run_release status test-game --json
@@ -1302,21 +1328,34 @@ prototype_source="$(fixture_review_digest init-game)"
 init_review="$fixture/.gf/init-game-prototype-review.json"
 init_manifest_relative='games/init-game/game.yaml'
 init_manifest_sha="$(sha256sum "$fixture/$init_manifest_relative" | awk '{print $1}')"
+init_prototype_relative='games/init-game/lib/prototype.dart'
+init_prototype_sha="$(sha256sum "$fixture/$init_prototype_relative" | awk '{print $1}')"
 jq -n --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
   --arg source "$prototype_source" --arg brief "$init_brief_relative" \
   --arg briefSha "$init_brief_sha" --arg manifest "$init_manifest_relative" \
-  --arg manifestSha "$init_manifest_sha" '
+  --arg manifestSha "$init_manifest_sha" --arg prototype "$init_prototype_relative" \
+  --arg prototypeSha "$init_prototype_sha" '
+    ["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] as $dimensions |
     {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
-     schemaVersion:1,kind:"prototype-independent-review",game:"init-game",
+     schemaVersion:2,kind:"prototype-independent-review",game:"init-game",
      versionName:"0.1.0",versionCode:1,reviewedOn:"2026-09-01",
      reviewer:{identity:"fixture-agent",role:"independent_agent_reviewer",
        independence:"separate fixture implementation review"},
      provenance:"native",result:"PASS",
      binding:{brief:{path:$brief,sha256:$briefSha},contractSha256:null,
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},artifact:null},
-     checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
+     checks:$dimensions |
        map({id:.,result:"PASS",detail:(. + " passed")}),
-     evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha}]}
+     claims:$dimensions | map({id:("claim-" + .),dimension:.,
+       promise:(. + " claim is covered"),result:"PASS",
+       evidence:[{path:$prototype,
+         method:(if . == "lifecycle" then "cold-launch"
+           elif . == "spec" then "generator-trace"
+           elif . == "accessibility" then "accessibility-inspection"
+           else "source-inspection" end),
+         detail:(. + " distinguishing fixture evidence passed") }]}),
+    evidence:[{path:$brief,sha256:$briefSha},{path:$manifest,sha256:$manifestSha},
+      {path:$prototype,sha256:$prototypeSha}]}
   ' > "$init_review"
 init_state_sha_before_review_block="$(sha256sum "$init_state" | awk '{print $1}')"
 init_review_sha="$(sha256sum "$init_review" | awk '{print $1}')"
@@ -1342,10 +1381,14 @@ git -C "$fixture" commit -qm 'test: remediate independently reviewed prototype'
 prototype_commit="$(git -C "$fixture" rev-parse HEAD)"
 prototype_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
 prototype_source="$(fixture_review_digest init-game)"
+init_prototype_sha="$(sha256sum "$fixture/$init_prototype_relative" | awk '{print $1}')"
 replacement_review="$fixture/.gf/init-game-replacement-prototype-review.json"
 jq --arg commit "$prototype_commit" --arg tree "$prototype_tree" \
-  --arg source "$prototype_source" \
-  '.binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source}' \
+  --arg source "$prototype_source" --arg prototype "$init_prototype_relative" \
+  --arg prototypeSha "$init_prototype_sha" '
+    .binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source} |
+    (.evidence[] | select(.path == $prototype).sha256) = $prototypeSha
+  ' \
   "$init_review" > "$replacement_review"
 replacement_result="$(run_release review-record init-game \
   --evidence "$replacement_review")"
@@ -1900,6 +1943,15 @@ assert_fails 'capture is missing' \
 mv -f -- "$capture.saved" "$capture"
 [[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$console_state_sha" ]] ||
   fail 'rejected Console observations changed canonical release state'
+
+# Workflow evidence written after candidate review changes orchestration state,
+# not the reviewed or buildable product.
+post_review_workflow_dir="$fixture/games/test-game/docs/evidence/workflow/test-goal"
+mkdir -p "$post_review_workflow_dir"
+printf '%s\n' '{"kind":"accepted-game-handoff","schemaVersion":1}' > \
+  "$post_review_workflow_dir/handoff.json"
+git -C "$fixture" add games/test-game/docs/evidence/workflow/test-goal/handoff.json
+git -C "$fixture" commit -qm 'test: retain post-review workflow handoff'
 
 status="$(run_release status test-game --json)"
 jq -e '.state == "MVP_FROZEN" and .source.dirty == false' <<<"$status" >/dev/null

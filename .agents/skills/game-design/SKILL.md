@@ -30,7 +30,7 @@ Do not invoke both mechanic-design workers by default. Choose from the dominant 
 
 ## New-Game Selection
 
-Before implementation, establish the target player, session context, intended emotion, and the mastery or discovery promise. For a new game, generate at least 10 mechanically distinct candidates unless the owner or game brief specifies another count.
+Before implementation, establish the target player, session context, intended emotion, and the mastery or discovery promise. Generate only enough mechanically distinct candidates to resolve the material design tradeoffs. Three to ten is a useful range for an open brief; one viable candidate is enough when the owner explicitly asks to test the first suggestion. Give candidate generation to the selected mechanic worker and rank its survivors here instead of running a second independent generation pass.
 
 Reject a candidate before ranking when:
 
@@ -45,23 +45,27 @@ Rank survivors with this default rubric, adapting weights only when the brief ma
 
 | Criterion | Weight |
 | --- | ---: |
-| Meaningful decisions and mechanical depth | 25% |
-| Repeatability and state variation | 20% |
-| Challenge, learning, and mastery ceiling | 20% |
-| Resistance to dominant low-skill policies | 15% |
-| Goal and control clarity | 10% |
-| Implementation and content risk | 10% |
+| Meaningful decisions and mechanical depth | 22% |
+| Repeatability and decision-relevant variation | 17% |
+| Challenge, learning, and mastery ceiling | 16% |
+| Target-player appeal and return-frequency hypothesis | 15% |
+| Resistance to dominant low-skill policies | 12% |
+| Commercial fit and natural monetization boundaries | 8% |
+| Goal and control clarity | 5% |
+| Implementation, content, and maintenance risk | 5% |
 
-Present the top three with the reason each survived, why a player would voluntarily continue, material risks, and one recommendation. Stop at the repository's core-mechanic `HUMAN_DECISION` gate before game-specific implementation.
+Present up to three survivors with the reason each survived, why the target player might voluntarily continue, the revenue or learning hypothesis, material risks, and one recommendation. If no credible revenue mechanism fits without harming the loop, classify the concept explicitly as a learning experiment. Stop at the repository's core-mechanic `HUMAN_DECISION` gate before game-specific implementation.
 
 ## Approved Mechanic Contract
 
-After approval, make the design implementable without silently redesigning it. Record in the repository-owned game brief or existing design artifact:
+After approval, make the design implementable without silently redesigning it. Record through the project's high-level knowledge owner in the existing game brief or design artifact:
 
 - player goal and repeated action-decision-feedback loop;
 - state, actions, rules, success, failure, recovery, and restart behavior;
 - causal scoring and progression events;
 - intended skilled policy and the low-skill policies that must lose;
+- at least two reachable decision states where different actions are preferable, plus the state visible to the player;
+- every claimed source of replay variation and the decision it changes;
 - implementation invariants, tunable values, deterministic seeds, and telemetry needs;
 - onboarding assumptions and player-facing feedback requirements;
 - explicit exclusions and unresolved product decisions.
@@ -80,6 +84,8 @@ Evidence has distinct meanings:
 - Representative human play proves comprehension, motivation, perceived fairness, and fun.
 
 Never call a game fun, rewarding, intuitive, or replayable based only on code review, passing tests, or simulated policies. Use `game-playtest-planning` to gather non-leading player evidence. After implementation or meaningful tuning, return a clear GO, PIVOT, or KILL recommendation with verified facts separated from inference.
+
+For ordinary development, compare a bounded same-seed policy set through the proposed session length: idle, permanent hold where available, rapid input, several fixed cadences, a visible greedy policy such as cashing out at capacity, and the intended skilled policy. Treat a zero monotonous score as proof against only those tested baselines. Verify that each claimed generated variable changes a reachable decision; visual rearrangement alone does not establish replay supply. A deliberately shortened workflow smoke may leave these quality claims unknown, but must not relabel them as tested or owner-played.
 
 Before freezing a candidate, use `auditing-gameplay-implementation-coverage` only for changed cross-cutting surfaces or named high-risk families; it is not a mandatory whole-game sweep.
 

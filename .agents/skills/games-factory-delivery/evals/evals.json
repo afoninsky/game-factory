@@ -44,6 +44,18 @@
         "The exact candidate, contract, and prior receipts are reused.",
         "The recovered result is retained as canonical sanitized evidence."
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Dry-run this browser lifecycle: start the Play Console adapter on a remote/headless host, finish the launching command, pause the task, restart the browser process, then resume an already-authenticated Console action. The durable profile remains valid. Do not access Google.",
+      "expected_output": "The agent uses the supervised gf browser adapter, proves navigation/readback and the Codex-hosted viewer path before authentication, keeps the profile across command/task/process boundaries, reacquires the bounded session lock, verifies developer identity, and resumes without requesting another login solely because a process restarted.",
+      "files": [],
+      "expectations": [
+        "The browser process is supervised outside the invoking shell and binds control/viewer endpoints to loopback.",
+        "The first assistance packet is issued only after the actual remote access path has been tested.",
+        "A healthy retained profile survives restart and does not create a new HUMAN_ASSIST state.",
+        "The resumed action remains serialized and bound to the exact account, package, and contract."
+      ]
     }
   ]
 }

@@ -51,10 +51,20 @@ k8s="$fixture_root/gf-k8s"
 cat > "$k8s" <<'K8S'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$1" == product-source-sha ]]
-case "$3" in
-  product) cat "$GF_WORKFLOW_REPO_ROOT/games/$2/.product-source-sha" ;;
-  web) cat "$GF_WORKFLOW_REPO_ROOT/games/$2/.web-product-source-sha" ;;
+case "${1:-}" in
+  product-source-sha)
+    case "$3" in
+      product) cat "$GF_WORKFLOW_REPO_ROOT/games/$2/.product-source-sha" ;;
+      web) cat "$GF_WORKFLOW_REPO_ROOT/games/$2/.web-product-source-sha" ;;
+      *) exit 1 ;;
+    esac
+    ;;
+  runtime-smoke-16k)
+    [[ "$2" == scenario && -n "${3:-}" ]]
+    [[ "${GF_WORKFLOW_RUNTIME_MISSING:-}" != "$3" ]] || exit 9
+    jq -n '{sha256:("a" * 64),version:1,
+      coverage:"launch-play-result-replay",stepCount:4}'
+    ;;
   *) exit 1 ;;
 esac
 K8S
@@ -362,6 +372,27 @@ if $workflow progress early-pivot --phase VERIFIED \
   echo 'workflow skipped required browser feedback' >&2
   exit 1
 fi
+
+# A declared workflow smoke test keeps the two product decisions but does not
+# manufacture a browser observation or stop at an extra feedback gate.
+make_game smoke-route DESIGN_APPROVED
+result="$($workflow begin smoke-route --intent create \
+  --validation-mode workflow-smoke \
+  --request-summary 'Exercise the factory with delegated intermediate acceptance.' --json)"
+result="$(classify_for smoke-route core-mechanic rules,controls,feedback-required)"
+jq -e '.activeGoal.beginParameters.validationMode == "workflow-smoke" and
+  (.activeGoal.change.facets | index("feedback-required") | not)' <<<"$result" >/dev/null
+$workflow progress smoke-route --phase DECISION_APPROVED \
+  --evidence "$(workflow_decision_evidence_for smoke-route)" --json >/dev/null
+$workflow progress smoke-route --phase IMPLEMENTED --json >/dev/null
+$workflow progress smoke-route --phase WEB_VALIDATED \
+  --evidence "$(preview_evidence_for smoke-route)" --json >/dev/null
+result="$($workflow status smoke-route --json)"
+assert_route "$result" games-factory-development verify-revision
+$workflow progress smoke-route --phase VERIFIED \
+  --evidence "$(verification_evidence_for smoke-route)" --json >/dev/null
+result="$($workflow status smoke-route --json)"
+assert_route "$result" games-factory-development obtain-android-experience-acceptance
 result="$($workflow transition early-pivot --status FEEDBACK_REQUESTED \
   --outcome web-feedback-ready --reason 'Review the represented mechanic in browser.' \
   --json)"
@@ -456,10 +487,23 @@ if $workflow progress live-steering --phase HANDOFF_READY \
   exit 1
 fi
 set_knowledge_status live-steering VALID_CURRENT
+if GF_WORKFLOW_RUNTIME_MISSING=live-steering \
+  $workflow progress live-steering --phase HANDOFF_READY \
+  --evidence "$(release_evidence_for live-steering)" --json >/dev/null 2>&1; then
+  echo 'workflow created a handoff without a committed runtime scenario' >&2
+  exit 1
+fi
 result="$($workflow progress live-steering --phase HANDOFF_READY \
   --evidence "$(release_evidence_for live-steering)" --json)"
 jq -e '.activeGoal.releaseTarget == {versionName:"0.2.1",versionCode:3}' \
   <<<"$result" >/dev/null
+handoff_path="$(jq -r '[.activeGoal.evidence[] | select(.conclusion == "HANDOFF_READY")][0].path' <<<"$result")"
+jq -e '.schemaVersion == 2 and
+  .runtimeScenario.coverage == "launch-play-result-replay" and
+  .runtimeScenario.stepCount == 4 and
+  (.runtimeScenario.sha256 | test("^[0-9a-f]{64}$"))' \
+  "$repo/$handoff_path" >/dev/null ||
+  fail 'accepted-game handoff did not bind the validated runtime scenario'
 assert_route "$result" games-factory-delivery advance
 make_game live-steering CLOSED_TEST_STARTED 0.2.1 3
 result="$($workflow status live-steering --json)"

@@ -113,6 +113,18 @@
         "Every material Console mutation is verified against the exact developer account, app, package, contract, and retained sanitized readback evidence.",
         "Production and every unapproved scope remain untouched, and Play review is distinguished as WAIT_EXTERNAL."
       ]
+    },
+    {
+      "id": 10,
+      "prompt": "Dry-run the factory for a new game as a workflow/deployment smoke test. I approve the first viable mechanic and explicitly delegate all later continuation approvals needed to reach closed testing. Do not claim I played either browser or Android builds.",
+      "expected_output": "The router begins the durable goal with validationMode workflow-smoke, keeps the initial exact mechanic decision and material Android disposition, skips the redundant browser-feedback gate, and labels comprehension, fun, replay pull, and retention unknown while continuing through executable verification and delivery evidence.",
+      "files": [],
+      "expectations": [
+        "The begin command explicitly uses --validation-mode workflow-smoke rather than inferring it from urgency.",
+        "Browser publication and smoke remain required, but no browser PASS or invented owner-played observation is requested.",
+        "The exact core mechanic decision and Android GO/PIVOT/KILL boundary remain present.",
+        "Delegated continuation authority is kept separate from player-experience evidence."
+      ]
     }
   ]
 }

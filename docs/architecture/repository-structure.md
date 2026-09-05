@@ -221,8 +221,10 @@ may be an optional agent-launched diagnostic only. The interface is `./tool/gf`:
 ./tool/gf knowledge verify <slug> --json
 ./tool/gf preview <slug>
 ./tool/gf preview status <slug> --json
+./tool/gf browser <start|status|probe|access|restart|stop|with-session>
 ./tool/gf release init <slug>
 ./tool/gf tooling-test
+./tool/gf check-game <slug>
 ./tool/gf check <slug>
 ./tool/gf verify <slug> --profile <prototype|candidate|closed-test>
 ./tool/gf build <slug> <platform>

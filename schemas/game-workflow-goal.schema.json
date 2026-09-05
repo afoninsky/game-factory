@@ -229,7 +229,10 @@
             }
           ]
         },
-        "releaseTarget": { "$ref": "#/$defs/releaseTarget" }
+        "releaseTarget": { "$ref": "#/$defs/releaseTarget" },
+        "validationMode": {
+          "enum": ["normal", "workflow-smoke"]
+        }
       }
     },
     "goal": {

@@ -1,7 +1,7 @@
 ---
 name: games-factory-development
 description: Evidence-loop worker for an already-scoped Games Factory game revision. Use only when selected by games-factory's nextAction, or to diagnose this worker; ordinary creation, feedback, bug, and mechanic requests enter through games-factory.
-metadata: {version: "1.1.0"}
+metadata: {version: "1.2.0"}
 ---
 
 # Games Factory Development
@@ -92,12 +92,25 @@ Record feedback as observation plus provenance and PASS, ITERATE, PIVOT, or
 KILL. ITERATE invalidates affected facets and returns to implementation; PIVOT
 reopens only the direction it changes. Browser evidence cannot prove haptics,
 Android lifecycle, device performance, platform services, or Play behavior.
+Authorization to continue is not an observation of play. Bind human feedback to
+the exact question, response or observed behavior, and artifact. If the active
+goal uses `validationMode: workflow-smoke`, omit the intermediate browser
+feedback gate and leave comprehension, appeal, replay pull, and retention
+unknown unless they were actually observed.
 
 Once the model stabilizes, finish the affected presentation, audio/haptics,
 accessibility, lifecycle/save/recovery, fallbacks, variation, deterministic
 coverage, and independent review. The repository workflow commands in
 `docs/development/game-workflow.md` define exact receipt and transition syntax;
 advance a conclusion only after its evidence exists.
+
+Give an independent reviewer a compact claim-to-evidence map rather than broad
+dimension labels. Map every approved promise to its source, distinguishing test,
+and runtime observation. For held input, inspect background/resume during the
+hold and recovery plus semantic activation. For persistence, inspect a true
+cold launch. For generated replay supply, inspect generated state and show which
+reachable choice changes. At candidate review, rerun changed or previously
+unsupported claims and retain the unaffected rows.
 
 ## Quality bar
 
@@ -131,6 +144,17 @@ Delivery-scoped development completes by validating release state at
 The handoff binds accepted source, design note and decision, applicable product
 evidence, independent review, Android disposition, stable runtime scenario, and
 the identity/capability/audience/commercial contract.
+
+Before freezing or recording `HANDOFF_READY`, run:
+
+```bash
+./tool/gf runtime-smoke-16k scenario <game>
+```
+
+Its committed actions must cover the game's real launch, play, result, and retry
+semantics plus any lifecycle step required by the approved contract. A missing
+or invalid scenario stops development before candidate verification, signing,
+or an AAB build.
 
 ## Completion
 

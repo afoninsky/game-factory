@@ -27,15 +27,39 @@ Build one exact action manifest containing values to preserve, values to set,
 and prohibited fields. Prefer an API receipt when one already proves the
 result; use the browser only for the unresolved Console remainder.
 
-Operate the available authenticated local browser facility. Inspect the live
+Operate the reusable authenticated local browser facility. Its browser process
+must be supervised independently of the invoking command or agent turn, use a
+durable profile outside the repository, listen only on a local interface, and
+hold an exclusive bounded session lock while a Console action is in flight.
+Health must prove controller navigation and readback both before and after the
+launcher exits; a PID or open port alone is insufficient. A task pause must not
+stop the browser, and restart with the same healthy profile must not itself
+create another authentication request.
+
+On a remote/headless host, start and test the supported owner access path before
+requesting sign-in. The first `HUMAN_ASSIST` packet must contain the exact SSH
+tunnel or equivalent local-only address, how to close it, and the retained
+Console resume point. Do not discover disabled forwarding after asking the owner
+to authenticate. After the user completes sign-in or MFA, independently verify
+the expected developer account in Console and continue the already-prepared
+action without another confirmation.
+
+The repository adapter is `./tool/gf browser`. `start` is idempotent, `probe`
+opens and reads back a harmless page through DevTools, `access --json` returns
+the tested loopback noVNC URL for the Codex browser panel, and `with-session`
+serializes a controller command against the healthy service. `restart` and
+`stop` preserve the profile. Do not replace it with an unsupervised Chromium,
+Xvfb, VNC, or noVNC process.
+
+Inspect the live
 form because Play labels, prerequisites, and layout change over time. Choose
 controls from their accessible meaning and contract-bound value rather than
 replaying stale broad selectors. Keep authentication in the browser profile and
 outside scripts, files, logs, runners, and evidence.
 
 Before relying on that facility, prove it can preserve a local profile and
-navigate, inspect, enter, submit, and read back a harmless page state. A browser
-binary alone is not a control-plane health check. If this capability is absent,
+navigate, inspect, enter, submit, and read back a harmless page state across a
+completed adapter invocation. A browser binary alone is not a control-plane health check. If this capability is absent,
 return a bounded tooling `BLOCKED` result; the Console action does not become
 user labor.
 

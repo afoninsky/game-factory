@@ -32,6 +32,10 @@ printf '#!/bin/sh\n' >"$fixture/tool/gf-game"
 
 git -C "$fixture" init -q
 git -C "$fixture" add .
+printf 'void extra() {}\n' >"$fixture/games/alpha/lib/z.dart"
+untracked_source="$("$fixture"/tool/gf-k8s product-source-sha alpha web)"
+git -C "$fixture" add games/alpha/lib/z.dart
+[[ "$("$fixture"/tool/gf-k8s product-source-sha alpha web)" == "$untracked_source" ]]
 web_base="$("$fixture"/tool/gf-k8s product-source-sha alpha web)"
 product_base="$("$fixture"/tool/gf-k8s product-source-sha alpha product)"
 

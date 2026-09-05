@@ -273,6 +273,17 @@ runtime() {
     "$fixture/tool/gf-runtime-16k" "$@"
 }
 
+scenario_identity_json="$(runtime scenario test-game)"
+jq -e '
+  (.sha256 | test("^[0-9a-f]{64}$")) and
+  .version == 1 and
+  .coverage == "launch-play-result-replay" and
+  .stepCount == 4
+' <<<"$scenario_identity_json" >/dev/null ||
+  fail 'runtime scenario identity did not expose the committed scenario contract'
+assert_fails 'no committed 16 KB runtime scenario for missing-game' \
+  runtime scenario missing-game
+
 test_runtime_apk_output_assignment() (
   local helper_root="$test_root/runtime-apk-helper"
   local extracted="$helper_root/create-runtime-apk.sh"

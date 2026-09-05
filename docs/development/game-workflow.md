@@ -18,6 +18,13 @@ summary and derives its exact hash:
   --json
 ```
 
+For an explicitly requested workflow/deployment smoke test whose owner has
+delegated continuation, add `--validation-mode workflow-smoke`. This test-only
+route omits the intermediate browser-feedback requirement for a core change; it
+does not omit mechanic approval, implementation, verification, runtime scenario,
+Android, or delivery evidence, and it records player-experience claims as
+unknown rather than observed.
+
 `--request-sha256` is optional and, when supplied, must match the hash derived
 from `--request-summary`; it cannot be used instead of the summary.
 

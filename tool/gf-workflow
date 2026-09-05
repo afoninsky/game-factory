@@ -21,7 +21,7 @@ fail() {
 usage() {
   cat <<'USAGE'
 Usage:
-  ./tool/gf workflow begin <game> --intent <create|improve|deliver> --request-summary <text> [--request-sha256 <sha256>] [--goal <outcome>] [--change-class <class>] [--constraint <text>]... [--release-version <semver+code>] [--json]
+  ./tool/gf workflow begin <game> --intent <create|improve|deliver> --request-summary <text> [--request-sha256 <sha256>] [--goal <outcome>] [--change-class <class>] [--validation-mode <normal|workflow-smoke>] [--constraint <text>]... [--release-version <semver+code>] [--json]
   ./tool/gf workflow extend <game> --goal closed-test-delivered --request-summary <text> [--json]
   ./tool/gf workflow classify <game> --change-class <class> --facets <comma-list> --success-criteria-sha256 <sha256> [--json]
   ./tool/gf workflow progress <game> --phase <phase> [--evidence <kind>:<relative-path>:<sha256>]... [--json]
@@ -588,9 +588,13 @@ validate_evidence_semantics() {
         --arg releasePath "$(jq -r .file <<<"$release_json")" \
         --arg version "$(jq -r .version <<<"$release_json")" \
         --argjson code "$(jq -r .versionCode <<<"$release_json")" '
-          (keys | sort) == (["game","goalId","kind","occurrence",
-            "releaseState","requestSha256","schemaVersion"] | sort) and
-          .schemaVersion == 1 and .kind == "accepted-game-handoff" and
+          (((.schemaVersion == 1) and
+            ((keys | sort) == (["game","goalId","kind","occurrence",
+              "releaseState","requestSha256","schemaVersion"] | sort))) or
+           ((.schemaVersion == 2) and
+            ((keys | sort) == (["game","goalId","kind","occurrence",
+              "releaseState","requestSha256","runtimeScenario","schemaVersion"] | sort)))) and
+          (.schemaVersion == 1 or .schemaVersion == 2) and .kind == "accepted-game-handoff" and
           .game == $game and .goalId == $goal and .requestSha256 == $request and
           .occurrence == $occurrence and
           (.releaseState | keys | sort) == (["path","sha256","state",
@@ -599,7 +603,14 @@ validate_evidence_semantics() {
           (.releaseState.sha256 | test("^[0-9a-f]{64}$")) and
           .releaseState.state == "MVP_FROZEN" and
           .releaseState.versionName == $version and
-          .releaseState.versionCode == $code
+          .releaseState.versionCode == $code and
+          if .schemaVersion == 1 then true else
+            (.runtimeScenario | keys | sort) == (["coverage","sha256","stepCount","version"] | sort) and
+            (.runtimeScenario.sha256 | test("^[0-9a-f]{64}$")) and
+            (.runtimeScenario.version | type == "number" and . >= 1 and floor == .) and
+            .runtimeScenario.coverage == "launch-play-result-replay" and
+            (.runtimeScenario.stepCount | type == "number" and . >= 4 and floor == .)
+          end
         ' "$file" >/dev/null 2>&1 ||
         fail "accepted-game handoff receipt is invalid"
       validate_evidence_ref "$(jq -r .releaseState.path "$file")" \
@@ -863,7 +874,10 @@ validate_journal() {
         (.requestSha256 | test("^[0-9a-f]{64}$")) and
         (.requestSummary | type == "string" and length > 0 and length <= 2000 and
           (explode | all(. >= 32 and . != 127))) and
-        ((.beginParameters | keys | sort) == (["changeClass","releaseTarget"] | sort)) and
+        (((.beginParameters | keys | sort) == (["changeClass","releaseTarget"] | sort)) or
+         ((.beginParameters | keys | sort) == (["changeClass","releaseTarget","validationMode"] | sort))) and
+        ((.beginParameters.validationMode // "normal") as $mode |
+          ["normal","workflow-smoke"] | index($mode) != null) and
         (.beginParameters.changeClass == null or
           (.beginParameters.changeClass as $class | ["unclassified","defect-presentation","balance-content","minor-mechanic","core-mechanic","release-contract"] | index($class) != null)) and
         (.beginParameters.releaseTarget == null or (
@@ -1251,7 +1265,7 @@ route_active_goal() {
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"The recorded browser conclusion is stale or no longer running for the current product source."}}'
         elif [[ "$target" == web-feedback-ready ]]; then
           jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"The changed shared source has current browser validation."}}'
-        elif [[ "$classification" == core-mechanic || "$feedback_required" == true ]]; then
+        elif [[ "$feedback_required" == true ]]; then
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"collect-browser-feedback",reason:"Ask the owner the focused browser question and record PASS, ITERATE, PIVOT, or KILL before verification."}}'
         else
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"verify-revision",reason:"Run the proportional changed-surface checks and independent review."}}'
@@ -1283,7 +1297,7 @@ route_active_goal() {
       VERIFIED)
         if [[ "$preview_current" != true ]]; then
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Playable verification requires a healthy preview of the current browser-representable product source."}}'
-        elif [[ ( "$classification" == core-mechanic || "$feedback_required" == true ) &&
+        elif [[ "$feedback_required" == true &&
           "$(jq -r '[.evidence[] | select(.conclusion == "FEEDBACK_REVIEWED")] | length' <<<"$goal_json")" -eq 0 ]]; then
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"collect-browser-feedback",reason:"Material browser feedback has not been dispositioned for this revision."}}'
         else
@@ -1511,7 +1525,8 @@ begin_goal() {
   local game="$1"
   shift
   local intent="" target="" request_sha="" request_summary="" change_class="" release_version="" as_json=false
-  local change_class_explicit=false release_version_explicit=false
+  local validation_mode=normal
+  local change_class_explicit=false release_version_explicit=false validation_mode_explicit=false
   local constraint constraints='[]'
   while (($# > 0)); do
     case "$1" in
@@ -1523,6 +1538,12 @@ begin_goal() {
         (($# >= 2)) || fail "--change-class requires a value"
         change_class="$2"
         change_class_explicit=true
+        shift 2
+        ;;
+      --validation-mode)
+        (($# >= 2)) || fail "--validation-mode requires normal or workflow-smoke"
+        validation_mode="$2"
+        validation_mode_explicit=true
         shift 2
         ;;
       --constraint)
@@ -1549,6 +1570,8 @@ begin_goal() {
   done
   [[ -n "$intent" && -n "$request_summary" ]] ||
     fail "workflow begin requires --intent and --request-summary"
+  [[ "$validation_mode" == normal || "$validation_mode" == workflow-smoke ]] ||
+    fail "validation mode must be normal or workflow-smoke"
   validate_intent "$intent"
   [[ ${#request_summary} -le 2000 && ! "$request_summary" =~ [[:cntrl:]] ]] ||
     fail "request summary must be 1..2000 characters without control characters"
@@ -1629,10 +1652,13 @@ begin_goal() {
         '{versionName:$versionName,versionCode:$versionCode}')"
     fi
   fi
+  if [[ "$validation_mode_explicit" != true && "$reuse_existing_defaults" == true ]]; then
+    validation_mode="$(jq -r '.beginParameters.validationMode // "normal"' <<<"$existing")"
+  fi
   begin_parameters="$(jq -cn --arg class "$change_class" \
-    --argjson releaseTarget "$release_target" '
+    --arg validationMode "$validation_mode" --argjson releaseTarget "$release_target" '
       {changeClass:(if ($class | length) == 0 then null else $class end),
-       releaseTarget:$releaseTarget}
+       releaseTarget:$releaseTarget,validationMode:$validationMode}
     ')"
   if [[ "$existing" != null ]]; then
     if [[ "$existing_status" == COMPLETED && "$intent" == deliver &&
@@ -1646,7 +1672,10 @@ begin_goal() {
       "$(jq -r .requestSummary <<<"$existing")" == "$request_summary" ]] &&
       jq -e --argjson expected "$constraints" '.constraints == $expected' \
         <<<"$existing" >/dev/null &&
-      jq -e --argjson expected "$begin_parameters" '.beginParameters == $expected' \
+      jq -e --argjson expected "$begin_parameters" '
+          (.beginParameters +
+            {validationMode:(.beginParameters.validationMode // "normal")}) == $expected
+        ' \
         <<<"$existing" >/dev/null &&
       [[ "$existing_status" != COMPLETED && "$existing_status" != STOPPED ]]; then
       render_status "$game" "$target" "$as_json"
@@ -1662,7 +1691,7 @@ begin_goal() {
   id_digest="$(printf '%s:%s' "$request_sha" "$occurrence" | sha256sum | awk '{print $1}')"
   id="$game-${id_digest:0:16}"
   default_facets='[]'
-  if [[ "$change_class" == core-mechanic ]]; then
+  if [[ "$change_class" == core-mechanic && "$validation_mode" == normal ]]; then
     default_facets='["feedback-required","material-experience","player-promise","rules"]'
   fi
   initial_phase=""
@@ -1846,7 +1875,11 @@ classify_goal() {
   fi
   facets_json="$(jq -Rn --arg value "$facets" '$value | split(",") | unique')"
   if [[ "$class" == core-mechanic ]]; then
-    facets_json="$(jq -c '. + ["feedback-required","material-experience","player-promise","rules"] | unique' <<<"$facets_json")"
+    if jq -e '.activeGoal.beginParameters.validationMode == "workflow-smoke"' "$file" >/dev/null; then
+      facets_json="$(jq -c '. - ["feedback-required"] + ["material-experience","player-promise","rules"] | unique' <<<"$facets_json")"
+    else
+      facets_json="$(jq -c '. + ["feedback-required","material-experience","player-promise","rules"] | unique' <<<"$facets_json")"
+    fi
   fi
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   temporary="$(mktemp "$(dirname "$file")/.workflow-classify.tmp.XXXXXXXX")"
@@ -2023,7 +2056,7 @@ progress_goal() {
   local facets criteria request upstream retained typed_evidence rank
   local handoff_dir handoff_payload handoff_receipt handoff_relative handoff_sha
   local release_state_path release_state_sha goal_id occurrence feedback_path feedback_outcome
-  local feedback_required prior_product current_product
+  local feedback_required prior_product current_product runtime_scenario=''
   file="$(read_or_initialize_journal "$game")"
   jq -e '
       .activeGoal != null and .activeGoal.status == "ACTIVE" and
@@ -2045,7 +2078,7 @@ progress_goal() {
       allowed=true
       ;;
     WEB_VALIDATED:VERIFIED)
-      [[ "$feedback_required" == false && "$class" != core-mechanic ]] && allowed=true
+      [[ "$feedback_required" == false ]] && allowed=true
       ;;
     FEEDBACK_REVIEWED:IMPLEMENTED)
       if [[ "$feedback_outcome" == ITERATE ]]; then
@@ -2080,6 +2113,18 @@ progress_goal() {
       (.change.successCriteriaSha256 | type == "string" and
         test("^[0-9a-f]{64}$"))' <<<"$goal" >/dev/null ||
       fail "IMPLEMENTED requires a complete classification with facets and success criteria"
+  fi
+  if [[ "$phase" == HANDOFF_READY ]]; then
+    runtime_scenario="$("$k8s_tool" runtime-smoke-16k scenario "$game")" ||
+      fail "HANDOFF_READY requires a committed semantic runtime scenario"
+    jq -e '
+      (keys | sort) == (["coverage","sha256","stepCount","version"] | sort) and
+      (.sha256 | test("^[0-9a-f]{64}$")) and
+      (.version | type == "number" and . >= 1 and floor == .) and
+      .coverage == "launch-play-result-replay" and
+      (.stepCount | type == "number" and . >= 4 and floor == .)
+    ' <<<"$runtime_scenario" >/dev/null ||
+      fail "HANDOFF_READY runtime scenario identity is malformed or incomplete"
   fi
 
   release="$(current_release "$game")"
@@ -2121,11 +2166,12 @@ progress_goal() {
       --argjson occurrence "$occurrence" --arg request "$request" \
       --arg path "$release_state_path" \
       --arg sha "$release_state_sha" --arg version "$(jq -r .version <<<"$release")" \
-      --argjson code "$(jq -r .versionCode <<<"$release")" '
-        {schemaVersion:1,kind:"accepted-game-handoff",game:$game,goalId:$goal,
+      --argjson code "$(jq -r .versionCode <<<"$release")" \
+      --argjson runtimeScenario "$runtime_scenario" '
+        {schemaVersion:2,kind:"accepted-game-handoff",game:$game,goalId:$goal,
          occurrence:$occurrence,requestSha256:$request,
          releaseState:{path:$path,sha256:$sha,state:"MVP_FROZEN",
-           versionName:$version,versionCode:$code}}
+           versionName:$version,versionCode:$code},runtimeScenario:$runtimeScenario}
       ')"
     handoff_receipt="$(write_content_addressed_receipt \
       "$handoff_dir" handoff "$handoff_payload")"

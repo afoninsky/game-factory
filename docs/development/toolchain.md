@@ -40,6 +40,7 @@ missing-command error rather than requiring an IDE.
 ./tool/gf release init <slug>
 ./tool/gf deps
 ./tool/gf tooling-test
+./tool/gf check-game <game>
 ./tool/gf check <game>
 ./tool/gf capability-inventory route-puzzle
 ./tool/gf verify route-puzzle --profile prototype \
@@ -47,6 +48,8 @@ missing-command error rather than requiring an IDE.
 ./tool/gf build route-puzzle android
 ./tool/gf device review route-puzzle
 ./tool/gf runtime-smoke-16k preflight
+./tool/gf browser start
+./tool/gf browser probe
 ./tool/gf release doctor route-puzzle --profile closed-test
 ./tool/gf release status route-puzzle
 ./tool/gf verify route-puzzle --profile candidate \
@@ -54,6 +57,9 @@ missing-command error rather than requiring an IDE.
 ./tool/gf release advance route-puzzle --until closed-testing
 ```
 
+`check-game` is the focused source, manifest, dependency, formatting, analysis,
+and game-test path used by prototype verification and routine iteration. It
+does not run unrelated release, signer, Google, device, or runtime fixtures.
 `check` is the canonical comprehensive exact-source check used once per release
 candidate, not the accepted-game handoff by itself. It first runs every offline
 shell/tooling suite on the NAS, including release, signer, Google, scaffold,
@@ -86,16 +92,19 @@ implementation-ready. Then use `deps` and the prototype verification profile.
 
 `verify` is a fail-closed, non-publishing readiness composition:
 
-- `prototype` runs repository formatting, manifest, analysis, and tests;
-- `candidate` adds committed, snapshot-bound release authority, signer
+- `prototype` runs the selected game's manifest, dependency, formatting,
+  analysis, and tests through `check-game`;
+- `candidate` first requires a committed semantic runtime scenario, then runs
+  the full canonical `check` and adds committed, snapshot-bound release authority, signer
   infrastructure plus configured-credential readability/identity, and the KVM
   preflight; and
 - `closed-test` adds the complete release doctor for account, Play, tester, and
   factory readiness, but deliberately remains resumable when an immutable
   candidate is already on Play and unrelated source is dirty.
 
-Each profile attempts every independent read-only check, reports all failures
-and relevant warnings together, then exits nonzero if any required check failed.
+Each profile attempts every independent read-only check after its cheap input
+prerequisites pass, reports all failures and relevant warnings together, then
+exits nonzero if any required check failed.
 This avoids serial fix-and-rerun discovery without turning readiness checks into
 product mutations.
 

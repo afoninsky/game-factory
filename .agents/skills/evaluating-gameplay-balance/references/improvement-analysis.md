@@ -77,7 +77,7 @@ The preferred engine-neutral contract is defined in `log-contract.md`. The analy
 
 - Default keys for `monotonous.cases` are `no_input` / `hold_action` / `spam_action`; custom policies are allowed when they match the game's controls.
 - `run_config` records the comparison conditions that must stay fixed across before/after runs, including policy visibility.
-- `exploratory_ratio` is placed at top level (`exploratory.best.score / monotonous.max_score`).
+- `exploratory_ratio` is placed at top level (`exploratory.best.score / monotonous.max_score`) when the denominator is positive; otherwise it is `null` and the analysis uses direct score, survival, opportunity, state-coverage, and stronger-baseline evidence.
 - `telemetry` details may vary by game implementation, but the following four perspectives must be preserved.
 
 ## 3. Log Analysis Perspectives

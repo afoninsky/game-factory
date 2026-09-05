@@ -72,12 +72,13 @@ Usage:
 Runs a fail-closed readiness composition without building, installing, signing,
 or changing Google Play. With --review, it combines the successful checks with
 an independent agent's structured assessment and records an immutable,
-content-addressed review receipt. This command does not replace artifact
+content-addressed review receipt. New assessments use schema version 2 and map
+each reviewed promise to its distinguishing evidence. This command does not replace artifact
 inspection, device qualification, owner product feedback, or tester evidence.
 
 Profiles:
-  prototype  repository formatting, analysis, tests, and manifest consistency
-  candidate  prototype checks plus snapshot-bound authority/signing/KVM readiness;
+  prototype  game formatting, analysis, tests, and manifest consistency
+  candidate  committed runtime scenario, one full factory check, and authority/signing/KVM readiness;
              with --review, record the independent source review while the
              release doctor owns parallel infrastructure readiness
   closed-test prototype checks plus the resumable closed-test doctor
@@ -115,12 +116,18 @@ run_step() {
 }
 
 verify_prototype() {
-  run_step 'source, manifest, analysis, tests' "$gf_tool" check "$game" ||
+  run_step 'game source, manifest, analysis, tests' "$gf_tool" check-game "$game" ||
     verify_failed=true
 }
 
 verify_candidate() {
-  verify_prototype
+  if ! run_step 'runtime scenario contract' \
+    "$gf_tool" runtime-smoke-16k scenario "$game"; then
+    verify_failed=true
+    return
+  fi
+  run_step 'full factory and game check' "$gf_tool" check "$game" ||
+    verify_failed=true
   if [[ -n "$review_assessment" ]]; then
     # Candidate review is the prerequisite for release-check authorization.
     # State/contract validation is performed by status and review-record. Signer
@@ -164,15 +171,10 @@ review_source_sha() {
   )
 }
 
-record_agent_review() {
-  local directory state_file version kind brief_path brief_sha contract_sha
-  local commit tree source_sha
-  [[ "$review_assessment" == /* && -f "$review_assessment" &&
-    ! -L "$review_assessment" ]] ||
-    fail "--review requires an absolute, readable, nonsymlink assessment JSON file"
+review_assessment_valid() {
   jq -e '
-      (keys | sort) == (["checks","evidence","result","reviewedOn","reviewer","schemaVersion"] | sort) and
-      .schemaVersion == 1 and
+      (keys | sort) == (["checks","claims","evidence","result","reviewedOn","reviewer","schemaVersion"] | sort) and
+      .schemaVersion == 2 and
       (.reviewedOn | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and
       (.reviewer | keys | sort) == (["identity","independence","role"] | sort) and
       (.reviewer.identity | type == "string" and length > 0 and length <= 160) and
@@ -188,8 +190,41 @@ record_agent_review() {
       all(.evidence[];
         ((keys | sort) == (["path","sha256"] | sort)) and
         (.path | test("^(games|\\.gf)/[A-Za-z0-9._/-]+$")) and
-        (.sha256 | test("^[0-9a-f]{64}$")))
-    ' "$review_assessment" >/dev/null ||
+        (.sha256 | test("^[0-9a-f]{64}$"))) and
+      (.evidence | map(.path)) as $evidencePaths |
+      (.claims | type == "array" and length >= 6) and
+      ((.claims | map(.id) | unique | length) == (.claims | length)) and
+      ((.claims | map(.dimension) | unique | sort) ==
+        (["accessibility","capabilities","fallbacks","lifecycle","placeholders","spec"] | sort)) and
+      all(.claims[];
+        ((keys | sort) == (["dimension","evidence","id","promise","result"] | sort)) and
+        (.id | test("^[a-z0-9][a-z0-9-]{0,79}$")) and
+        (.promise | type == "string" and length > 0 and length <= 500) and
+        .result == "PASS" and (.evidence | type == "array" and length > 0) and
+        all(.evidence[];
+          ((keys | sort) == (["detail","method","path"] | sort)) and
+          (.path as $path | $evidencePaths | index($path) != null) and
+          (.method as $method | ["source-inspection","unit-test","integration-test",
+            "runtime-observation","cold-launch","generator-trace",
+            "accessibility-inspection"] | index($method) != null) and
+          (.detail | type == "string" and length > 0 and length <= 1000)))
+    ' "$review_assessment" >/dev/null
+}
+
+preflight_review_request() {
+  [[ "$review_assessment" == /* && -f "$review_assessment" &&
+    ! -L "$review_assessment" ]] ||
+    fail "--review requires an absolute, readable, nonsymlink assessment JSON file"
+  review_assessment_valid ||
+    fail "independent review assessment is malformed or omits a required PASS check"
+  [[ -z "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]] ||
+    fail "an independent review receipt requires a clean committed worktree"
+}
+
+record_agent_review() {
+  local directory state_file version kind brief_path brief_sha contract_sha
+  local commit tree source_sha
+  review_assessment_valid ||
     fail "independent review assessment is malformed or omits a required PASS check"
   [[ -z "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]] ||
     fail "an independent review receipt requires a clean committed worktree"
@@ -221,7 +256,7 @@ record_agent_review() {
       $assessment[0] as $review |
       {
         "$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
-        schemaVersion:1,kind:$kind,game:$game,versionName:$versionName,
+        schemaVersion:2,kind:$kind,game:$game,versionName:$versionName,
         versionCode:$versionCode,reviewedOn:$review.reviewedOn,
         reviewer:$review.reviewer,provenance:"native",result:"PASS",
         binding:{
@@ -232,7 +267,7 @@ record_agent_review() {
           source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$sourceSha},
           artifact:null
         },
-        checks:$review.checks,evidence:$review.evidence
+        checks:$review.checks,claims:$review.claims,evidence:$review.evidence
       }
     ' > "$review_receipt"
   run_step 'immutable agent review receipt' \
@@ -265,6 +300,9 @@ if [[ $# -eq 5 ]]; then
 fi
 [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
 [[ -x "$gf_tool" ]] || fail "missing executable Games Factory command: $gf_tool"
+if [[ -n "$review_assessment" ]]; then
+  preflight_review_request
+fi
 
 case "$profile" in
   prototype) verify_prototype ;;

@@ -133,6 +133,7 @@ usage() {
 Usage:
   ./tool/gf-runtime-16k preflight
   ./tool/gf-runtime-16k bootstrap
+  ./tool/gf-runtime-16k scenario <game>
   ./tool/gf-runtime-16k run <game> --artifact <signed-aab>
   ./tool/gf-runtime-16k run-apk <game> --artifact <play-generated-apk>
   ./tool/gf-runtime-16k contract-sha
@@ -1312,6 +1313,12 @@ case "$command_name" in
     require_runtime_contract
     require_committed_workload
     execution_contract_sha256
+    ;;
+  scenario)
+    [[ $# -eq 2 ]] || fail "scenario requires a game"
+    require_runtime_contract
+    require_committed_workload
+    scenario_identity "$2"
     ;;
   run)
     [[ $# -eq 4 && "$3" == --artifact ]] ||

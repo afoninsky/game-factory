@@ -8,6 +8,7 @@ release_tool="$repo_root/tool/gf-release"
 game_tool="$repo_root/tool/gf-game"
 verify_tool="$repo_root/tool/gf-verify"
 preview_tool="$repo_root/tool/gf-preview"
+browser_tool="$repo_root/tool/gf-browser"
 workflow_tool="$repo_root/tool/gf-workflow"
 knowledge_tool="$repo_root/tool/gf-knowledge"
 device_config="$repo_root/config/test-devices.yaml"
@@ -126,6 +127,7 @@ Usage:
   ./tool/gf analyze <game>
   ./tool/gf test <game>
   ./tool/gf tooling-test
+  ./tool/gf check-game <game>
   ./tool/gf check <game>
   ./tool/gf capability-inventory <game>
   ./tool/gf content-rating validate <game> [--require questionnaire|result]
@@ -134,6 +136,7 @@ Usage:
   ./tool/gf preview <game>
   ./tool/gf preview status <game> [--json]
   ./tool/gf preview stop <game>
+  ./tool/gf browser <start|status|probe|access|restart|stop|with-session>
   ./tool/gf workflow <begin|extend|classify|progress|record-decision|record-feedback|record-verification|invalidate|transition|resume|status> ...
   ./tool/gf knowledge verify <game> [--json]
   ./tool/gf game create <slug> [--title <display-name>]
@@ -147,7 +150,7 @@ Usage:
   ./tool/gf device handoff verify-existing <game> --manifest <relative-json> --sha256 <sha256>
   ./tool/gf device handoff consume <game> --manifest <relative-json> --sha256 <sha256> --decision <absolute-json> --decision-sha256 <sha256> --state <absolute-json>
   ./tool/gf device handoff discard <game> --manifest <relative-json> --sha256 <sha256> --reason installed-apk-drift
-  ./tool/gf runtime-smoke-16k <preflight|bootstrap>
+  ./tool/gf runtime-smoke-16k <preflight|bootstrap|scenario>
   ./tool/gf runtime-smoke-16k run <game> --artifact <signed-aab>
   ./tool/gf runtime-smoke-16k run-apk <game> --artifact <play-generated-apk>
   ./tool/gf runtime-smoke-16k <contract-sha|validate-evidence> ...
@@ -3346,6 +3349,13 @@ case "$command_name" in
     shift
     exec "$preview_tool" "$@"
     ;;
+  browser)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "authenticated browser control is local to the NAS host"
+    [[ -x "$browser_tool" ]] || fail "missing executable browser helper: $browser_tool"
+    shift
+    exec "$browser_tool" "$@"
+    ;;
   workflow)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
       fail "game workflow orchestration is controlled from the NAS host"
@@ -3401,6 +3411,17 @@ case "$command_name" in
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
       fail "tooling tests are orchestrated from the NAS host"
     run_tooling_tests
+    ;;
+  check-game)
+    [[ $# -eq 2 ]] || fail "check-game requires a game"
+    should_dispatch_remote && dispatch_remote "$@"
+    require_flutter
+    directory="$(game_dir "$2")"
+    validate_manifest "$directory"
+    (cd "$repo_root" && flutter pub get --enforce-lockfile)
+    format_game "$directory" check
+    (cd "$directory" && flutter analyze --fatal-infos --fatal-warnings)
+    (cd "$directory" && flutter test)
     ;;
   check)
     [[ $# -eq 2 ]] || fail "check requires a game"

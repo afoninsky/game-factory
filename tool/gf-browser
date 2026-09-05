@@ -1,0 +1,312 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_path="$(realpath -e -- "${BASH_SOURCE[0]}")"
+state_root=""
+systemctl_command=systemctl
+systemd_run_command=systemd-run
+curl_command=curl
+browser_command=""
+xvfb_command=""
+x11vnc_command=""
+novnc_command=""
+display_number=97
+cdp_port=9224
+vnc_port=5904
+viewer_port=6084
+unit_name=games-factory-play-browser.service
+session_lock=""
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf browser start
+  ./tool/gf browser status [--json]
+  ./tool/gf browser probe
+  ./tool/gf browser access [--json]
+  ./tool/gf browser restart
+  ./tool/gf browser stop
+  ./tool/gf browser with-session -- <controller-command> [args...]
+
+Maintains one supervised local Play Console browser with a durable profile.
+The viewer and DevTools endpoints bind to loopback only. Stopping an agent task
+does not stop the browser; use `stop` only when its retained session is no longer
+needed. Never store credentials or browser profile data in the repository.
+USAGE
+}
+
+default_state_root() {
+  local account_home
+  account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"
+  [[ "$account_home" == /* && -d "$account_home" ]] ||
+    fail "cannot resolve the current account home directory"
+  printf '%s\n' "${XDG_STATE_HOME:-$account_home/.local/state}/games-factory/play-browser"
+}
+
+validate_test_overrides() {
+  local known_names=(
+    GF_BROWSER_STATE_ROOT GF_BROWSER_SYSTEMCTL GF_BROWSER_SYSTEMD_RUN
+    GF_BROWSER_CURL GF_BROWSER_CHROMIUM GF_BROWSER_XVFB GF_BROWSER_X11VNC
+    GF_BROWSER_NOVNC GF_BROWSER_DISPLAY GF_BROWSER_CDP_PORT
+    GF_BROWSER_VNC_PORT GF_BROWSER_VIEWER_PORT
+  )
+  local configured=() name known candidate sentinel sentinel_root resolved
+  while IFS= read -r name; do
+    [[ "$name" == GF_BROWSER_* && "$name" != GF_BROWSER_TEST_SENTINEL ]] || continue
+    known=false
+    for candidate in "${known_names[@]}"; do
+      [[ "$name" == "$candidate" ]] && known=true && break
+    done
+    [[ "$known" == true ]] || fail "unknown browser test override: $name"
+    configured+=("$name")
+  done < <(compgen -e)
+  ((${#configured[@]} > 0)) || return 0
+
+  sentinel="${GF_BROWSER_TEST_SENTINEL:-}"
+  [[ "$sentinel" == /* && ! -L "$sentinel" && -f "$sentinel" ]] ||
+    fail "test-only browser overrides require GF_BROWSER_TEST_SENTINEL"
+  sentinel_root="$(dirname "$sentinel")"
+  [[ "$(basename "$sentinel")" == .gf-browser-test-sentinel &&
+    "$sentinel_root" =~ ^/tmp/gf-browser-test\.[A-Za-z0-9]{8,}$ &&
+    ! -L "$sentinel_root" && -d "$sentinel_root" &&
+    "$(realpath -e -- "$sentinel")" == "$sentinel" &&
+    "$(realpath -e -- "$sentinel_root")" == "$sentinel_root" &&
+    "$(stat -c %u -- "$sentinel")" == "$(id -u)" &&
+    "$(stat -c %u -- "$sentinel_root")" == "$(id -u)" &&
+    "$(stat -c %a -- "$sentinel")" == 600 &&
+    "$(stat -c %a -- "$sentinel_root")" == 700 ]] ||
+    fail "invalid browser test sentinel location, ownership, or permissions"
+  grep -Fxq 'games-factory-browser-test:v1' "$sentinel" ||
+    fail "invalid browser test sentinel content"
+
+  if [[ -n "${GF_BROWSER_STATE_ROOT:-}" ]]; then
+    resolved="$(realpath -e -- "$GF_BROWSER_STATE_ROOT" 2>/dev/null)" ||
+      fail "GF_BROWSER_STATE_ROOT must resolve inside the isolated test root"
+    [[ "$GF_BROWSER_STATE_ROOT" == "$sentinel_root/"* &&
+      "$resolved" == "$GF_BROWSER_STATE_ROOT" &&
+      ! -L "$GF_BROWSER_STATE_ROOT" && -d "$GF_BROWSER_STATE_ROOT" ]] ||
+      fail "GF_BROWSER_STATE_ROOT must be a canonical test directory"
+    state_root="$GF_BROWSER_STATE_ROOT"
+  fi
+  for name in GF_BROWSER_SYSTEMCTL GF_BROWSER_SYSTEMD_RUN GF_BROWSER_CURL \
+    GF_BROWSER_CHROMIUM GF_BROWSER_XVFB GF_BROWSER_X11VNC GF_BROWSER_NOVNC; do
+    [[ -n "${!name:-}" ]] || continue
+    resolved="$(realpath -e -- "${!name}" 2>/dev/null)" ||
+      fail "$name must resolve inside the isolated test root"
+    [[ "${!name}" == "$sentinel_root/"* && "$resolved" == "${!name}" &&
+      -f "${!name}" && -x "${!name}" && ! -L "${!name}" ]] ||
+      fail "$name must be a canonical executable test fixture"
+  done
+}
+
+validate_port() {
+  local name="$1" value="$2"
+  [[ "$value" =~ ^[0-9]+$ && "$value" -ge 1024 && "$value" -le 65535 ]] ||
+    fail "$name must be an unprivileged TCP port"
+}
+
+configure() {
+  validate_test_overrides
+  [[ -n "$state_root" ]] || state_root="$(default_state_root)"
+  mkdir -p -- "$state_root" "$state_root/profile"
+  chmod 0700 "$state_root" "$state_root/profile"
+  [[ ! -L "$state_root" && ! -L "$state_root/profile" ]] ||
+    fail "browser state and profile directories must not be symlinks"
+
+  systemctl_command="${GF_BROWSER_SYSTEMCTL:-$systemctl_command}"
+  systemd_run_command="${GF_BROWSER_SYSTEMD_RUN:-$systemd_run_command}"
+  curl_command="${GF_BROWSER_CURL:-$curl_command}"
+  browser_command="${GF_BROWSER_CHROMIUM:-$(command -v chromium 2>/dev/null || command -v chromium-browser 2>/dev/null || command -v google-chrome 2>/dev/null || true)}"
+  xvfb_command="${GF_BROWSER_XVFB:-$(command -v Xvfb 2>/dev/null || true)}"
+  x11vnc_command="${GF_BROWSER_X11VNC:-$(command -v x11vnc 2>/dev/null || true)}"
+  novnc_command="${GF_BROWSER_NOVNC:-$(command -v novnc_proxy 2>/dev/null || true)}"
+  [[ -n "$novnc_command" ]] || novnc_command=/usr/share/novnc/utils/novnc_proxy
+  display_number="${GF_BROWSER_DISPLAY:-$display_number}"
+  cdp_port="${GF_BROWSER_CDP_PORT:-$cdp_port}"
+  vnc_port="${GF_BROWSER_VNC_PORT:-$vnc_port}"
+  viewer_port="${GF_BROWSER_VIEWER_PORT:-$viewer_port}"
+  [[ "$display_number" =~ ^[1-9][0-9]{0,2}$ ]] || fail "invalid browser display number"
+  validate_port GF_BROWSER_CDP_PORT "$cdp_port"
+  validate_port GF_BROWSER_VNC_PORT "$vnc_port"
+  validate_port GF_BROWSER_VIEWER_PORT "$viewer_port"
+  [[ "$cdp_port" != "$vnc_port" && "$cdp_port" != "$viewer_port" &&
+    "$vnc_port" != "$viewer_port" ]] || fail "browser ports must be distinct"
+  session_lock="$state_root/session.lock"
+}
+
+require_commands() {
+  local command_path
+  for command_path in "$systemctl_command" "$systemd_run_command" \
+    "$curl_command" "$browser_command" "$xvfb_command" "$x11vnc_command" \
+    "$novnc_command"; do
+    [[ -n "$command_path" ]] || fail "missing browser adapter command: unresolved"
+    if [[ "$command_path" == */* ]]; then
+      [[ -x "$command_path" ]] || fail "missing browser adapter command: $command_path"
+    else
+      command -v "$command_path" >/dev/null 2>&1 ||
+        fail "missing browser adapter command: $command_path"
+    fi
+  done
+  command -v jq >/dev/null 2>&1 || fail "jq is required for browser health checks"
+  command -v flock >/dev/null 2>&1 || fail "flock is required for browser session locking"
+}
+
+unit_active() {
+  "$systemctl_command" --user is-active --quiet "$unit_name"
+}
+
+browser_health_json() {
+  local version pages pid
+  unit_active || return 1
+  version="$($curl_command -fsS --max-time 3 "http://127.0.0.1:$cdp_port/json/version")" || return 1
+  pages="$($curl_command -fsS --max-time 3 "http://127.0.0.1:$cdp_port/json/list")" || return 1
+  $curl_command -fsS --max-time 3 "http://127.0.0.1:$viewer_port/vnc.html" >/dev/null || return 1
+  jq -e --arg port "$cdp_port" '
+    (.webSocketDebuggerUrl | startswith("ws://127.0.0.1:" + $port + "/"))
+  ' <<<"$version" >/dev/null || return 1
+  jq -e 'type == "array" and any(.[]; .type == "page")' <<<"$pages" >/dev/null || return 1
+  pid="$($systemctl_command --user show "$unit_name" --property MainPID --value)"
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+  jq -n --arg unit "$unit_name" --argjson pid "$pid" \
+    --arg profile "$state_root/profile" \
+    --arg cdp "http://127.0.0.1:$cdp_port" \
+    --arg viewer "http://127.0.0.1:$viewer_port/vnc.html?autoconnect=true&resize=scale" '
+      {healthy:true,supervisor:"systemd-user",unit:$unit,pid:$pid,
+       profile:$profile,controlUrl:$cdp,viewerUrl:$viewer,loopbackOnly:true}'
+}
+
+wait_for_health() {
+  local attempt
+  for ((attempt = 0; attempt < 40; attempt++)); do
+    browser_health_json >/dev/null 2>&1 && return 0
+    sleep 0.25
+  done
+  return 1
+}
+
+probe_browser() {
+  local created target_id target_url
+  browser_health_json >/dev/null || fail "browser adapter is not healthy"
+  created="$($curl_command -fsS --max-time 5 -X PUT \
+    "http://127.0.0.1:$cdp_port/json/new?about:blank")" ||
+    fail "browser controller could not navigate a harmless page"
+  target_id="$(jq -r '.id // empty' <<<"$created")"
+  target_url="$(jq -r '.url // empty' <<<"$created")"
+  [[ -n "$target_id" && "$target_url" == about:blank ]] ||
+    fail "browser controller navigation readback was invalid"
+  $curl_command -fsS --max-time 5 \
+    "http://127.0.0.1:$cdp_port/json/close/$target_id" >/dev/null ||
+    fail "browser controller could not close its health-check page"
+  printf 'browser navigation/readback probe: PASS\n'
+}
+
+start_browser() {
+  local lock_fd
+  require_commands
+  exec {lock_fd}>"$state_root/lifecycle.lock"
+  flock -w 30 "$lock_fd" || fail "browser lifecycle is busy"
+  if ! unit_active; then
+    "$systemd_run_command" --user --unit="$unit_name" --collect \
+      --property=Restart=on-failure --property=RestartSec=2s \
+      "$script_path" _serve >/dev/null
+  fi
+  wait_for_health || fail "browser service did not become healthy"
+  probe_browser >/dev/null
+  browser_health_json
+}
+
+restart_browser() {
+  require_commands
+  if unit_active; then
+    "$systemctl_command" --user restart "$unit_name"
+    wait_for_health || fail "browser service did not recover after restart"
+    probe_browser >/dev/null
+    browser_health_json
+  else
+    start_browser
+  fi
+}
+
+stop_browser() {
+  require_commands
+  if unit_active; then
+    "$systemctl_command" --user stop "$unit_name"
+  fi
+  printf 'browser service stopped; durable profile retained at %s\n' "$state_root/profile"
+}
+
+serve_browser() {
+  local display=":$display_number" xvfb_pid vnc_pid novnc_pid browser_pid status=0
+  require_commands
+  trap 'kill "$browser_pid" "$novnc_pid" "$vnc_pid" "$xvfb_pid" 2>/dev/null || true; wait 2>/dev/null || true' EXIT TERM INT
+  "$xvfb_command" "$display" -screen 0 1440x1000x24 -nolisten tcp &
+  xvfb_pid=$!
+  for _ in {1..40}; do [[ -S "/tmp/.X11-unix/X$display_number" ]] && break; sleep 0.1; done
+  [[ -S "/tmp/.X11-unix/X$display_number" ]] || fail "Xvfb display did not become ready"
+  "$x11vnc_command" -display "$display" -localhost -forever -shared -nopw \
+    -rfbport "$vnc_port" >/dev/null 2>"$state_root/x11vnc.log" &
+  vnc_pid=$!
+  "$novnc_command" --listen "127.0.0.1:$viewer_port" \
+    --vnc "127.0.0.1:$vnc_port" >/dev/null 2>"$state_root/novnc.log" &
+  novnc_pid=$!
+  DISPLAY="$display" "$browser_command" \
+    --user-data-dir="$state_root/profile" \
+    --remote-debugging-address=127.0.0.1 --remote-debugging-port="$cdp_port" \
+    --no-first-run --no-default-browser-check --disable-sync \
+    --password-store=basic about:blank >/dev/null 2>"$state_root/chromium.log" &
+  browser_pid=$!
+  wait -n "$xvfb_pid" "$vnc_pid" "$novnc_pid" "$browser_pid" || status=$?
+  return "$status"
+}
+
+configure
+command_name="${1:-}"
+case "$command_name" in
+  start)
+    [[ $# -eq 1 ]] || fail "start takes no arguments"
+    start_browser
+    ;;
+  status)
+    [[ $# -eq 1 || ( $# -eq 2 && "$2" == --json ) ]] || fail "status accepts only --json"
+    health="$(browser_health_json)" || fail "browser adapter is not healthy"
+    if [[ "${2:-}" == --json ]]; then printf '%s\n' "$health"; else jq . <<<"$health"; fi
+    ;;
+  probe)
+    [[ $# -eq 1 ]] || fail "probe takes no arguments"
+    probe_browser
+    ;;
+  access)
+    [[ $# -eq 1 || ( $# -eq 2 && "$2" == --json ) ]] || fail "access accepts only --json"
+    health="$(browser_health_json)" || fail "browser adapter is not healthy"
+    access="$(jq '. + {accessMethod:"open viewerUrl in the Codex browser panel attached to this host"}' <<<"$health")"
+    if [[ "${2:-}" == --json ]]; then printf '%s\n' "$access"; else jq . <<<"$access"; fi
+    ;;
+  restart)
+    [[ $# -eq 1 ]] || fail "restart takes no arguments"
+    restart_browser
+    ;;
+  stop)
+    [[ $# -eq 1 ]] || fail "stop takes no arguments"
+    stop_browser
+    ;;
+  with-session)
+    [[ $# -ge 3 && "$2" == -- ]] || fail "with-session requires -- <controller-command>"
+    browser_health_json >/dev/null || fail "browser adapter is not healthy"
+    shift 2
+    flock -w 30 "$session_lock" env \
+      GF_BROWSER_CDP_URL="http://127.0.0.1:$cdp_port" \
+      GF_BROWSER_VIEWER_URL="http://127.0.0.1:$viewer_port/vnc.html?autoconnect=true&resize=scale" \
+      "$@" || fail "browser session command failed or the session lock is busy"
+    ;;
+  _serve)
+    [[ $# -eq 1 ]] || fail "internal browser service takes no arguments"
+    serve_browser
+    ;;
+  -h|--help|help|'') usage ;;
+  *) usage >&2; fail "unknown browser command: $command_name" ;;
+esac

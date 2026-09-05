@@ -10,7 +10,7 @@ Engine-neutral contract:
 - Define the public input schema and visible-state features available to policies.
 - Keep seeds, tick rate, max duration, policy definitions, search budget, and aggregation logic comparable across runs.
 - Record score, elapsed time, end state, and telemetry for death, spawn, scoring, and input behavior.
-- Compute `exploratory_ratio = exploratory.best.score / monotonous.max_score`.
+- Compute `exploratory_ratio = exploratory.best.score / monotonous.max_score` only when the denominator is positive. When `monotonous.max_score == 0`, report the ratio as undefined and treat the result as evidence only that the tested monotonous policies did not score; compare survival, unique opportunities, state coverage, stronger simple policies, and the exploratory score directly.
 - Treat the ratio as a quality detector, not an optimization target.
 
 Non-deterministic harnesses:

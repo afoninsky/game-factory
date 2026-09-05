@@ -243,10 +243,16 @@ external review time, not days of agent/user ping-pong. Use these rules:
 - run targeted tests while code is changing, integrate the current shared
   factory/tooling changes, then run one canonical full `./tool/gf check <game>`
   for the exact candidate source;
+- validate `./tool/gf runtime-smoke-16k scenario <game>` before candidate review
+  or signing so a missing launch/play/result/retry contract cannot waste an AAB;
 - automatically delegate prototype and candidate assessment to an independent
   agent. The owner is never asked to authorize the reviewer or invoke a skill.
   The reviewer inspects source/spec and runs only targeted probes; the
   orchestrator's candidate verification owns the one full suite;
+- use behavior-focused release regressions while repairing a tooling lane; for
+  example, `tool/tests/gf-release-test.sh --focus receipt-reuse` proves that a
+  post-review workflow commit preserves candidate proof without traversing the
+  complete release lifecycle;
 - `gf verify <game> --profile candidate --review ...` owns that full check and
   binds its PASS to the clean source/contract. `release snapshot` revalidates
   the binding, and `release advance` reuses it instead of rerunning the full
@@ -440,6 +446,13 @@ to `verify --review`; the owner-review handoff comes from the device command:
 ./tool/gf release decision-record <game> \
   --evidence /absolute/path/to/prototype-disposition.json
 ```
+
+New assessment inputs use `schemas/release-review-assessment.schema.json`
+version 2. Alongside the six dimension results, `claims` maps each concrete
+promise to the evidence path, method, and distinguishing result that supports
+it. Cover every dimension and reference only files in the top-level evidence
+set. Historical version-1 receipts remain valid; newly recorded native reviews
+must include the claim map.
 
 `device review` accepts the canonical current-source runner artifact and its
 checksum, then the NAS issues an exact host qualification after independently
@@ -872,7 +885,10 @@ new mechanic. The command itself performs no Play mutation.
   Machine-readable `release-state.json` owns current state, authority, candidate
   identity, human assistance, and external wait. README files describe stable
   behavior, not volatile release status.
-- `./tool/gf check <game>` is the canonical exact-source proof: it runs all offline
+- `./tool/gf check-game <game>` is the prototype and iteration proof for only
+  the selected game's source, manifest, dependency lock, formatting, analysis,
+  and tests. It excludes unrelated factory release fixtures.
+- `./tool/gf check <game>` is the canonical candidate exact-source proof: it runs all offline
   shell/tooling suites on the NAS before the selected game's Flutter checks on
   Kubernetes. Run it once through candidate review and reuse its content-bound
   receipt during release advance. `./tool/gf tooling-test` is the focused

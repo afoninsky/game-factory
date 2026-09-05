@@ -29,7 +29,7 @@ Usage:
   ./tool/gf-k8s status
   ./tool/gf-k8s source-sha
   ./tool/gf-k8s product-source-sha <game> <web|product>
-  ./tool/gf-k8s runtime-smoke-16k <preflight|bootstrap>
+  ./tool/gf-k8s runtime-smoke-16k <preflight|bootstrap|scenario>
   ./tool/gf-k8s runtime-smoke-16k run <game> --artifact <signed-aab>
   ./tool/gf-k8s runtime-smoke-16k run-apk <game> --artifact <play-generated-apk>
   ./tool/gf-k8s runtime-smoke-16k <contract-sha|validate-evidence> ...
@@ -319,7 +319,8 @@ product_source_snapshot_sha() (
     printf '%s\0' "$path" >>"$file_list"
   done < <(
     cd "$repo_root"
-    git ls-files --cached --others --exclude-standard -z -- "${source_paths[@]}"
+    git ls-files --cached --others --exclude-standard -z -- "${source_paths[@]}" |
+      LC_ALL=C sort -z
   )
   [[ -s "$file_list" ]] || fail "the product-source fingerprint input is empty"
   tar --create --file "$archive" --directory "$snapshot_root" \

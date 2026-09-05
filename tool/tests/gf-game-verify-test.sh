@@ -160,24 +160,25 @@ chmod +x "$fake_gf"
 : > "$calls"
 GF_VERIFY_GF_COMMAND="$fake_gf" GF_VERIFY_CALLS="$calls" \
   "$repo_root/tool/gf" verify moon-path --profile prototype >/dev/null
-[[ "$(<"$calls")" == 'check moon-path' ]]
+[[ "$(<"$calls")" == 'check-game moon-path' ]]
 
 : > "$calls"
 GF_VERIFY_GF_COMMAND="$fake_gf" GF_VERIFY_CALLS="$calls" \
   "$repo_root/tool/gf-verify" moon-path --profile candidate >/dev/null
 mapfile -t candidate_calls < "$calls"
-[[ "${candidate_calls[0]}" == 'check moon-path' ]]
-[[ "${candidate_calls[1]}" == 'release-check moon-path' ]]
-[[ "${candidate_calls[2]}" == 'signer doctor' ]]
-[[ "${candidate_calls[3]}" == 'signer credential-doctor moon-path' ]]
-[[ "${candidate_calls[4]}" == 'runtime-smoke-16k preflight' ]]
-[[ "${#candidate_calls[@]}" == 5 ]]
+[[ "${candidate_calls[0]}" == 'runtime-smoke-16k scenario moon-path' ]]
+[[ "${candidate_calls[1]}" == 'check moon-path' ]]
+[[ "${candidate_calls[2]}" == 'release-check moon-path' ]]
+[[ "${candidate_calls[3]}" == 'signer doctor' ]]
+[[ "${candidate_calls[4]}" == 'signer credential-doctor moon-path' ]]
+[[ "${candidate_calls[5]}" == 'runtime-smoke-16k preflight' ]]
+[[ "${#candidate_calls[@]}" == 6 ]]
 
 : > "$calls"
 GF_VERIFY_GF_COMMAND="$fake_gf" GF_VERIFY_CALLS="$calls" \
   "$repo_root/tool/gf-verify" moon-path --profile closed-test >/dev/null
 mapfile -t closed_calls < "$calls"
-[[ "${closed_calls[0]}" == 'check moon-path' ]]
+[[ "${closed_calls[0]}" == 'check-game moon-path' ]]
 [[ "${closed_calls[1]}" == \
   'release doctor moon-path --profile closed-test' ]]
 [[ "${#closed_calls[@]}" == 2 ]]
@@ -197,12 +198,23 @@ if GF_VERIFY_GF_COMMAND="$fake_gf" GF_VERIFY_CALLS="$calls" \
   exit 1
 fi
 mapfile -t failed_calls < "$calls"
-[[ "${failed_calls[0]}" == 'check moon-path' ]]
-[[ "${failed_calls[1]}" == 'release-check moon-path' ]]
-[[ "${failed_calls[2]}" == 'signer doctor' ]]
-[[ "${failed_calls[3]}" == 'signer credential-doctor moon-path' ]]
-[[ "${failed_calls[4]}" == 'runtime-smoke-16k preflight' ]]
-[[ "${#failed_calls[@]}" == 5 ]]
+[[ "${failed_calls[0]}" == 'runtime-smoke-16k scenario moon-path' ]]
+[[ "${failed_calls[1]}" == 'check moon-path' ]]
+[[ "${failed_calls[2]}" == 'release-check moon-path' ]]
+[[ "${failed_calls[3]}" == 'signer doctor' ]]
+[[ "${failed_calls[4]}" == 'signer credential-doctor moon-path' ]]
+[[ "${failed_calls[5]}" == 'runtime-smoke-16k preflight' ]]
+[[ "${#failed_calls[@]}" == 6 ]]
+
+: > "$calls"
+if GF_VERIFY_GF_COMMAND="$fake_gf" GF_VERIFY_CALLS="$calls" \
+  GF_VERIFY_FAIL_ON='runtime-smoke-16k scenario moon-path' \
+  "$repo_root/tool/gf-verify" moon-path --profile candidate \
+  >/dev/null 2>&1; then
+  echo 'candidate verification unexpectedly ignored a missing runtime scenario' >&2
+  exit 1
+fi
+[[ "$(<"$calls")" == 'runtime-smoke-16k scenario moon-path' ]]
 
 review_fixture="$fixture_root/review"
 cp -R "$fixture_one" "$review_fixture"
@@ -221,11 +233,20 @@ review_brief='games/moon-path/docs/design/brief.md'
 review_brief_sha="$(sha256sum "$review_fixture/$review_brief" | awk '{print $1}')"
 assessment="$fixture_root/independent-assessment.json"
 jq -n --arg path "$review_brief" --arg sha "$review_brief_sha" '
-  {schemaVersion:1,reviewedOn:"2026-09-01",result:"PASS",
+  ["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] as $dimensions |
+  {schemaVersion:2,reviewedOn:"2026-09-01",result:"PASS",
    reviewer:{identity:"verify-test-agent",role:"independent_agent_reviewer",
      independence:"separate fixture review"},
-   checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
+   checks:$dimensions |
      map({id:.,result:"PASS",detail:(. + " passed")}),
+   claims:$dimensions | map({id:("claim-" + .),dimension:.,
+     promise:(. + " promise is covered"),result:"PASS",
+     evidence:[{path:$path,
+       method:(if . == "lifecycle" then "cold-launch"
+         elif . == "spec" then "generator-trace"
+         elif . == "accessibility" then "accessibility-inspection"
+         else "source-inspection" end),
+       detail:(. + " distinguishing evidence passed") }]}),
    evidence:[{path:$path,sha256:$sha}]}
 ' > "$assessment"
 recorded_receipt="$fixture_root/recorded-review.json"
@@ -235,7 +256,7 @@ GF_VERIFY_REPO_ROOT="$review_fixture" GF_VERIFY_GF_COMMAND="$fake_gf" \
   "$repo_root/tool/gf-verify" moon-path --profile prototype \
   --review "$assessment" >/dev/null
 mapfile -t review_calls < "$calls"
-[[ "${review_calls[0]}" == 'check moon-path' ]]
+[[ "${review_calls[0]}" == 'check-game moon-path' ]]
 [[ "${review_calls[1]}" == release\ review-record\ moon-path\ --evidence\ * ]]
 [[ "${#review_calls[@]}" == 2 ]]
 jq -e --arg sha "$review_brief_sha" '
@@ -243,7 +264,7 @@ jq -e --arg sha "$review_brief_sha" '
   .binding.brief.sha256 == $sha and
   (.binding.source.gitCommit | test("^[0-9a-f]{40}$")) and
   (.binding.source.sourceSha256 | test("^[0-9a-f]{64}$")) and
-  (.checks | length == 6)
+  .schemaVersion == 2 and (.checks | length == 6) and (.claims | length == 6)
 ' "$recorded_receipt" >/dev/null
 
 recorded_candidate_receipt="$fixture_root/recorded-candidate-review.json"
@@ -253,16 +274,17 @@ GF_VERIFY_REPO_ROOT="$review_fixture" GF_VERIFY_GF_COMMAND="$fake_gf" \
   "$repo_root/tool/gf-verify" moon-path --profile candidate \
   --review "$assessment" >/dev/null
 mapfile -t candidate_review_calls < "$calls"
-[[ "${candidate_review_calls[0]}" == 'check moon-path' ]]
-[[ "${candidate_review_calls[1]}" == 'release status moon-path --json' ]]
-[[ "${candidate_review_calls[2]}" == release\ review-record\ moon-path\ --evidence\ * ]]
-[[ "${#candidate_review_calls[@]}" == 3 ]]
+[[ "${candidate_review_calls[0]}" == 'runtime-smoke-16k scenario moon-path' ]]
+[[ "${candidate_review_calls[1]}" == 'check moon-path' ]]
+[[ "${candidate_review_calls[2]}" == 'release status moon-path --json' ]]
+[[ "${candidate_review_calls[3]}" == release\ review-record\ moon-path\ --evidence\ * ]]
+[[ "${#candidate_review_calls[@]}" == 4 ]]
 jq -e '
   .kind == "candidate-independent-review" and .provenance == "native" and
   .binding.brief == null and
   (.binding.contractSha256 | test("^[0-9a-f]{64}$")) and
   (.binding.source.gitCommit | test("^[0-9a-f]{40}$")) and
-  (.checks | length == 6)
+  .schemaVersion == 2 and (.checks | length == 6) and (.claims | length == 6)
 ' "$recorded_candidate_receipt" >/dev/null
 
 malformed_assessment="$fixture_root/malformed-assessment.json"
@@ -275,8 +297,8 @@ if GF_VERIFY_REPO_ROOT="$review_fixture" GF_VERIFY_GF_COMMAND="$fake_gf" \
   echo 'verify unexpectedly accepted a duplicate/missing independent check' >&2
   exit 1
 fi
-if grep -q '^release review-record ' "$calls"; then
-  echo 'malformed assessment unexpectedly reached review-record' >&2
+if [[ -s "$calls" ]]; then
+  echo 'malformed assessment unexpectedly reached executable verification' >&2
   exit 1
 fi
 

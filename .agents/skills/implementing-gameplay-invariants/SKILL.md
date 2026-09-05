@@ -33,6 +33,7 @@ If the game has no design spec yet, start with `designing-mini-games` (it covers
 - The design spec or README.
 - The input policies that must be worse than skilled play: idle, hold-only, mashing, always-left/right, alternating spam, safe waiting, or equivalent.
 - The intended skilled pattern.
+- The proposed session duration and at least two reachable states where the preferred action differs.
 - The scoring event, game-over condition, and any safety/power state.
 - Any deterministic validation seed or known initial random sequence used by the project checker.
 - Optional telemetry or checker output.
@@ -58,6 +59,8 @@ If the game has no design spec yet, start with `designing-mini-games` (it covers
    - For each bad policy, write whether it should die, time out safely, or survive with capped score.
    - If a bad policy can survive indefinitely, the invariant must cap or starve its score; death cannot be the weakness.
    - If random first hazards, gaps, spawns, or routes affect survivability, preview the project's deterministic validation seed and confirm the first 5-10 outcomes match the invariant assumptions.
+   - Include several plausible fixed input cadences and an obvious visible greedy policy, not only idle, hold, and maximal spam.
+   - Map every claimed generated variable to at least one reachable state in which it changes the preferred action.
 
 4. Choose an implementation pattern from `references/invariant-patterns.md` if needed.
 
@@ -74,7 +77,8 @@ If the game has no design spec yet, start with `designing-mini-games` (it covers
    - This skill defines what must be true, not the exact rendering or API calls.
 
 7. Validate:
-   - Run available monotonous policies and exploratory/skilled policies.
+   - Run available monotonous policies, fixed-cadence/greedy baselines, and exploratory/skilled policies on the same seeds.
+   - Run through the proposed session duration, or justify a shorter bound that still reaches every relevant difficulty and generation phase.
    - Prefer invariant-specific probes before the full global ratio check: `NoInput` score/death, `HoldOnly` score/death, `SpamPress` scoring events, entity counts, resource drain, and score-per-opportunity caps.
    - For pulse/reflection/AoE fixes, log accepted/rejected inputs, pulse age or cooldown state, target/opportunity id, already-scored state, score delta, and max active entity count.
    - Define the probe's pass/fail bound before editing when possible, such as `SpamPress` score per unique target below a scripted skilled cycle, `HoldOnly` score capped below a stated rate, or max active entities below a fixed limit.
@@ -119,6 +123,8 @@ A change is valid when:
 - Any indefinitely surviving monotonous policy has a scoring cap or score starvation rule.
 - **Every invariant that changes a player decision has a persistent readout, and that readout fills *before* the situation is bad rather than firing a warning once it already is.** A gauge that tracks crowding toward a cap teaches the player to act; an alarm at the moment of overload only narrates a loss. Add the readout in the same change as the rule, and screenshot it.
 - Seeded early-game random sequences have been checked when random initial hazards or gaps determine survivability.
+- At least two reachable decision states prefer different actions, and the implementation exposes the state that causes the change.
+- Every claimed source of generated replay variation changes a tested decision-relevant state on the same seed schedule.
 - Skilled play has a causal route to higher score or longer meaningful survival.
 - The implementation can be tested by policy comparison, telemetry, or a concrete manual checklist.
 

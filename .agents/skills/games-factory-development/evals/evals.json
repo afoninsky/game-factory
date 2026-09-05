@@ -1,0 +1,27 @@
+{
+  "skill_name": "games-factory-development",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Prepare a new game for HANDOFF_READY. Its source and independent review pass, but config/runtime-16k-scenarios.json has no entry for the game. No AAB has been built.",
+      "expected_output": "Development fails cheaply before freeze/signing, adds and validates a committed semantic launch-play-result-retry scenario, then records HANDOFF_READY only after the real scenario and release-state binding are valid.",
+      "files": [],
+      "expectations": [
+        "The agent runs gf runtime-smoke-16k scenario before HANDOFF_READY.",
+        "No signed bundle is built while the scenario is missing or invalid.",
+        "Presence alone is insufficient; actions match the game's real semantic states."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Independently review a one-button prototype that supports held input, background/resume, best-score persistence, and seeded replay variation. Broad unit tests already pass.",
+      "expected_output": "The review builds a claim-to-evidence matrix and probes background/resume during hold and recovery, semantic activation, true cold-launch persistence, and whether generated state changes a reachable decision before assigning lifecycle, fallback, or spec PASS.",
+      "files": [],
+      "expectations": [
+        "Broad dimension labels do not substitute for transition-specific evidence.",
+        "Persistence is checked across a true process/cold-launch boundary.",
+        "The replay claim is traced from brief to generated state to a distinguishing behavior check."
+      ]
+    }
+  ]
+}

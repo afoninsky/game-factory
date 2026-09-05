@@ -53,12 +53,12 @@ Policy expectations:
 - `monotonous.cases` should include idle/no-input and simple repeated-action policies relevant to the game.
 - `exploratory.best` should come from random, heuristic, or search-based policies with multiple trials.
 - Exploratory policies should use only public input and visible or player-inferable state unless explicitly labeled as an upper-bound oracle.
-- `exploratory_ratio` is `exploratory.best.score / monotonous.max_score`.
-- If `monotonous.max_score` is zero, report the ratio with an explicit convention and explain it in the analysis.
+- `exploratory_ratio` is `exploratory.best.score / monotonous.max_score` when the denominator is positive.
+- If `monotonous.max_score` is zero, report the ratio as `null`/undefined. This proves only that the tested monotonous cases did not score; use survival, opportunity, state-coverage, and stronger simple-policy evidence for further judgment.
 - Telemetry details may vary by engine, but preserve the four analysis perspectives.
 - A report that only contains score, elapsed time, and `exploratory_ratio` is a summary, not enough for root-cause balance judgment.
 
-Interpretation guide:
+Interpretation guide for a positive denominator:
 - `<= 1.0`: fail; monotonous play is optimal or tied.
 - `1.0-1.5`: needs work; skill reflection is weak.
 - `> 1.5`: pass as a detector, subject to experience guardrails.

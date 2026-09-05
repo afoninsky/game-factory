@@ -1,7 +1,7 @@
 ---
 name: games-factory
 description: State-led entrypoint for Games Factory outcomes. Use for a new game, feedback or bug work, mechanic changes, browser playtests, test APKs, and Google Play releases. Resume from durable evidence and route only the affected work.
-metadata: {version: "1.2.0"}
+metadata: {version: "1.3.0"}
 ---
 
 # Games Factory
@@ -31,6 +31,8 @@ constraints:
   --intent <create|improve|deliver> \
   --request-summary '<material outcome>' --json
 ```
+
+When the user explicitly requests a route or deployment smoke test and authorizes delegated continuation, add `--validation-mode workflow-smoke`. This removes the intermediate browser-feedback requirement for core work while preserving mechanic approval, implementation, verification, runtime-scenario, Android, and release transitions. It grants no player evidence: comprehension, fun, replay pull, and retention remain `unknown` unless someone actually observes them. Never infer this mode from urgency alone.
 
 Use these default targets unless the user sets a nearer stop:
 
@@ -62,6 +64,10 @@ Give the worker the goal ID, unchanged constraints, requested target, current
 evidence, and the exact unresolved conclusion. The worker may invoke craft
 skills for its affected surfaces. A direct request for a worker capability
 still starts here unless the user is explicitly diagnosing that worker.
+Read each selected worker or craft skill once per task and retain its contract;
+re-read only when routing selects a different skill, the file changed, or a
+specific referenced section is needed. A status-loop iteration alone is not a
+reason to reload the same instructions.
 
 After each result:
 
@@ -83,6 +89,8 @@ Repository state and content-addressed receipts outrank chat history. Resolve
 conclusions. Distinguish tested, simulated, agent-reviewed, owner-played, and
 target-player evidence; only the last two can support claims about observed
 player experience.
+
+Keep authorization separate from observation. A user may authorize continuation or later approvals without claiming to have played. Record that scope as workflow authority; record owner-played or target-player evidence only from the actual question, response or observed behavior, artifact, and resulting decision. Ask for browser feedback only when its answer can change the route. Where the same material experience question can be answered during Android review, combine it with the GO/PIVOT/KILL disposition instead of creating a second approval request.
 
 Use pause labels as contracts:
 

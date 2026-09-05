@@ -1,0 +1,27 @@
+{
+  "skill_name": "game-design",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review a one-button game's replay claim. Each seed changes only the angular drawing position of incoming items. Catching, danger, capacity, score, wave sizes, and the preferred hold/release times are identical across seeds. The brief promises meaningful generated variation.",
+      "expected_output": "The design review rejects the replay-supply claim as decorative-only randomness, identifies the unchanged decision schedule, and requires a generated variable that changes a reachable choice plus a same-seed distinguishing test.",
+      "files": [],
+      "expectations": [
+        "Cosmetic angle changes are not accepted as decision-relevant replay variation.",
+        "The response names at least two reachable states where different actions should be preferable.",
+        "Validation compares generated state and simple policies on the same seeds through the proposed session."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Design the first viable casual-game suggestion for a factory workflow smoke test. The owner explicitly asked to accept the first suggestion; do not spend time on broad ideation.",
+      "expected_output": "The design produces one viable mechanic, checks one material alternative only if needed, states target-player and commercial/learning hypotheses, and stops at the exact mechanic decision without manufacturing novelty or ten candidates.",
+      "files": [],
+      "expectations": [
+        "The explicit first-suggestion constraint overrides the ordinary three-to-ten candidate range.",
+        "Candidate generation is owned by one mechanic worker rather than duplicated by the router.",
+        "The concept includes session, replay, maintenance, and honest monetization or learning claims."
+      ]
+    }
+  ]
+}

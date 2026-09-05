@@ -31,12 +31,12 @@ Each principle pairs a design rule with an evaluation question.
 - **Check**: Does score actually reflect player skill? Is there a meaningful "safe vs. challenging" choice at every moment?
 - **Scoring rule**: Prefer in-world causal events: stomp, graze, batch erase, precise catch, cluster clear, route selection, chain reaction, or pressure cash-out. Survival score is acceptable only when survival itself is the central skill expression; in that case, state the observable survival pattern that skilled play performs and monotonous policies cannot.
 
-### (4) Novel Mechanics
+### (4) Distinctive Decisions
 
-- **Principle**: Don't be bound by existing genres. Invent surprising behavior from physical laws (gravity, magnetism, inertia), geometric principles, or their negation.
+- **Principle**: Don't be bound by existing genres, but judge originality through a concrete decision or tradeoff rather than an unsupported novelty claim. Physical laws, geometry, and their negation are useful sources when they change what the player should do.
 - **Check**:
-  - Is there a moment where the player thinks "I've never seen this before"?
-  - Is there an element that cannot be fully explained by combining existing references?
+  - Can the design name a decision that distinguishes it from its closest references?
+  - Are there two reachable states in which different actions are preferable?
   - Does diverse gameplay emerge from a single mechanic?
 
 ## 3. Interaction Patterns (Reference)
@@ -206,7 +206,7 @@ State what scales with difficulty and why. Good defaults:
 - [ ] Is the game-over condition single and visually obvious?
 - [ ] Is each monotonous policy in the scheme's set (see §8.1) explicitly documented as worse than skilled play?
 - [ ] Does each key weakness include a testable implementation invariant, not just prose?
-- [ ] Does the design record the first association and an explicit reason for rejecting it (the Intentional Deviation content)?
+- [ ] Does the design record the first viable association and compare a materially different alternative when an unresolved tradeoff warrants one?
 - [ ] When seeds were supplied, did the idea begin from them and develop at least one element beyond them?
 - [ ] Does score come from in-world causality rather than raw input facts? If survival score is used, is survival itself the central skill expression?
 - [ ] Can rules and object roles be understood without text?
@@ -216,7 +216,9 @@ State what scales with difficulty and why. Good defaults:
 - [ ] Is there at least one explicit safe/risky tradeoff?
 - [ ] Does at least one persistent consequence or safety cost exist where the game needs one?
 - [ ] Does the design state what scales with difficulty and why?
-- [ ] Is there a "I've never seen this before" moment that is not just a reskin of a known game?
+- [ ] Does a concrete player decision distinguish the game from its closest references?
+- [ ] Do at least two reachable states prefer different actions, with the relevant state visible to the player?
+- [ ] Does every claimed source of generated replay variation change a decision rather than only presentation?
 
 ## Appendix A: Recommended Output Format (example)
 
@@ -235,13 +237,13 @@ Produce a design document in this structure (file location is project-dependent 
 
 Omit lines that do not apply (e.g. no seeds were given).
 
-## 0.5 Intentional Deviation
+## 0.5 Alternative Check
 
-Document the design deviation process to prevent automatic pattern adoption.
+Compare an alternative only when it resolves a material design tradeoff.
 
 - **First association**: <the mechanic or image that first came to mind>
-- **Why it was rejected**: <specific reason for forbidding the first association>
-- **Chosen approach's unusual element**: <what makes the final design different from the obvious interpretation>
+- **Material alternative**: <a different interaction, or "none needed" with a reason>
+- **Chosen approach's distinctive decision**: <the state-dependent choice that separates it from the closest reference>
 
 If an `avoid_pattern` was provided (e.g., from the tag selector), state it here and explain how the design avoids it.
 
