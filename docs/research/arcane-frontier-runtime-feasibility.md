@@ -2,6 +2,8 @@
 
 Research date: 2026-09-05. Technical research only; implementation and model selection are not authorized by this report. Product direction and prototype acceptance remain in the game’s high-level notes. Findings below distinguish inspected facts from proposed engineering choices.
 
+Later design input reopens the sequential clock for comparison and replaces pixel art with non-pixel 2D. The owner-facing assessment is located by [presentation and timing](../../games/arcane-frontier/docs/design/presentation-and-timing.md). Discrete rules below are a baseline rather than a selected clock. Continuous real time would additionally require fixed-step simulation, timestamped inputs, in-progress action saves, casting/interrupt timing, and explicit pause behavior; simultaneous action steps require conflict resolution and atomic step commits. These are architectural implications, not completed implementations or measured costs.
+
 ## Feasibility finding
 
 **A bounded, turn-based magical sandbox fits the existing stack. Its simulation, persistence, and content interactions would be substantial new game code.** Local generative AI is technically plausible on Android but has no demonstrated value or performance in this game. Current browser support makes a small, identical model across both targets particularly uncertain.
