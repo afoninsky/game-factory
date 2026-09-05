@@ -61,6 +61,11 @@ beforeAll(async () => {
 afterAll(async () => rm(root, { recursive: true, force: true }));
 
 describe("HTTP catalogue", () => {
+  test("handles the browser favicon probe without a console-visible 404", async () => {
+    const response = await fetchApp(new Request("http://test/favicon.ico"));
+    expect(response.status).toBe(204);
+  });
+
   test("renders the tester page and origin-derived issue action", async () => {
     const response = await fetchApp(new Request("http://test/games/test-game/versions/1.2.3"));
     const body = await response.text();

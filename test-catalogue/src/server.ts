@@ -72,6 +72,9 @@ export async function createApp(options: AppOptions): Promise<(request: Request)
       const playable = catalogue.games.reduce((sum, game) => sum + game.versions.filter((version) => version.availability === "available").length, 0);
       return Response.json({ status: "ok", games: catalogue.games.length, playableVersions: playable }, { headers: { "cache-control": "no-store" } });
     }
+    if (url.pathname === "/favicon.ico") {
+      return new Response(null, { status: 204, headers: { "cache-control": "public, max-age=3600" } });
+    }
     if (url.pathname === "/assets/app.js") {
       return new Response(request.method === "HEAD" ? null : bundledClient, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } });
     }
