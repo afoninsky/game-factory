@@ -11,6 +11,7 @@ preview_tool="$repo_root/tool/gf-preview"
 browser_tool="$repo_root/tool/gf-browser"
 workflow_tool="$repo_root/tool/gf-workflow"
 knowledge_tool="$repo_root/tool/gf-knowledge"
+catalogue_tool="$repo_root/tool/gf-catalogue"
 device_config="$repo_root/config/test-devices.yaml"
 device_config_section="default_android"
 device_artifact_root="$repo_root/.gf/artifacts"
@@ -139,6 +140,7 @@ Usage:
   ./tool/gf browser <start|status|probe|access|restart|stop|with-session>
   ./tool/gf workflow <begin|extend|classify|progress|record-decision|record-feedback|record-verification|invalidate|transition|resume|status> ...
   ./tool/gf knowledge verify <game> [--json]
+  ./tool/gf catalogue <serve|publish|test> ...
   ./tool/gf game create <slug> [--title <display-name>]
   ./tool/gf worktree bind <game>
   ./tool/gf release <init|doctor|status|decision-record|decision-import|review-record|play-bootstrap-record|validate-build-receipt|snapshot|authorize|console-record|supersede|plan|apply|advance> ...
@@ -3369,6 +3371,13 @@ case "$command_name" in
     [[ -x "$knowledge_tool" ]] || fail "missing executable knowledge helper: $knowledge_tool"
     shift
     exec "$knowledge_tool" "$@"
+    ;;
+  catalogue)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "the tester catalogue is controlled from the NAS host"
+    [[ -x "$catalogue_tool" ]] || fail "missing executable catalogue helper: $catalogue_tool"
+    shift
+    exec "$catalogue_tool" "$@"
     ;;
   content-rating)
     [[ -x "$content_rating_tool" ]] ||

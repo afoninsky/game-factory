@@ -1,0 +1,24 @@
+services:
+  catalogue:
+    build:
+      context: ..
+      dockerfile: test-catalogue/Dockerfile
+    environment:
+      GF_REPO_ROOT: /repo
+      HOST: 0.0.0.0
+      PORT: "8080"
+    ports:
+      - "${GF_CATALOGUE_BIND_ADDRESS:-127.0.0.1}:8080:8080"
+    volumes:
+      - type: bind
+        source: ..
+        target: /repo
+        read_only: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
