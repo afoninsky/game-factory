@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "core-design-decision",
+  "game": "arcane-frontier",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-05",
+  "decisionMaker": {
+    "identity": "Workflow-confirmed game owner",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "APPROVE",
+  "binding": {
+    "brief": {
+      "path": "games/arcane-frontier/docs/design/brief.md",
+      "sha256": "338246a0d0583a2c524f8a43bb07d581dbb1f872c091e92fcaab9b2e3915d77a"
+    },
+    "contractSha256": "34ce7d3be9c5134cefb5f1d46495b372488a7da45565eff5c2c6cfaf79166827",
+    "source": {
+      "gitCommit": "faa1a1553deb07524db51b47bdf42404c4662141",
+      "gitTree": "9e1b15577c686e87dd03207a6f901180a46ba681",
+      "sourceSha256": "4cdb4d2c2788d4320e19c1e323a68eae54fd7bbea115086575e0c602c902d96a"
+    },
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "deviceReview": null
+  },
+  "checks": [
+    {
+      "id": "core_mechanic",
+      "result": "PASS",
+      "detail": "The linked workflow owner continuation approves the exact shared-step rules and personal sandbox direction."
+    },
+    {
+      "id": "prototype_scope",
+      "result": "PASS",
+      "detail": "Only the reviewed P0 private laboratory is approved; no P1/P2 implementation or external publication is authorized."
+    },
+    {
+      "id": "success_pivot_kill",
+      "result": "PASS",
+      "detail": "The same continuation approves the exact P0 behavioral checks and playtest decisions bound in the workflow success-criteria note."
+    },
+    {
+      "id": "originality_assets",
+      "result": "ACCEPTED_LIMITATION",
+      "detail": "Use original code-drawn illustrated prototype forms. Arcane Frontier remains a private working label; public naming clearance and distribution are deferred, with external authority inactive."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/arcane-frontier/docs/design/brief.md",
+      "sha256": "338246a0d0583a2c524f8a43bb07d581dbb1f872c091e92fcaab9b2e3915d77a"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-1ac629f67ebf9790/decision-6613aa9faccf6b9ea2f7221b2252eaeae2ac82b097d5a55152d7cd7aa8ef7fc0.json",
+      "sha256": "6613aa9faccf6b9ea2f7221b2252eaeae2ac82b097d5a55152d7cd7aa8ef7fc0"
+    }
+  ]
+}

@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "designDecision": null,
+    "designDecision": {
+      "path": "games/arcane-frontier/docs/releases/0.1.0/evidence/decisions/1596a9c7b32338c9a5351377f8311761eb1bef710e1c7dce4afa45ae94a2508e.json",
+      "sha256": "1596a9c7b32338c9a5351377f8311761eb1bef710e1c7dce4afa45ae94a2508e"
+    },
     "prototypeDisposition": null,
     "prototypeReview": null
   },
@@ -76,7 +79,7 @@
   "game": "arcane-frontier",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_PENDING",
+  "state": "DESIGN_APPROVED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
