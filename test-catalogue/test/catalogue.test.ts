@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadCatalogue } from "../src/catalogue.ts";
 import { sha256File, treeSha256 } from "../src/integrity.ts";
 import { existingRegularFileInside, resolveInside } from "../src/paths.ts";
 
 const temporaryRoots: string[] = [];
+
+function git(repo: string, ...args: string[]): string {
+  const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+  if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+  return result.stdout.toString().trim();
+}
 
 afterEach(async () => {
   await Promise.all(temporaryRoots.splice(0).map((path) => rm(path, { recursive: true, force: true })));
@@ -72,6 +78,29 @@ async function addFilesystemWeb(repo: string): Promise<void> {
   await writeFile(`${archive}.sha256`, `${sha}  .gf/artifacts/test-game/${sourceSha}/web/web-release.tar.gz\n`);
 }
 
+async function addFilesystemApk(repo: string): Promise<void> {
+  const sourceSha = "d".repeat(64);
+  const artifactDirectory = join(repo, ".gf", "artifacts", "test-game", sourceSha, "android");
+  const apk = join(artifactDirectory, "app-debug.apk");
+  await mkdir(artifactDirectory, { recursive: true });
+  await writeFile(apk, "debug apk");
+  const sha = await sha256File(apk);
+  await writeFile(`${apk}.sha256`, `${sha}  .gf/artifacts/test-game/${sourceSha}/android/app-debug.apk\n`);
+  await writeFile(`${apk}.receipt.json`, JSON.stringify({
+    schemaVersion: 1,
+    kind: "games-factory-debug-apk-host-qualification",
+    producer: "gf-device-host",
+    game: "test-game",
+    sourceSha256: sourceSha,
+    artifactPath: `test-game/${sourceSha}/android/app-debug.apk`,
+    artifactSha256: sha,
+    package: "example.test",
+    versionName: "1.2.3",
+    versionCode: 7,
+    qualifiedAt: "2026-01-03T12:30:00.000Z",
+  }));
+}
+
 describe("catalogue integrity", () => {
   test("exposes a complete and verified version", async () => {
     const value = await fixture();
@@ -110,6 +139,48 @@ describe("catalogue integrity", () => {
       availability: "available",
       generatedAt: expect.any(String),
       filesystemWeb: { sourceSha256: "d".repeat(64) },
+    });
+  });
+
+  test("discovers verified web and APK artifacts from a bound game worktree", async () => {
+    const value = await fixture();
+    await rm(value.manifest);
+    const worktree = join(dirname(value.repo), "feature-worktree");
+    git(value.repo, "init", "-q");
+    git(value.repo, "config", "user.name", "Catalogue Test");
+    git(value.repo, "config", "user.email", "catalogue@example.test");
+    git(value.repo, "add", ".");
+    git(value.repo, "commit", "-qm", "test fixture");
+    git(value.repo, "worktree", "add", "-q", "-b", "feature/test-game", worktree);
+    await mkdir(join(worktree, ".gf"), { recursive: true });
+    await writeFile(join(worktree, ".gf", "worktree-game"), "test-game\n");
+    await addFilesystemWeb(worktree);
+    await addFilesystemApk(worktree);
+    const worktreeId = git(value.repo, "worktree", "list", "--porcelain")
+      .split("\n\n")
+      .find((record) => record.includes(`worktree ${worktree}`))
+      ?.match(/branch refs\/heads\/(.+)/)?.[1];
+    expect(worktreeId).toBe("feature/test-game");
+    const gitPointer = await Bun.file(join(worktree, ".git")).text();
+    const metadataId = gitPointer.trim().split("/").pop();
+    await writeFile(join(worktree, ".git"), `gitdir: /host/repo/.git/worktrees/${metadataId}\n`);
+
+    const catalogue = await loadCatalogue(value.repo, value.catalogue, join(value.repo, ".runtime"), dirname(value.repo));
+    expect(catalogue.games[0]?.versions[0]).toMatchObject({
+      version: "1.2.3",
+      versionCode: 7,
+      lifecycle: "WORKTREE_BUILD",
+      availability: "available",
+      gitCommit: git(value.repo, "rev-parse", "feature/test-game"),
+      filesystemWeb: {
+        repositoryRoot: worktree,
+        origin: { kind: "worktree", label: "Worktree · feature/test-game", branch: "feature/test-game" },
+      },
+      filesystemApk: {
+        repositoryRoot: worktree,
+        packageName: "example.test",
+        origin: { kind: "worktree", label: "Worktree · feature/test-game", branch: "feature/test-game" },
+      },
     });
   });
 });

@@ -9,6 +9,7 @@ import { renderGame, renderHome, renderNotFound } from "./ui.ts";
 
 export interface AppOptions {
   repoRoot: string;
+  worktreesRoot?: string;
   catalogueRoot: string;
   runtimeRoot: string;
   catalogue?: Catalogue;
@@ -57,7 +58,7 @@ async function clientBundle(): Promise<Blob> {
 }
 
 export async function createApp(options: AppOptions): Promise<(request: Request) => Promise<Response>> {
-  const catalogue = options.catalogue ?? await loadCatalogue(options.repoRoot, options.catalogueRoot, options.runtimeRoot);
+  const catalogue = options.catalogue ?? await loadCatalogue(options.repoRoot, options.catalogueRoot, options.runtimeRoot, options.worktreesRoot);
   const bundledClient = await clientBundle();
   const tablerCss = resolve(import.meta.dir, "../node_modules/@tabler/core/dist/css/tabler.min.css");
   const catalogueCss = join(import.meta.dir, "catalogue.css");
@@ -92,7 +93,7 @@ export async function createApp(options: AppOptions): Promise<(request: Request)
       if (segments.length === 3 && segments[2] === "icon" && game.icon) {
         try {
           const roots = {
-            repository: options.repoRoot,
+            repository: game.icon.repositoryRoot ?? options.repoRoot,
             runtime: options.runtimeRoot,
             catalogue: options.catalogueRoot,
           };
@@ -136,15 +137,19 @@ export async function createApp(options: AppOptions): Promise<(request: Request)
       if (!slug || !versionName || !isSlug(slug) || !isSemver(versionName)) return new Response("Not found", { status: 404 });
       const game = findGame(catalogue, slug);
       const version = game && findVersion(game, versionName);
-      if (!version?.manifest || version.availability !== "available") return new Response("Not found", { status: 404 });
+      const apk = version?.manifest?.apk ?? version?.filesystemApk;
+      if (!version || !apk) return new Response("Not found", { status: 404 });
       try {
-        const path = await existingRegularFileInside(options.catalogueRoot, version.manifest.apk.path);
+        const root = version.manifest ? options.catalogueRoot : version.filesystemApk?.repositoryRoot;
+        if (!root) return new Response("Not found", { status: 404 });
+        const path = await existingRegularFileInside(root, apk.path);
         const file = Bun.file(path);
+        if (file.size !== apk.size) return new Response("Artifact quarantined", { status: 404 });
         return new Response(request.method === "HEAD" ? null : file, {
           headers: {
             "content-type": "application/vnd.android.package-archive",
             "content-length": String(file.size),
-            "content-disposition": `attachment; filename="${version.manifest.apk.filename}"`,
+            "content-disposition": `attachment; filename="${apk.filename}"`,
             "cache-control": "public, max-age=31536000, immutable",
             "x-content-type-options": "nosniff",
           },
@@ -213,13 +218,15 @@ export async function createApp(options: AppOptions): Promise<(request: Request)
 
 if (import.meta.main) {
   const repoRoot = resolve(process.env.GF_REPO_ROOT ?? join(import.meta.dir, "../.."));
+  const worktreesRoot = process.env.GF_WORKTREES_ROOT ? resolve(process.env.GF_WORKTREES_ROOT) : undefined;
   const catalogueRoot = resolve(process.env.GF_CATALOGUE_ROOT ?? join(repoRoot, ".gf", "catalogue", "v1"));
   const runtimeBase = resolve(process.env.GF_CATALOGUE_RUNTIME_ROOT ?? tmpdir());
   const runtimeRoot = await mkdtemp(join(runtimeBase, "games-factory-catalogue-"));
-  const fetch = await createApp({ repoRoot, catalogueRoot, runtimeRoot });
+  const fetch = await createApp({ repoRoot, worktreesRoot, catalogueRoot, runtimeRoot });
   const port = Number(process.env.PORT ?? "8080");
   const hostname = process.env.HOST ?? "127.0.0.1";
   Bun.serve({ hostname, port, fetch });
   console.log(`Games catalogue: http://${hostname}:${port}`);
   console.log(`Repository: ${repoRoot} (read-only at runtime)`);
+  if (worktreesRoot) console.log(`Bound worktrees: ${worktreesRoot} (read-only at runtime)`);
 }

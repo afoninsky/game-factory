@@ -29,15 +29,35 @@ export interface ChangeEntry {
 }
 
 export interface FilesystemWebArtifact {
+  repositoryRoot: string;
   archivePath: string;
   archiveSha256: string;
   contentPath: string;
   sourceSha256: string;
+  origin: ArtifactOrigin;
+}
+
+export interface FilesystemApkArtifact {
+  repositoryRoot: string;
+  path: string;
+  sha256: string;
+  size: number;
+  filename: string;
+  sourceSha256: string;
+  packageName: string;
+  origin: ArtifactOrigin;
+}
+
+export interface ArtifactOrigin {
+  kind: "repository" | "worktree";
+  label: string;
+  branch?: string;
 }
 
 export interface CatalogueAsset {
   root: "repository" | "runtime" | "catalogue";
   path: string;
+  repositoryRoot?: string;
 }
 
 export interface CatalogueVersion {
@@ -47,6 +67,7 @@ export interface CatalogueVersion {
   gitCommit?: string;
   manifest?: PublishedManifest;
   filesystemWeb?: FilesystemWebArtifact;
+  filesystemApk?: FilesystemApkArtifact;
   generatedAt?: string;
   availability: "available" | "unpublished" | "quarantined";
   problem?: string;

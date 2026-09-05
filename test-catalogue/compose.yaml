@@ -5,14 +5,19 @@ services:
       dockerfile: test-catalogue/Dockerfile
     environment:
       GF_REPO_ROOT: /repo
+      GF_WORKTREES_ROOT: /worktrees
       HOST: 0.0.0.0
       PORT: "8080"
     ports:
       - "${GF_CATALOGUE_BIND_ADDRESS:-127.0.0.1}:8080:8080"
     volumes:
       - type: bind
-        source: ..
+        source: ${GF_PRIMARY_REPO_HOST_ROOT:-..}
         target: /repo
+        read_only: true
+      - type: bind
+        source: ${GF_WORKTREES_HOST_ROOT:-../..}
+        target: /worktrees
         read_only: true
     read_only: true
     tmpfs:

@@ -46,10 +46,22 @@ beforeAll(async () => {
         generatedAt: "2026-01-02T12:30:00.000Z",
         availability: "available",
         filesystemWeb: {
+          repositoryRoot: root,
           archivePath: ".gf/artifacts/test-game/source/web/web-release.tar.gz",
           archiveSha256: "e".repeat(64),
           contentPath: "web",
           sourceSha256: "f".repeat(64),
+          origin: { kind: "worktree", label: "Worktree · feature/test-game", branch: "feature/test-game" },
+        },
+        filesystemApk: {
+          repositoryRoot: root,
+          path: "game.apk",
+          sha256: "b".repeat(64),
+          size: 3,
+          filename: "test-game-1.2.4-debug.apk",
+          sourceSha256: "f".repeat(64),
+          packageName: "example.test",
+          origin: { kind: "worktree", label: "Worktree · feature/test-game", branch: "feature/test-game" },
         },
       }],
     }],
@@ -107,9 +119,13 @@ describe("HTTP catalogue", () => {
     const page = await fetchApp(new Request("http://test/games/test-game/versions/1.2.4"));
     const body = await page.text();
     expect(page.status).toBe(200);
-    expect(body).toContain("Web ready");
-    expect(body).not.toContain("Download APK");
+    expect(body).toContain("Web + APK");
+    expect(body).toContain("Worktree · feature/test-game");
+    expect(body).toContain("Download APK");
     expect((await fetchApp(new Request("http://test/play/test-game/1.2.4/"))).status).toBe(200);
+    const apk = await fetchApp(new Request("http://test/downloads/test-game/1.2.4/apk"));
+    expect(apk.status).toBe(200);
+    expect(apk.headers.get("content-disposition")).toContain("test-game-1.2.4-debug.apk");
   });
 
   test("rejects path traversal and mutations", async () => {
