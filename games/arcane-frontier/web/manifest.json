@@ -1,0 +1,10 @@
+{
+  "name": "Arcane Frontier",
+  "short_name": "Arcane Frontier",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#101820",
+  "theme_color": "#101820",
+  "description": "Arcane Frontier Games Factory prototype.",
+  "prefer_related_applications": false
+}
