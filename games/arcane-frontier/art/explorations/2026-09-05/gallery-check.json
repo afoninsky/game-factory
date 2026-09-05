@@ -1,0 +1,17 @@
+{
+  "kind": "static-gallery-review",
+  "checks": [
+    {
+      "viewport": 1450,
+      "overflow": false,
+      "images": true
+    },
+    {
+      "viewport": 390,
+      "overflow": false,
+      "images": true
+    }
+  ],
+  "errors": [],
+  "passed": true
+}

@@ -1,0 +1,15 @@
+Create an original landscape 1536x1024 art-development board for the non-pixel top-down 2D game ARCANE FRONTIER. Use the supplied image ONLY as the original palette, lighting and material-style reference. This is a graphics prototype study sheet, not a screenshot, not a sprite atlas, not a new gameplay proposal. The art is inviting mature hand-painted gouache: cream limestone, deep teal, sage, copper, ochre, broad readable shapes. NO pixel art, no isometric diamond grid, no photorealistic texture noise. Bright parchment background, calm clear typographic hierarchy.
+
+Title at top: 'ARCANE FRONTIER / MATERIAL & MAGIC STUDIES'.
+Main two-thirds is a clearly organized grid of SIX separate square orthographic overhead terrain swatches, each with generous blank gutters, consistent size and viewing angle, labels OUTSIDE the art. Three columns, two rows:
+1 'GROUND' pale limestone floor with two broad cracks, no debris
+2 'WATER' blue-green floodwater, visible broken ripples; visually hazardous flowing channel
+3 'ICE' same square frozen to pale cyan solid facets, unmistakably different silhouette and texture from ripples
+4 'ROOTS' dry tangled ochre root barrier, thick crossing branches blocking the square
+5 'FIRE' roots consumed in compact amber flame silhouettes with open charcoal gaps
+6 'SPENT' low flattened charcoal remnants with a clearly open walkable stone center. No flames.
+Terrain examples should visually explain changed material state, not just recoloring. Matching water/ice geometry. Matching roots/fire/spent square footprint. No surrounding room, no creature, no hero.
+
+Right third: three large separate elemental icon studies arranged vertically: 'HEAT' single copper flame glyph, 'COLD' pale-cyan six-armed crystalline snowflake glyph, 'FORCE' sage double chevron pointing right. Use consistent icon weight, simple single-shape recognition and spacious small copper square frames. Under them a small vignette of the worn botanical folio from the reference, tied with a brass clasp; label 'RECOVERED FOLIO'. Keep markings on pages abstract and original.
+
+Bottom margin a tiny caption 'Illustrated asset studies • not production tiles'. No false arrows saying force changes terrain. Restrained linework and fine paper grain only, game-readable broad forms, polished editorial spacing, no extra text.

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arcane Frontier — visual studies</title>
+<style>
+:root{color-scheme:light;--ink:#183c35;--paper:#f1eddf;--muted:#52665c;--line:#c7c4ae;--copper:#99603c}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1450px;margin:auto;padding:48px 40px 64px}header{max-width:900px;margin-bottom:32px}.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--copper);font-weight:700}h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.15}h1{font-size:58px;margin:12px 0 18px}h2{font-size:32px;margin:48px 0 16px}h3{font-size:24px;margin:14px 0 9px}p{margin:8px 0;color:var(--muted)}a{color:inherit;text-underline-offset:4px}a:focus-visible{outline:3px solid var(--copper);outline-offset:5px}.lead{font-size:19px;max-width:770px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}figure{margin:0}.concept img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:5px}.tag{display:inline-block;margin-top:16px;font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:700}.recommended{color:#8b4b2a}.caption{font-size:14px}.asset-grid{display:grid;grid-template-columns:2fr 1fr;gap:28px;align-items:start}.materials{width:100%;height:auto;border:1px solid var(--line)}.cutout{display:flex;justify-content:center;align-items:center;min-height:390px;background:#d7ddce;border:1px solid var(--line)}.cutout img{display:block;width:100%;height:390px;object-fit:contain}.scales{display:flex;align-items:flex-end;gap:32px;padding:24px;background:#e3e5d8;margin-top:16px}.scales figure{text-align:center;font-size:12px}.scales img{display:block;object-fit:contain;margin:auto}.scales figcaption{margin-top:8px}footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;display:flex;flex-wrap:wrap;gap:12px 28px}details{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}summary{cursor:pointer}details img{max-width:320px;width:100%;margin-top:20px}.note{font-size:13px;max-width:850px;margin-top:18px}
+@media(max-width:750px){main{padding:28px 20px}h1{font-size:40px}.grid,.asset-grid{grid-template-columns:1fr}.concept{max-width:430px}.grid{gap:36px}h2{font-size:28px}.cutout{min-height:300px}.cutout img{height:300px}.lead{font-size:17px}.scales{flex-wrap:wrap;gap:20px;padding:16px}.scales p{flex-basis:100%}}
+</style>
+<main>
+<header>
+<div class="eyebrow">Visual exploration 01 · 05 September 2026</div>
+<h1>Arcane Frontier</h1>
+<p class="lead">A forgotten glasshouse. A recovered folio. Magic that changes the place you are exploring.</p>
+<p>Three illustrated directions for the same scene, followed by asset studies. Select an image to inspect the original.</p>
+</header>
+<section aria-label="Three visual concepts" class="grid" id="concepts">
+<figure class="concept"><a href="concept-a-v2.png"><img src="concept-a-v2.png" width="1024" height="1536" alt="Painted botanical ruins with a teal-cloaked researcher, ceramic guardian, water channel and targeted roots."></a><figcaption><span class="tag recommended">A · Working recommendation</span><h3>Verdant Reliquary</h3><p class="caption">Warm limestone, botanical detail, weathered copper. The brighter second pass.</p></figcaption></figure>
+<figure class="concept"><a href="concept-b-v1.png"><img src="concept-b-v1.png" width="1024" height="1536" alt="The same glasshouse scene in crisp ink and parchment illustration, with a pale interface."></a><figcaption><span class="tag">B · Illustrated alternative</span><h3>The Field Atlas</h3><p class="caption">Clear ink shapes and parchment panels. A stronger storybook character.</p></figcaption></figure>
+<figure class="concept"><a href="concept-c-v1.png"><img src="concept-c-v1.png" width="1024" height="1536" alt="The glasshouse in dark slate and amber lantern light, with the same researcher and magic controls."></a><figcaption><span class="tag">C · Atmospheric alternative</span><h3>Lanterns Below</h3><p class="caption">Dungeon shadows and amber light. Current pass needs brighter terrain and creatures.</p></figcaption></figure>
+</section>
+<p class="note">Static concept illustrations: the target cell, creature intention, controls and portrait proportions still need a precise UI layout. These images do not demonstrate playable behavior.</p>
+<section aria-labelledby="assets-heading">
+<h2 id="assets-heading">From a scene to individual assets</h2>
+<div class="asset-grid">
+<figure><a href="material-magic-studies.png"><img class="materials" src="material-magic-studies.png" alt="Six terrain material states, three magic glyphs and a recovered folio, illustrated using the painted direction."></a><figcaption><h3>Materials &amp; magic</h3><p class="caption">Compare shape changes between water and ice, and between roots, fire and spent fuel. A study board; tile seams and exact geometry remain untested.</p></figcaption></figure>
+<figure><a class="cutout" href="researcher-study-v2.png"><img src="researcher-study-v2.png" alt="Standalone researcher with teal mantle, ochre scarf, leather satchel and a brass-tipped staff."></a><figcaption><h3>The researcher</h3><p class="caption">One character pose. The checkerboard is baked into the image; transparency extraction failed in both trials. This is a visual study, not a ready sprite.</p></figcaption></figure>
+</div>
+<div class="scales" aria-label="Researcher image at smaller CSS sizes">
+<figure><img src="researcher-study-v2.png" width="72" height="72" alt="Researcher at 72 pixels tall"><figcaption>72 px</figcaption></figure>
+<figure><img src="researcher-study-v2.png" width="96" height="96" alt="Researcher at 96 pixels tall"><figcaption>96 px</figcaption></figure>
+<figure><img src="researcher-study-v2.png" width="144" height="144" alt="Researcher at 144 pixels tall"><figcaption>144 px</figcaption></figure>
+<p class="caption">Small-size inspection of the full source canvas.<br>These are display samples, not selected runtime sizes.</p>
+</div>
+</section>
+<details><summary>Earlier painted pass</summary><a href="concept-a-v1.png"><img src="concept-a-v1.png" alt="Earlier, darker and more textured version of Verdant Reliquary."></a></details>
+<footer><span>Generated graphics · Built-in image generation</span><a href="manifest.json">Asset provenance</a><a href="prompts/concept-a-v2.txt">Refinement prompt</a><span>Concept packet · no game integration</span></footer>
+</main>
+</html>
