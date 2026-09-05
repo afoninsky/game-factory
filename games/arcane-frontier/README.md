@@ -42,6 +42,12 @@ receipts record its later approval and implementation; the dated proposal is
 preserved as the exact decision input. Current technical verification is recorded
 under `docs/evidence/p0/`.
 
+The next presentation revision is finalized in the
+[Field Atlas web prototype contract](docs/design/web-prototype-contract.md).
+Its [implementation handoff](docs/implementation/field-atlas-handoff.md) maps
+that contract to the existing source and catalogue. These are implementation
+requirements; the running P0 behavior described above has not yet changed.
+
 ## Commands
 
 Run from this game's bound linked worktree root. Heavy operations execute in

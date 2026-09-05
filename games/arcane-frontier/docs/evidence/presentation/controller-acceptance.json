@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "owner-input-design-acceptance",
+  "recordedDate": "2026-09-05",
+  "game": "arcane-frontier",
+  "ownerStatement": "\"My proposed scheme uses Xbox-style labels\" - I accept mapping, can setup re-mapping in configs later. Also don't forget that game mobile-first so should work in the same way without controller.",
+  "acceptedScope": [
+    "Xbox-position default controller bindings",
+    "Complete mobile-first touch equivalence",
+    "Remapping configuration deferred"
+  ],
+  "reviewedProposal": {
+    "commit": "6078e37bd71c724c26e4d909bf7633194901924b",
+    "noteId": "games-factory:arcane-frontier:rendering-and-controllers",
+    "bodySha256": "d106035f5ba682cf4618c747a16b5d13d38776baf8a9c98d81aa6cc469aad1f4"
+  },
+  "implementationContract": {
+    "noteId": "games-factory:arcane-frontier:web-prototype-contract",
+    "bodySha256": "3b8e8db04c5a217c9ea0e3019d7810e4300160296ee2a7cc040a53977e17d110",
+    "pointer": "games/arcane-frontier/docs/design/web-prototype-contract.md"
+  },
+  "qualification": "Design acceptance only. No running Field Atlas build or physical controller was reviewed; no release authority is created."
+}
