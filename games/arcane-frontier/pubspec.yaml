@@ -33,3 +33,7 @@ flutter:
     - family: SourceSans3
       fonts:
         - asset: assets/fonts/SourceSans3.ttf
+    # CanvasKit otherwise downloads its implicit Roboto fallback from Google.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/SourceSans3.ttf

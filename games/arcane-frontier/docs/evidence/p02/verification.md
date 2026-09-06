@@ -8,8 +8,10 @@ remain later work.
 
 ## Source and review identity
 
-Final production implementation: `cabfff1056d12fe2b07f61b05ac77d60970f3b4d`.
-Subsequent test/report changes do not change the production fingerprint.
+Reviewed gameplay/UI implementation: `cabfff1056d12fe2b07f61b05ac77d60970f3b4d`.
+The final packaging correction registers the existing Source Sans 3 asset as
+CanvasKit’s default fallback family; final fingerprints are in the delivery
+record. The identities below bind the earlier comprehensive runtime review.
 
 - Shared product fingerprint: `31a906fb02e7a95a70940e862b5ee32d079515a72f2f97bfc6970843d5c7e4fa`.
 - Web fingerprint: `61cb6961f169f746a230fb27c65aa36befc105cb09746de461faff0fbe9b5d20`.
@@ -68,6 +70,18 @@ Nine original PCM cues each peak near 0.16 full scale. Six concurrent voices at
 the maximum 0.8 gain sum to at most 0.7681 (approximately −2.29 dBFS), preserving
 headroom. UI and world gains are separate. No new runtime dependency, hosted
 renderer, analytics, account service, ads or generative service was added.
+
+## Final packaging correction
+
+HTTPS network inspection found that Flutter still downloaded an implicit Roboto
+fallback, even though every design font was bundled. The pinned
+[Flutter 3.47.2 font loader](https://raw.githubusercontent.com/flutter/flutter/3.47.2/engine/src/flutter/lib/web_ui/lib/src/engine/canvaskit/fonts.dart)
+loads that fallback unless the manifest registers its family. The manifest now
+aliases the existing Source Sans 3 asset under that internal fallback family.
+No font file or visible theme changes. The final catalogue probe rejects any
+external HTTP font/renderer request and binds the served main script to its
+archive. Final build and network evidence supersede the packaging identities
+above; unchanged gameplay, device and layout evidence remains scoped as recorded.
 
 ## Qualification limits
 
