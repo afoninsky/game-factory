@@ -20,8 +20,8 @@ default_android:
   apksigner_sha256: b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0
   apksigner_jar_sha256: 3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec
   debug_signer_certificate_sha256: f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf
-  android_version: 16
-  api_level: 36
+  android_version: 17
+  api_level: 37
   display_px: 1080x2400
   physical_density_dpi: 420
   primary_abi: arm64-v8a

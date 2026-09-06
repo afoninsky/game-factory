@@ -3,8 +3,8 @@
   "short_name": "Cascade Dispatch",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
-  "description": "Cascade Dispatch Games Factory prototype.",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "description": "Clear the yard. Follow the order. Keep a holding slot free.",
   "prefer_related_applications": false
 }
