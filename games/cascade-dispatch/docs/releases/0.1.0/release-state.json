@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "designDecision": null,
+    "designDecision": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
+      "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
+    },
     "prototypeDisposition": null,
     "prototypeReview": null
   },
@@ -76,7 +79,7 @@
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_PENDING",
+  "state": "DESIGN_APPROVED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
