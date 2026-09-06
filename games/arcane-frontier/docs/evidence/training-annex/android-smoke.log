@@ -1,0 +1,11 @@
+Performing Streamed Install
+Success
+installed app-debug.apk on Pixel 7a (Google lynx)
+Starting: Intent { cmp=com.polarthread.arcane_frontier/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.polarthread.arcane_frontier/.MainActivity
+TotalTime: 1895
+WaitTime: 1904
+Complete
+physical-device smoke passed on Pixel 7a (Google lynx) (PID 7913)

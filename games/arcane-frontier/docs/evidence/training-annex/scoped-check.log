@@ -1,0 +1,145 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Deleting old lock-file: `./games/route-puzzle/pubspec.lock`.
+See https://dart.dev/go/workspaces-stray-files for details.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Formatted 31 files (0 changed) in 0.23 seconds.
+Resolving dependencies in `/workspace/runs/gf-20260906T180511Z-565824-15059/repo`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies in `/workspace/runs/gf-20260906T180511Z-565824-15059/repo`!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing arcane-frontier...                                    
+No issues found! (ran in 1.4s)
+Resolving dependencies in `/workspace/runs/gf-20260906T180511Z-565824-15059/repo`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies in `/workspace/runs/gf-20260906T180511Z-565824-15059/repo`!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_session_test.dart
+00:00 +0: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_session_test.dart: training and legacy sessions reject the other save without replacing it
+00:00 +1: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_session_test.dart: setup transactions restore exactly once despite lost acknowledgement
+00:00 +2: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_session_test.dart: failed setup preserves world and serializes with gameplay and background
+00:00 +3: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: eight directions are equal-cost legal steps and round-trip in saves
+00:00 +4: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: both diagonal flanks block physical movement, including a vacating actor
+00:00 +5: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: diagonal rays stop at stone corners on every segment, but reach through roots
+00:00 +6: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: diagonal Force respects landing corners and cancels only successful displacement
+00:00 +7: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: diagonal shared destination contests both moves; independent diagonals resolve
+00:00 +8: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: Force landing can close a different walkers diagonal flank in the same step
+00:00 +9: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: safe routing prefers a detour and rejects unreachable or occupied targets
+00:00 +10: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: walking saves every step, does not pick up, and cold restore never resumes a route
+00:00 +11: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: danger plus optional confirmation takes two taps and stops after damage
+00:00 +12: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: tap cancellation during an in-flight write consumes the tap and saves only that step
+00:00 +13: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: reduced motion still permits cancellation between steps and suspension clears the route
+00:00 +14: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: changed creature intention stops walking; a stable distant wait does not
+00:00 +15: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/navigation_test.dart: spell selection then diagonal tile casts once; off-axis inspection and selection stay free
+00:00 +16: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: latest background request wins over a queued resume
+00:00 +17: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: a recovery read serializes with restarts and missing storage discards unconfirmed state
+00:00 +18: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: a committed write with a failed acknowledgement is applied once
+00:00 +19: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: unknown write outcome blocks further actions until readback recovers
+00:00 +20: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: failed storage leaves the current and recoverable state unchanged
+00:00 +21: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: rapid inputs cannot overlap an outstanding durable commit
+00:00 +22: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/session_test.dart: corrupt saves are retained and reported rather than silently reset
+00:00 +23: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu keeps Test active and campaign/settings disabled at adaptive sizes
+00:01 +24: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a vertical hinge at both text scales
+00:01 +25: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a vertical hinge at both text scales
+00:01 +26: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/input_test.dart: reduced-motion commit retains a stationary outcome cue through a Flame frame
+00:01 +27: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +28: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +29: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +30: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +31: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +32: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +33: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/menu_test.dart: menu controls avoid a horizontal hinge at both text scales
+00:01 +34: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +35: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +36: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +37: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +38: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +39: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +40: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +41: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +42: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +43: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +44: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +45: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +46: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +47: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +48: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +49: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +50: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +51: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +52: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +53: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +54: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +55: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +56: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +57: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +58: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +59: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +60: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +61: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +62: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +63: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +64: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:02 +65: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:03 +66: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:03 +67: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:03 +68: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training starts directly and lectern saves the chosen registry kit
+00:03 +69: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: cover, preparation and play form a complete touch path
+00:03 +70: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: prism lists every creature and materializes the selected exercise
+00:04 +71: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: prism lists every creature and materializes the selected exercise
+00:04 +72: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: controller Confirm recovers a failed save instead of spending a world step
+00:04 +73: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: matter plan refuses reserved tile and places a registry material
+00:04 +74: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: matter plan refuses reserved tile and places a registry material
+00:04 +75: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: matter plan refuses reserved tile and places a registry material
+00:04 +76: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: matter plan refuses reserved tile and places a registry material
+00:04 +77: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: matter plan refuses reserved tile and places a registry material
+00:04 +78: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 360.0x800.0 at text 1.0
+00:05 +79: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: returning a specimen takes priority over nearby instruments
+00:05 +80: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: returning a specimen takes priority over nearby instruments
+00:05 +81: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 390.0x844.0 at text 1.0
+00:05 +82: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: corrupt annex stays intact until explicit replacement is confirmed
+00:05 +83: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: corrupt annex stays intact until explicit replacement is confirmed
+00:05 +84: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 800.0x360.0 at text 1.0
+00:05 +85: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training controls fit large text in a narrow pane, hinge=false
+00:05 +86: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training controls fit large text in a narrow pane, hinge=false
+00:05 +87: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 720.0x720.0 at text 1.0
+00:05 +88: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training controls fit large text in a narrow pane, hinge=true
+00:05 +89: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training controls fit large text in a narrow pane, hinge=true
+00:05 +90: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 768.0x1024.0 at text 1.0
+00:05 +91: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training sound activates on a gesture and later movement emits a cue
+00:05 +92: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/training_ui_test.dart: training sound activates on a gesture and later movement emits a cue
+00:05 +93: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1024.0x768.0 at text 1.0
+00:05 +94: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1024.0x768.0 at text 1.0
+00:05 +95: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1024.0x768.0 at text 1.0
+00:05 +96: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1024.0x768.0 at text 2.0
+00:06 +97: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1280.0x800.0 at text 1.0
+00:06 +98: /workspace/runs/gf-20260906T180511Z-565824-15059/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1280.0x800.0 at text 2.0
+00:06 +99: All tests passed!
