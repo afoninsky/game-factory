@@ -1,0 +1,10 @@
+{
+  "game": "arcane-frontier",
+  "goalId": "arcane-frontier-5134b847bb5179c2",
+  "kind": "product-source-fingerprint",
+  "platform": "product",
+  "productSourceSha256": "ba41b525afa8db1f055044f34fb047e38ecbe78b1b9c1680a99968fb1ff4da4f",
+  "requestSha256": "0fdad99e473290e3e9a1c98e97690c383dd2c1909bf6b198bb81d825c4078197",
+  "schemaVersion": 1,
+  "webSourceSha256": "cb4f7f29242097e0a55134de18b0000e44eb83359c9d598d2b6d5e390d9545a8"
+}
