@@ -233,6 +233,47 @@ assert_fails "answer evidence games/test-game/lib/main.dart has uncommitted chan
   "$test_root/tool/gf-content-rating" validate test-game
 mv -f -- "$test_root/main.saved" "$test_root/games/test-game/lib/main.dart"
 
+# A delivered version retains exact source evidence across a committed successor
+# edit. Pre-delivery checks and uncommitted inputs must remain byte-exact.
+baseline_commit="$(git -C "$test_root" rev-parse HEAD)"
+cp "$state" "$test_root/state.saved"
+printf '%s\n' '// committed successor change' >>"$test_root/games/test-game/lib/main.dart"
+git -C "$test_root" add games/test-game/lib/main.dart
+git -C "$test_root" commit -qm "test: successor changes previously reviewed source"
+assert_fails "answer evidence SHA-256 mismatch" \
+  "$test_root/tool/gf-content-rating" validate test-game
+jq --arg baseline "$baseline_commit" '
+  .state="CLOSED_TEST_STARTED" |
+  .candidate={reproducible:true,gitCommit:$baseline} |
+  .external.closedTrack={status:"completed",versionCode:7}
+' "$state" >"$state.tmp"
+mv -f -- "$state.tmp" "$state"
+git -C "$test_root" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$test_root" commit -qm "test: retain exact delivered source"
+"$test_root/tool/gf-content-rating" validate test-game --require result >/dev/null
+printf '%s\n' '// dirty successor change' >>"$test_root/games/test-game/lib/main.dart"
+assert_fails "has uncommitted changes" \
+  "$test_root/tool/gf-content-rating" validate test-game
+git -C "$test_root" restore games/test-game/lib/main.dart
+cp "$state" "$test_root/delivered-state.saved"
+jq '.candidate.gitCommit="ffffffffffffffffffffffffffffffffffffffff"' "$state" >"$state.tmp"
+mv -f -- "$state.tmp" "$state"
+git -C "$test_root" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$test_root" commit -qm "test: reject unavailable baseline"
+assert_fails "candidate must be an available ancestor" \
+  "$test_root/tool/gf-content-rating" validate test-game
+cp "$test_root/delivered-state.saved" "$state"
+jq '.state="MVP_FROZEN"' "$state" >"$state.tmp"
+mv -f -- "$state.tmp" "$state"
+git -C "$test_root" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$test_root" commit -qm "test: current candidate cannot reuse old answer basis"
+assert_fails "answer evidence SHA-256 mismatch" \
+  "$test_root/tool/gf-content-rating" validate test-game
+cp "$test_root/state.saved" "$state"
+git -C "$test_root" show "$baseline_commit:games/test-game/lib/main.dart" >"$test_root/games/test-game/lib/main.dart"
+git -C "$test_root" add games/test-game
+git -C "$test_root" commit -qm "test: restore exact source and state"
+
 untracked_questionnaire="$test_root/untracked-questionnaire.json"
 jq '.questionnaire.revisionReference="Untracked questionnaire fixture"' \
   "$questionnaire" >"$untracked_questionnaire"

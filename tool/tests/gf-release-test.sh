@@ -524,7 +524,9 @@ content_prepared_at="$(date -u -d '-120 seconds' +%Y-%m-%dT%H:%M:%SZ)"
 content_submitted_at="$(date -u -d '-60 seconds' +%Y-%m-%dT%H:%M:%SZ)"
 content_observed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 content_questionnaire_draft="$fixture/.gf/content-rating-questionnaire.json"
-jq -n --arg contract "$fixture_contract_sha" --arg preparedAt "$content_prepared_at" '
+jq -n --arg briefSha "$(sha256sum "$fixture/games/test-game/docs/design/brief.md" | awk '{print $1}')" \
+  --arg loopSha "$(sha256sum "$fixture/games/test-game/lib/reviewed-loop.dart" | awk '{print $1}')" \
+  --arg contract "$fixture_contract_sha" --arg preparedAt "$content_prepared_at" '
   {
     "$schema":"../../../../../../schemas/play-content-rating-questionnaire.schema.json",
     schemaVersion:1,kind:"google-play-iarc-questionnaire-declaration",
@@ -538,7 +540,9 @@ jq -n --arg contract "$fixture_contract_sha" --arg preparedAt "$content_prepared
       questionId:"FIXTURE.VIOLENCE",consoleQuestionId:null,
       prompt:"Does this app contain violence?",
       answer:{kind:"boolean",value:false,displayedValue:"No"},
-      basis:{repositoryEvidence:[],
+      basis:{repositoryEvidence:[
+        {path:"games/test-game/docs/design/brief.md",sha256:$briefSha},
+        {path:"games/test-game/lib/reviewed-loop.dart",sha256:$loopSha}],
         factualBasis:"Synthetic release fixture with no violent content."}
     }]
   }
@@ -553,7 +557,8 @@ content_answers_sha="$(jq -cS .answers "$content_questionnaire" | sha256sum | aw
 git -C "$fixture" init -q
 git -C "$fixture" config user.email gf-release-test@example.invalid
 git -C "$fixture" config user.name 'Games Factory release test'
-git -C "$fixture" add "games/test-game/$content_questionnaire_relative"
+git -C "$fixture" add "games/test-game/$content_questionnaire_relative" \
+  games/test-game/docs/design/brief.md games/test-game/lib/reviewed-loop.dart
 git -C "$fixture" commit -qm 'test: retain exact IARC questionnaire fixture'
 
 content_result_draft="$fixture/.gf/content-rating-result.json"
