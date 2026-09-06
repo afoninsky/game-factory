@@ -1,0 +1,14 @@
+{
+  "commit": "cabfff1056d12fe2b07f61b05ac77d60970f3b4d",
+  "artifact": "45a3c74f708acf145c0749e9ebae988eb646c7d36e0b01dbaa8e67e4d133c9f4",
+  "url": "http://192.168.1.110:48591/",
+  "checks": [
+    "First controller Retry preserves recovery when the storage failure persists.",
+    "A second fresh controller Confirm retries successfully after storage recovers, without a world step."
+  ],
+  "errors": [],
+  "servedMainScript": "570635a2babe9b9eec055b3619640bc6f7d83669c8041d1ae724a640bbdd814f",
+  "browser": "152.0.7977.82",
+  "recoveryAfterSecondConfirm": 0,
+  "completed": "2026-09-06T08:28:02.846Z"
+}

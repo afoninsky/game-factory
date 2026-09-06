@@ -1,0 +1,48 @@
+[
+  {
+    "density": 1,
+    "viewport": [
+      360,
+      800
+    ],
+    "waitBounds": {
+      "x": 260,
+      "y": 709.5,
+      "width": 88,
+      "height": 48
+    },
+    "errors": []
+  },
+  {
+    "density": 2,
+    "viewport": [
+      360,
+      800
+    ],
+    "waitBounds": {
+      "x": 260,
+      "y": 709.5,
+      "width": 88,
+      "height": 48
+    },
+    "errors": []
+  },
+  {
+    "emulatedOSTextScale": 2,
+    "note": "Browser OS text scaling request; explicit Flutter 2x text is separately qualified by widget tests."
+  },
+  {
+    "density": 3,
+    "viewport": [
+      360,
+      800
+    ],
+    "waitBounds": {
+      "x": 260,
+      "y": 709.5,
+      "width": 88,
+      "height": 48
+    },
+    "errors": []
+  }
+]

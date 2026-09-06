@@ -54,8 +54,9 @@ permanent rewards, procedural expedition or local generative model is added.
 The immutable approved contract is located through
 [the design proposal pointer](docs/design/design-proposal.md). The workflow and
 receipts record its later approval and implementation; the dated proposal is
-preserved as the exact decision input. Current technical verification is recorded
-under `docs/evidence/p0/`.
+preserved as the exact decision input. P0.2 technical verification is recorded in the
+[verification report](docs/evidence/p02/verification.md); `docs/evidence/p0/`
+retains the earlier proof.
 
 The [Field Atlas contract](docs/design/web-prototype-contract.md) owns P0.2's
 accepted scope. Its [technical handoff](docs/implementation/field-atlas-handoff.md)

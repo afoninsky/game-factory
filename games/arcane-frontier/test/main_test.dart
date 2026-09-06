@@ -218,11 +218,13 @@ void main() {
 
   for (final size in [
     const Size(320, 568),
+    const Size(360, 800),
     const Size(390, 844),
     const Size(800, 360),
     const Size(720, 720),
     const Size(768, 1024),
     const Size(1024, 768),
+    const Size(1280, 800),
   ]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(

@@ -1,0 +1,21 @@
+{
+  "activity": [
+    "    topResumedActivity=ActivityRecord{44301455 u0 com.android.settings/.SubSettings t30088}"
+  ],
+  "events": [
+    {
+      "state": "hidden",
+      "time": 1788683662864
+    },
+    {
+      "state": "visible",
+      "time": 1788683665440
+    }
+  ],
+  "beforeStep": 0,
+  "afterFreshTriggerStep": 1,
+  "heldTriggerAcrossBackground": "no committed action",
+  "freshTriggerAfterReturn": "one committed action",
+  "backgroundMethod": "Android Settings activity via ADB; CDP detached while backgrounded; visibilitychange recorded before and read after resume; injected controller",
+  "errors": []
+}

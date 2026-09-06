@@ -1,0 +1,13 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "checks": [
+    "Quota failure rolls back; next fresh action succeeds once after recovery.",
+    "Lost acknowledgement uses readback and commits exactly once.",
+    "Uncertain write/read enters recovery; controller Confirm activates Retry without spending a step.",
+    "Validated legacy save is imported byte-for-byte without changing old slot.",
+    "Two visible tabs cannot own the save together; closing owner lets the other reacquire.",
+    "Corrupt destination and valid legacy remain untouched during explicitly selected unsaved practice.",
+    "Missing Web Locks offers explicit unsaved practice and performs no durable writes."
+  ],
+  "errors": []
+}
