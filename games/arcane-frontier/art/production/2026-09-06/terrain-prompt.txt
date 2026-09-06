@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: game terrain texture atlas, a new image using the supplied reference ONLY for Field Atlas gouache and botanical ink style.
+Create a square 1536x1536 image divided exactly into a seamless touching 3 by 3 grid of nine 512x512 square texture swatches. NO margins, labels, borders between swatches or typography. Camera is straight down, orthographic square tile surfaces, never isometric diamonds.
+Top row: (left) warm pale sandstone flagstones with very fine moss seams, (middle) another quiet variation of the same sandstone, (right) dark green-grey masonry blocks, top faces only, small sparse moss.
+Middle row: (left) deep teal glasshouse pool water with subtle pale ripples, (middle) opaque pale aquamarine cracked ice, (right) dry straw and twig fuel scattered over the same pale sandstone floor.
+Bottom row: (left) tangled brown briar roots with tiny green leaves densely filling the surface, (middle) charred spent twigs and soot scattered across pale sandstone, (right) weathered warm parchment with extremely subtle paper grain, blank.
+Restrained beautiful hand-drawn contours and gouache shading matching the reference. Materials must read at 48 logical pixel tiles on a mobile screen. Consistent scale, quiet detail, medium contrast. No fake UI, no decorative picture frames, no objects standing upright, no characters, no dramatic lighting, no glowing outlines, no text or symbols. Each swatch is edge-to-edge its own texture, tileable within its square, an opaque atlas rather than transparency.

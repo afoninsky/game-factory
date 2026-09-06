@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'game/fixtures.dart';
@@ -6,6 +8,16 @@ import 'game/laboratory.dart';
 abstract interface class SaveStore {
   Future<String?> read();
   Future<void> write(String value);
+}
+
+abstract interface class ManagedSaveStore implements SaveStore {
+  Future<void> acquire();
+  Future<void> release();
+}
+
+class SaveUnavailable implements Exception {
+  const SaveUnavailable(this.message);
+  final String message;
 }
 
 class MemorySaveStore implements SaveStore {
@@ -20,11 +32,15 @@ class MemorySaveStore implements SaveStore {
 
 class LabSession extends ChangeNotifier {
   LabSession(this.store);
-  final SaveStore store;
+  SaveStore store;
   LabState? state, previous;
   Intent? performed;
   bool loading = true, busy = false, disposed = false;
   bool recoveryRequired = false;
+  bool suspended = false, temporary = false;
+  Completer<void>? _animation;
+  Future<void> _lifecycle = Future<void>.value();
+  int _lifecycleGeneration = 0;
   String? error;
   int _runCounter = 0;
 
@@ -34,6 +50,7 @@ class LabSession extends ChangeNotifier {
     loading = true;
     _notify();
     try {
+      if (store case final ManagedSaveStore managed) await managed.acquire();
       final raw = await store.read();
       if (raw != null) {
         final loaded = LabState.decode(raw);
@@ -46,8 +63,9 @@ class LabSession extends ChangeNotifier {
       }
       error = null;
       recoveryRequired = false;
-    } catch (_) {
-      error = 'The saved study could not be opened. It has been kept; starting a new study will replace it.';
+    } catch (failure) {
+      recoveryRequired = true;
+      error = failure is SaveUnavailable ? failure.message : 'The saved study could not be opened. It has been kept; starting a new study will replace it.';
     }
     busy = false;
     loading = false;
@@ -55,7 +73,7 @@ class LabSession extends ChangeNotifier {
   }
 
   Future<bool> start(Study study, List<Spell> spells) async {
-    if (busy) return false;
+    if (busy || suspended) return false;
     final next = createStudy(
       study.id,
       runId: '${DateTime.now().microsecondsSinceEpoch}-${_runCounter++}',
@@ -68,7 +86,7 @@ class LabSession extends ChangeNotifier {
     Intent intent, {
     Duration animation = const Duration(milliseconds: 240),
   }) async {
-    if (busy || recoveryRequired || state == null) return false;
+    if (busy || suspended || recoveryRequired || state == null) return false;
     final result = resolve(state!, intent, actionId: state!.actionId);
     if (!result.accepted) {
       error = result.error;
@@ -118,7 +136,9 @@ class LabSession extends ChangeNotifier {
       state = next;
       _notify();
       if (animate && animation > Duration.zero) {
-        await Future<void>.delayed(animation);
+        _animation = Completer<void>();
+        await Future.any([Future<void>.delayed(animation), _animation!.future]);
+        _animation = null;
       }
       previous = null;
       performed = null;
@@ -134,6 +154,44 @@ class LabSession extends ChangeNotifier {
     _notify();
   }
 
+  Future<void> suspend() {
+    _lifecycleGeneration++;
+    suspended = true;
+    if (_animation?.isCompleted == false) _animation!.complete();
+    _notify();
+    return _lifecycle = _lifecycle.then((_) async {
+      while (busy && !disposed) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        if (_animation?.isCompleted == false) _animation!.complete();
+      }
+      if (store case final ManagedSaveStore managed) await managed.release();
+    });
+  }
+
+  Future<void> resume() {
+    final generation = ++_lifecycleGeneration;
+    return _lifecycle = _lifecycle.then((_) async {
+      if (disposed || generation != _lifecycleGeneration) return;
+      await load();
+      if (disposed || generation != _lifecycleGeneration) {
+        if (store case final ManagedSaveStore managed) await managed.release();
+        return;
+      }
+      suspended = false;
+      _notify();
+    });
+  }
+
+  Future<void> practiceWithoutSaving() async {
+    if (busy) return;
+    if (store case final ManagedSaveStore managed) await managed.release();
+    store = MemorySaveStore()..value = state?.encode();
+    temporary = true;
+    recoveryRequired = false;
+    error = null;
+    _notify();
+  }
+
   void _notify() {
     if (!disposed) notifyListeners();
   }
@@ -141,6 +199,10 @@ class LabSession extends ChangeNotifier {
   @override
   void dispose() {
     disposed = true;
+    if (_animation?.isCompleted == false) _animation!.complete();
+    if (store case final ManagedSaveStore managed) {
+      unawaited(managed.release());
+    }
     super.dispose();
   }
 }

@@ -1,7 +1,7 @@
 name: arcane_frontier
 description: "Arcane Frontier Games Factory debug prototype."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ^3.13.2
@@ -21,3 +21,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/audio/
+    - assets/fonts/Alegreya-OFL.txt
+    - assets/fonts/SourceSans3-OFL.txt
+  fonts:
+    - family: Alegreya
+      fonts:
+        - asset: assets/fonts/Alegreya.ttf
+    - family: SourceSans3
+      fonts:
+        - asset: assets/fonts/SourceSans3.ttf

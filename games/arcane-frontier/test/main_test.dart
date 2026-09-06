@@ -1,161 +1,196 @@
 import 'package:arcane_frontier/main.dart';
-import 'package:arcane_frontier/game/fixtures.dart';
-import 'package:arcane_frontier/game/laboratory.dart';
 import 'package:arcane_frontier/game/lab_game.dart';
 import 'package:flame/game.dart';
+import 'package:flame/flame.dart';
+import 'package:arcane_frontier/game/fixtures.dart';
+import 'package:arcane_frontier/game/laboratory.dart';
+import 'package:arcane_frontier/platform/presentation.dart';
 import 'package:arcane_frontier/session.dart';
 import 'package:flutter/material.dart' hide Form;
 import 'package:flutter/services.dart';
+
+import 'dart:ui' show DisplayFeature, DisplayFeatureType, DisplayFeatureState;
+
 import 'package:flutter_test/flutter_test.dart';
 
+class TestPresentation extends SilentPlatform {
+  @override
+  Future<String?> readPreferences() async =>
+      '{"version":1,"onboardingSeen":true}';
+}
+
 void main() {
+  Future<void>? artLoading;
   Future<void> mount(
     WidgetTester tester,
     MemorySaveStore store,
-    Size size,
-  ) async {
+    Size size, {
+    double scale = 1,
+  }) async {
+    await tester.runAsync(() async {
+      artLoading ??= () async {
+        Flame.images.prefix = 'assets/images/';
+        await Flame.images.loadAll([
+          for (final name in [
+            'ground',
+            'ground_alt',
+            'wall',
+            'water',
+            'ice',
+            'fuel',
+            'roots',
+            'spent',
+            'paper',
+            'fern',
+            'bench',
+            'briar',
+            'specimen',
+            'crates',
+            'entrance',
+          ])
+            '$name.png',
+          for (final kind in ['researcher', 'guardian'])
+            for (final d in Direction.values) '${kind}_${d.name}_motion.png',
+        ]);
+      }();
+      await artLoading;
+    });
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(ArcaneFrontierApp(store: store));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ArcaneFrontierApp(store: store, platform: TestPresentation()),
+    );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 32));
   }
 
-  testWidgets('library prepares a study and returning resumes it', (
+  Future<void> tick(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+  }
+
+  Future<void> continueStudy(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Continue study'));
+    await tick(tester);
+    await tester.tap(find.text('Continue study'));
+    await tick(tester);
+  }
+
+  testWidgets('cover, preparation and play form a complete touch path', (
     tester,
   ) async {
     final store = MemorySaveStore();
     await mount(tester, store, const Size(1000, 800));
-    expect(
-      find.text('A little magic.\nA different possibility.'),
-      findsOneWidget,
-    );
+    expect(find.text('The Field\nAtlas'), findsOneWidget);
+    await tester.tap(find.text('Start a field study'));
+    await tick(tester);
     await tester.tap(find.text(studies.first.title));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    expect(find.byType(CheckboxListTile), findsNWidgets(6));
+    await tick(tester);
+    expect(find.byKey(const ValueKey('prepare-heat/touch')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Begin study · 3/3 prepared'),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tick(tester);
     await tester.ensureVisible(find.text('Begin study · 3/3 prepared'));
+    await tick(tester);
     await tester.tap(find.text('Begin study · 3/3 prepared'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tick(tester);
     expect(LabState.decode(store.value!).step, 0);
-    expect(find.text('Step 0'), findsOneWidget);
-    await tester.tap(find.byTooltip('Field studies'));
-    await tester.pump();
-    await tester.tap(find.text('Resume saved study'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(find.text('Step 0'), findsOneWidget);
+    expect(find.text('Step 0 · the world waits'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets(
-    'inspection and aiming pause; confirmed spell saves exactly one step',
+    'aim is free, cast saves once, and journal consumes keyboard activation',
     (tester) async {
       final store = MemorySaveStore()
         ..value = createStudy('briar', runId: 'ui').encode();
       await mount(tester, store, const Size(1000, 800));
-      await tester.tap(find.text('Inspect · free'));
-      await tester.pump(const Duration(seconds: 3));
-      expect(LabState.decode(store.value!).step, 0);
-      await tester.tap(find.text('Heat'));
-      await tester.tap(find.byTooltip('Aim east'));
-      await tester.pump();
-      expect(find.text('Commit spell'), findsOneWidget);
+      await continueStudy(tester);
+      await tester.tap(find.byKey(const ValueKey('spell-0')));
+      await tick(tester);
       expect(LabState.decode(store.value!).focus, 12);
-      await tester.tap(find.text('Commit spell'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      final saved = LabState.decode(store.value!);
-      expect([saved.step, saved.focus], [1, 11]);
-      expect(saved.at(const Cell(1, 2)), Terrain.fire);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await mount(tester, store, const Size(1000, 800));
-      expect(find.text('Step 1'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
-
-  testWidgets(
-    'long press inspects without committing; Force preview describes blocked landing',
-    (tester) async {
-      final state = createStudy('force-wall', runId: 'accessible');
-      final store = MemorySaveStore()..value = state.encode();
-      await mount(tester, store, const Size(1000, 900));
-      final rect = tester.getRect(find.byType(GameWidget<LabGame>));
-      final layout = BoardLayout(state, rect.width, rect.height);
-      await tester.longPressAt(
-        rect.topLeft + layout.rect(const Cell(1, 0)).center,
-      );
-      await tester.pump();
-      expect(
-        find.textContaining('Defender · 3 health · Strike'),
-        findsOneWidget,
-      );
-      expect(LabState.decode(store.value!).step, 0);
-      await tester.tap(find.text('Force'));
-      await tester.tap(find.byTooltip('Aim east'));
-      await tester.pump();
-      expect(
-        find.textContaining(
-          'Push at 1,0 is blocked; its committed action continues.',
-        ),
-        findsOneWidget,
-      );
-      expect(LabState.decode(store.value!).focus, 12);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
-
-  testWidgets(
-    'focused controls retain Space and Enter activation without world actions',
-    (tester) async {
-      final store = MemorySaveStore()
-        ..value = createStudy('briar', runId: 'focus').encode();
-      await mount(tester, store, const Size(1000, 900));
-      Focus.of(tester.element(find.byIcon(Icons.auto_stories_outlined)))
+      await tester.tap(find.text('Cast east'));
+      await tick(tester);
+      expect(LabState.decode(store.value!).focus, 11);
+      expect(LabState.decode(store.value!).step, 1);
+      Focus.of(tester.element(find.byIcon(Icons.auto_stories_outlined).first))
           .requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(find.text('Field notes'), findsOneWidget);
-      expect(LabState.decode(store.value!).step, 0);
-      Navigator.of(tester.element(find.text('Field notes'))).pop();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
-      await tester.tap(find.text('Heat'));
-      await tester.tap(find.byTooltip('Aim east'));
-      await tester.pump();
-      Focus.of(tester.element(find.text('Inspect · free'))).requestFocus();
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pump();
-      expect(
-        find.text('Choose a cell to inspect. No time passes.'),
-        findsOneWidget,
-      );
-      expect(LabState.decode(store.value!).step, 0);
-      expect(find.text('Commit spell'), findsNothing);
+      await tick(tester);
+      expect(find.text('Field journal'), findsOneWidget);
+      expect(LabState.decode(store.value!).step, 1);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 
-  testWidgets('phone layout and enlarged text keep actions reachable', (
-    tester,
-  ) async {
-    final store = MemorySaveStore()
-      ..value = createStudy('force-water', runId: 'phone').encode();
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await mount(tester, store, const Size(360, 800));
-    await tester.scrollUntilVisible(find.text('Observe'), 250);
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+  for (final vertical in [true, false]) {
+    testWidgets(
+      'fold hinge keeps actions in an unobstructed pane: vertical=$vertical',
+      (tester) async {
+        final size = vertical ? const Size(720, 720) : const Size(800, 740);
+        final hinge = vertical
+            ? const Rect.fromLTWH(354, 0, 12, 720)
+            : const Rect.fromLTWH(0, 364, 800, 12);
+        tester.view.displayFeatures = [
+          DisplayFeature(
+            bounds: hinge,
+            type: DisplayFeatureType.hinge,
+            state: DisplayFeatureState.postureFlat,
+          ),
+        ];
+        addTearDown(tester.view.resetDisplayFeatures);
+        final store = MemorySaveStore()
+          ..value = createStudy('briar', runId: 'hinge').encode();
+        await mount(tester, store, size);
+        await continueStudy(tester);
+        final wait = tester.getRect(find.byTooltip('Wait one step'));
+        final board = tester.getRect(find.byType(GameWidget<LabGame>));
+        expect(wait.overlaps(hinge), isFalse);
+        expect(board.overlaps(hinge), isFalse);
+        expect(board.height, greaterThanOrEqualTo(200));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
+  for (final size in [
+    const Size(320, 568),
+    const Size(390, 844),
+    const Size(800, 360),
+    const Size(720, 720),
+    const Size(768, 1024),
+    const Size(1024, 768),
+  ]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'play actions fit ${size.width}x${size.height} at text $scale',
+        (tester) async {
+          final store = MemorySaveStore()
+            ..value = createStudy('briar', runId: 'layout').encode();
+          await mount(tester, store, size, scale: scale);
+          await continueStudy(tester);
+          expect(find.byTooltip('Wait one step'), findsOneWidget);
+          final wait = tester.getRect(find.byTooltip('Wait one step'));
+          expect(wait.bottom, lessThanOrEqualTo(size.height));
+          expect(wait.left, greaterThanOrEqualTo(0));
+          expect(
+            tester.getSize(find.byType(GameWidget<LabGame>)).height,
+            greaterThanOrEqualTo(200),
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
+  }
 }

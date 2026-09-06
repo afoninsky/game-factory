@@ -12,16 +12,22 @@ moves, and simultaneous lethal damage. Prepare three of six Heat/Cold/Force ×
 Touch/Line spells. Recover and return a sample, or clear a diagnostic threat.
 Optional hints introduce a safe experiment and the contrasting Force situations.
 
-Select Move or a spell, select a direction/cell, and confirm. Inspect, long press,
-aim, open notes, or think without advancing the world. Observe deliberately
-commits one step. Keyboard arrows aim, Enter confirms, Space observes, and Escape
-cancels. Held keys do not repeat commitments.
+Touch directions move once per press; select a spell to aim, then Cast. Adjacent
+board taps preview a move for confirmation; distant taps inspect. Aim, Inspect,
+Journal and settings are free. Wait deliberately commits one shared step.
+Keyboard arrows/WASD move or aim, R enters/commits Aim, Enter confirms, Space
+waits (or casts while aiming), I inspects, J opens the journal and Escape backs
+out. Xbox-position controls use D-pad/left stick, RT, A/B/X/Y, LB/RB, LT, View
+and Menu through the same semantic actions. Hold-repeat is disabled. Settings
+include confirmation movement, handedness, reduced motion, sound and prompt
+family; remapping remains deferred.
 
-The library can resume or replace the single saved study. Restart resets that
-study, including resources and observations. No kill XP or permanent reward is
-awarded. Procedural dungeons, persistent progression, inhabited worlds, and local
-models remain later design stages. P0 is silent; art is original code-drawn
-illustration suitable for evaluating readable mechanics, not a final asset pack.
+P0.2 uses the Field Atlas interface, generated illustrations exported with real
+alpha and directional motion frames, material/light effects, local sound cues,
+and bundled Alegreya/Source Sans 3 fonts. Phone, foldable, tablet and desktop
+layouts preserve complete touch controls; reported hinges keep essential content
+in unobstructed panes. The eight studies remain fixed/resettable. No XP,
+permanent rewards, procedural expedition or local generative model is added.
 
 ## Implementation
 
@@ -31,10 +37,19 @@ illustration suitable for evaluating readable mechanics, not a final asset pack.
 - `lib/game/lab_game.dart`: Flame rendering, targeting, ambient motion and
   concurrent impact feedback. Render time never changes gameplay state.
 - `lib/ui/lab_screen.dart`: Flutter controls, semantic inspection and previews,
-  preparation, recovery and adaptive layout.
+  preparation, recovery and adaptive layout; `lib/ui/atlas_theme.dart` owns tokens
+  and stable accessible button labels.
 - `lib/session.dart` and `lib/platform/`: serialized persistence; an entire step
-  is saved before it appears. Web uses one localStorage value; Android uses an
-  AtomicFile with sync and committed readback. Uncertain writes require recovery.
+  is saved before it appears. Web owns the `arcane_frontier.p0.2.v1` slot through
+  an exclusive Web Lock and imports the validated old P0 slot only if absent.
+  Android uses its compatible AtomicFile with sync and committed readback.
+  Corrupt data is preserved; unsupported durable storage offers explicit unsaved
+  practice. Background views release ownership and reacquire/reload on resume.
+- `lib/input/`: shared semantic controls, free modes, fresh-press gamepad filtering.
+- `art/production/2026-09-06/`, `tool/export_art.py`: generated masters, prompts,
+  export provenance and deterministic owner-authorized image processing.
+- `tool/generate_audio.py`: original offline-generated sound cues. No new runtime
+  dependencies, CDN renderer, remote model, analytics, ads or backend.
 
 The immutable approved contract is located through
 [the design proposal pointer](docs/design/design-proposal.md). The workflow and
@@ -42,11 +57,10 @@ receipts record its later approval and implementation; the dated proposal is
 preserved as the exact decision input. Current technical verification is recorded
 under `docs/evidence/p0/`.
 
-The next presentation revision is finalized in the
-[Field Atlas web prototype contract](docs/design/web-prototype-contract.md).
-Its [implementation handoff](docs/implementation/field-atlas-handoff.md) maps
-that contract to the existing source and catalogue. These are implementation
-requirements; the running P0 behavior described above has not yet changed.
+The [Field Atlas contract](docs/design/web-prototype-contract.md) owns P0.2's
+accepted scope. Its [technical handoff](docs/implementation/field-atlas-handoff.md)
+owns source and catalogue integration. The original B v1 art reference remains
+unchanged; runtime captures are review candidates, not replacement baselines.
 
 ## Commands
 

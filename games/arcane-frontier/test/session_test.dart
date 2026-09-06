@@ -27,6 +27,29 @@ class FaultStore extends MemorySaveStore {
 }
 
 void main() {
+  test('latest background request wins over a queued resume', () async {
+    final store = FaultStore();
+    final session = LabSession(store);
+    await session.load();
+    await session.start(studies.first, studies.first.spells);
+    store.pending = Completer<void>();
+    final commit = session.commit(
+      const Intent.wait(),
+      animation: Duration.zero,
+    );
+    final pause1 = session.suspend();
+    final resume = session.resume();
+    final pause2 = session.suspend();
+    store.pending!.complete();
+    await Future.wait([commit, pause1, resume, pause2]);
+    expect(session.suspended, isTrue);
+    expect(await session.commit(const Intent.wait()), isFalse);
+    expect(session.state!.step, 1);
+    await session.resume();
+    expect(session.suspended, isFalse);
+    expect(session.state!.step, 1);
+    session.dispose();
+  });
   test('a recovery read serializes with restarts and missing storage discards unconfirmed state', () async {
     final store = FaultStore();
     final session = LabSession(store);
