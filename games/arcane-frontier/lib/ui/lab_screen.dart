@@ -55,6 +55,9 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
   late final LabGame game;
   final keys = FocusNode(debugLabel: 'Field actions');
   final boardKeys = FocusNode(debugLabel: 'Battlefield');
+  final recoveryKeys = FocusNode(debugLabel: 'Retry saved study');
+  final artworkKeys = FocusNode(debugLabel: 'Retry artwork');
+  bool _showedRecovery = false;
   final padMapper = PadMapper();
   Timer? _padTimer;
   AtlasPage page = AtlasPage.landing;
@@ -78,6 +81,11 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
       field.presentationReady = game.assetsReady;
       padMapper.requireNeutral();
       _rebuild();
+      if (game.assetError != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && game.assetError != null) artworkKeys.requestFocus();
+        });
+      }
     };
     unawaited(session.load());
     unawaited(preferences.load());
@@ -93,6 +101,12 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
 
   void _changed() {
     if (!mounted) return;
+    if (session.recoveryRequired && !_showedRecovery) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && session.recoveryRequired) recoveryKeys.requestFocus();
+      });
+    }
+    _showedRecovery = session.recoveryRequired;
     game.preview = field.preview;
     game.inspected = field.inspected;
     game.facing = field.facing;
@@ -1406,6 +1420,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
                                 const SizedBox(height: 12),
                                 FilledButton(
                                   autofocus: true,
+                                  focusNode: artworkKeys,
                                   onPressed: game.retryAssets,
                                   child: const Text('Retry artwork'),
                                 ),
@@ -1818,6 +1833,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
       const SizedBox(height: 12),
       OutlinedButton(
         autofocus: true,
+        focusNode: recoveryKeys,
         onPressed: session.busy ? null : session.load,
         child: const Text('Retry saved study'),
       ),
@@ -1847,6 +1863,8 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
     widget.platform.dispose();
     keys.dispose();
     boardKeys.dispose();
+    recoveryKeys.dispose();
+    artworkKeys.dispose();
     super.dispose();
   }
 }

@@ -1,5 +1,6 @@
 import 'package:arcane_frontier/main.dart';
 import 'package:arcane_frontier/game/lab_game.dart';
+import 'package:arcane_frontier/input/semantic_input.dart';
 import 'package:flame/game.dart';
 import 'package:flame/flame.dart';
 import 'package:arcane_frontier/game/fixtures.dart';
@@ -14,9 +15,27 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureType, DisplayFeatureState;
 import 'package:flutter_test/flutter_test.dart';
 
 class TestPresentation extends SilentPlatform {
+  PadSnapshot? pad;
+  @override
+  PadSnapshot? readPad() => pad;
   @override
   Future<String?> readPreferences() async =>
       '{"version":1,"onboardingSeen":true}';
+}
+
+class RecoveryStore extends MemorySaveStore {
+  bool fail = false;
+  @override
+  Future<String?> read() async {
+    if (fail) throw StateError('unreadable');
+    return super.read();
+  }
+
+  @override
+  Future<void> write(String value) async {
+    if (fail) throw StateError('unwritable');
+    return super.write(value);
+  }
 }
 
 void main() {
@@ -26,6 +45,7 @@ void main() {
     MemorySaveStore store,
     Size size, {
     double scale = 1,
+    TestPresentation? platform,
   }) async {
     await tester.runAsync(() async {
       artLoading ??= () async {
@@ -62,7 +82,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
-      ArcaneFrontierApp(store: store, platform: TestPresentation()),
+      ArcaneFrontierApp(store: store, platform: platform ?? TestPresentation()),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 32));
@@ -128,6 +148,39 @@ void main() {
       await tick(tester);
       expect(find.text('Field journal'), findsOneWidget);
       expect(LabState.decode(store.value!).step, 1);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'controller Confirm recovers a failed save instead of spending a world step',
+    (tester) async {
+      final store = RecoveryStore()
+        ..value = createStudy('briar', runId: 'recovery').encode();
+      final platform = TestPresentation();
+      await mount(tester, store, const Size(1000, 800), platform: platform);
+      await continueStudy(tester);
+      store.fail = true;
+      await tester.tap(find.byTooltip('Wait one step'));
+      await tick(tester);
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'Retry saved study',
+      );
+      store.fail = false;
+      platform.pad = PadSnapshot(
+        'recovery-pad',
+        List.filled(17, 0),
+        List.filled(4, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 32));
+      platform.pad = PadSnapshot('recovery-pad', [
+        1,
+        ...List.filled(16, 0),
+      ], List.filled(4, 0));
+      await tick(tester);
+      expect(find.text('Retry saved study'), findsNothing);
+      expect(LabState.decode(store.value!).step, 0);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
