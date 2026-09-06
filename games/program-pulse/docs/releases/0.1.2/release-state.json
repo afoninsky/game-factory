@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "closedTestUpdateReview": null,
+    "closedTestUpdateReview": {
+      "path": "games/program-pulse/docs/releases/0.1.2/evidence/reviews/b701baafa196ca080f232f43f98a1e8f318ecd0d20f765ff8c318996acea9d6a.json",
+      "sha256": "b701baafa196ca080f232f43f98a1e8f318ecd0d20f765ff8c318996acea9d6a"
+    },
     "designDecision": {
       "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1.json",
       "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
