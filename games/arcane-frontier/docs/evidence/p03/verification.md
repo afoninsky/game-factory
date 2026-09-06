@@ -7,6 +7,13 @@ and spells, safe-first tap-to-path navigation and action-then-tile touch input.
 It retains the eight authored studies. Systemic quests, generated expeditions
 and advanced enemy archetypes remain design proposals.
 
+[Independent review](independent-assessment.md) reports PASS with no actionable
+findings for commit `0a74615789d8686f749154094a24f0f3a3a8ed02`.
+Its [own browser probe](independent-browser-checks.json) verifies complete hero
+and north Line tiles clear of the actual HUD in five viewports (including
+550×320), plus physical drag cancellation. Required 2× text coverage comes from
+widget tests; it is not claimed as independent browser coverage.
+
 ## Claim-to-evidence map
 
 | Changed promise | Distinguishing evidence |
@@ -46,7 +53,12 @@ advanced to step 20. No route resumed automatically.
 
 ## Delivery and limits
 
-Final clean source/build/catalogue identities belong in `delivery.json`.
+The [delivery record](delivery.json) binds the clean source archive, web bundle,
+APK identity/signer and running catalogue image. [HTTPS checks](catalogue-checks.json)
+match downloaded main script/APK to the qualified artifacts and initialize both
+retained older versions. The [final HTTPS touch replay](https-runtime-checks.json)
+passes the complete journey, exact cold restore and same-origin asset requests
+against the delivered build, with no page errors.
 Android is compiled from the same shared source and independently host-qualified;
 this web feedback revision does not claim an installed native runtime test.
 Player enjoyment, long-term sandbox balance, physical controllers and TalkBack

@@ -62,9 +62,10 @@ expeditions, progression, systemic quests and advanced enemies are future work.
 The immutable approved contract is located through
 [the design proposal pointer](docs/design/design-proposal.md). The workflow and
 receipts record its later approval and implementation; the dated proposal is
-preserved as the exact decision input. P0.2 technical verification is recorded in the
-[verification report](docs/evidence/p02/verification.md); `docs/evidence/p0/`
-retains the earlier proof.
+preserved as the exact decision input. Current P0.3 technical verification is recorded in the
+[verification report](docs/evidence/p03/verification.md);
+[P0.2 evidence](docs/evidence/p02/verification.md) and `docs/evidence/p0/`
+retain the earlier proof.
 
 The [mobile exploration contract](docs/design/mobile-exploration.md) owns P0.3's
 requested changes and future environment/quest/enemy direction. The
