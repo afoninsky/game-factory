@@ -12,22 +12,28 @@ moves, and simultaneous lethal damage. Prepare three of six Heat/Cold/Force ×
 Touch/Line spells. Recover and return a sample, or clear a diagnostic threat.
 Optional hints introduce a safe experiment and the contrasting Force situations.
 
-Touch directions move once per press; select a spell to aim, then Cast. Adjacent
-board taps preview a move for confirmation; distant taps inspect. Aim, Inspect,
-Journal and settings are free. Wait deliberately commits one shared step.
-Keyboard arrows/WASD move or aim, R enters/commits Aim, Enter confirms, Space
-waits (or casts while aiming), I inspects, J opens the journal and Escape backs
-out. Xbox-position controls use D-pad/left stick, RT, A/B/X/Y, LB/RB, LT, View
-and Menu through the same semantic actions. Hold-repeat is disabled. Settings
-include confirmation movement, handedness, reduced motion, sound and prompt
-family; remapping remains deferred.
+P0.3 fills the viewport with the illustrated world and overlays a small resource
+HUD and action kit. Tap a tile to follow the shortest safe eight-direction path;
+if only a dangerous route exists, tap again to accept the risk. Each tile is one
+saved shared step. Walls, roots and occupied corners prevent diagonal squeezing.
+Walking stops when danger changes, input interrupts it, a menu opens, saving
+fails or the app backgrounds. No route is persisted or resumed automatically.
 
-P0.2 uses the Field Atlas interface, generated illustrations exported with real
-alpha and directional motion frames, material/light effects, local sound cues,
-and bundled Alegreya/Source Sans 3 fonts. Phone, foldable, tablet and desktop
-layouts preserve complete touch controls; reported hinges keep essential content
-in unobstructed panes. The eight studies remain fixed/resettable. No XP,
-permanent rewards, procedural expedition or local generative model is added.
+Select a spell, then tap an aligned tile to cast once in any of eight directions.
+Touch reaches one cell; Line reaches three, stopping at stone and stone corners.
+Inspect is free. To collect or return a specimen, stand on it, select Interact,
+then tap your tile. Wait deliberately advances one shared step. Drag pans and
+Recenter restores the view. Menus and the journal leave the world paused.
+Keyboard arrows/WASD remain cardinal alternate controls. Controller development
+is deferred; the existing mapping remains available without new qualification.
+
+Phone, foldable, tablet and desktop layouts use the same touch actions. Reported
+hinges keep the camera focus and HUD in an unobstructed pane while the background
+fills the display. HUD targets are at least 48 logical pixels; compact spell
+views can use 32-pixel world tiles with pan/recenter. Generated illustrations,
+material/light effects, local sound cues and bundled fonts retain Field Atlas's
+accepted visual identity. The eight studies remain fixed/resettable. Seeded
+expeditions, progression, systemic quests and advanced enemies are future work.
 
 ## Implementation
 
@@ -40,12 +46,14 @@ permanent rewards, procedural expedition or local generative model is added.
   preparation, recovery and adaptive layout; `lib/ui/atlas_theme.dart` owns tokens
   and stable accessible button labels.
 - `lib/session.dart` and `lib/platform/`: serialized persistence; an entire step
-  is saved before it appears. Web owns the `arcane_frontier.p0.2.v1` slot through
-  an exclusive Web Lock and imports the validated old P0 slot only if absent.
-  Android uses its compatible AtomicFile with sync and committed readback.
+  is saved before it appears. Web owns the `arcane_frontier.p0.3.v1` slot through
+  an exclusive Web Lock and imports validated P0.2 (then P0) only when absent.
+  Android writes a separate P0.3 AtomicFile with sync/readback and reads the
+  older file only if the new file is absent. Older slots are left unchanged.
   Corrupt data is preserved; unsupported durable storage offers explicit unsaved
   practice. Background views release ownership and reacquire/reload on resume.
-- `lib/input/`: shared semantic controls, free modes, fresh-press gamepad filtering.
+- `lib/game/pathfinding.dart`: safe-first equal-cost BFS over the physical rules.
+- `lib/input/`: interruptible saved journeys, free modes and alternate controls.
 - `art/production/2026-09-06/`, `tool/export_art.py`: generated masters, prompts,
   export provenance and deterministic owner-authorized image processing.
 - `tool/generate_audio.py`: original offline-generated sound cues. No new runtime
@@ -58,7 +66,9 @@ preserved as the exact decision input. P0.2 technical verification is recorded i
 [verification report](docs/evidence/p02/verification.md); `docs/evidence/p0/`
 retains the earlier proof.
 
-The [Field Atlas contract](docs/design/web-prototype-contract.md) owns P0.2's
+The [mobile exploration contract](docs/design/mobile-exploration.md) owns P0.3's
+requested changes and future environment/quest/enemy direction. The
+[Field Atlas contract](docs/design/web-prototype-contract.md) retains P0.2's
 accepted scope. Its [technical handoff](docs/implementation/field-atlas-handoff.md)
 owns source and catalogue integration. The original B v1 art reference remains
 unchanged; runtime captures are review candidates, not replacement baselines.

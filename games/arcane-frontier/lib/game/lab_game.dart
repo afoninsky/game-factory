@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flame/events.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart' hide Intent;
 import 'package:flutter/services.dart' show rootBundle;
@@ -21,7 +20,11 @@ class BoardLayout {
     Offset pan = Offset.zero,
     Offset? focus,
     Iterable<Cell> reveal = const [],
+    Rect? view,
   }) {
+    final area = view ?? Rect.fromLTWH(0, 0, width, height);
+    width = area.width;
+    height = area.height;
     minX = state.tiles.keys.map((c) => c.x).reduce(math.min) - 1;
     minY = state.tiles.keys.map((c) => c.y).reduce(math.min) - 1;
     columns = state.tiles.keys.map((c) => c.x).reduce(math.max) - minX + 2;
@@ -54,7 +57,7 @@ class BoardLayout {
     final y = rows * side <= height
         ? (height - rows * side) / 2
         : height / 2 - (center.dy - minY + .5) * side;
-    origin = Offset(x, y) + pan;
+    origin = area.topLeft + Offset(x, y) + pan;
   }
   late final int minX, minY, columns, rows;
   late double side;
@@ -71,13 +74,16 @@ class BoardLayout {
   );
 }
 
-class LabGame extends FlameGame with TapCallbacks {
+class LabGame extends FlameGame {
   LabGame(this.session, this.select) {
     session.addListener(_captureStep);
   }
   final LabSession session;
   final void Function(Cell) select;
   Intent? preview;
+  Rect? viewRegion;
+  Spell? targetSpell;
+  List<Cell> route = const [];
   Cell? inspected;
   Direction facing = Direction.east;
   bool reducedMotion = false;
@@ -132,7 +138,7 @@ class LabGame extends FlameGame with TapCallbacks {
         _art[name] = await _loadImage('$name.png');
       }
       for (final kind in ['researcher', 'guardian']) {
-        for (final d in Direction.values) {
+        for (final d in Direction.cardinals) {
           _art['${kind}_${d.name}'] = await _loadImage(
             '${kind}_${d.name}_motion.png',
           );
@@ -209,11 +215,32 @@ class LabGame extends FlameGame with TapCallbacks {
     } else if (preview?.kind == ActionKind.move) {
       reveal.add(state.hero.cell.toward(preview!.direction!));
     }
+    if (targetSpell != null) {
+      final all = <Cell>{
+        state.hero.cell,
+        for (final d in Direction.values) ...footprint(state, targetSpell!, d),
+      };
+      final area = viewRegion ?? Rect.fromLTWH(0, 0, width, height);
+      final spanX =
+          all.map((c) => c.x).reduce(math.max) -
+          all.map((c) => c.x).reduce(math.min) +
+          2;
+      final spanY =
+          all.map((c) => c.y).reduce(math.max) -
+          all.map((c) => c.y).reduce(math.min) +
+          2;
+      // Keep all rays visible where possible, retaining usable world targets.
+      if (math.min((area.width - 24) / spanX, (area.height - 24) / spanY) >=
+          32) {
+        reveal.addAll(all);
+      }
+    }
     return BoardLayout(
       state,
       width,
       height,
-      pan: reveal.isEmpty ? _pan : Offset.zero,
+      pan: _pan,
+      view: viewRegion,
       focus: center,
       reveal: reveal,
     );
@@ -252,22 +279,6 @@ class LabGame extends FlameGame with TapCallbacks {
   void onDispose() {
     session.removeListener(_captureStep);
     super.onDispose();
-  }
-
-  @override
-  void onTapUp(TapUpEvent event) {
-    if (!assetsReady ||
-        session.state == null ||
-        session.busy ||
-        session.suspended) {
-      return;
-    }
-    select(
-      layoutFor(
-        size.x,
-        size.y,
-      ).cellAt(Offset(event.localPosition.x, event.localPosition.y)),
-    );
   }
 
   @override
@@ -370,6 +381,44 @@ class LabGame extends FlameGame with TapCallbacks {
         );
       }
     }
+    if (route.isNotEmpty) {
+      final path = Path()
+        ..moveTo(
+          layout.rect(state.hero.cell).center.dx,
+          layout.rect(state.hero.cell).center.dy,
+        );
+      for (final cell in route) {
+        final center = layout.rect(cell).center;
+        path.lineTo(center.dx, center.dy);
+        canvas.drawCircle(center, s * .055, Paint()..color = atlasRaised);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = atlasRaised.withAlpha(180)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      _corners(
+        canvas,
+        layout.rect(route.last).deflate(s * .12),
+        atlasRaised,
+        2,
+      );
+    }
+    if (targetSpell != null) {
+      final color = elementColor(targetSpell!.magic);
+      for (final d in Direction.values) {
+        for (final cell in footprint(state, targetSpell!, d)) {
+          _corners(
+            canvas,
+            layout.rect(cell).deflate(s * .08),
+            color.withAlpha(150),
+            1.5,
+          );
+        }
+      }
+    }
     final p = preview;
     if (p != null && p.direction != null) {
       final cells = p.kind == ActionKind.cast
@@ -393,8 +442,12 @@ class LabGame extends FlameGame with TapCallbacks {
           (a) => cells.contains(a.cell),
         )) {
           final dest = actor.cell.toward(p.direction!);
-          final blocked =
-              !walkable(state.at(dest)) || state.occupant(dest) != null;
+          final blocked = !canStep(
+            state,
+            actor.cell,
+            p.direction!,
+            movingId: actor.id,
+          );
           final r = layout.rect(dest).deflate(s * .1);
           _corners(canvas, r, blocked ? atlasCopper : color, 2);
           if (blocked) {
@@ -594,7 +647,8 @@ class LabGame extends FlameGame with TapCallbacks {
           ? (delta.x > 0 ? Direction.east : Direction.west)
           : (delta.y > 0 ? Direction.south : Direction.north);
     }
-    final image = _art['${hero ? 'researcher' : 'guardian'}_${direction.name}'];
+    final image =
+        _art['${hero ? 'researcher' : 'guardian'}_${direction.artFacing.name}'];
     if (image == null) return;
     final dead = a.hp <= 0;
     final hit = before != null && a.hp < before.hp && _progress < 1;

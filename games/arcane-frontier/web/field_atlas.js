@@ -1,6 +1,6 @@
 // Browser capabilities stay behind the same game-owned Dart interfaces as Android.
 (() => {
-  const saveKey = 'arcane_frontier.p0.2.v1';
+  const saveKey = 'arcane_frontier.p0.3.v1';
   const oldKey = 'arcane_frontier.p0.v1';
   const prefsKey = 'arcane_frontier.presentation.v1';
   let unlock = null;
@@ -16,7 +16,7 @@
       if (acquisition) return acquisition;
       if (!navigator.locks) return Promise.resolve('unsupported');
       acquisition = new Promise(resolve => {
-        navigator.locks.request('arcane_frontier.p0.2.writer', {ifAvailable: true}, lock => {
+        navigator.locks.request('arcane_frontier.p0.3.writer', {ifAvailable: true}, lock => {
           if (!lock) { resolve('elsewhere'); return; }
           return new Promise(release => { unlock = release; resolve('ready'); });
         }).catch(() => resolve('unsupported'));
@@ -28,7 +28,7 @@
       if (!unlock) throw new Error('Study has no writer ownership');
       return localStorage.getItem(saveKey);
     },
-    legacy() { return localStorage.getItem(oldKey); },
+    legacy() { return localStorage.getItem('arcane_frontier.p0.2.v1') ?? localStorage.getItem(oldKey); },
     write(value) {
       if (!unlock) throw new Error('Study has no writer ownership');
       localStorage.setItem(saveKey, value);

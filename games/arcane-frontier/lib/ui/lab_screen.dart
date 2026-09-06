@@ -66,6 +66,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
   String? _controllerId;
   bool _usingController = false;
   String _soundStep = '';
+  bool _consumeWorldTap = false;
 
   @override
   void initState() {
@@ -76,7 +77,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
     field = FieldController(session, preferences)
       ..presentationReady = false
       ..addListener(_changed);
-    game = LabGame(session, field.selectCell);
+    game = LabGame(session, _selectTile);
     game.onAssetsChanged = () {
       field.presentationReady = game.assetsReady;
       padMapper.requireNeutral();
@@ -110,6 +111,8 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
     game.preview = field.preview;
     game.inspected = field.inspected;
     game.facing = field.facing;
+    game.targetSpell = field.mode == FieldMode.aim ? field.spell : null;
+    game.route = field.route;
     final s = session.state;
     if (s != null) {
       final key = '${s.runId}:${s.step}';
@@ -142,6 +145,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    field.stopWalking();
     padMapper.requireNeutral();
     if (state == AppLifecycleState.resumed) {
       unawaited(session.resume());
@@ -202,7 +206,15 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
       }
       return;
     }
-    if (session.busy) return;
+    if (session.busy &&
+        ![
+          AtlasAction.menu,
+          AtlasAction.journal,
+          AtlasAction.palette,
+          AtlasAction.cancel,
+        ].contains(action)) {
+      return;
+    }
     switch (action) {
       case AtlasAction.journal:
         unawaited(_journal());
@@ -274,6 +286,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
     String title,
     Widget Function(BuildContext) content,
   ) async {
+    field.stopWalking();
     _modalDepth++;
     padMapper.requireNeutral();
     preferences.cue('ui');
@@ -323,6 +336,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
   }
 
   Future<bool> _confirmReplace(String title) async {
+    field.stopWalking();
     _modalDepth++;
     padMapper.requireNeutral();
     try {
@@ -457,7 +471,7 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
           ),
           const SizedBox(height: 18),
           const Text(
-            'Moves, casts, interactions and Wait advance the world together. Aiming, inspection and your journal give you time to think.',
+            'Tap a tile to walk there, including diagonally. Select a spell, then tap a marked tile to cast. Inspect is free; Interact acts on the tile beneath you. Every movement step, cast, interaction and Wait advances the world together. Tap again or Stop to interrupt walking.',
           ),
           const SizedBox(height: 18),
           Text(
@@ -552,13 +566,13 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
         const Eyebrow('Basic directions'),
         const SizedBox(height: 10),
         const Text(
-          'Move onto the specimen and use Take specimen. Carry it back to the entrance and use Return specimen. Thinking, aiming and inspection do not advance time.',
+          'Walk onto the specimen, select Interact, then tap your tile to collect it. Carry it to the entrance and repeat to return it. Thinking, aiming and inspection do not advance time.',
         ),
         const SizedBox(height: 12),
         Text(
           _usingController
               ? '${_glyph('A', '×', 'South')} confirms · ${_glyph('B', '○', 'East')} cancels · X inspects · Y waits. RT enters aim and casts on a fresh press.'
-              : 'Touch the direction pad to move. Select a spell to aim, then Cast. Keyboard: WASD/arrows, R aim, Enter confirm, E interact, Space wait, I inspect, J journal.',
+              : 'Tap a tile to walk in any of eight directions. Select a spell, then tap a marked tile to cast. Inspect and Interact also select a tile. Tap again or Stop to interrupt walking. Keyboard: WASD/arrows, R aim, Enter confirm, E interact, Space wait, I inspect, J journal.',
         ),
         if (session.state != null) ...[
           const SizedBox(height: 20),
@@ -722,7 +736,9 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Confirm movement'),
-            subtitle: const Text('Preview each direction before taking a step'),
+            subtitle: const Text(
+              'Preview the route; tap its destination again to walk',
+            ),
             value: preferences.confirmMovement,
             onChanged: (v) {
               preferences.confirmMovement = v;
@@ -818,31 +834,25 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
   Widget build(BuildContext context) {
     game.reducedMotion =
         preferences.reducedMotion || MediaQuery.disableAnimationsOf(context);
-    final verticalHinge = MediaQuery.of(context).displayFeatures.any(
-      (f) =>
-          f.bounds.width > 0 &&
-          f.bounds.height >= MediaQuery.sizeOf(context).height * .7,
-    );
+    final playing = page == AtlasPage.play && session.state != null;
     final content = session.loading
         ? const Center(child: CircularProgressIndicator())
-        : page == AtlasPage.play && session.state != null
+        : playing
         ? _play()
         : page == AtlasPage.studies
         ? _studies()
         : _landing();
     return Scaffold(
-      body: SafeArea(
-        child: Semantics(
-          label: 'Arcane Frontier game ready',
-          container: true,
-          child: Focus(
-            autofocus: true,
-            focusNode: keys,
-            onKeyEvent: _key,
-            child: page == AtlasPage.play && verticalHinge
-                ? content
-                : DisplayFeatureSubScreen(child: content),
-          ),
+      body: Semantics(
+        label: 'Arcane Frontier game ready',
+        container: true,
+        child: Focus(
+          autofocus: true,
+          focusNode: keys,
+          onKeyEvent: _key,
+          child: playing
+              ? content
+              : SafeArea(child: DisplayFeatureSubScreen(child: content)),
         ),
       ),
     );
@@ -1145,627 +1155,527 @@ class _LaboratoryScreenState extends State<LaboratoryScreen>
     ),
   );
 
+  void _selectTile(Cell cell) {
+    if (_consumeWorldTap) {
+      _consumeWorldTap = false;
+      return;
+    }
+    if (_modalDepth > 0) return;
+    _touch(() => unawaited(field.selectCell(cell)));
+  }
+
+  Rect _playPane(Size size) {
+    final media = MediaQuery.of(context), padding = media.padding;
+    var pane = Rect.fromLTRB(
+      padding.left,
+      padding.top,
+      size.width - padding.right,
+      size.height - padding.bottom,
+    );
+    for (final feature in media.displayFeatures) {
+      final hinge = feature.bounds;
+      List<Rect> parts = [];
+      if (hinge.width > 0 && hinge.height >= size.height * .7) {
+        parts = [
+          Rect.fromLTRB(pane.left, pane.top, hinge.left, pane.bottom),
+          Rect.fromLTRB(hinge.right, pane.top, pane.right, pane.bottom),
+        ];
+      } else if (hinge.height > 0 && hinge.width >= size.width * .7) {
+        parts = [
+          Rect.fromLTRB(pane.left, pane.top, pane.right, hinge.top),
+          Rect.fromLTRB(pane.left, hinge.bottom, pane.right, pane.bottom),
+        ];
+      }
+      if (parts.isNotEmpty) {
+        parts.sort(
+          (a, b) => (b.width * b.height).compareTo(a.width * a.height),
+        );
+        pane = parts.first;
+      }
+    }
+    return pane;
+  }
+
   Widget _play() => LayoutBuilder(
     builder: (context, box) {
-      final s = session.state!;
-      final wide = box.maxWidth >= 700;
-      final short = box.maxHeight < 600;
+      final s = session.state!, pane = _playPane(box.biggest);
+      final compact = pane.height < 520 && pane.width >= 520;
       final largeText = MediaQuery.textScalerOf(context).scale(16) > 24;
-      final controlPanel = _controls(s, compact: short || largeText);
-      if (wide) {
-        final hinges = MediaQuery.of(context).displayFeatures.where(
-          (f) => f.bounds.width > 0 && f.bounds.height >= box.maxHeight * .7,
-        );
-        final hinge = hinges.isEmpty ? null : hinges.first.bounds;
-        final panelWidth = hinge == null
-            ? math.min(360.0, box.maxWidth * .4)
-            : box.maxWidth - hinge.right;
-        final side = SizedBox(
-          width: panelWidth,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              children: [
-                if (!short) ...[
-                  const Eyebrow('Your repertoire'),
-                  const SizedBox(height: 16),
-                ],
-                controlPanel,
-                if (!short) ...[
-                  const SizedBox(height: 16),
-                  Expanded(child: SingleChildScrollView(child: _fieldNotes(s))),
-                ],
-              ],
-            ),
-          ),
-        );
-        return Row(
-          children: [
-            Expanded(
-              child: Column(
+      final kitHeight = compact ? 116.0 : 178.0;
+      game.viewRegion = Rect.fromLTRB(
+        pane.left + 10,
+        pane.top + 82,
+        pane.right - 10,
+        math.max(pane.top + 180, pane.bottom - kitHeight),
+      );
+      final playing =
+          s.outcome == Outcome.exploring &&
+          !session.recoveryRequired &&
+          game.assetError == null;
+      return Stack(
+        children: [
+          Positioned.fill(child: _board(s)),
+          if (playing) ...[
+            Positioned(
+              top: pane.top + 10,
+              left: pane.left + 12,
+              right: box.maxWidth - pane.right + 12,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _header(s, compact: short || largeText),
-                  Expanded(child: _board(s)),
+                  _hudSurface(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _resource(
+                            Icons.favorite,
+                            '${s.hero.hp}',
+                            atlasCopper,
+                            'Health ${s.hero.hp}',
+                          ),
+                          const SizedBox(width: 12),
+                          _resource(
+                            Icons.diamond_outlined,
+                            '${s.focus}',
+                            elementColor(Magic.cold),
+                            'Focus ${s.focus}',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  _hudIcon(
+                    'Field journal',
+                    Icons.auto_stories_outlined,
+                    _journal,
+                  ),
+                  const SizedBox(width: 6),
+                  _hudIcon('Pause and settings', Icons.menu, _settings),
                 ],
               ),
             ),
-            SizedBox(
-              width: hinge?.width ?? 1,
-              child: const ColoredBox(color: atlasLine),
+            Positioned(
+              left: pane.left + 12,
+              top: pane.top + (largeText ? 66 : 58),
+              child: IgnorePointer(
+                child: Text(
+                  session.temporary ? 'UNSAVED PRACTICE' : 'THE GLASSHOUSE',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1.6,
+                    color: atlasRaised,
+                    shadows: [Shadow(color: atlasInk, blurRadius: 5)],
+                  ),
+                ),
+              ),
             ),
-            side,
+            Positioned(
+              left: pane.left + 12,
+              right: box.maxWidth - pane.right + 12,
+              bottom: box.maxHeight - pane.bottom + 10,
+              child: Align(
+                alignment: preferences.leftHanded
+                    ? Alignment.bottomLeft
+                    : Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: compact ? 620 : 370),
+                  child: _fieldKit(s, compact: compact, largeText: largeText),
+                ),
+              ),
+            ),
           ],
-        );
-      }
-      return Column(
-        children: [
-          _header(s, compact: short || largeText),
-          Expanded(child: _board(s)),
-          Padding(
-            padding: EdgeInsets.fromLTRB(12, short ? 6 : 10, 12, 8),
-            child: controlPanel,
-          ),
         ],
       );
     },
   );
 
-  Widget _header(LabState s, {required bool compact}) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    child: Column(
-      children: [
-        Row(
-          children: [
-            AtlasIconButton(
-              tooltip: 'Pause and settings',
-              onPressed: _settings,
-              icon: const Icon(Icons.menu_book_outlined),
+  Widget _hudSurface({required Widget child, bool dark = false}) => Material(
+    color: dark ? atlasInk.withAlpha(240) : atlasRaised.withAlpha(245),
+    elevation: 4,
+    shadowColor: Colors.black.withAlpha(90),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: dark ? atlasMuted : atlasLine, width: .8),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+
+  Widget _hudIcon(String label, IconData icon, VoidCallback? action) =>
+      _hudSurface(
+        child: AtlasIconButton(
+          tooltip: label,
+          onPressed: action,
+          icon: Icon(icon, size: 22),
+          style: IconButton.styleFrom(
+            side: BorderSide.none,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
             ),
-            Expanded(
-              child: Text(
-                compact
-                    ? 'The Glasshouse'
-                    : studies
-                          .firstWhere((study) => study.id == s.fixture)
-                          .title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            AtlasIconButton(
-              tooltip: 'Field journal',
-              onPressed: _journal,
-              icon: const Icon(Icons.auto_stories_outlined),
-            ),
-          ],
+          ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      );
+
+  Widget _resource(IconData icon, String value, Color color, String label) =>
+      Semantics(
+        label: label,
+        child: ExcludeSemantics(
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _resource(
-                Icons.favorite,
-                '${s.hero.hp}',
-                atlasCopper,
-                'Health ${s.hero.hp}',
-              ),
-              const SizedBox(width: 16),
-              _resource(
-                Icons.diamond_outlined,
-                '${s.focus}',
-                elementColor(Magic.cold),
-                'Focus ${s.focus}',
-              ),
-              const Spacer(),
-              Flexible(
-                child: Text(
-                  session.temporary
-                      ? 'Unsaved practice'
-                      : s.clearThreat
-                      ? 'Clear the threat'
-                      : s.sample == SampleStatus.carried
-                      ? 'Return specimen'
-                      : 'Find the specimen',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, color: atlasMuted),
+              Icon(icon, color: color, size: 18),
+              const SizedBox(width: 5),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
         ),
-      ],
-    ),
-  );
+      );
 
-  Widget _resource(
-    IconData icon,
-    String value,
-    Color color,
-    String semantics,
-  ) => Semantics(
-    label: semantics,
-    child: ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 21),
-          const SizedBox(width: 6),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _board(LabState s) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    child: DecoratedBox(
-      decoration: BoxDecoration(border: Border.all(color: atlasInk, width: 2)),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: ClipRect(
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final layout = game.layoutFor(box.maxWidth, box.maxHeight);
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: GestureDetector(
-                      onLongPressStart: (details) =>
-                          field.inspect(layout.cellAt(details.localPosition)),
-                      onPanUpdate: (details) {
-                        game.panBy(details.delta);
-                        setState(() {});
-                      },
-                      child: GameWidget<LabGame>(
-                        game: game,
-                        focusNode: boardKeys,
-                        autofocus: false,
-                        loadingBuilder: (context) =>
-                            const Center(child: CircularProgressIndicator()),
-                        errorBuilder: (context, error) => Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(18),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  'The field artwork could not be loaded.',
-                                ),
-                                const SizedBox(height: 10),
-                                FilledButton(
-                                  onPressed: () {
-                                    game.retryAssets();
-                                    setState(() {});
-                                  },
-                                  child: const Text('Retry artwork'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  for (final cell in s.tiles.keys)
-                    if (layout
-                        .rect(cell)
-                        .overlaps(
-                          Offset.zero & Size(box.maxWidth, box.maxHeight),
-                        ))
-                      Positioned.fromRect(
-                        rect: layout.rect(cell),
-                        child: Semantics(
-                          button: true,
-                          label: '${describeCell(s, cell)}. Cell $cell',
-                          onTap: () => field.selectCell(cell),
-                          child: const IgnorePointer(child: SizedBox.expand()),
-                        ),
-                      ),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: AtlasIconButton.filledTonal(
-                      tooltip: 'Recenter view',
-                      style: IconButton.styleFrom(
-                        backgroundColor: atlasRaised,
-                        foregroundColor: atlasInk,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      onPressed: () {
-                        game.recenter();
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.center_focus_strong, size: 20),
-                    ),
-                  ),
-                  Positioned(
-                    left: 8,
-                    bottom: 6,
-                    child: IgnorePointer(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        color: atlasRaised.withAlpha(235),
-                        child: Text(
-                          session.busy
-                              ? 'One shared step…'
-                              : 'Step ${s.step} · the world waits',
-                          style: const TextStyle(fontSize: 14, color: atlasInk),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (game.assetError != null)
-                    Positioned.fill(
-                      child: ColoredBox(
-                        color: atlasPaper,
-                        child: Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  'The field artwork could not be loaded.',
-                                ),
-                                const SizedBox(height: 12),
-                                FilledButton(
-                                  autofocus: true,
-                                  focusNode: artworkKeys,
-                                  onPressed: game.retryAssets,
-                                  child: const Text('Retry artwork'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (s.outcome != Outcome.exploring && !session.busy)
-                    Positioned.fill(
-                      child: ColoredBox(
-                        color: atlasPaper.withAlpha(210),
-                        child: Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(20),
-                            child: _result(s),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (session.recoveryRequired ||
-                      session.error != null && session.state == null)
-                    Positioned.fill(
-                      child: ColoredBox(
-                        color: atlasPaper.withAlpha(245),
-                        child: Center(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(20),
-                            child: _recovery(),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _controls(LabState s, {required bool compact}) {
-    final active = field.active, mode = field.mode;
-    final invalid = field.preview == null
-        ? null
-        : invalidReason(s, field.preview!);
-    final canInteract =
-        invalidReason(s, const Intent(ActionKind.interact)) == null;
+  Widget _fieldKit(
+    LabState s, {
+    required bool compact,
+    required bool largeText,
+  }) {
+    final enabled = field.available;
     final status =
         session.error ??
         field.notice ??
-        (mode == FieldMode.inspect
-            ? describeCell(s, field.inspected ?? s.hero.cell).split('\n').first
-            : field.preview != null
-            ? previewDescription(s, field.preview!)
-            : _usingController
-            ? 'RT aim · ${_glyph('X', '□', 'West')} inspect · ${_glyph('Y', '△', 'North')} wait'
-            : 'Move to explore · select a spell to aim');
-    final primary = mode == FieldMode.inspect
-        ? 'Read detail'
-        : field.preview?.kind == ActionKind.move
-        ? 'Confirm move'
-        : mode == FieldMode.aim
-        ? 'Cast ${field.facing.name}'
-        : canInteract
-        ? (s.sample == SampleStatus.carried
-              ? 'Return specimen'
-              : 'Take specimen')
-        : 'Aim spell';
-    final movePad = SizedBox(
-      width: 144,
-      height: 144,
-      child: Stack(
-        children: [
-          for (final d in Direction.values)
-            Positioned(
-              left: d == Direction.west
-                  ? 0
-                  : d == Direction.east
-                  ? 96
-                  : 48,
-              top: d == Direction.north
-                  ? 0
-                  : d == Direction.south
-                  ? 96
-                  : 48,
-              child: SizedBox.square(
-                dimension: 48,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: active
-                      ? () => _touch(() => field.direction(d))
-                      : null,
-                  child: AtlasTooltip(
-                    message:
-                        '${mode == FieldMode.aim
-                            ? 'Aim'
-                            : mode == FieldMode.inspect
-                            ? 'Inspect'
-                            : 'Move'} ${d.name}',
-                    child: Icon(switch (d) {
-                      Direction.north => Icons.north,
-                      Direction.east => Icons.east,
-                      Direction.south => Icons.south,
-                      Direction.west => Icons.west,
-                    }, size: 22),
-                  ),
-                ),
-              ),
-            ),
-          const Positioned(
-            left: 48,
-            top: 48,
-            child: SizedBox.square(
-              dimension: 48,
-              child: Center(
-                child: Icon(
-                  Icons.explore_outlined,
-                  color: atlasMuted,
-                  size: 22,
-                ),
-              ),
+        (field.walking
+            ? 'Walking · tap the world or Stop to interrupt'
+            : field.mode == FieldMode.aim
+            ? '${field.spell!.name} · ${field.spell!.cost} focus · tap a marked tile'
+            : field.mode == FieldMode.inspect
+            ? 'Inspect · tap a tile, or read its detail'
+            : field.mode == FieldMode.interact
+            ? 'Interact · tap the tile beneath you'
+            : s.step == 0
+            ? 'Tap a tile to walk · select a spell to experiment'
+            : 'Tap a tile to walk');
+    final spells = Row(
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: _spellButton(
+              s.prepared[i],
+              i,
+              compact: compact || largeText,
             ),
           ),
         ],
-      ),
+      ],
     );
-    final actionPad = Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 48,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              onPressed: active && invalid == null
-                  ? () => _touch(() {
-                      if (mode == FieldMode.inspect) {
-                        unawaited(_inspectionDetail());
-                      } else if (field.preview != null) {
-                        unawaited(field.submit(field.preview!));
-                      } else if (canInteract) {
-                        field.handle(AtlasAction.confirm);
-                      } else {
-                        field.selectSpell(field.spellIndex);
-                      }
-                    })
-                  : null,
-              child: compact
-                  ? AtlasTooltip(
-                      message: primary,
-                      child: Icon(
-                        mode == FieldMode.inspect
-                            ? Icons.search
-                            : mode == FieldMode.explore && !canInteract
-                            ? Icons.auto_awesome
-                            : Icons.check,
-                      ),
-                    )
-                  : Text(primary, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
+    final tools = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _hudIcon(
+          field.mode == FieldMode.explore ? 'Inspect' : 'Cancel selection',
+          field.mode == FieldMode.explore ? Icons.search : Icons.close,
+          enabled
+              ? () => _touch(() {
+                  if (field.mode == FieldMode.explore) {
+                    field.inspect(s.hero.cell);
+                  } else {
+                    field.cancel();
+                  }
+                })
+              : null,
+        ),
+        const SizedBox(width: 6),
+        if (field.walking)
+          _hudIcon(
+            'Stop walking',
+            Icons.stop_rounded,
+            () => _touch(() => field.stopWalking(message: 'Walking stopped.')),
+          )
+        else
+          _hudIcon(
+            'Interact',
+            Icons.front_hand_outlined,
+            enabled ? () => _touch(field.selectInteract) : null,
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: AtlasIconButton.outlined(
-                  tooltip: mode == FieldMode.explore && field.preview == null
-                      ? 'Inspect'
-                      : 'Cancel selection',
-                  onPressed: active
-                      ? () => _touch(
-                          () =>
-                              mode == FieldMode.explore && field.preview == null
-                              ? field.inspect(s.hero.cell)
-                              : field.cancel(),
-                        )
-                      : null,
-                  icon: Icon(
-                    mode == FieldMode.explore && field.preview == null
-                        ? Icons.search
-                        : Icons.close,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: AtlasIconButton.outlined(
-                  tooltip: 'Wait one step',
-                  onPressed: active && mode == FieldMode.explore
-                      ? () => _touch(() => field.handle(AtlasAction.wait))
-                      : null,
-                  icon: const Icon(Icons.hourglass_bottom),
-                ),
-              ),
-            ],
-          ),
-          if (!compact)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                mode == FieldMode.inspect
-                    ? 'Inspection is free'
-                    : mode == FieldMode.aim
-                    ? 'Aiming is free'
-                    : preferences.confirmMovement
-                    ? 'Confirm each move'
-                    : 'One press · one step',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: atlasMuted),
-              ),
-            ),
+        const SizedBox(width: 6),
+        _hudIcon(
+          'Wait one step',
+          Icons.hourglass_bottom,
+          field.active && field.mode == FieldMode.explore
+              ? () => _touch(() => field.handle(AtlasAction.wait))
+              : null,
+        ),
+        const SizedBox(width: 6),
+        _hudIcon('Recenter view', Icons.center_focus_strong, () {
+          field.stopWalking();
+          game.recenter();
+          setState(() {});
+        }),
+        if (field.mode == FieldMode.inspect) ...[
+          const SizedBox(width: 6),
+          _hudIcon('Read tile detail', Icons.notes, _inspectionDetail),
         ],
-      ),
+      ],
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < 3; i++)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: i == 2 ? 0 : 6),
-                  child: OutlinedButton(
-                    key: ValueKey('spell-$i'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: compact ? 5 : 8,
-                      ),
-                      side: BorderSide(
-                        color: field.spellIndex == i && mode == FieldMode.aim
-                            ? elementColor(s.prepared[i].magic)
-                            : atlasLine,
-                        width: field.spellIndex == i && mode == FieldMode.aim
-                            ? 2
-                            : 1,
-                      ),
-                      backgroundColor:
-                          field.spellIndex == i && mode == FieldMode.aim
-                          ? elementColor(s.prepared[i].magic).withAlpha(18)
-                          : atlasRaised,
-                    ),
-                    onPressed: active
-                        ? () => _touch(() => field.selectSpell(i))
-                        : null,
-                    child: compact
-                        ? AtlasTooltip(
-                            message: s.prepared[i].name,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                ElementGlyph(s.prepared[i].magic, size: 24),
-                                const SizedBox(width: 4),
-                                Text(
-                                  s.prepared[i].form == Form.touch
-                                      ? 'I'
-                                      : 'III',
-                                  style: const TextStyle(fontSize: 14),
-                                ),
-                              ],
-                            ),
-                          )
-                        : Column(
-                            children: [
-                              ElementGlyph(s.prepared[i].magic, size: 28),
-                              Text(
-                                title(s.prepared[i].magic.name),
-                                maxLines: 1,
-                              ),
-                              Text(
-                                '${title(s.prepared[i].form.name)} · ${s.prepared[i].cost}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: atlasMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        SizedBox(
-          height: compact ? 32 : 42,
-          child: Center(
-            child: Semantics(
-              liveRegion: true,
+        Semantics(
+          liveRegion: true,
+          child: _hudSurface(
+            dark: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Text(
                 status,
                 textAlign: TextAlign.center,
-                maxLines: compact ? 1 : 2,
+                maxLines: largeText ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: invalid == null ? atlasMuted : atlasCopper,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.2,
+                  color: atlasRaised,
                 ),
               ),
             ),
           ),
         ),
-        Row(
-          children: preferences.leftHanded
-              ? [actionPad, const SizedBox(width: 12), movePad]
-              : [movePad, const SizedBox(width: 12), actionPad],
-        ),
+        const SizedBox(height: 8),
+        if (compact)
+          Row(
+            children: [
+              Expanded(child: spells),
+              const SizedBox(width: 10),
+              tools,
+            ],
+          )
+        else ...[
+          spells,
+          const SizedBox(height: 8),
+          tools,
+        ],
       ],
     );
   }
 
-  Widget _fieldNotes(LabState s) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Divider(),
-      const SizedBox(height: 12),
-      const Eyebrow('In the field'),
-      const SizedBox(height: 10),
-      if (field.mode == FieldMode.inspect) ...[
-        Text(describeCell(s, field.inspected ?? s.hero.cell)),
-        const SizedBox(height: 12),
-      ],
-      for (final event in s.events.take(3))
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(event, style: const TextStyle(color: atlasMuted)),
+  Widget _spellButton(Spell spell, int index, {required bool compact}) {
+    final selected = field.mode == FieldMode.aim && field.spellIndex == index;
+    final color = elementColor(spell.magic);
+    return Semantics(
+      selected: selected,
+      child: _hudSurface(
+        child: OutlinedButton(
+          key: ValueKey('spell-$index'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: Size(48, compact ? 52 : 64),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+            backgroundColor: selected
+                ? color.withAlpha(30)
+                : Colors.transparent,
+            side: BorderSide(
+              color: selected ? color : Colors.transparent,
+              width: 2,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: field.available
+              ? () => _touch(() {
+                  if (selected) {
+                    field.cancel();
+                  } else {
+                    game.recenter();
+                    field.selectSpell(index);
+                  }
+                })
+              : null,
+          child: compact
+              ? AtlasTooltip(
+                  message: '${spell.name} · ${spell.cost} focus',
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ElementGlyph(spell.magic, size: 24),
+                      const SizedBox(width: 4),
+                      Text(
+                        spell.form == Form.touch ? 'I' : 'III',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ElementGlyph(spell.magic, size: 24),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            title(spell.magic.name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '${title(spell.form.name)} · ${spell.cost}',
+                      style: const TextStyle(fontSize: 12, color: atlasMuted),
+                    ),
+                  ],
+                ),
         ),
-      if (s.observations.isNotEmpty)
-        Text(
-          '${s.observations.length} observations in your journal',
-          style: const TextStyle(color: atlasCopper),
-        ),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        onPressed: _journal,
-        icon: const Icon(Icons.auto_stories_outlined),
-        label: const Text('Open field journal'),
       ),
-    ],
+    );
+  }
+
+  Widget _board(LabState s) => ClipRect(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final layout = game.layoutFor(box.maxWidth, box.maxHeight);
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Listener(
+                onPointerDown: (_) {
+                  _consumeWorldTap = field.walking;
+                  if (field.walking) {
+                    field.stopWalking(message: 'Walking stopped.');
+                  }
+                },
+                onPointerCancel: (_) => field.stopWalking(),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) => _selectTile(
+                    game
+                        .layoutFor(box.maxWidth, box.maxHeight)
+                        .cellAt(details.localPosition),
+                  ),
+                  onLongPressStart: (details) {
+                    _consumeWorldTap = true;
+                    field.inspect(
+                      game
+                          .layoutFor(box.maxWidth, box.maxHeight)
+                          .cellAt(details.localPosition),
+                    );
+                  },
+                  onPanStart: (_) => field.stopWalking(),
+                  onPanUpdate: (details) {
+                    game.panBy(details.delta);
+                    setState(() {});
+                  },
+                  child: GameWidget<LabGame>(
+                    game: game,
+                    focusNode: boardKeys,
+                    autofocus: false,
+                    loadingBuilder: (_) =>
+                        const Center(child: CircularProgressIndicator()),
+                    errorBuilder: (_, error) => Center(
+                      child: _hudSurface(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: FilledButton(
+                            onPressed: game.retryAssets,
+                            child: const Text('Retry artwork'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            for (final cell in s.tiles.keys)
+              if ((game.viewRegion ?? Offset.zero & box.biggest).contains(
+                layout.rect(cell).center,
+              ))
+                Positioned.fromRect(
+                  rect: layout.rect(cell),
+                  child: Semantics(
+                    button: true,
+                    label: '${describeCell(s, cell)}. Cell $cell',
+                    onTap: () => _selectTile(cell),
+                    child: const IgnorePointer(child: SizedBox.expand()),
+                  ),
+                ),
+            if (game.assetError != null)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: atlasPaper,
+                  child: SafeArea(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'The field artwork could not be loaded.',
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              autofocus: true,
+                              focusNode: artworkKeys,
+                              onPressed: game.retryAssets,
+                              child: const Text('Retry artwork'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (s.outcome != Outcome.exploring && !session.busy)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: atlasPaper.withAlpha(220),
+                  child: SafeArea(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: _result(s),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (session.recoveryRequired)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: atlasPaper.withAlpha(245),
+                  child: SafeArea(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: _recovery(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
   );
 
   Widget _result(LabState s) => ConstrainedBox(

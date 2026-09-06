@@ -5,10 +5,19 @@ enum Direction {
   north(0, -1),
   east(1, 0),
   south(0, 1),
-  west(-1, 0);
+  west(-1, 0),
+  northEast(1, -1),
+  southEast(1, 1),
+  southWest(-1, 1),
+  northWest(-1, -1);
 
   const Direction(this.dx, this.dy);
   final int dx, dy;
+  static const cardinals = [north, east, south, west];
+  bool get diagonal => dx != 0 && dy != 0;
+  String get label =>
+      name.replaceAllMapped(RegExp(r'[A-Z]'), (m) => '-${m[0]!.toLowerCase()}');
+  Direction get artFacing => diagonal ? (dx > 0 ? east : west) : this;
 }
 
 class Cell {
@@ -324,6 +333,39 @@ class LabState {
 bool walkable(Terrain t) => t != Terrain.wall && t != Terrain.roots;
 bool combustible(Terrain t) => t == Terrain.fuel || t == Terrain.roots;
 
+bool clearCorner(Cell from, Direction direction, bool Function(Cell) blocked) =>
+    !direction.diagonal ||
+    !blocked(Cell(from.x + direction.dx, from.y)) &&
+        !blocked(Cell(from.x, from.y + direction.dy));
+
+/// The same start-state physical graph governs navigation, movement and Force.
+bool stepIsOpen(
+  Map<Cell, Terrain> tiles,
+  Iterable<Actor> actors,
+  Cell from,
+  Direction direction, {
+  String? movingId,
+}) {
+  bool blocked(Cell cell) =>
+      !walkable(tiles[cell] ?? Terrain.wall) ||
+      actors.any((a) => a.id != movingId && a.cell == cell);
+  return !blocked(from.toward(direction)) &&
+      clearCorner(from, direction, blocked);
+}
+
+bool canStep(
+  LabState state,
+  Cell from,
+  Direction direction, {
+  String? movingId,
+}) => stepIsOpen(
+  state.tiles,
+  state.actors.values,
+  from,
+  direction,
+  movingId: movingId,
+);
+
 bool validCreatureIntent(Intent intent) => switch (intent.kind) {
   ActionKind.move =>
     intent.direction != null && intent.target == null && intent.spell == null,
@@ -338,6 +380,7 @@ List<Cell> footprint(LabState state, Spell spell, Direction direction) {
   final cells = <Cell>[];
   var c = state.hero.cell;
   for (var n = 0; n < (spell.form == Form.touch ? 1 : 3); n++) {
+    if (!clearCorner(c, direction, (p) => state.at(p) == Terrain.wall)) break;
     c = c.toward(direction);
     if (state.at(c) == Terrain.wall) break;
     cells.add(c);
@@ -355,6 +398,14 @@ String? invalidReason(LabState state, Intent action) {
       final c = state.hero.cell.toward(action.direction!);
       if (!walkable(state.at(c))) return 'The route is blocked.';
       if (state.occupant(c) != null) return 'That cell is occupied.';
+      if (!canStep(
+        state,
+        state.hero.cell,
+        action.direction!,
+        movingId: 'hero',
+      )) {
+        return 'The diagonal corner is blocked.';
+      }
     case ActionKind.cast:
       if (action.spell == null ||
           action.direction == null ||
@@ -406,9 +457,13 @@ Map<String, Actor> chooseIntents(
         intent = planned;
       }
       if (planned.kind == ActionKind.move && planned.direction != null) {
-        final dest = actor.cell.toward(planned.direction!);
-        if (walkable(tiles[dest] ?? Terrain.wall) &&
-            !actors.values.any((a) => a.cell == dest)) {
+        if (stepIsOpen(
+          tiles,
+          actors.values,
+          actor.cell,
+          planned.direction!,
+          movingId: actor.id,
+        )) {
           intent = planned;
         }
       }
@@ -456,7 +511,7 @@ StepResult resolve(LabState before, Intent action, {required String actionId}) {
       : <Cell>[];
   if (cast) {
     focus -= action.spell!.cost;
-    events.add('${action.spell!.name} · ${action.direction!.name}');
+    events.add('${action.spell!.name} · ${action.direction!.label}');
   }
   if (cast && action.spell!.magic == Magic.force) {
     if (!before.creatures.any((a) => cells.contains(a.cell))) {
@@ -465,7 +520,7 @@ StepResult resolve(LabState before, Intent action, {required String actionId}) {
     for (final actor in before.creatures) {
       if (!cells.contains(actor.cell)) continue;
       final dest = actor.cell.toward(action.direction!);
-      if (walkable(before.at(dest)) && before.occupant(dest) == null) {
+      if (canStep(before, actor.cell, action.direction!, movingId: actor.id)) {
         actors[actor.id] = actor.copy(cell: dest);
         pushed.add(actor.id);
         observe('Force moves its target and interrupts its action.');
@@ -479,9 +534,14 @@ StepResult resolve(LabState before, Intent action, {required String actionId}) {
     final intent = actor.id == 'hero' ? action : actor.intent;
     if (pushed.contains(actor.id) || intent.kind != ActionKind.move) continue;
     final dest = actor.cell.toward(intent.direction!);
-    if (walkable(before.at(dest)) &&
-        before.occupant(dest) == null &&
-        !actors.values.any((a) => a.cell == dest)) {
+    if (canStep(before, actor.cell, intent.direction!, movingId: actor.id) &&
+        stepIsOpen(
+          tiles,
+          actors.values,
+          actor.cell,
+          intent.direction!,
+          movingId: actor.id,
+        )) {
       moves[actor.id] = dest;
     }
   }
@@ -569,7 +629,7 @@ StepResult resolve(LabState before, Intent action, {required String actionId}) {
   final spread = <Cell>{};
   for (final source in before.fire.keys) {
     if (tiles[source] != Terrain.fire) continue;
-    for (final d in Direction.values) {
+    for (final d in Direction.cardinals) {
       final target = source.toward(d);
       if (combustible(tiles[target] ?? Terrain.wall)) spread.add(target);
     }

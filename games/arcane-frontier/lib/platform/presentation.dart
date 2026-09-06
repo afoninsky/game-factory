@@ -53,7 +53,8 @@ class AtlasPreferences extends ChangeNotifier {
       reducedMotion = j['reducedMotion'] as bool? ?? false;
       confirmMovement = j['confirmMovement'] as bool? ?? false;
       leftHanded = j['leftHanded'] as bool? ?? false;
-      onboardingSeen = j['onboardingSeen'] as bool? ?? false;
+      onboardingSeen =
+          j['onboardingRevision'] == 3 && j['onboardingSeen'] == true;
       final savedGlyphs = j['glyphs'];
       if (['Auto', 'Xbox', 'PlayStation', 'Positions'].contains(savedGlyphs)) {
         glyphs = savedGlyphs as String;
@@ -76,6 +77,7 @@ class AtlasPreferences extends ChangeNotifier {
           'confirmMovement': confirmMovement,
           'leftHanded': leftHanded,
           'onboardingSeen': onboardingSeen,
+          'onboardingRevision': 3,
           'glyphs': glyphs,
         }),
       );

@@ -98,10 +98,10 @@ const studies = [
 ];
 
 String studyHint(String id) => switch (id) {
-  'briar' => 'Select Heat Touch, aim east at the roots, and commit from the entrance. Stay in place and Observe twice: the flames burn out without hurting you. Now compare the opened passage with the long route. Inspection or a long press lets you check a cell without advancing time.',
+  'briar' => 'Select Heat Touch, then tap the roots east of the entrance. Stay in place and Wait twice: the flames burn out without hurting you. Now compare the opened passage with the long route. Inspection or a long press lets you check a cell without advancing time.',
   'ember' => 'A small flame can spread toward the sample. Try Heat Touch east followed by Cold Touch east before advancing. Compare that with simply walking around. A wider spell is not always an improvement.',
   'water' => 'The return journey crosses the same water. Aim Cold Line east from the entrance, or inspect the longer dry path before choosing.',
-  'force-water' => 'Aim Force Touch east and read the landing preview. A successful push interrupts the defender; Observe afterwards to see what the water does. Next, compare The same, almost.',
+  'force-water' => 'Aim Force Touch east and read the landing preview. A successful push interrupts the defender; Wait afterwards to see what the water does. Next, compare The same, almost.',
   'force-wall' => 'Aim Force Touch east without committing. Stone blocks the landing, so the strike would continue. Try moving west first, then use Heat Line from a distance. The spell has not weakened; its surroundings have changed.',
   'departing' => 'Inspect the walker: its committed move takes it east. Heat Touch targets its current cell and will miss. Compare Heat Line covering its destination or Force interrupting the move.',
   'contested' => 'Aim a move east into the middle cell. The walker intends to move west into it. Committing advances a step but neither move wins the collision. No action order gives either actor priority.',

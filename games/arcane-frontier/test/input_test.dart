@@ -136,24 +136,4 @@ void main() {
       prefs.dispose();
     },
   );
-  test(
-    'touch board taps preview adjacent moves and inspect distant cells',
-    () async {
-      final session = LabSession(MemorySaveStore());
-      final prefs = AtlasPreferences(SilentPlatform())..reducedMotion = true;
-      final field = FieldController(session, prefs);
-      await session.start(studies.first, studies.first.spells);
-      field.selectCell(const Cell(0, 1));
-      expect(session.state!.step, 0);
-      expect(field.preview!.kind, ActionKind.move);
-      await field.submit(field.preview!);
-      expect(session.state!.step, 1);
-      field.selectCell(const Cell(2, 4));
-      expect(field.mode, FieldMode.inspect);
-      expect(session.state!.step, 1);
-      field.dispose();
-      session.dispose();
-      prefs.dispose();
-    },
-  );
 }

@@ -20,7 +20,7 @@ class TestPresentation extends SilentPlatform {
   PadSnapshot? readPad() => pad;
   @override
   Future<String?> readPreferences() async =>
-      '{"version":1,"onboardingSeen":true}';
+      '{"version":1,"onboardingSeen":true,"onboardingRevision":3}';
 }
 
 class RecoveryStore extends MemorySaveStore {
@@ -70,7 +70,7 @@ void main() {
           ])
             '$name.png',
           for (final kind in ['researcher', 'guardian'])
-            for (final d in Direction.values) '${kind}_${d.name}_motion.png',
+            for (final d in Direction.cardinals) '${kind}_${d.name}_motion.png',
         ]);
       }();
       await artLoading;
@@ -122,7 +122,10 @@ void main() {
     await tester.tap(find.text('Begin study · 3/3 prepared'));
     await tick(tester);
     expect(LabState.decode(store.value!).step, 0);
-    expect(find.text('Step 0 · the world waits'), findsOneWidget);
+    expect(
+      find.text('Tap a tile to walk · select a spell to experiment'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -137,7 +140,18 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spell-0')));
       await tick(tester);
       expect(LabState.decode(store.value!).focus, 12);
-      await tester.tap(find.text('Cast east'));
+      final game = tester
+          .widget<GameWidget<LabGame>>(find.byType(GameWidget<LabGame>))
+          .game!;
+      expect(game.assetsReady, isTrue);
+      expect(game.targetSpell, const Spell(Magic.heat, Form.touch));
+      expect(game.size.x, 1000);
+      await tester.tapAt(
+        game
+            .layoutFor(1000, 800)
+            .rect(game.session.state!.hero.cell.toward(Direction.east))
+            .center,
+      );
       await tick(tester);
       expect(LabState.decode(store.value!).focus, 11);
       expect(LabState.decode(store.value!).step, 1);
@@ -208,7 +222,18 @@ void main() {
         final wait = tester.getRect(find.byTooltip('Wait one step'));
         final board = tester.getRect(find.byType(GameWidget<LabGame>));
         expect(wait.overlaps(hinge), isFalse);
-        expect(board.overlaps(hinge), isFalse);
+        expect(board, Offset.zero & size);
+        final game = tester
+            .widget<GameWidget<LabGame>>(find.byType(GameWidget<LabGame>))
+            .game!;
+        expect(game.viewRegion!.overlaps(hinge), isFalse);
+        expect(
+          game
+              .layoutFor(size.width, size.height)
+              .rect(game.session.state!.hero.cell)
+              .overlaps(hinge),
+          isFalse,
+        );
         expect(board.height, greaterThanOrEqualTo(200));
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -238,10 +263,7 @@ void main() {
           final wait = tester.getRect(find.byTooltip('Wait one step'));
           expect(wait.bottom, lessThanOrEqualTo(size.height));
           expect(wait.left, greaterThanOrEqualTo(0));
-          expect(
-            tester.getSize(find.byType(GameWidget<LabGame>)).height,
-            greaterThanOrEqualTo(200),
-          );
+          expect(tester.getSize(find.byType(GameWidget<LabGame>)), size);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
         },

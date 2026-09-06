@@ -44,12 +44,17 @@ class MainActivity : FlutterActivity(), InputManager.InputDeviceListener {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        val save = AtomicFile(File(filesDir, "laboratory-v1.json"))
+        val save = AtomicFile(File(filesDir, "laboratory-p03-v1.json"))
+        val legacy = AtomicFile(File(filesDir, "laboratory-v1.json"))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "arcane_frontier/save")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "read" -> try { result.success(String(save.readFully(), Charsets.UTF_8)) }
-                        catch (error: java.io.FileNotFoundException) { result.success(null) }
+                        catch (error: java.io.FileNotFoundException) {
+                            try { result.success(String(legacy.readFully(), Charsets.UTF_8)) }
+                            catch (_: java.io.FileNotFoundException) { result.success(null) }
+                            catch (_: Exception) { result.error("save_read", "The saved study could not be read", null) }
+                        }
                         catch (error: Exception) { result.error("save_read", "The saved study could not be read", null) }
                     "write" -> {
                         val value = call.arguments as? String

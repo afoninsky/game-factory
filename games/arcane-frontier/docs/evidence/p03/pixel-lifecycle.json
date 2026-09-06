@@ -1,0 +1,20 @@
+{
+  "events": [
+    {
+      "state": "hidden",
+      "time": 1788706422446
+    },
+    {
+      "state": "visible",
+      "time": 1788706424860
+    }
+  ],
+  "activity": [
+    "    topResumedActivity=ActivityRecord{44301455 u0 com.android.settings/.SubSettings t30088}"
+  ],
+  "beforeStep": 19,
+  "afterResumeStep": 19,
+  "afterFreshWaitStep": 20,
+  "backgroundMethod": "Settings foreground via ADB with CDP detached; running touch journey cancelled; at most the in-flight step completes; no auto-resume",
+  "errors": []
+}
