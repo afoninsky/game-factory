@@ -15,11 +15,22 @@ external JSString? _legacy();
 @JS('atlasBridge.write')
 external void _write(JSString value);
 
+@JS('trainingBridge.acquire')
+external JSPromise<JSString> _acquireTraining();
+@JS('trainingBridge.release')
+external void _releaseTraining();
+@JS('trainingBridge.read')
+external JSString? _readTraining();
+@JS('trainingBridge.write')
+external void _writeTraining(JSString value);
+
 class DeviceSaveStore implements ManagedSaveStore {
-  const DeviceSaveStore();
+  const DeviceSaveStore({this.training = false});
+  final bool training;
   @override
   Future<void> acquire() async {
-    final status = (await _acquire().toDart).toDart;
+    final status =
+        (await (training ? _acquireTraining() : _acquire()).toDart).toDart;
     if (status != 'ready') {
       throw SaveUnavailable(
         status == 'elsewhere'
@@ -30,9 +41,17 @@ class DeviceSaveStore implements ManagedSaveStore {
   }
 
   @override
-  Future<void> release() async => _release();
+  Future<void> release() async {
+    if (training) {
+      _releaseTraining();
+    } else {
+      _release();
+    }
+  }
+
   @override
   Future<String?> read() async {
+    if (training) return _readTraining()?.toDart;
     final current = _read()?.toDart;
     if (current != null) return current;
     final legacy = _legacy()?.toDart;
@@ -46,5 +65,11 @@ class DeviceSaveStore implements ManagedSaveStore {
   }
 
   @override
-  Future<void> write(String value) async => _write(value.toJS);
+  Future<void> write(String value) async {
+    if (training) {
+      _writeTraining(value.toJS);
+    } else {
+      _write(value.toJS);
+    }
+  }
 }

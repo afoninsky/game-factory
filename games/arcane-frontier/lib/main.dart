@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'ui/lab_screen.dart';
-export 'ui/lab_screen.dart' show ArcaneFrontierApp;
+import 'app.dart';
+export 'app.dart' show ArcaneFrontierApp;
 
 void main() {
   LicenseRegistry.addLicense(() async* {

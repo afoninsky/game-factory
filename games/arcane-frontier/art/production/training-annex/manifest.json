@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "generator": "built-in image_gen",
+  "reference": "assets/images/guardian_south.png; art/explorations/2026-09-05/concept-b-v1.png",
+  "export": "Owner-authorized deterministic crop, neutral-background extraction and downscale via export.py. Menu is static and respects reduced motion.",
+  "assets": [
+    {
+      "path": "assets/images/training_menu.webp",
+      "sha256": "1ca966b729b89e89b5a796aeda83a39f1779d6a44f6b0d9e8aa210921c2288d7",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/training_pursuer.png",
+      "sha256": "804880c7bdbc39752eddde6c528efaa40a8bcc0ecca0fdefc321d342673054dc",
+      "size": [
+        384,
+        354
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/training_charger.png",
+      "sha256": "7de110cfc17eb58c6513324c91089b3683486af8b81c8cf9c423eefc26ff5f53",
+      "size": [
+        384,
+        311
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/training_sentinel.png",
+      "sha256": "e37a627653ba462bb8133c554c495d595d7d1f73bd9514a5b3c22070e81b7672",
+      "size": [
+        218,
+        384
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/training_warden.png",
+      "sha256": "eebedbcae00459a354e63533e99e41b126d95e429497e133f97c86aa37a84451",
+      "size": [
+        208,
+        384
+      ],
+      "mode": "RGBA"
+    }
+  ]
+}

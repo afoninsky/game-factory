@@ -3,16 +3,31 @@
 **Fresh agent:** begin with [the continuation handoff](docs/implementation/continuation.md)
 and its canonical Obsidian index. Earlier design-stage handoffs are historical.
 
-The current next-step discussion is a hidden
-[mechanics test stand](docs/design/mechanics-test-stand.md), potentially reusable
-as hideout training. The earlier seeded expedition is deferred. The owner has
-requested approach agreement before implementation; playable scope remains P0.3.
+The current implementation is the connected
+[training annex](docs/design/training-release.md), potentially reusable as
+hideout training. The owner approved implementation and a private playable
+release. The earlier seeded expedition remains deferred.
 
 Private P0 magic laboratory, using the approved illustrated top-down presentation
 and simultaneous action steps. This is a personal project for fun. The working
 name and local Android identity carry no publishing authorization.
 
 ## Playable scope
+
+The dusk glasshouse menu offers **Test**; Play and Settings are visibly disabled.
+Test opens or resumes six connected areas: the Hearth, Matter workshop, Spell
+gallery, Waterworks, Proving Ground and a three-chamber Field course. Spell
+lecterns prepare three registered spells; summoning instruments select one to
+three registered creatures. The material device places registered terrain and
+movable props in the workshop. Room resets restore resources and abort the live
+exercise. Devices and resets are explicit saved setup transitions, not paid
+world steps. The study archive retains the earlier laboratory separately.
+
+Crates and stones accept physical cardinal pushes or eight-direction Force.
+Crates burn; stones can weight plates to open gates. Pursuers, charging boars,
+ranged sentinels and territorial wardens join the original two creatures.
+Attacks commit to visible intentions; successful Force interrupts them, while
+blocked Force does not. The field course offers specimen recovery and return.
 
 Eight resettable studies cover roots, spreading fire and a fragile sample,
 a water crossing, successful versus blocked Force, moving targets, competing
@@ -40,14 +55,18 @@ hinges keep the camera focus and HUD in an unobstructed pane while the backgroun
 fills the display. HUD targets are at least 48 logical pixels; compact spell
 views can use 32-pixel world tiles with pan/recenter. Generated illustrations,
 material/light effects, local sound cues and bundled fonts retain Field Atlas's
-accepted visual identity. The eight studies remain fixed/resettable. Seeded
-expeditions, progression, systemic quests and advanced enemies are future work.
+accepted visual identity. The annex and eight studies remain authored and
+resettable. Seeded expeditions, progression and systemic quests are future work.
 
 ## Implementation
 
 - `lib/game/laboratory.dart`: immutable plain-Dart state, shared-step resolver,
   validation, canonical save format and action identity.
 - `lib/game/fixtures.dart`: authored contract fixtures and optional hints.
+- `lib/game/training.dart`: connected annex layout and saved setup operations.
+  `content_catalog.dart` defines shared spell, material and creature catalogues;
+  device UI enumerates them. `inhabitants.dart` owns deterministic perception,
+  pursuit and committed attack phases as part of the shared rules library.
 - `lib/game/lab_game.dart`: Flame rendering, targeting, ambient motion and
   concurrent impact feedback. Render time never changes gameplay state.
 - `lib/ui/lab_screen.dart`: Flutter controls, semantic inspection and previews,
@@ -60,6 +79,10 @@ expeditions, progression, systemic quests and advanced enemies are future work.
   older file only if the new file is absent. Older slots are left unchanged.
   Corrupt data is preserved; unsupported durable storage offers explicit unsaved
   practice. Background views release ownership and reacquire/reload on resume.
+  Training uses `arcane_frontier.training.v1` with its own writer lock and
+  Android `training-v1.json`. Schema 2 saves features and AI state; revision
+  advances for both setup and paid actions while step counts only paid actions.
+  Training never imports or replaces a legacy study slot.
 - `lib/game/pathfinding.dart`: safe-first equal-cost BFS over the physical rules.
 - `lib/input/`: interruptible saved journeys, free modes and alternate controls.
 - `art/production/2026-09-06/`, `tool/export_art.py`: generated masters, prompts,

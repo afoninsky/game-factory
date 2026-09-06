@@ -1,38 +1,42 @@
 // Browser capabilities stay behind the same game-owned Dart interfaces as Android.
 (() => {
-  const saveKey = 'arcane_frontier.p0.3.v1';
-  const oldKey = 'arcane_frontier.p0.v1';
   const prefsKey = 'arcane_frontier.presentation.v1';
-  let unlock = null;
-  let acquisition = null;
   let audio = null;
   let voices = 0;
   const sounds = new Map();
   const cues = ['ui', 'step', 'heat', 'cold', 'force', 'impact', 'pickup', 'return', 'failure'];
   let audioLoading = null;
+  function saveBridge(saveKey, lockKey) {
+    let unlock = null;
+    let acquisition = null;
+    return {
+      acquire() {
+        if (unlock) return Promise.resolve('ready');
+        if (acquisition) return acquisition;
+        if (!navigator.locks) return Promise.resolve('unsupported');
+        acquisition = new Promise(resolve => {
+          navigator.locks.request(lockKey, {ifAvailable: true}, lock => {
+            if (!lock) { resolve('elsewhere'); return; }
+            return new Promise(release => { unlock = release; resolve('ready'); });
+          }).catch(() => resolve('unsupported'));
+        }).finally(() => { acquisition = null; });
+        return acquisition;
+      },
+      release() { const release = unlock; unlock = null; if (release) release(); },
+      read() {
+        if (!unlock) throw new Error('Location has no writer ownership');
+        return localStorage.getItem(saveKey);
+      },
+      write(value) {
+        if (!unlock) throw new Error('Location has no writer ownership');
+        localStorage.setItem(saveKey, value);
+      },
+    };
+  }
+  window.trainingBridge = saveBridge('arcane_frontier.training.v1', 'arcane_frontier.training.writer');
   window.atlasBridge = {
-    acquire() {
-      if (unlock) return Promise.resolve('ready');
-      if (acquisition) return acquisition;
-      if (!navigator.locks) return Promise.resolve('unsupported');
-      acquisition = new Promise(resolve => {
-        navigator.locks.request('arcane_frontier.p0.3.writer', {ifAvailable: true}, lock => {
-          if (!lock) { resolve('elsewhere'); return; }
-          return new Promise(release => { unlock = release; resolve('ready'); });
-        }).catch(() => resolve('unsupported'));
-      }).finally(() => { acquisition = null; });
-      return acquisition;
-    },
-    release() { const release = unlock; unlock = null; if (release) release(); },
-    read() {
-      if (!unlock) throw new Error('Study has no writer ownership');
-      return localStorage.getItem(saveKey);
-    },
-    legacy() { return localStorage.getItem('arcane_frontier.p0.2.v1') ?? localStorage.getItem(oldKey); },
-    write(value) {
-      if (!unlock) throw new Error('Study has no writer ownership');
-      localStorage.setItem(saveKey, value);
-    },
+    ...saveBridge('arcane_frontier.p0.3.v1', 'arcane_frontier.p0.3.writer'),
+    legacy() { return localStorage.getItem('arcane_frontier.p0.2.v1') ?? localStorage.getItem('arcane_frontier.p0.v1'); },
     preferences() { return localStorage.getItem(prefsKey); },
     setPreferences(value) { localStorage.setItem(prefsKey, value); },
     pad() {

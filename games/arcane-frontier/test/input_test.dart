@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:arcane_frontier/game/lab_game.dart';
 import 'package:arcane_frontier/game/fixtures.dart';
 import 'package:arcane_frontier/game/laboratory.dart';
@@ -25,7 +27,27 @@ class ThrowingSound extends SilentPlatform {
   void sound(String cue, double gain) => throw StateError('audio unavailable');
 }
 
+class PendingSound extends SilentPlatform {
+  final ready = Completer<bool>();
+  @override
+  Future<bool> enableSound() => ready.future;
+}
+
 void main() {
+  test(
+    'sound activation may complete safely after returning to the menu',
+    () async {
+      final platform = PendingSound();
+      final preferences = AtlasPreferences(platform);
+      var notifications = 0;
+      preferences.addListener(() => notifications++);
+      final activation = preferences.activateSound();
+      preferences.dispose();
+      platform.ready.complete(true);
+      await expectLater(activation, completes);
+      expect(notifications, 0);
+    },
+  );
   test('reduced-motion commit retains a stationary outcome cue through a Flame frame', () async {
     final session = LabSession(MemorySaveStore());
     await session.start(studies.first, studies.first.spells);

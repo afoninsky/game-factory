@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import '../session.dart';
 
 class DeviceSaveStore implements SaveStore {
-  const DeviceSaveStore();
-  static const _channel = MethodChannel('arcane_frontier/save');
+  const DeviceSaveStore({this.training = false});
+  final bool training;
+  MethodChannel get _channel => MethodChannel(
+    training ? 'arcane_frontier/training-save' : 'arcane_frontier/save',
+  );
   @override
   Future<String?> read() => _channel.invokeMethod<String>('read');
   @override

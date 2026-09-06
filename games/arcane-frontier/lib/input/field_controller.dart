@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../game/laboratory.dart';
+import '../game/content_catalog.dart';
 import '../game/pathfinding.dart';
 import '../platform/presentation.dart';
 import '../session.dart';
@@ -60,7 +61,7 @@ class FieldController extends ChangeNotifier {
 
   void _changed() {
     final s = session.state;
-    final key = s == null ? '' : '${s.runId}:${s.step}';
+    final key = s == null ? '' : '${s.runId}:${s.revision}';
     if (_stateKey != key) {
       final newRun = !_stateKey.startsWith('${s?.runId}:');
       _stateKey = key;
@@ -117,7 +118,9 @@ class FieldController extends ChangeNotifier {
     cancel();
     if (!available) return;
     mode = FieldMode.interact;
-    notice = 'Tap the specimen or entrance beneath you.';
+    notice = session.state!.training
+        ? 'Tap a nearby device or pushable object, or the specimen beneath you.'
+        : 'Tap the specimen or entrance beneath you.';
     notifyListeners();
   }
 
@@ -144,13 +147,17 @@ class FieldController extends ChangeNotifier {
       return;
     }
     if (mode == FieldMode.interact) {
-      if (cell != s.hero.cell ||
-          invalidReason(s, const Intent(ActionKind.interact)) != null) {
-        notice = 'Walk onto the specimen or entrance first, then Interact.';
+      final prop = s.training && (s.features[cell]?.movable ?? false);
+      final intent = Intent(ActionKind.interact, target: prop ? cell : null);
+      final invalid = !prop && cell != s.hero.cell
+          ? 'Walk onto the specimen or entrance first, then Interact.'
+          : invalidReason(s, intent);
+      if (invalid != null) {
+        notice = invalid;
         notifyListeners();
       } else {
         final generation = _walkGeneration;
-        if (await submit(const Intent(ActionKind.interact)) &&
+        if (await submit(intent) &&
             !_disposed &&
             generation == _walkGeneration) {
           cancel();
@@ -190,7 +197,7 @@ class FieldController extends ChangeNotifier {
       _clearRoute();
       notice = s.occupant(cell) != null
           ? 'That tile is occupied. Choose a spell or Inspect.'
-          : !walkable(s.at(cell))
+          : s.blocked(cell)
           ? 'The way is blocked. Try changing the terrain.'
           : 'No route reaches that tile from here.';
       notifyListeners();
@@ -211,8 +218,13 @@ class FieldController extends ChangeNotifier {
   }
 
   String _creatures(LabState state) {
-    final actors = state.creatures.toList()
-      ..sort((a, b) => a.id.compareTo(b.id));
+    final actors =
+        state.creatures
+            .where(
+              (a) => !state.training || gridRange(a.cell, state.hero.cell) <= 6,
+            )
+            .toList()
+          ..sort((a, b) => a.id.compareTo(b.id));
     return actors
         .map(
           (a) =>
@@ -245,7 +257,12 @@ class FieldController extends ChangeNotifier {
           break;
         }
         final threatened =
-            before.creatures.any((a) => a.intent.kind != ActionKind.wait) ||
+            before.creatures.any(
+              (a) =>
+                  (!before.training ||
+                      gridRange(a.cell, before.hero.cell) <= 6) &&
+                  a.intent.kind != ActionKind.wait,
+            ) ||
             hazardous(before, before.hero.cell);
         facing = direction;
         final accepted = await session.commit(
@@ -345,7 +362,19 @@ class FieldController extends ChangeNotifier {
         }
       case AtlasAction.confirm:
         if (mode == FieldMode.inspect) return false;
-        unawaited(submit(preview ?? const Intent(ActionKind.interact)));
+        final s = session.state!;
+        final ahead = s.hero.cell.toward(facing);
+        unawaited(
+          submit(
+            preview ??
+                Intent(
+                  ActionKind.interact,
+                  target: s.training && (s.features[ahead]?.movable ?? false)
+                      ? ahead
+                      : null,
+                ),
+          ),
+        );
       case AtlasAction.cancel:
         cancel();
       case AtlasAction.inspect:
@@ -387,13 +416,33 @@ String describeCell(LabState s, Cell c) {
       ? ''
       : a.id == 'hero'
       ? '\nYou · ${a.hp} health'
-      : '\n${a.behavior == Behavior.walker ? 'Walker' : 'Guardian'} · ${a.hp} health · ${a.intent.kind == ActionKind.strike
-            ? 'Strike at ${a.intent.target} next step'
-            : a.intent.kind == ActionKind.move
-            ? 'Move ${a.intent.direction!.label} next step'
-            : 'Wait next step'}';
-  return '$material$actor${s.sampleCell == c ? '\nFragile specimen' : ''}${s.entrance == c ? '\nEntrance · return point' : ''}';
+      : '\n${a.behavior.definition?.name ?? 'Creature'} · ${a.hp} health · ${intentDescription(a)}';
+  final feature = s.features[c];
+  final object = feature == null
+      ? ''
+      : '\n${feature.kind.label}${feature.gate == null
+            ? ''
+            : feature.gate!.open
+            ? ' · gate open'
+            : ' · gate closed'} · ${feature.kind.description}';
+  return '$material$object$actor${s.sampleCell == c ? '\nFragile specimen' : ''}${s.entrance == c ? '\nEntrance · return point' : ''}';
 }
+
+String intentDescription(Actor a) => switch (a.intent.kind) {
+  ActionKind.strike => 'Strike at ${a.intent.target} next step · 1 damage',
+  ActionKind.move => 'Move ${a.intent.direction!.label} next step',
+  ActionKind.windup =>
+    'Wind up ${a.intent.direction!.label} next step · attack follows',
+  ActionKind.charge =>
+    'Charge ${a.intent.direction!.label} next step · up to 3 tiles, 2 damage',
+  ActionKind.sweep =>
+    'Ray ${a.intent.direction!.label} next step · 3 tiles, 2 damage',
+  ActionKind.recover => 'Recover next step · cannot attack',
+  _ =>
+    a.behavior == Behavior.territorial && a.phase == 0
+        ? 'Warning before engaging; defending its home'
+        : 'Wait next step',
+};
 
 String previewDescription(LabState s, Intent intent) {
   final invalid = invalidReason(s, intent);
@@ -401,6 +450,16 @@ String previewDescription(LabState s, Intent intent) {
   if (intent.spell?.magic == Magic.force) {
     final cells = footprint(s, intent.spell!, intent.direction!);
     final targets = s.creatures.where((a) => cells.contains(a.cell));
+    final props = cells.where((c) => s.features[c]?.movable ?? false);
+    if (targets.isEmpty && props.isNotEmpty) {
+      return props
+          .map(
+            (c) => canPushFeature(s, c, intent.direction!)
+                ? 'Push ${s.features[c]!.kind.label} one tile ${intent.direction!.label}.'
+                : 'Landing blocked · object stays. Casting still spends focus.',
+          )
+          .join('\n');
+    }
     if (targets.isNotEmpty) {
       return targets
           .map((a) {

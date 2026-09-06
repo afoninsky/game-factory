@@ -1,4 +1,5 @@
-import 'package:arcane_frontier/main.dart';
+import 'package:arcane_frontier/ui/lab_screen.dart';
+import 'package:arcane_frontier/ui/atlas_theme.dart';
 import 'package:arcane_frontier/game/lab_game.dart';
 import 'package:arcane_frontier/input/semantic_input.dart';
 import 'package:flame/game.dart';
@@ -71,6 +72,8 @@ void main() {
             '$name.png',
           for (final kind in ['researcher', 'guardian'])
             for (final d in Direction.cardinals) '${kind}_${d.name}_motion.png',
+          for (final kind in ['pursuer', 'charger', 'sentinel', 'warden'])
+            'training_$kind.png',
         ]);
       }();
       await artLoading;
@@ -82,7 +85,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
-      ArcaneFrontierApp(store: store, platform: platform ?? TestPresentation()),
+      MaterialApp(
+        theme: atlasTheme(),
+        home: LaboratoryScreen(
+          store: store,
+          platform: platform ?? TestPresentation(),
+        ),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 32));

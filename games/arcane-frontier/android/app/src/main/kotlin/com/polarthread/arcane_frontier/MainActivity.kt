@@ -44,41 +44,45 @@ class MainActivity : FlutterActivity(), InputManager.InputDeviceListener {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        val save = AtomicFile(File(filesDir, "laboratory-p03-v1.json"))
-        val legacy = AtomicFile(File(filesDir, "laboratory-v1.json"))
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "arcane_frontier/save")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "read" -> try { result.success(String(save.readFully(), Charsets.UTF_8)) }
-                        catch (error: java.io.FileNotFoundException) {
-                            try { result.success(String(legacy.readFully(), Charsets.UTF_8)) }
-                            catch (_: java.io.FileNotFoundException) { result.success(null) }
-                            catch (_: Exception) { result.error("save_read", "The saved study could not be read", null) }
-                        }
-                        catch (error: Exception) { result.error("save_read", "The saved study could not be read", null) }
-                    "write" -> {
-                        val value = call.arguments as? String
-                        if (value == null || value.length > 262144) {
-                            result.error("save_size", "Invalid study save", null)
-                        } else {
-                            var stream: FileOutputStream? = null
-                            try {
-                                stream = save.startWrite()
-                                stream.write(value.toByteArray(Charsets.UTF_8))
-                                stream.fd.sync()
-                                save.finishWrite(stream)
-                                stream = null
-                                check(save.readFully().contentEquals(value.toByteArray(Charsets.UTF_8)))
-                                result.success(null)
-                            } catch (error: Exception) {
-                                save.failWrite(stream)
-                                result.error("save_write", "The study could not be saved", null)
+        fun registerSave(channel: String, file: String, legacyFile: String? = null, maxSize: Int = 262144) {
+            val save = AtomicFile(File(filesDir, file))
+            val legacy = legacyFile?.let { AtomicFile(File(filesDir, it)) }
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channel)
+                .setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "read" -> try { result.success(String(save.readFully(), Charsets.UTF_8)) }
+                            catch (error: java.io.FileNotFoundException) {
+                                try { result.success(legacy?.readFully()?.let { String(it, Charsets.UTF_8) }) }
+                                catch (_: java.io.FileNotFoundException) { result.success(null) }
+                                catch (_: Exception) { result.error("save_read", "The saved study could not be read", null) }
+                            }
+                            catch (error: Exception) { result.error("save_read", "The saved study could not be read", null) }
+                        "write" -> {
+                            val value = call.arguments as? String
+                            if (value == null || value.length > maxSize) {
+                                result.error("save_size", "Invalid study save", null)
+                            } else {
+                                var stream: FileOutputStream? = null
+                                try {
+                                    stream = save.startWrite()
+                                    stream.write(value.toByteArray(Charsets.UTF_8))
+                                    stream.fd.sync()
+                                    save.finishWrite(stream)
+                                    stream = null
+                                    check(save.readFully().contentEquals(value.toByteArray(Charsets.UTF_8)))
+                                    result.success(null)
+                                } catch (error: Exception) {
+                                    save.failWrite(stream)
+                                    result.error("save_write", "The study could not be saved", null)
+                                }
                             }
                         }
+                        else -> result.notImplemented()
                     }
-                    else -> result.notImplemented()
                 }
-            }
+        }
+        registerSave("arcane_frontier/save", "laboratory-p03-v1.json", "laboratory-v1.json")
+        registerSave("arcane_frontier/training-save", "training-v1.json", maxSize = 524288)
         val prefs = getSharedPreferences("field-atlas", Context.MODE_PRIVATE)
         pool = SoundPool.Builder().setMaxStreams(6).setAudioAttributes(
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)

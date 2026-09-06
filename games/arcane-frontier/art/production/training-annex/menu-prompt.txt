@@ -1,0 +1,7 @@
+Built-in image_gen. Style reference: art/explorations/2026-09-05/concept-b-v1.png.
+Retained generation prompt, from the originating task:
+
+Create one new landscape 16:9 MAIN MENU background Field Atlas, reference STYLE ONLY clean illustrated non-pixel hand-inked painted storybook fantasy mossy limestone botanist lab. Abandoned inviting conservatory dusk copper framing amber lamps ferns teal mist violet summoning instrument book pedestal; left third dark quiet negative space live controls, luminous arch right; no text/logo/UI/pixel art/photorealism.
+
+Source: /home/codex/.codex/generated_images/01a0775c-008d-7002-927b-1a7e191775b3/exec-f269edbc-98ef-4a84-bae5-b8bf31f6fcf7.png
+The generated master is copied here as menu-master.png. Runtime WebP export preserves the composition. Title, ornament, disabled controls and the active Test button are real Flutter UI, not embedded into the image.

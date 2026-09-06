@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'game/fixtures.dart';
 import 'game/laboratory.dart';
+import 'game/training.dart';
 
 abstract interface class SaveStore {
   Future<String?> read();
@@ -31,8 +32,9 @@ class MemorySaveStore implements SaveStore {
 }
 
 class LabSession extends ChangeNotifier {
-  LabSession(this.store);
+  LabSession(this.store, {this.training = false});
   SaveStore store;
+  final bool training;
   LabState? state, previous;
   Intent? performed;
   bool loading = true, busy = false, disposed = false;
@@ -54,8 +56,9 @@ class LabSession extends ChangeNotifier {
       final raw = await store.read();
       if (raw != null) {
         final loaded = LabState.decode(raw);
-        if (!studies.any((s) => s.id == loaded.fixture)) {
-          throw const FormatException('Unknown study');
+        if (loaded.training != training ||
+            (!training && !studies.any((s) => s.id == loaded.fixture))) {
+          throw const FormatException('Save belongs to a different location');
         }
         state = loaded;
       } else {
@@ -65,7 +68,11 @@ class LabSession extends ChangeNotifier {
       recoveryRequired = false;
     } catch (failure) {
       recoveryRequired = true;
-      error = failure is SaveUnavailable ? failure.message : 'The saved study could not be opened. It has been kept; starting a new study will replace it.';
+      error = failure is SaveUnavailable
+          ? failure.message
+          : training
+          ? 'The saved annex could not be opened. It has been kept; starting a new annex will replace it.'
+          : 'The saved study could not be opened. It has been kept; starting a new study will replace it.';
     }
     busy = false;
     loading = false;
@@ -73,13 +80,50 @@ class LabSession extends ChangeNotifier {
   }
 
   Future<bool> start(Study study, List<Spell> spells) async {
-    if (busy || suspended) return false;
+    if (busy || suspended || training) return false;
     final next = createStudy(
       study.id,
       runId: '${DateTime.now().microsecondsSinceEpoch}-${_runCounter++}',
       prepared: spells,
     );
     return _persist(next, animate: false);
+  }
+
+  Future<bool> startTraining() async {
+    if (busy || suspended || !training) return false;
+    return _persist(
+      createTraining(
+        runId: '${DateTime.now().microsecondsSinceEpoch}-${_runCounter++}',
+      ),
+      animate: false,
+    );
+  }
+
+  Future<bool> prepareTrainingKit(List<Spell> spells) =>
+      _configureTraining((state) => prepareTraining(state, spells));
+
+  Future<bool> summonTraining(List<Behavior> kinds, {required String roomId}) =>
+      _configureTraining((state) => materializeCreatures(state, roomId, kinds));
+
+  Future<bool> resetTraining(String roomId) =>
+      _configureTraining((state) => resetTrainingRoom(state, roomId));
+
+  Future<bool> placeTraining(String materialId, Cell cell) =>
+      _configureTraining(
+        (state) => placeTrainingMaterial(state, cell, materialId),
+      );
+
+  Future<bool> _configureTraining(LabState Function(LabState) configure) async {
+    if (!training || busy || suspended || recoveryRequired || state == null) {
+      return false;
+    }
+    try {
+      return await _persist(configure(state!), animate: false);
+    } on ArgumentError catch (failure) {
+      error = failure.message?.toString() ?? 'This setup is unavailable.';
+      _notify();
+      return false;
+    }
   }
 
   Future<bool> commit(
@@ -125,7 +169,9 @@ class LabSession extends ChangeNotifier {
         if (stored != encoded) {
           recoveryRequired = recoveryRequired || stored != state?.encode();
           error = recoveryRequired
-              ? 'The save result could not be confirmed. Reload the saved study before taking another action, or start a new study.'
+              ? training
+                    ? 'The save result could not be confirmed. Reload the saved annex before taking another action, or start a new annex.'
+                    : 'The save result could not be confirmed. Reload the saved study before taking another action, or start a new study.'
               : 'Could not save. This action was not applied. Free storage or allow local storage, then retry.';
           return false;
         }

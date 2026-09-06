@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../session.dart';
 import '../ui/atlas_theme.dart';
+import 'content_catalog.dart';
 import 'laboratory.dart';
 
 const ink = atlasInk, parchment = atlasPaper, gold = atlasCopper;
@@ -144,6 +145,13 @@ class LabGame extends FlameGame {
           );
         }
       }
+      for (final kind
+          in GameContent.monsters
+              .map((m) => m.art)
+              .toSet()
+              .where((art) => art != 'guardian')) {
+        _art[kind] = await _loadImage('training_$kind.png');
+      }
       assetError = null;
       assetsReady = true;
     } catch (_) {
@@ -153,7 +161,9 @@ class LabGame extends FlameGame {
   }
 
   Future<ui.Image> _loadImage(String name) async {
-    if (images.containsKey(name)) return images.fromCache(name);
+    if (images.containsKey(name)) {
+      return images.fromCache(name);
+    }
     // Cache successful decodes only. Flame's pending-image cache retains
     // rejected futures and creates an unhandled error continuation on failure.
     final data = await rootBundle.load('assets/images/$name');
@@ -174,9 +184,22 @@ class LabGame extends FlameGame {
   }
 
   void panBy(Offset delta) {
+    final state = session.state;
+    final limitX = state?.training == true
+        ? 48.0 *
+              (state!.tiles.keys.map((c) => c.x).reduce(math.max) -
+                  state.tiles.keys.map((c) => c.x).reduce(math.min) +
+                  2)
+        : 400.0;
+    final limitY = state?.training == true
+        ? 48.0 *
+              (state!.tiles.keys.map((c) => c.y).reduce(math.max) -
+                  state.tiles.keys.map((c) => c.y).reduce(math.min) +
+                  2)
+        : 400.0;
     _pan = Offset(
-      (_pan.dx + delta.dx).clamp(-400, 400),
-      (_pan.dy + delta.dy).clamp(-400, 400),
+      (_pan.dx + delta.dx).clamp(-limitX, limitX),
+      (_pan.dy + delta.dy).clamp(-limitY, limitY),
     );
   }
 
@@ -251,7 +274,9 @@ class LabGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    if (!reducedMotion && !session.suspended) _ambient += dt;
+    if (!reducedMotion && !session.suspended) {
+      _ambient += dt;
+    }
     _outcomeFlash = math.max(0, _outcomeFlash - dt);
     _progress = session.suspended || reducedMotion
         ? 1
@@ -260,7 +285,7 @@ class LabGame extends FlameGame {
 
   void _captureStep() {
     final state = session.state;
-    final key = state == null ? '' : '${state.runId}:${state.step}';
+    final key = state == null ? '' : '${state.runId}:${state.revision}';
     if (key != _key) {
       _key = key;
       _previous = session.previous;
@@ -285,7 +310,9 @@ class LabGame extends FlameGame {
   void render(Canvas canvas) {
     super.render(canvas);
     final state = session.state;
-    if (state == null || size.x < 12 || size.y < 12 || _art.isEmpty) return;
+    if (state == null || size.x < 12 || size.y < 12 || _art.isEmpty) {
+      return;
+    }
     final layout = layoutFor(size.x, size.y), s = layout.side;
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(0, 0, size.x, size.y));
@@ -307,7 +334,9 @@ class LabGame extends FlameGame {
               Paint()..color = atlasInk.withAlpha(40),
             );
           }
-          final edge = state.tiles.keys.any((c) => c.distance(cell) == 1);
+          final edge = Direction.cardinals.any(
+            (d) => state.tiles.containsKey(cell.toward(d)),
+          );
           if (edge && (x * 17 + y * 7).abs() % 7 == 0) {
             _prop(
               canvas,
@@ -317,7 +346,7 @@ class LabGame extends FlameGame {
               s * 1.15,
             );
           }
-          if (edge && (x * 13 + y * 19).abs() % 13 == 3) {
+          if (!state.training && edge && (x * 13 + y * 19).abs() % 13 == 3) {
             _prop(
               canvas,
               'crates',
@@ -327,6 +356,28 @@ class LabGame extends FlameGame {
             );
           }
         }
+      }
+    }
+    for (final entry in state.features.entries) {
+      final rect = layout.rect(entry.key);
+      if (!rect.inflate(s).overlaps(Offset.zero & Size(size.x, size.y))) {
+        continue;
+      }
+      final base = entry.value.floor;
+      if (base != null) {
+        _feature(canvas, base, rect);
+      }
+      _feature(canvas, entry.value, rect);
+      final gate = entry.value.gate;
+      if (gate?.link != null) {
+        final linked = layout.rect(gate!.link!).center;
+        canvas.drawLine(
+          rect.center,
+          linked,
+          Paint()
+            ..color = atlasCopper.withAlpha(85)
+            ..strokeWidth = 1,
+        );
       }
     }
     _prop(
@@ -356,6 +407,45 @@ class LabGame extends FlameGame {
     }
     // Ground-level intention and targeting marks never obscure the actors.
     for (final actor in state.creatures) {
+      final action = actor.intent.kind;
+      if (action == ActionKind.windup ||
+          action == ActionKind.charge ||
+          action == ActionKind.sweep) {
+        final charging = actor.behavior == Behavior.charger;
+        final trace = charging
+            ? chargePath(actor, state.tiles, state.actors, state.features)
+            : null;
+        final cells = charging
+            ? [...trace!.cells, if (trace.contact != null) trace.contact!]
+            : actorRay(actor, state.tiles, state.features);
+        final color = charging ? atlasCopper : const Color(0xff237f91);
+        for (final cell in cells) {
+          final rect = layout.rect(cell).deflate(s * .1);
+          canvas.drawRect(
+            rect,
+            Paint()
+              ..color = color.withAlpha(action == ActionKind.windup ? 30 : 60),
+          );
+          _corners(
+            canvas,
+            rect,
+            color,
+            action == ActionKind.windup ? 1.5 : 2.5,
+          );
+          if (action != ActionKind.windup) {
+            _hatch(canvas, rect, color.withAlpha(90));
+          }
+        }
+        if (cells.isNotEmpty) {
+          _arrow(
+            canvas,
+            layout.rect(actor.cell).center,
+            layout.rect(cells.last).center,
+            color,
+            s * .04,
+          );
+        }
+      }
       if (actor.intent.kind == ActionKind.strike &&
           actor.intent.target != null) {
         final r = layout.rect(actor.intent.target!).deflate(s * .09);
@@ -463,12 +553,25 @@ class LabGame extends FlameGame {
             );
           }
         }
+        for (final entry in state.features.entries.where(
+          (e) => e.value.movable && cells.contains(e.key),
+        )) {
+          final dest = entry.key.toward(p.direction!);
+          final blocked = !canPushFeature(state, entry.key, p.direction!);
+          final rect = layout.rect(dest).deflate(s * .1);
+          _corners(canvas, rect, blocked ? atlasCopper : color, 2);
+          if (blocked) {
+            _hatch(canvas, rect, atlasCopper.withAlpha(180));
+          }
+        }
       }
     }
     final actors = <Actor>[...state.actors.values];
     if (_progress < 1 && _previous != null) {
       for (final a in _previous!.creatures) {
-        if (!state.actors.containsKey(a.id)) actors.add(a.copy(hp: 0));
+        if (!state.actors.containsKey(a.id)) {
+          actors.add(a.copy(hp: 0));
+        }
       }
     }
     actors.sort(
@@ -522,6 +625,31 @@ class LabGame extends FlameGame {
             Paint()..color = color.withAlpha((230 * pulse).round()),
           );
         }
+      }
+    }
+    if (_progress < 1 && _previous != null) {
+      for (final actor in _previous!.creatures.where(
+        (a) => a.intent.kind == ActionKind.sweep,
+      )) {
+        final current = state.actors[actor.id];
+        // A displaced sentinel had its committed attack interrupted by Force.
+        if (current != null && current.cell != actor.cell) {
+          continue;
+        }
+        final cells = actorRay(actor, _previous!.tiles, _previous!.features);
+        if (cells.isEmpty) {
+          continue;
+        }
+        final color = const Color(0xff96e9e6)
+            .withAlpha((220 * math.sin(_progress * math.pi)).round());
+        canvas.drawLine(
+          layout.rect(actor.cell).center,
+          layout.rect(cells.last).center,
+          Paint()
+            ..color = color
+            ..strokeWidth = s * .12
+            ..strokeCap = StrokeCap.round,
+        );
       }
     }
     if (inspected != null) {
@@ -605,7 +733,9 @@ class LabGame extends FlameGame {
 
   void _prop(Canvas c, String key, Offset foot, double width, double height) {
     final image = _art[key];
-    if (image == null) return;
+    if (image == null) {
+      return;
+    }
     final scale = math.min(width / image.width, height / image.height);
     final rect = Rect.fromLTWH(
       foot.dx - image.width * scale / 2,
@@ -619,6 +749,267 @@ class LabGame extends FlameGame {
       rect,
       Paint()..filterQuality = FilterQuality.medium,
     );
+  }
+
+  void _feature(Canvas c, Feature feature, Rect r) {
+    final s = r.width, center = r.center;
+    final outline = Paint()
+      ..color = atlasInk
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * .022;
+    final foot = r.bottomCenter.translate(0, -s * .10);
+    switch (feature.kind) {
+      case FeatureKind.crate:
+        _prop(c, 'crates', foot, s * .85, s * .87);
+      case FeatureKind.stone:
+        final block = Path()
+          ..moveTo(r.left + s * .18, r.top + s * .30)
+          ..lineTo(r.left + s * .64, r.top + s * .21)
+          ..lineTo(r.left + s * .84, r.top + s * .39)
+          ..lineTo(r.left + s * .79, r.top + s * .81)
+          ..lineTo(r.left + s * .29, r.top + s * .89)
+          ..lineTo(r.left + s * .14, r.top + s * .66)
+          ..close();
+        c.save();
+        c.clipPath(block);
+        _terrain(c, r, Terrain.wall, 0, 0);
+        c.restore();
+        c.drawPath(block, outline);
+        c.drawPath(
+          Path()
+            ..moveTo(r.left + s * .18, r.top + s * .30)
+            ..lineTo(r.left + s * .35, r.top + s * .47)
+            ..lineTo(r.left + s * .84, r.top + s * .39),
+          outline,
+        );
+        c.drawLine(
+          Offset(r.left + s * .35, r.top + s * .47),
+          Offset(r.left + s * .29, r.top + s * .89),
+          outline,
+        );
+        c.drawCircle(
+          center.translate(s * .04, s * .16),
+          s * .07,
+          Paint()..color = atlasCopper,
+        );
+      case FeatureKind.plate:
+        final plate = Rect.fromCenter(
+          center: center.translate(0, s * .12),
+          width: s * .76,
+          height: s * .58,
+        );
+        c.drawRRect(
+          RRect.fromRectAndRadius(plate, Radius.circular(s * .08)),
+          Paint()..color = const Color(0xff9e8860),
+        );
+        c.drawRRect(
+          RRect.fromRectAndRadius(
+            plate.deflate(s * .055),
+            Radius.circular(s * .04),
+          ),
+          outline,
+        );
+        for (final point in [
+          plate.topLeft,
+          plate.topRight,
+          plate.bottomLeft,
+          plate.bottomRight,
+        ]) {
+          final inner = Offset.lerp(point, plate.center, .18)!;
+          c.drawCircle(inner, s * .022, Paint()..color = atlasRaised);
+        }
+        c.drawPath(
+          Path()
+            ..moveTo(plate.center.dx - s * .12, plate.center.dy + s * .08)
+            ..lineTo(plate.center.dx, plate.center.dy - s * .10)
+            ..lineTo(plate.center.dx + s * .12, plate.center.dy + s * .08)
+            ..close(),
+          outline,
+        );
+      case FeatureKind.gate:
+        for (final x in [r.left + s * .06, r.right - s * .20]) {
+          final post = Rect.fromLTWH(x, r.top + s * .04, s * .14, s * .88);
+          _terrain(c, post, Terrain.wall, 0, 0);
+          c.drawRect(post, outline);
+          c.drawRect(
+            Rect.fromLTWH(x - s * .025, r.top + s * .04, s * .19, s * .09),
+            Paint()..color = atlasCopper,
+          );
+        }
+        if (!feature.open) {
+          final gate = Rect.fromLTWH(
+            r.left + s * .21,
+            r.top + s * .13,
+            s * .58,
+            s * .72,
+          );
+          _terrain(c, gate, Terrain.wall, 0, 0);
+          c.drawRect(gate, outline);
+          for (final y in [.31, .67]) {
+            c.drawLine(
+              Offset(gate.left, r.top + s * y),
+              Offset(gate.right, r.top + s * y),
+              Paint()
+                ..color = atlasCopper
+                ..strokeWidth = s * .06,
+            );
+          }
+          c.drawCircle(gate.center, s * .07, Paint()..color = atlasRaised);
+        } else {
+          _corners(c, r.deflate(s * .22), const Color(0xff237f91), s * .03);
+        }
+      case FeatureKind.spellDevice:
+      case FeatureKind.summonDevice:
+      case FeatureKind.materialDevice:
+      case FeatureKind.studyDevice:
+        final color = switch (feature.kind) {
+          FeatureKind.summonDevice => const Color(0xff72569c),
+          FeatureKind.materialDevice => atlasCopper,
+          FeatureKind.studyDevice => atlasInk,
+          _ => const Color(0xff237f91),
+        };
+        c.drawOval(
+          Rect.fromCenter(
+            center: foot.translate(0, -s * .03),
+            width: s * .8,
+            height: s * .24,
+          ),
+          Paint()..color = atlasInk.withAlpha(60),
+        );
+        _corners(c, r.deflate(s * .10), color.withAlpha(140), s * .018);
+        _prop(c, 'bench', foot, s * .85, s * .74);
+        final top = center.translate(0, -s * .27);
+        if (feature.kind == FeatureKind.summonDevice) {
+          final glow = reducedMotion ? .5 : .5 + math.sin(_ambient * 1.4) * .12;
+          c.drawCircle(
+            top,
+            s * .33,
+            Paint()
+              ..shader = ui.Gradient.radial(top, s * .33, [
+                color.withAlpha((100 * glow).round()),
+                color.withAlpha(0),
+              ]),
+          );
+          final diamond = Path()
+            ..moveTo(top.dx, top.dy - s * .26)
+            ..lineTo(top.dx + s * .14, top.dy)
+            ..lineTo(top.dx, top.dy + s * .21)
+            ..lineTo(top.dx - s * .14, top.dy)
+            ..close();
+          c.drawPath(
+            diamond,
+            Paint()
+              ..shader = ui.Gradient.linear(
+                top - Offset(s * .14, 0),
+                top + Offset(s * .14, 0),
+                [atlasRaised, color],
+              ),
+          );
+          c.drawPath(diamond, outline);
+          c.drawOval(
+            Rect.fromCenter(center: top, width: s * .48, height: s * .15),
+            Paint()
+              ..color = atlasCopper
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = s * .024,
+          );
+        } else if (feature.kind == FeatureKind.materialDevice) {
+          final cabinet = Rect.fromCenter(
+            center: top.translate(0, s * .06),
+            width: s * .55,
+            height: s * .52,
+          );
+          c.drawRRect(
+            RRect.fromRectAndRadius(cabinet, Radius.circular(s * .03)),
+            Paint()..color = const Color(0xffa67b45),
+          );
+          c.drawRRect(
+            RRect.fromRectAndRadius(cabinet, Radius.circular(s * .03)),
+            outline,
+          );
+          for (var row = 0; row < 3; row++) {
+            final drawer = Rect.fromLTWH(
+              cabinet.left + s * .05,
+              cabinet.top + s * (.045 + row * .15),
+              cabinet.width - s * .10,
+              s * .12,
+            );
+            c.drawRect(drawer, outline);
+            c.drawCircle(drawer.center, s * .018, Paint()..color = atlasRaised);
+          }
+        } else {
+          if (feature.kind == FeatureKind.studyDevice) {
+            for (var i = 0; i < 3; i++) {
+              final book = Rect.fromCenter(
+                center: top.translate(
+                  -s * .04 + i * s * .025,
+                  s * (.10 - i * .045),
+                ),
+                width: s * .58,
+                height: s * .09,
+              );
+              c.drawRect(
+                book,
+                Paint()
+                  ..color = i.isEven ? const Color(0xff57664b) : atlasCopper,
+              );
+              c.drawRect(book, outline);
+            }
+          }
+          final book = Path()
+            ..moveTo(top.dx - s * .32, top.dy - s * .14)
+            ..quadraticBezierTo(
+              top.dx - s * .12,
+              top.dy - s * .19,
+              top.dx,
+              top.dy - s * .08,
+            )
+            ..quadraticBezierTo(
+              top.dx + s * .12,
+              top.dy - s * .19,
+              top.dx + s * .32,
+              top.dy - s * .14,
+            )
+            ..lineTo(top.dx + s * .29, top.dy + s * .12)
+            ..quadraticBezierTo(
+              top.dx + s * .12,
+              top.dy + s * .04,
+              top.dx,
+              top.dy + s * .14,
+            )
+            ..quadraticBezierTo(
+              top.dx - s * .12,
+              top.dy + s * .04,
+              top.dx - s * .29,
+              top.dy + s * .12,
+            )
+            ..close();
+          c.drawPath(book, Paint()..color = atlasPaper);
+          c.drawPath(book, outline);
+          c.drawLine(
+            top.translate(0, -s * .08),
+            top.translate(0, s * .14),
+            outline,
+          );
+          for (var i = 0; i < 3; i++) {
+            c.drawLine(
+              top.translate(-s * .24, s * (-.055 + i * .045)),
+              top.translate(-s * .07, s * (-.035 + i * .045)),
+              Paint()
+                ..color = color.withAlpha(180)
+                ..strokeWidth = s * .013,
+            );
+          }
+          c.drawCircle(
+            top.translate(s * .15, s * .015),
+            s * .07,
+            Paint()
+              ..color = color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = s * .019,
+          );
+        }
+    }
   }
 
   void _actor(Canvas c, LabState state, Actor a, BoardLayout l) {
@@ -647,15 +1038,25 @@ class LabGame extends FlameGame {
           ? (delta.x > 0 ? Direction.east : Direction.west)
           : (delta.y > 0 ? Direction.south : Direction.north);
     }
-    final image =
-        _art['${hero ? 'researcher' : 'guardian'}_${direction.artFacing.name}'];
-    if (image == null) return;
+    final content = a.behavior.definition;
+    final cutout = content != null && content.art != 'guardian';
+    final image = cutout
+        ? _art[content.art]
+        : _art['${hero ? 'researcher' : 'guardian'}_${direction.artFacing.name}'];
+    if (image == null) {
+      return;
+    }
     final dead = a.hp <= 0;
     final hit = before != null && a.hp < before.hp && _progress < 1;
     final casting =
         _progress < 1 &&
         ((hero && _action?.kind == ActionKind.cast) ||
-            (!hero && before?.intent.kind == ActionKind.strike));
+            (!hero &&
+                const [
+                  ActionKind.strike,
+                  ActionKind.charge,
+                  ActionKind.sweep,
+                ].contains(before?.intent.kind)));
     final row = dead
         ? 4
         : hit
@@ -688,19 +1089,52 @@ class LabGame extends FlameGame {
           ..strokeWidth = 1.6,
       );
     }
-    final h = s * (hero ? 1.56 : 1.52),
+    final h =
+            s *
+            (hero
+                ? 1.56
+                : cutout
+                ? 1.26
+                : 1.52),
         idle = reducedMotion
             ? 0
             : math.sin(_ambient * (hero ? 1.6 : 1.0) + a.cell.x) * s * .006;
-    final rect = Rect.fromLTWH(
+    var rect = Rect.fromLTWH(
       foot.dx - h / 2,
       foot.dy - h + s * .09 + idle,
       h,
       h,
     );
+    if (cutout) {
+      final w = math.min(s * 1.12, h * image.width / image.height);
+      final height = w * image.height / image.width;
+      final hop = moving && _progress < 1 && !reducedMotion
+          ? math.sin(_progress * math.pi) * s * .08
+          : 0.0;
+      rect = Rect.fromLTWH(
+        foot.dx - w / 2,
+        foot.dy - height + idle - hop,
+        w,
+        height,
+      );
+    }
+    c.save();
+    if (cutout) {
+      if (direction.artFacing == Direction.west) {
+        c.translate(position.dx * 2, 0);
+        c.scale(-1, 1);
+      }
+      if ((hit || casting) && !reducedMotion) {
+        c.translate(position.dx, foot.dy);
+        c.rotate(math.sin(_progress * math.pi) * (hit ? -.08 : .06));
+        c.translate(-position.dx, -foot.dy);
+      }
+    }
     c.drawImageRect(
       image,
-      Rect.fromLTWH(frame * 192.0, row * 192.0, 192, 192),
+      cutout
+          ? Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble())
+          : Rect.fromLTWH(frame * 192.0, row * 192.0, 192, 192),
       rect,
       Paint()
         ..filterQuality = FilterQuality.medium
@@ -708,9 +1142,10 @@ class LabGame extends FlameGame {
           dead && _progress < 1 ? (255 * (1 - _progress * .8)).round() : 255,
         ),
     );
+    c.restore();
     if (!hero && a.hp > 0) {
       final bar = Rect.fromCenter(
-        center: foot.translate(0, -h * .9),
+        center: Offset(foot.dx, cutout ? rect.top - s * .08 : foot.dy - h * .9),
         width: s * .42,
         height: 3,
       );
@@ -719,11 +1154,57 @@ class LabGame extends FlameGame {
         Rect.fromLTWH(
           bar.left,
           bar.top,
-          bar.width * (a.hp / 3).clamp(0, 1),
+          bar.width * (a.hp / (content?.health ?? 3)).clamp(0, 1),
           bar.height,
         ),
         Paint()..color = atlasCopper,
       );
+      if (a.intent.kind == ActionKind.windup ||
+          a.intent.kind == ActionKind.charge ||
+          a.intent.kind == ActionKind.sweep ||
+          a.intent.kind == ActionKind.recover ||
+          (a.behavior == Behavior.territorial && a.phase == 0)) {
+        final label = switch (a.intent.kind) {
+          ActionKind.windup => 'WINDUP',
+          ActionKind.charge => 'CHARGE',
+          ActionKind.sweep => 'RAY',
+          ActionKind.recover => 'RECOVER',
+          _ => 'GUARD',
+        };
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: TextStyle(
+              fontFamily: 'SourceSans3',
+              fontSize: math.max(9, s * .17),
+              fontWeight: FontWeight.w700,
+              color: atlasRaised,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final point = Offset(
+          bar.center.dx - painter.width / 2,
+          bar.top - painter.height - s * .03,
+        );
+        c.drawRRect(
+          RRect.fromRectAndRadius(
+            (point & painter.size).inflate(2),
+            const Radius.circular(2),
+          ),
+          Paint()..color = atlasInk.withAlpha(230),
+        );
+        painter.paint(c, point);
+        painter.dispose();
+      } else if (a.behavior == Behavior.walker) {
+        _arrow(
+          c,
+          foot.translate(-s * .18, s * .07),
+          foot.translate(s * .20, s * .07),
+          atlasCopper,
+          s * .03,
+        );
+      }
     }
     if (hero && state.sample == SampleStatus.carried) {
       _prop(c, 'specimen', foot.translate(s * .30, -s * .40), s * .25, s * .28);
@@ -827,7 +1308,9 @@ class LabGame extends FlameGame {
       ..strokeWidth = width
       ..strokeCap = StrokeCap.round;
     final delta = b - a;
-    if (delta.distance < 1) return;
+    if (delta.distance < 1) {
+      return;
+    }
     final unit = delta / delta.distance,
         side = Offset(-unit.dy, unit.dx),
         tip = b - unit * 7;

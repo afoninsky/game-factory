@@ -32,6 +32,18 @@ class SilentPlatform implements PresentationPlatform {
 class AtlasPreferences extends ChangeNotifier {
   AtlasPreferences(this.platform);
   final PresentationPlatform platform;
+  bool _disposed = false;
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   double volume = .55;
   bool muted = false,
       reducedMotion = false,
@@ -62,11 +74,11 @@ class AtlasPreferences extends ChangeNotifier {
     } catch (_) {
       notice = 'Settings could not be restored. Your study is unaffected.';
     }
-    notifyListeners();
+    _notify();
   }
 
   Future<void> save() async {
-    notifyListeners();
+    _notify();
     try {
       await platform.writePreferences(
         jsonEncode({
@@ -85,7 +97,7 @@ class AtlasPreferences extends ChangeNotifier {
     } catch (_) {
       notice = 'These settings apply for this visit; storage is unavailable.';
     }
-    notifyListeners();
+    _notify();
   }
 
   Future<void> activateSound() async {
@@ -94,7 +106,7 @@ class AtlasPreferences extends ChangeNotifier {
     } catch (_) {
       soundReady = false;
     }
-    notifyListeners();
+    _notify();
   }
 
   void cue(String name) {
