@@ -1,0 +1,94 @@
+Resolving dependencies...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Deleting old lock-file: `./games/route-puzzle/pubspec.lock`.
+See https://dart.dev/go/workspaces-stray-files for details.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Formatted 20 files (0 changed) in 0.14 seconds.
+Resolving dependencies in `/workspace/runs/gf-20260906T084513Z-3516274-15028/repo`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies in `/workspace/runs/gf-20260906T084513Z-3516274-15028/repo`!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing arcane-frontier...
+No issues found! (ran in 4.7s)
+Resolving dependencies in `/workspace/runs/gf-20260906T084513Z-3516274-15028/repo`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies in `/workspace/runs/gf-20260906T084513Z-3516274-15028/repo`!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+00:00 +0: loading /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart
+00:00 +0: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: save validation rejects malformed intentions and contradictory outcomes
+00:00 +1: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: A safe burn and mundane bypass reach the same intact finding
+00:00 +2: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: B fire spread has a rescue window; broader Heat loses it immediately
+00:00 +3: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: C ice persists for both journeys; water can kill on return
+00:00 +4: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: D water makes Force economical while the wall demands another plan
+00:00 +5: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: two moves to an empty cell both stop independent of actor storage order
+00:00 +6: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: Heat targets after movement; Cold protects a simultaneous water entry
+00:00 +7: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: lethal Heat does not erase the committed strike, including overkill
+00:00 +8: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: Force Line moves separated targets but never chain-pushes occupied cells
+00:00 +9: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: a carried sample burns before interaction and cannot be resurrected
+00:00 +10: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: damage prevents a posthumous pickup
+00:00 +11: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: invalid input and duplicate action identities cannot advance or recharge
+00:00 +12: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/game/laboratory_test.dart: save roundtrip preserves next intent, changes, sample, and action identity
+00:01 +13: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: reduced-motion commit retains a stationary outcome cue through a Flame frame
+00:01 +14: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: compact aiming view contains hero and all line cells
+00:01 +15: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: audio failure cannot throw through UI input
+00:01 +16: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: controller requires neutral after connection and interruption
+00:01 +17: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: movement is one step per gesture; aim can adjust without neutral
+00:01 +18: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: trigger noise and direction boundaries do not generate repeated casts
+00:01 +19: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: all input routes preserve free preparation and paid blocked Force
+00:01 +20: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/input_test.dart: touch board taps preview adjacent moves and inspect distant cells
+00:01 +21: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: latest background request wins over a queued resume
+00:01 +22: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: a recovery read serializes with restarts and missing storage discards unconfirmed state
+00:01 +23: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: a committed write with a failed acknowledgement is applied once
+00:01 +24: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: unknown write outcome blocks further actions until readback recovers
+00:01 +25: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: failed storage leaves the current and recoverable state unchanged
+00:01 +26: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: rapid inputs cannot overlap an outstanding durable commit
+00:01 +27: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/session_test.dart: corrupt saves are retained and reported rather than silently reset
+00:01 +28: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: cover, preparation and play form a complete touch path
+00:02 +29: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: aim is free, cast saves once, and journal consumes keyboard activation
+00:03 +30: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: controller Confirm recovers a failed save instead of spending a world step
+00:03 +31: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: fold hinge keeps actions in an unobstructed pane: vertical=true
+00:03 +32: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: fold hinge keeps actions in an unobstructed pane: vertical=false
+00:03 +33: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 320.0x568.0 at text 1.0
+00:03 +34: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 320.0x568.0 at text 2.0
+00:03 +35: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 360.0x800.0 at text 1.0
+00:03 +36: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 360.0x800.0 at text 2.0
+00:03 +37: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 390.0x844.0 at text 1.0
+00:03 +38: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 390.0x844.0 at text 2.0
+00:04 +39: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 800.0x360.0 at text 1.0
+00:04 +40: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 800.0x360.0 at text 2.0
+00:04 +41: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 720.0x720.0 at text 1.0
+00:04 +42: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 720.0x720.0 at text 2.0
+00:04 +43: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 768.0x1024.0 at text 1.0
+00:04 +44: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 768.0x1024.0 at text 2.0
+00:04 +45: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1024.0x768.0 at text 1.0
+00:04 +46: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1024.0x768.0 at text 2.0
+00:04 +47: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1280.0x800.0 at text 1.0
+00:04 +48: /workspace/runs/gf-20260906T084513Z-3516274-15028/repo/games/arcane-frontier/test/main_test.dart: play actions fit 1280.0x800.0 at text 2.0
+00:04 +49: All tests passed!

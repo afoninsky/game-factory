@@ -1,0 +1,22 @@
+{
+  "url": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.1/",
+  "mainSha256": "570635a2babe9b9eec055b3619640bc6f7d83669c8041d1ae724a640bbdd814f",
+  "capabilities": {
+    "secure": true,
+    "locks": "function",
+    "gamepad": "function"
+  },
+  "checks": [
+    "HTTPS gamepad and locking APIs available; validated P0 save imported unchanged.",
+    "Versioned subpath loads art and supports complete touch study without changing P0 save.",
+    "Retry, keyboard action and exact cold-launch restore pass on HTTPS.",
+    "Renderer, fonts and artwork are served from the catalogue origin; no renderer/font CDN.",
+    "Retained 0.1.0 Flutter version still initializes.",
+    "New catalogue page embeds the running game."
+  ],
+  "errors": [],
+  "failures": [],
+  "currentVersionRequestOrigins": [
+    "https://games.internal.afoninsky.xyz"
+  ]
+}

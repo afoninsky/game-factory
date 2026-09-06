@@ -21,7 +21,7 @@ record. The identities below bind the earlier comprehensive runtime review.
 The [independent assessment](independent-assessment.md) maps specification,
 lifecycle, accessibility, placeholders, capabilities and fallbacks to source,
 tests and observed runtime behavior. Final clean build and HTTPS delivery
-identities are retained in `.gf/evidence/arcane-frontier/p02-delivery.json`;
+identities are retained in the [delivery record](delivery.json);
 this review preview is not a claim about that later archive's checksum.
 
 ## Checks and observed behavior

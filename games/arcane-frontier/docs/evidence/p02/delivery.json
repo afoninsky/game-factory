@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "version": "0.1.1+2",
+  "scope": "private Field Atlas P0.2 web feedback proof",
+  "sourceCommit": "7a8bd096b03d0fb652b07e891c909a8a67196010",
+  "sourceCleanAtBuild": true,
+  "sourceArchiveSha256": "cef87b698037f961c91a8973de7789b01559700bae6a5b166e0d04faf6acab6c",
+  "productSourceSha256": "e2b33d21e4ff0e1a1b86e6553af2e0f73ab214729df0a2938edccc4abe71a455",
+  "webProductSourceSha256": "0b4050d04d5b36f6757bc87ef8f993af949da016fecda0dc8bff8096204f4669",
+  "webArtifact": {
+    "path": ".gf/artifacts/arcane-frontier/cef87b698037f961c91a8973de7789b01559700bae6a5b166e0d04faf6acab6c/web/web-release.tar.gz",
+    "sha256": "88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc",
+    "mainSha256": "570635a2babe9b9eec055b3619640bc6f7d83669c8041d1ae724a640bbdd814f"
+  },
+  "androidHostQualification": {
+    "schemaVersion": 1,
+    "kind": "games-factory-debug-apk-host-qualification",
+    "producer": "gf-device-host",
+    "game": "arcane-frontier",
+    "sourceSha256": "cef87b698037f961c91a8973de7789b01559700bae6a5b166e0d04faf6acab6c",
+    "artifactPath": "arcane-frontier/cef87b698037f961c91a8973de7789b01559700bae6a5b166e0d04faf6acab6c/android/app-debug.apk",
+    "artifactSha256": "9c424481891739a7a6acaebec812591c1583fa6febf43fb95232f8b7b6341530",
+    "package": "com.polarthread.arcane_frontier",
+    "versionName": "0.1.1",
+    "versionCode": 2,
+    "debugSignerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+    "buildToolsRevision": "36.0.0",
+    "qualifiedAt": "2026-09-06T08:46:29Z"
+  },
+  "catalogueApkSha256": "9c424481891739a7a6acaebec812591c1583fa6febf43fb95232f8b7b6341530",
+  "playUrl": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.1/",
+  "catalogueUrl": "https://games.internal.afoninsky.xyz/games/arcane-frontier/versions/0.1.1",
+  "catalogueContainer": "games-factory-test-catalogue",
+  "catalogueImageSha256": "9405fc6a7f63d1f405bde114a4a7a3081c84c4c4f74f78a49bf5a08d93d5fd18",
+  "checks": {
+    "prototype": "READY; clean analysis; 49 passing tests",
+    "web": "healthy; current source; archive verified",
+    "https": [
+      "HTTPS gamepad and locking APIs available; validated P0 save imported unchanged.",
+      "Versioned subpath loads art and supports complete touch study without changing P0 save.",
+      "Retry, keyboard action and exact cold-launch restore pass on HTTPS.",
+      "Renderer, fonts and artwork are served from the catalogue origin; no renderer/font CDN.",
+      "Retained 0.1.0 Flutter version still initializes.",
+      "New catalogue page embeds the running game."
+    ],
+    "android": "compiled and host-qualified; downloaded APK checksum matches; not installed"
+  },
+  "evidence": {
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/catalogue-check.cjs": "6ca4d2e2be33e4c1e945681c488d337c73cbe972900ae86a511cbd393e37e2be",
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/catalogue-checks.json": "5efb8613c08a7bf407f3dadb4c9a6bcb1706934d39b7a5526d8608b3be914473",
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/catalogue-phone.png": "ad4cc05a5ff13e58e84a4cae31c0030709cf9301867540a825b8389b3a1fbe24",
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/catalogue-requests.json": "fbb3c49e4d77b9c8e16849f8201c671498c7c61e34b22848df9e03e303983b18",
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/catalogue-tablet.png": "53586763ec61044e85988627c75fa12c6f5568cddd5dd23c97f3fc0fc1315b3b",
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/font-network-check.cjs": "ce3209c084ed8c0d1695837bf948221ed19d6aff50e61f341f8fdd942f24ea11",
+    ".gf/evidence/arcane-frontier/p02-delivery/88b8c6de62d7e913da43d0fb61a098aca05eb258ac2b0a5227cd14f0ea5a58dc/font-network-checks.json": "8ebc24e5c9575629c2603d676ad09f50230b5d3d5c3158748162f8ca53064069"
+  },
+  "evidenceReuse": "Final packaging change only registers an existing font asset as CanvasKit fallback. Served main.dart.js matches the independently reviewed gameplay/UI byte-for-byte. Prior rule/input/device/layout evidence remains scoped to those unchanged paths; the final HTTP request trace qualifies font packaging.",
+  "unverified": [
+    "physical controller hardware",
+    "TalkBack",
+    "native Android runtime for this revision",
+    "owner/player enjoyment and comprehension"
+  ],
+  "noReleaseAuthorityCreated": true
+}
