@@ -337,6 +337,29 @@ void main() {
     );
   }
 
+  testWidgets('browser utilities retain 48 pixel semantic targets on Linux', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      await mount(tester, MemorySaveStore(), size: const Size(320, 568));
+      for (final entry in {
+        'Inspect': 'Inspect',
+        'Use': 'Use',
+        'Wait': 'Wait one step',
+      }.entries) {
+        final node = tester.getSemantics(find.text(entry.key));
+        expect(node.getSemanticsData().label, entry.value);
+        expect(node.rect.width, greaterThanOrEqualTo(48));
+        expect(node.rect.height, greaterThanOrEqualTo(48));
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    } finally {
+      semantics.dispose();
+    }
+  }, variant: TargetPlatformVariant({TargetPlatform.linux}));
+
   testWidgets('pinch and remaining-finger drag change only the camera', (
     tester,
   ) async {

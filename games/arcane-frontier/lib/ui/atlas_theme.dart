@@ -31,6 +31,7 @@ Color instrumentElementColor(Magic magic) => switch (magic) {
 
 ThemeData atlasTheme() => ThemeData(
   useMaterial3: true,
+  visualDensity: VisualDensity.standard,
   brightness: Brightness.dark,
   fontFamily: 'SourceSans3',
   scaffoldBackgroundColor: instrumentBase,
