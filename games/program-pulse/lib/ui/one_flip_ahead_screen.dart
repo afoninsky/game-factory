@@ -165,15 +165,10 @@ final class _StartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget menuButton(
-      Key key,
-      String label,
-      VoidCallback action,
-      bool compact,
-    ) {
+    Widget menuButton(Key key, String label, VoidCallback action) {
       return SizedBox(
-        width: 250,
-        height: compact ? 50 : 56,
+        width: 300,
+        height: 60,
         child: FilledButton(key: key, onPressed: action, child: Text(label)),
       );
     }
@@ -187,7 +182,7 @@ final class _StartScreen extends StatelessWidget {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxHeight < 610;
-                return Center(
+                final content = Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -209,38 +204,34 @@ final class _StartScreen extends StatelessWidget {
                       SizedBox(height: compact ? 4 : 7),
                       Text(
                         'Turn the kitchen. Catch the beat.',
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
+                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: KitchenColors.woodDark,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       SizedBox(height: compact ? 20 : 30),
-                      menuButton(
-                        const Key('play-button'),
-                        'PLAY',
-                        onPlay,
-                        compact,
-                      ),
+                      menuButton(const Key('play-button'), 'PLAY', onPlay),
                       const SizedBox(height: 12),
                       menuButton(
                         const Key('difficulty-button'),
                         'DIFFICULTY',
                         onDifficulty,
-                        compact,
                       ),
                       const SizedBox(height: 12),
                       menuButton(
                         const Key('settings-button'),
                         'SETTINGS',
                         onSettings,
-                        compact,
                       ),
                     ],
                   ),
                 );
+                if (constraints.maxHeight < 440 ||
+                    MediaQuery.textScalerOf(context).scale(1) > 1.5) {
+                  return SingleChildScrollView(child: content);
+                }
+                return content;
               },
             ),
           ),
@@ -555,6 +546,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
       final center = oneFlipAheadNodeOffset(
         turntablePosition(widget.session.level, switchId),
         size,
+        topInset: _game.safeTopInset,
       );
       if ((position - center).distance <= 66) return;
     }
@@ -614,7 +606,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
     widget.session.nextNetwork();
     _game.resetVisuals();
     unawaited(
-      widget.platform.startMusic(
+      widget.platform.setMusic(
         enabled: widget.preferences.musicEnabled,
         intensity: _musicIntensity,
       ),
@@ -775,6 +767,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
 
   @override
   Widget build(BuildContext context) {
+    _game.safeTopInset = MediaQuery.paddingOf(context).top;
     final failureKind = _phase == _RunPhase.returning
         ? widget.session.result?.failure?.kind
         : null;
@@ -823,6 +816,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                         center: oneFlipAheadNodeOffset(
                           turntablePosition(widget.session.level, switchId),
                           size,
+                          topInset: _game.safeTopInset,
                         ),
                         id: switchId,
                         semanticLabel: oneFlipAheadTurntableSemantics(
@@ -847,6 +841,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                           center: oneFlipAheadNodeOffset(
                             turntablePosition(widget.session.level, switchId),
                             size,
+                            topInset: _game.safeTopInset,
                           ),
                           animation: _cueController,
                         ),
@@ -1472,35 +1467,37 @@ final class _PauseOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: KitchenColors.ink.withAlpha(205),
-      child: SafeArea(
-        minimum: const EdgeInsets.all(28),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  'KITCHEN PAUSED',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    key: const Key('resume-button'),
-                    onPressed: onResume,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('RESUME'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
+    return BlockSemantics(
+      child: ColoredBox(
+        color: KitchenColors.ink.withAlpha(205),
+        child: SafeArea(
+          minimum: const EdgeInsets.all(28),
+          child: Center(
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Expanded(
+                    Text(
+                      'KITCHEN PAUSED',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const Key('resume-button'),
+                        onPressed: onResume,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('RESUME'),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
                       child: OutlinedButton(
                         key: const Key('restart-button'),
                         onPressed: onRestart,
@@ -1511,8 +1508,9 @@ final class _PauseOverlay extends StatelessWidget {
                         child: const Text('RESTART'),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
                       child: OutlinedButton(
                         onPressed: onSettings,
                         style: OutlinedButton.styleFrom(
@@ -1522,15 +1520,17 @@ final class _PauseOverlay extends StatelessWidget {
                         child: const Text('SETTINGS'),
                       ),
                     ),
+                    TextButton(
+                      key: const Key('home-button'),
+                      onPressed: onHome,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white70,
+                      ),
+                      child: const Text('HOME'),
+                    ),
                   ],
                 ),
-                TextButton(
-                  key: const Key('home-button'),
-                  onPressed: onHome,
-                  style: TextButton.styleFrom(foregroundColor: Colors.white70),
-                  child: const Text('HOME'),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1560,96 +1560,97 @@ final class _GameOverOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: KitchenColors.ink.withAlpha(222),
-      child: SafeArea(
-        minimum: const EdgeInsets.all(20),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: SizedBox(
-              width: 300,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: KitchenColors.paper,
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(26),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.dinner_dining_rounded,
-                        size: 58,
-                        color: KitchenColors.tomato,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'SHIFT OVER',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${oneFlipAheadModeName(mode)} · ${difficultyName(difficulty)}',
-                        key: const Key('score-scope'),
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: KitchenColors.mintDark),
-                      ),
-                      const SizedBox(height: 8),
-                      Text('$score points · $meals dishes'),
-                      const SizedBox(height: 16),
-                      Semantics(
-                        label: 'Top scores: ${topScores.join(', ')}',
-                        child: ExcludeSemantics(
-                          child: Column(
-                            key: const Key('top-scores'),
-                            children: <Widget>[
-                              Text(
-                                'TOP SCORES',
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w900),
-                              ),
-                              const SizedBox(height: 5),
-                              for (
-                                var index = 0;
-                                index < topScores.length;
-                                index++
-                              )
-                                SizedBox(
-                                  width: 170,
-                                  child: Row(
-                                    children: <Widget>[
-                                      Text('${index + 1}.'),
-                                      const Spacer(),
-                                      Text(
-                                        '${topScores[index]}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+    return BlockSemantics(
+      child: ColoredBox(
+        color: KitchenColors.ink.withAlpha(222),
+        child: SafeArea(
+          minimum: const EdgeInsets.all(20),
+          child: Center(
+            child: SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: KitchenColors.paper,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(26),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.dinner_dining_rounded,
+                          size: 58,
+                          color: KitchenColors.tomato,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'SHIFT OVER',
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${oneFlipAheadModeName(mode)} · ${difficultyName(difficulty)}',
+                          key: const Key('score-scope'),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(color: KitchenColors.mintDark),
+                        ),
+                        const SizedBox(height: 8),
+                        Text('$score points · $meals dishes'),
+                        const SizedBox(height: 16),
+                        Semantics(
+                          label: 'Top scores: ${topScores.join(', ')}',
+                          child: ExcludeSemantics(
+                            child: Column(
+                              key: const Key('top-scores'),
+                              children: <Widget>[
+                                Text(
+                                  'TOP SCORES',
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w900),
                                 ),
-                            ],
+                                const SizedBox(height: 5),
+                                for (
+                                  var index = 0;
+                                  index < topScores.length;
+                                  index++
+                                )
+                                  SizedBox(
+                                    width: 170,
+                                    child: Row(
+                                      children: <Widget>[
+                                        Text('${index + 1}.'),
+                                        const Spacer(),
+                                        Text(
+                                          '${topScores[index]}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        width: 230,
-                        child: FilledButton(
-                          key: const Key('again-button'),
-                          onPressed: onAgain,
-                          child: const Text('PLAY AGAIN'),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: 230,
+                          child: FilledButton(
+                            key: const Key('again-button'),
+                            onPressed: onAgain,
+                            child: const Text('PLAY AGAIN'),
+                          ),
                         ),
-                      ),
-                      TextButton(
-                        key: const Key('game-over-home-button'),
-                        onPressed: onHome,
-                        child: const Text('HOME'),
-                      ),
-                    ],
+                        TextButton(
+                          key: const Key('game-over-home-button'),
+                          onPressed: onHome,
+                          child: const Text('HOME'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1686,7 +1687,7 @@ final class _ModeScreen extends StatelessWidget {
             key: const Key('mode-arcade'),
             label: 'ARCADE',
             hint: 'MOVE TO THE BEAT',
-            color: KitchenColors.tomato,
+            color: KitchenColors.tomatoDark,
             selected: selected == OneFlipAheadMode.arcade,
             onTap: () => Navigator.pop(context, OneFlipAheadMode.arcade),
           ),
@@ -1830,7 +1831,6 @@ final class _GameMenuScreen extends StatelessWidget {
                       child: Text(
                         title,
                         textAlign: TextAlign.center,
-                        maxLines: 1,
                         style: Theme.of(context).textTheme.headlineMedium,
                       ),
                     ),
@@ -1838,11 +1838,23 @@ final class _GameMenuScreen extends StatelessWidget {
                   ],
                 ),
                 Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 300),
-                      child: child,
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final content = Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          child: child,
+                        ),
+                      );
+                      if (constraints.maxHeight <
+                          280 * MediaQuery.textScalerOf(context).scale(1)) {
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: content,
+                        );
+                      }
+                      return content;
+                    },
                   ),
                 ),
               ],
@@ -1913,7 +1925,13 @@ final class _ModeButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
-            height: 124,
+            width: double.infinity,
+            height: math.max(
+              124,
+              (MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 140 : 120) *
+                  MediaQuery.textScalerOf(context).scale(1),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
@@ -1927,14 +1945,16 @@ final class _ModeButton extends StatelessWidget {
                 Text(
                   label,
                   style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(color: Colors.white, fontSize: 29),
+                      ?.copyWith(color: Colors.white, fontSize: 27),
                 ),
                 const SizedBox(height: 5),
                 Text(
                   hint,
+                  textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Colors.white.withAlpha(225),
-                    letterSpacing: 1.1,
+                    color: Colors.white,
+                    fontSize: 14,
+                    letterSpacing: .4,
                   ),
                 ),
               ],
@@ -1966,13 +1986,13 @@ final class _MenuChoiceButton extends StatelessWidget {
       label: '$label difficulty',
       child: SizedBox(
         width: double.infinity,
-        height: 68,
+        height: math.max(68, 46 * MediaQuery.textScalerOf(context).scale(1)),
         child: FilledButton(
           onPressed: onTap,
           style: FilledButton.styleFrom(
             backgroundColor: selected
                 ? KitchenColors.mintDark
-                : KitchenColors.tomato,
+                : KitchenColors.tomatoDark,
             side: BorderSide(
               color: selected ? KitchenColors.mustard : Colors.white,
               width: selected ? 4 : 2,
@@ -1999,13 +2019,27 @@ final class _SettingsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    final stateBadge = DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(40),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        child: SizedBox(
+          width: MediaQuery.textScalerOf(context).scale(38),
+          child: Text(enabled ? 'ON' : 'OFF', textAlign: TextAlign.center),
+        ),
+      ),
+    );
     return Semantics(
       button: true,
       toggled: enabled,
       label: '$label ${enabled ? 'on' : 'off'}',
       child: SizedBox(
         width: double.infinity,
-        height: 68,
+        height: largeText ? 78 * MediaQuery.textScalerOf(context).scale(1) : 68,
         child: FilledButton(
           onPressed: onTap,
           style: FilledButton.styleFrom(
@@ -2013,25 +2047,18 @@ final class _SettingsButton extends StatelessWidget {
                 ? KitchenColors.mintDark
                 : KitchenColors.woodDark,
           ),
-          child: Row(
-            children: <Widget>[
-              Text(label),
-              const Spacer(),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha(40),
-                  borderRadius: BorderRadius.circular(99),
+          child: largeText
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(label),
+                    const SizedBox(height: 8),
+                    stateBadge,
+                  ],
+                )
+              : Row(
+                  children: <Widget>[Text(label), const Spacer(), stateBadge],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  child: Text(enabled ? 'ON' : 'OFF'),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

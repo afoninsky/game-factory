@@ -3,6 +3,8 @@
 
     <application
         android:label="One Flip Ahead"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:name="${applicationName}"
         android:appCategory="game">
         <activity
