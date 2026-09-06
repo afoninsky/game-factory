@@ -64,7 +64,11 @@ The merged root workspace includes games added on main while this branch was
 active. Product fingerprints include root `pubspec.yaml` and tooling, so they
 may change after integration even when the game implementation is byte-identical.
 Retain the original evidence bindings; do not relabel an old artifact as compiled
-from merged main. The archive receipt records integration checks and any drift.
+from merged main. The merge preserved every game file byte-for-byte, and scoped
+prototype verification passed again on main (61 tests and clean analysis). The
+workflow remains COMPLETED but reports `evidenceCurrent: false` for this merged
+workspace; the archive receipt records the new fingerprints. Begin the next
+request as a new workflow, without altering historical evidence.
 Do not rebuild/republish 0.1.2 solely to make a historical source-current flag
 green. Allocate a fresh version for the next changed playable milestone
 (expected next 0.1.3+4; verify that it is still unused).
@@ -134,7 +138,7 @@ Shared workflow state already lives outside the worktree at
 `.git/games-factory/workflows/arcane-frontier.json`. Preview state/content live
 at `.git/games-factory/previews/arcane-frontier/`. Historical absolute paths in
 reports are provenance; resolve the same relative `.gf` path in main or the
-archive. The old private preview may be stopped during cleanup; HTTPS catalogue
+archive. The old private preview has been stopped during cleanup; HTTPS catalogue
 content remains the stable owner feedback surface.
 
 The running `games-factory-test-catalogue` reads main at `/repo` and bound

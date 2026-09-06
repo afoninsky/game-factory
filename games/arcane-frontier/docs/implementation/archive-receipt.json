@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-worktree-retirement",
+  "recordedAt": "2026-09-06T15:32:26.050960+00:00",
+  "game": "arcane-frontier",
+  "ownerRequest": "Save continuation context in Obsidian and Git, commit to local main, remove the game worktree, and supply continuation prompts.",
+  "git": {
+    "mainBeforeMerge": "17d9284376010da631a0b364c2072e57e9c846cc",
+    "archivedBranch": "codex/arcane-frontier-design",
+    "archivedBranchHead": "626ec3a26a4124e65b21600a4507823aca0e4123",
+    "integrationCommit": "7d4161cd54ec4615abd2a75f89f39f570db67099",
+    "mergeConflictResolution": "Root pubspec.yaml retains both arcane-frontier and cascade-dispatch, plus existing program-pulse and route-puzzle.",
+    "gameTreeIdenticalAtMerge": true,
+    "oldWorktree": "/home/codex/projects/games-factory-arcane-frontier",
+    "oldWorktreeRemoved": true,
+    "mergedBranchRetained": true,
+    "otherWorktreesRemoved": false,
+    "remotePushPerformed": false
+  },
+  "knowledge": {
+    "status": "VALID_CURRENT",
+    "documentsVerified": 9,
+    "continuationNoteId": "games-factory:arcane-frontier:continuation",
+    "vaultNote": "Work/GamesFactory/Games/arcane-frontier/continuation.md",
+    "technicalHandoff": "games/arcane-frontier/docs/implementation/continuation.md"
+  },
+  "archive": {
+    "root": ".gf/worktree-archives/arcane-frontier-20260906",
+    "manifest": ".gf/worktree-archives/arcane-frontier-20260906/manifest.json",
+    "manifestSha256": "7582e3b98b2ff96478e2af2f490f9222fc73bd9634690e44dbfb21fa983397b4",
+    "files": 320,
+    "bytes": 1293554743,
+    "sourceArchiveHashesEqual": true,
+    "sourceRecheckedBeforeRemoval": true,
+    "promotedFiles": 319,
+    "promotedHashesEqual": true,
+    "symlinks": 0,
+    "promotedRoots": [
+      ".gf/artifacts/arcane-frontier",
+      ".gf/evidence/arcane-frontier",
+      ".gf/runs"
+    ],
+    "sharedStateSnapshots": ".gf/worktree-archives/arcane-frontier-20260906/shared-state",
+    "binaryArtifactsRemainIgnored": true
+  },
+  "integrationVerification": {
+    "command": "./tool/gf verify arcane-frontier --profile prototype",
+    "runner": "Kubernetes",
+    "result": "READY",
+    "testsPassed": 61,
+    "analysis": "No issues found",
+    "log": "games/arcane-frontier/docs/evidence/handoff-20260906/integration-runner.log",
+    "logSha256": "57d5225d1225145f710637119f245b07ea386f1ba114084bf943d6563e7aa479",
+    "nativeRebuildOrDeviceRetest": "Not repeated for this documentation, merge and artifact-location change; prior native compilation and browser device evidence retain their original source bindings."
+  },
+  "fingerprints": {
+    "originalProduct": "972c63dc38d9d85ac6d5a338fdd8f2627302634d51eef8279399ebeedc80c5b2",
+    "mergedProduct": "b824ff0cbec0beb9ced2d95ccd7a5137ecd189640655d0074c6940557748401d",
+    "originalWeb": "e0c0b0b4aec9e0c786b8bdc96ac9edb5a6e8d1c9a0ec5acecf7d63ca1271a064",
+    "mergedWeb": "3268ec40e93c4d3f19992d78ed9006a8f2ca6066b651d71fa0596076a0f09cf5",
+    "reason": "Fingerprints include root workspace and tooling. Integration changed the workspace while preserving the game tree. Old artifacts were preserved, not relabeled or rebuilt."
+  },
+  "workflow": {
+    "goalId": "arcane-frontier-e951b24015d7a364",
+    "status": "COMPLETED",
+    "targetReached": true,
+    "evidenceCurrent": false,
+    "nextAction": null,
+    "privatePreviewStopped": true,
+    "currentVersionPlayStateAbsent": true,
+    "newMilestone": "Begin a new workflow from a new bound worktree; do not reopen or rewrite the historical P0.3 proof."
+  },
+  "catalogue": {
+    "container": "games-factory-test-catalogue",
+    "image": "sha256:d0736dd8ca5d210fa9078d461fedc66d2da74b2265d959717be28cfb7fbc0575",
+    "existingImageRestartedWithoutRebuild": true,
+    "health": "healthy",
+    "artifactOrigin": "Repository · main",
+    "oldWorktreeLabelAbsent": true,
+    "probeAfterWorktreeRemoval": true,
+    "versionsOpened": [
+      "0.1.0",
+      "0.1.1",
+      "0.1.2"
+    ],
+    "playUrl": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.2/",
+    "mainSha256": "9a236213a0bee708f71947b7ad1c0087f67afeddece7e7080d7b68c165b0f502",
+    "apkSha256": "400ea9b0105ce180aba68e34d43ea70dd2a76a90da38153f01c981c0382c86ff",
+    "readback": "games/arcane-frontier/docs/evidence/handoff-20260906/catalogue-checks.json",
+    "readbackSha256": "3ba1dac0a92e36400c711227f25d257bb8a5b3df4266b89761c304593584bfef",
+    "pageErrors": 0,
+    "failedResponses": 0
+  }
+}
