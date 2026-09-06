@@ -72,14 +72,17 @@
       "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
     },
     "prototypeDisposition": null,
-    "prototypeReview": null
+    "prototypeReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/16a699ec439e0a2e9f0132bd844d1787bddba09fcbaa898e84ce4c9ce6a9d2a8.json",
+      "sha256": "16a699ec439e0a2e9f0132bd844d1787bddba09fcbaa898e84ce4c9ce6a9d2a8"
+    }
   },
   "external": {},
   "externalWait": null,
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "PROTOTYPE_READY",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
