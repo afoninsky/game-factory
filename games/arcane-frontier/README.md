@@ -1,5 +1,8 @@
 # Arcane Frontier
 
+**Fresh agent:** begin with [the continuation handoff](docs/implementation/continuation.md)
+and its canonical Obsidian index. Earlier design-stage handoffs are historical.
+
 Private P0 magic laboratory, using the approved illustrated top-down presentation
 and simultaneous action steps. This is a personal project for fun. The working
 name and local Android identity carry no publishing authorization.

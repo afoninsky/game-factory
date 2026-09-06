@@ -1,5 +1,8 @@
 # Field Atlas implementation handoff
 
+Historical P0.2 design-stage plan. For the completed P0.3 baseline and current
+resume instructions, use [continuation.md](continuation.md).
+
 Design finalization: 2026-09-05. **Ready for bounded P0.2 implementation; no new
 runtime work or qualification is claimed by this document.** The canonical
 [web prototype contract](../design/web-prototype-contract.md) owns scope,
