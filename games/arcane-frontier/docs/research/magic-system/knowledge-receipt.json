@@ -1,0 +1,30 @@
+{
+  "classification": "core-mechanic",
+  "scope": "new proposal only; existing accepted design and product unchanged",
+  "documents": [
+    {
+      "noteId": "games-factory:arcane-frontier:magic-system",
+      "locator": "Work/GamesFactory/Games/arcane-frontier/magic-system.md",
+      "pointer": "games/arcane-frontier/docs/design/magic-system.md",
+      "bodySha256": "1252a02d1353bd4c08cc63ced102b8aef06ec81f3ccca3f33371bdfdc813259a",
+      "storageStatus": "VAULT_PRIMARY",
+      "evidence": "proposed and research evidence; no owner approval"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:magic-system-research",
+      "locator": "Work/GamesFactory/Games/arcane-frontier/magic-system-research.md",
+      "pointer": "games/arcane-frontier/docs/design/magic-system-research.md",
+      "bodySha256": "71b721f618987606206ec3a02898751a14116fe6b1068b6c7b6e3161357355ea",
+      "storageStatus": "VAULT_PRIMARY",
+      "evidence": "proposed and research evidence; no owner approval"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:magic-system-findings",
+      "locator": "Work/GamesFactory/Games/arcane-frontier/magic-system-findings.md",
+      "pointer": "games/arcane-frontier/docs/design/magic-system-findings.md",
+      "bodySha256": "c3c3cafdea0916f65218e8069e70e6047b353f6e9bf3b859a2341e61e6183eba",
+      "storageStatus": "VAULT_PRIMARY",
+      "evidence": "proposed and research evidence; no owner approval"
+    }
+  ]
+}

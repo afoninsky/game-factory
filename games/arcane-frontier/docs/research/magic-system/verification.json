@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "revision": "M1",
+  "verifiedAt": "2026-09-06",
+  "scope": "Completed research and proposed design; no production implementation or owner playtest qualification",
+  "baseCommit": "bd582247f24e569e60525e6578e31c112c380189",
+  "branch": "codex/arcane-frontier-magic-system",
+  "worktree": "/home/codex/projects/games-factory-arcane-magic",
+  "prerequisite": {
+    "taskId": "01a0775c-008d-7002-927b-1a7e191775b3",
+    "mergedCommit": "97dc496",
+    "retirementCommit": "bd582247f24e569e60525e6578e31c112c380189",
+    "evidence": "games/arcane-frontier/docs/implementation/conservatory-archive-receipt.json",
+    "verification": "Prerequisite merge and worktree retirement existed on main before this worktree was created; durable Git/workflow evidence used despite stale task UI activity."
+  },
+  "checks": [
+    {
+      "command": "./tool/gf test arcane-frontier",
+      "execution": "Kubernetes Games Factory runner",
+      "runId": "gf-20260906T212536Z-721155-30578",
+      "exitCode": 0,
+      "sourceArchiveSha256": "05476aca0c822f297733bc9ef05926530dfbc4839356880cf36a145b566c5dce",
+      "rawLogLocalPath": "/tmp/arcane-magic-complete-tests.log",
+      "rawLogSha256": "fc2f3b41308dc31f65c387a6f9daef163b9246aa48701c0f2fdac198872c01a2",
+      "retainedLog": "tests.log",
+      "retainedLogSha256": "759e126ec0b20af7511b6beb3eb3d56e235c54ca76dea4f5bd3c9dbab9f232df",
+      "testsPassed": 157
+    },
+    {
+      "command": "./tool/gf analyze arcane-frontier",
+      "execution": "Kubernetes Games Factory runner",
+      "runId": "gf-20260906T212554Z-722139-15385",
+      "exitCode": 0,
+      "sourceArchiveSha256": "a666aa189932912a7438fa539107cbd94149af73bdf24434630422004a370a78",
+      "rawLogLocalPath": "/tmp/arcane-magic-complete-analysis.log",
+      "rawLogSha256": "a667636525d0acb32e990dcb3baa988d35926470d3cbfb9ad25f2ce07d76f7c3",
+      "retainedLog": "analysis.log",
+      "retainedLogSha256": "59587f4738ce6799468e991e6e68f41a9b62bf65ef63f6d18802f873624d9676",
+      "result": "No issues found"
+    }
+  ],
+  "checkedSourceFiles": {
+    "games/arcane-frontier/test/research/magic_laws_test.dart": "6b9c62674d50842abc873550364921bd259b36ec2958dbc4956005fae79fd8ad",
+    "games/arcane-frontier/test/research/magic_system_test.dart": "9693b41c7c249503b1c76b6e2c1000a1d1e70d96add5ccfd1403169b2e19a6a7",
+    "games/arcane-frontier/tool/magic_research/laws.dart": "c71b2f4b8c3dc84592371df0e48ac15f94f7a5adc456187451a8a22128ee37a0",
+    "games/arcane-frontier/tool/magic_research/model.dart": "0c1b4e15f2fe8e15218b25e46440cd55e7996b06c59e18bb4a8428f515a247ec"
+  },
+  "results": {
+    "pricing-results.json": "763f33b470b78ddb8bd6ce5f11f14fd4b6d947e49a0f3a4e926cdf4bc5fd2a2e",
+    "policy-results.json": "4c3221a98709c4940db4eda55dc5b20ee4d0b10e189d0686a220a54209c5b9c2",
+    "policy-results-initial-instrument.json": "b31302c7db111dc0a59bc7afdaac1dfdebdcfd36d74166e71da89c07f1ce2982",
+    "paired-witnesses.json": "bf219ba278081f5ce68f8cb1bd66959f719d45ae04ce33823da4baf404d5073c",
+    "archive-results.json": "62a6dad897b546335764ecc18a2f2cbe1e0886180233282d4f38558ba8fcc810"
+  },
+  "experiment": {
+    "policyTrials": 1728,
+    "uniqueSeeds": 64,
+    "seedRange": [
+      10000,
+      10063
+    ],
+    "kits": 3,
+    "policiesPerKit": 9,
+    "horizonCycles": 20,
+    "pricingCases": 540,
+    "initialInstrumentTrials": 1152,
+    "initialInstrumentStatus": "superseded; retained for audit, repaired finite caster spending and fallback before final report"
+  },
+  "knowledge": {
+    "receipt": "knowledge-receipt.json",
+    "command": "./tool/gf knowledge verify arcane-frontier --json",
+    "result": "VALID_CURRENT; valid true; issues empty",
+    "receiptSha256": "221d441dff953ba1d0b3c9f4838bc4cad166c7d346e4003ac230b0a47da4c6ee"
+  },
+  "review": {
+    "ruleBreaker": "rule-breaker.md",
+    "strategyBreaker": "strategy-breaker.md",
+    "scope": "Independent bounded failure reports. Five Rule Breaker traces resolved in the reviewed specification revision; later casting-alteration and refuge-attrition paragraphs are editor additions, not independently reviewed. Strategy Breaker instrument defects repaired and regression tested; full dispositions and limitations retained. Neither review is a production qualification."
+  },
+  "limits": [
+    "Model uses a cardinal 7x4 arena; production uses eight-direction geometry.",
+    "Full proposed catalogue, field timing, cross-caster ownership, casting alterations, charge entries and production persistence are not implemented in the research model.",
+    "Three repeated seed sets across kits do not provide 1728 independent player observations.",
+    "Mixed policies do not generally outperform repeated Sear; formal damage ceiling does not bound environmental utility.",
+    "No browser, device, release or full candidate checks were run: no shipped gameplay, assets or dependencies changed.",
+    "Fun, comprehension, interest and 10\u201320-minute session pacing require human playtesting."
+  ],
+  "workflow": {
+    "id": "arcane-frontier-01c396afe9fe8d86",
+    "status": "STOPPED",
+    "requestedOutcome": "research and completed design proposal",
+    "reason": "The nearest supported workflow target design-approved exceeds the requested boundary; no owner approval recorded.",
+    "classifiedCriteriaBodySha256": "7710dc386336135dcce397d587def28dc1badffe1907f43fe55df31edfa01bab",
+    "finalProposalBodySha256": "1252a02d1353bd4c08cc63ced102b8aef06ec81f3ccca3f33371bdfdc813259a",
+    "finalEditorialDelta": "After terminal STOPPED, added explicit catalogue counts and a six-recipe price table to the already proposed scope. STOPPED is terminal and cannot resume/reclassify; its historical criteria hash is retained. Final canonical identity is in knowledge-receipt.json, verified VALID_CURRENT. No implementation decision depends on the historical proposal hash."
+  }
+}

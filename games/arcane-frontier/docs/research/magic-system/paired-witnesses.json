@@ -1,0 +1,77 @@
+[
+  {
+    "mixed": {
+      "seed": 10007,
+      "policy": "maintain-once2",
+      "kit": "sear/impulse/aegis",
+      "won": true,
+      "reason": "victory",
+      "cycles": 10,
+      "hp": 6,
+      "focus": 0,
+      "damageDealt": 14,
+      "damageReceived": 0,
+      "casts": 8,
+      "interrupts": 1,
+      "triggers": 0,
+      "triggerApplications": 0,
+      "hazardDamage": 8,
+      "doused": 0,
+      "enemyCasts": 0,
+      "collateral": 0,
+      "usage": {
+        "move": 2,
+        "aegis": 3,
+        "sear": 4,
+        "impulse": 1
+      },
+      "trace": [
+        "move:1,1",
+        "aegis:1,1",
+        "sear:2,1",
+        "impulse:1,2",
+        "move:1,2",
+        "aegis:1,2",
+        "sear:1,1",
+        "aegis:1,2",
+        "sear:1,1",
+        "sear:0,2"
+      ],
+      "utility": 1062.0
+    },
+    "sear": {
+      "seed": 10007,
+      "policy": "repeat:sear",
+      "kit": "sear/impulse/aegis",
+      "won": false,
+      "reason": "defeat",
+      "cycles": 7,
+      "hp": 0,
+      "focus": 6,
+      "damageDealt": 13,
+      "damageReceived": 6,
+      "casts": 6,
+      "interrupts": 0,
+      "triggers": 0,
+      "triggerApplications": 0,
+      "hazardDamage": 2,
+      "doused": 0,
+      "enemyCasts": 0,
+      "collateral": 0,
+      "usage": {
+        "move": 1,
+        "sear": 6
+      },
+      "trace": [
+        "move:1,1",
+        "sear:2,1",
+        "sear:2,1",
+        "sear:2,1",
+        "sear:1,2",
+        "sear:1,2",
+        "sear:1,2"
+      ],
+      "utility": -987.0
+    }
+  }
+]

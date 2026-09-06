@@ -1,0 +1,5 @@
+{
+  "cases": 540,
+  "maxNaiveDamagePerFocus": 15.0,
+  "maxBoundedDamagePerFocus": 2.0
+}

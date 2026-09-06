@@ -1,0 +1,22 @@
+Retained runner output, with trailing whitespace normalized. JSON marker lines (when present) are extracted to adjacent result files; raw log identity is in verification.json.
+runner: games-factory-runner-pool-1 (isolated lease)
+run: gf-20260906T212554Z-722139-15385
+source: a666aa189932912a7438fa539107cbd94149af73bdf24434630422004a370a78
+Resolving dependencies in `/workspace/runs/gf-20260906T212554Z-722139-15385/repo`...
+Downloading packages...
+  _fe_analyzer_shared 103.0.0 (107.0.0 available)
+  analyzer 13.3.0 (14.3.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  package_config 2.2.0 (3.0.0 available)
+  test 1.31.1 (1.32.0 available)
+  test_api 0.7.12 (0.7.14 available)
+  test_core 0.6.18 (0.6.20 available)
+Got dependencies in `/workspace/runs/gf-20260906T212554Z-722139-15385/repo`!
+7 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Deleting old lock-file: `../../games/route-puzzle/pubspec.lock`.
+See https://dart.dev/go/workspaces-stray-files for details.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Analyzing arcane-frontier...
+No issues found! (ran in 5.1s)
+cluster command completed: gf-20260906T212554Z-722139-15385

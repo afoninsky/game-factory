@@ -85,6 +85,15 @@ resettable. Seeded expeditions, progression and systemic quests are future work.
 
 ## Implementation
 
+The proposed next magic system is documented through the
+[complete design](docs/design/magic-system.md),
+[ruleset comparison](docs/design/magic-system-research.md) and
+[experiment findings](docs/design/magic-system-findings.md) pointers.
+Its [technical evidence and reproduction commands](docs/research/magic-system/README.md)
+and [integration handoff](docs/research/magic-system/implementation-handoff.md)
+belong to the research-only M1 revision; they are not shipped gameplay or an
+accepted implementation contract.
+
 - `lib/game/laboratory.dart`: immutable plain-Dart state, versioned resolver,
   validation, canonical save format and action identity. `ordered_cycle.dart`
   resolves ordered training while the original simultaneous studies remain.

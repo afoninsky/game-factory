@@ -7,6 +7,27 @@ locates the owner's decisions, priorities, history and next design boundary.
 Read that note and the latest [mobile exploration note](../design/mobile-exploration.md)
 before selecting a new milestone; consult older notes only for affected details.
 
+## Magic-system research after Conservatory
+
+The requested research and design proposal is complete in the separate bound
+worktree `/home/codex/projects/games-factory-arcane-magic`, branch
+`codex/arcane-frontier-magic-system`, based on the merged Conservatory retirement
+commit `bd582247f24e569e60525e6578e31c112c380189`. This worktree remains available.
+Use the canonical [magic proposal](../design/magic-system.md),
+[foundation comparison](../design/magic-system-research.md) and
+[findings](../design/magic-system-findings.md) as the next design input.
+[Technical evidence](../research/magic-system/README.md) records the isolated
+models, independent breaker reports and verification; the
+[implementation handoff](../research/magic-system/implementation-handoff.md)
+identifies the existing resolver and save seams.
+
+Workflow `arcane-frontier-01c396afe9fe8d86` is research-only. Its nearest supported
+target name is `design-approved`, but no owner approval is recorded: the actual
+requested stopping point is a completed proposal. The journal is deliberately
+stopped at that boundary. Production integration needs a subsequent instruction
+selecting the concrete implementation scope; do not infer it from passing
+research tests. The current product remains the Conservatory release below.
+
 ## Current Conservatory release and local integration
 
 The owner selected **C — Conservatory Instrument** and the **ordered fixed
