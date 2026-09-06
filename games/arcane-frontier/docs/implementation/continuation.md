@@ -26,13 +26,16 @@ The larger seeded expedition remains deferred.
 
 The owner explicitly requested committing to the primary branch (`main` in this
 repository) and deleting the game worktree, then requested skipping additional
-checks for an immediate best-effort merge. The retiring source checkout is
+checks for an immediate best-effort merge. The retired source checkout was
 `/home/codex/projects/games-factory-arcane-frontier-p1` on
-`codex/arcane-frontier-seeded-expedition`. Resume from main after retirement;
+`codex/arcane-frontier-seeded-expedition`. The worktree has been removed and the branch fast-forward merged at `97dc496`.
+Resume from main;
 create/bind a new game worktree for a future requested change. Existing scoped
 verification passed 145 tests; no additional post-merge gameplay test is implied.
-The current retirement receipt is `conservatory-archive-receipt.json` alongside
-this file; consult it for the final archive and cleanup status.
+The [retirement receipt](conservatory-archive-receipt.json) owns archive and
+cleanup status. The managed preview was stopped and the private catalogue
+restarted against main’s retained artifacts; no post-removal browser test was
+run under the owner’s request to skip further checks.
 
 Artifacts, logs and raw research are retained under main's ignored
 `.gf/worktree-archives/arcane-frontier-conservatory-20260906/`. Canonical hosting

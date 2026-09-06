@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-worktree-retirement",
+  "recordedAt": "2026-09-06T20:45:20.453579+00:00",
+  "game": "arcane-frontier",
+  "ownerRequest": "Commit/merge to primary branch and delete worktree; skip additional checks and merge quickly with best efforts.",
+  "git": {
+    "primaryBranch": "main",
+    "merge": "fast-forward",
+    "integrationCommit": "97dc496b7c6c9cbb6596fa280012ce9d7cc77435",
+    "retiredWorktree": "/home/codex/projects/games-factory-arcane-frontier-p1",
+    "worktreeRemoved": true,
+    "mergedBranch": "codex/arcane-frontier-seeded-expedition",
+    "mergedBranchRetained": true,
+    "remotePushPerformed": false
+  },
+  "archive": {
+    "root": ".gf/worktree-archives/arcane-frontier-conservatory-20260906",
+    "manifest": ".gf/worktree-archives/arcane-frontier-conservatory-20260906/manifest.json",
+    "manifestSha256": "39f6cfcd8570c4948a08dcd9ac71b8b73bf9e7a6ba8ea27a5e5dbdf61b40bbcc",
+    "files": 2424,
+    "bytes": 1202702988,
+    "promotedFiles": 504,
+    "latestMarkersPromoted": true,
+    "priorMarkersPreserved": true,
+    "unresolvedConflicts": [],
+    "exceptions": [],
+    "binaryArtifactsRemainIgnored": true
+  },
+  "verification": {
+    "existingScopedTestsPassed": 145,
+    "existingNativeChecksPassed": 13,
+    "independentReview": "PASS",
+    "additionalTests": "Skipped at explicit owner request",
+    "postMergeGameplayTestsRun": false,
+    "artifactHashesUnchanged": "Preserved by archive/promotion receipt; original build identities remain authoritative"
+  },
+  "workflow": {
+    "id": "arcane-frontier-c292f9fd067b0604",
+    "status": "COMPLETED",
+    "outcome": "web-feedback-ready",
+    "privatePreviewStopped": true
+  },
+  "catalogue": {
+    "container": "games-factory-test-catalogue",
+    "restartedAfterWorktreeRemoval": true,
+    "canonicalArtifactsPromotedToMain": true,
+    "preRemovalReadback": "../evidence/conservatory-ordered/catalogue-results.json",
+    "postRemovalBrowserTests": "Skipped at owner request",
+    "playUrl": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.4/",
+    "apkUrl": "https://games.internal.afoninsky.xyz/downloads/arcane-frontier/0.1.4/apk"
+  }
+}

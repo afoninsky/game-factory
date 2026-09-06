@@ -127,3 +127,13 @@ Automated lifecycle/atomic-save coverage already passed in the 145-test run.
 Unmeasured limits remain owner enjoyment, optimal/long-term balance, exhaustive
 TalkBack and hardware-controller behavior. Agent checks do not manufacture an
 owner GO verdict. No Google Play, remote Git push, new SDK or capability occurred.
+
+## Local integration and retention
+
+The owner-authorized fast-forward merge put the completed branch on local `main`
+at `97dc496`. The game worktree was removed after preserving 2,424 files /
+1,202,702,988 bytes under main’s ignored archive and promoting 504 canonical
+artifact/evidence/run files. Prior latest-marker bytes are retained. The managed
+preview stopped and the private catalogue restarted to discover artifacts in
+main. Post-merge gameplay and post-removal browser checks were explicitly
+skipped. [Retirement receipt](../../implementation/conservatory-archive-receipt.json).
