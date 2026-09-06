@@ -131,10 +131,8 @@ void main() {
     await tester.tap(find.text('Begin study · 3/3 prepared'));
     await tick(tester);
     expect(LabState.decode(store.value!).step, 0);
-    expect(
-      find.text('Tap a tile to walk · select a spell to experiment'),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('spell-0')), findsOneWidget);
+    expect(find.byTooltip('Inspect'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

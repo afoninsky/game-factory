@@ -241,6 +241,7 @@ LabState createTraining({required String runId, List<Spell>? prepared}) {
   };
   return LabState(
     fixture: 'training-annex',
+    rulesVersion: orderedRulesVersion,
     runId: runId,
     tiles: tiles,
     actors: chooseIntents(actors, tiles, features: features),

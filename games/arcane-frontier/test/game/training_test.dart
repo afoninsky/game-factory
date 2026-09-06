@@ -63,6 +63,8 @@ LabState probe({
   };
   return LabState(
     fixture: 'training-annex',
+    // Historical v1 fixtures retain their original simultaneous laws.
+    rulesVersion: simultaneousRulesVersion,
     runId: 'probe',
     tiles: tiles,
     actors: chooseIntents(actors, tiles, features: features),

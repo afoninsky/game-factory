@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../game/laboratory.dart';
 import '../game/content_catalog.dart';
 import '../game/pathfinding.dart';
+import '../game/presentation_timing.dart';
 import '../platform/presentation.dart';
 import '../session.dart';
 import 'semantic_input.dart';
@@ -30,6 +31,8 @@ class FieldController extends ChangeNotifier {
   Cell? inspected;
   String? notice;
   String _stateKey = '';
+  int journeyRevision = 0;
+  Cell? spottedCell;
   bool presentationReady = true;
   bool _disposed = false, walking = false;
   int _walkGeneration = 0;
@@ -67,6 +70,7 @@ class FieldController extends ChangeNotifier {
       _stateKey = key;
       preview = null;
       notice = null;
+      spottedCell = null;
       _pendingTarget = null;
       if (!walking) {
         route = const [];
@@ -78,9 +82,6 @@ class FieldController extends ChangeNotifier {
         mode = FieldMode.explore;
         spellIndex = 0;
         inspected = null;
-      }
-      if (mode == FieldMode.aim && s?.outcome == Outcome.exploring) {
-        preview = Intent(ActionKind.cast, spell: spell, direction: facing);
       }
     }
     if (session.suspended ||
@@ -99,9 +100,8 @@ class FieldController extends ChangeNotifier {
     if (aim) mode = FieldMode.aim;
     inspected = null;
     notice = null;
-    preview = mode == FieldMode.aim
-        ? Intent(ActionKind.cast, spell: spell, direction: facing)
-        : null;
+    spottedCell = null;
+    preview = null;
     notifyListeners();
   }
 
@@ -111,6 +111,7 @@ class FieldController extends ChangeNotifier {
     preview = null;
     inspected = null;
     notice = null;
+    spottedCell = null;
     notifyListeners();
   }
 
@@ -119,7 +120,7 @@ class FieldController extends ChangeNotifier {
     if (!available) return;
     mode = FieldMode.interact;
     notice = session.state!.training
-        ? 'Tap a nearby device or pushable object, or the specimen beneath you.'
+        ? 'Use a nearby device, or take the specimen beneath you.'
         : 'Tap the specimen or entrance beneath you.';
     notifyListeners();
   }
@@ -131,6 +132,7 @@ class FieldController extends ChangeNotifier {
     inspected = cell;
     preview = null;
     notice = null;
+    spottedCell = null;
     notifyListeners();
   }
 
@@ -147,10 +149,9 @@ class FieldController extends ChangeNotifier {
       return;
     }
     if (mode == FieldMode.interact) {
-      final prop = s.training && (s.features[cell]?.movable ?? false);
-      final intent = Intent(ActionKind.interact, target: prop ? cell : null);
-      final invalid = !prop && cell != s.hero.cell
-          ? 'Walk onto the specimen or entrance first, then Interact.'
+      final intent = const Intent(ActionKind.interact);
+      final invalid = cell != s.hero.cell
+          ? 'Stand on the specimen or entrance to take or return it.'
           : invalidReason(s, intent);
       if (invalid != null) {
         notice = invalid;
@@ -170,7 +171,7 @@ class FieldController extends ChangeNotifier {
         (d) => footprint(s, spell!, d).contains(cell),
       );
       if (directions.isEmpty) {
-        notice = 'Tap a marked tile in one of eight directions.';
+        notice = 'Choose a target within this spell’s reach.';
         notifyListeners();
         return;
       }
@@ -187,7 +188,7 @@ class FieldController extends ChangeNotifier {
     }
     if (cell == s.hero.cell) {
       _clearRoute();
-      notice = 'You are here. Choose Interact to take or return a specimen.';
+      notice = 'Choose Take or Return when a specimen is here.';
       notifyListeners();
       return;
     }
@@ -217,20 +218,30 @@ class FieldController extends ChangeNotifier {
     await _walk(path);
   }
 
-  String _creatures(LabState state) {
-    final actors =
-        state.creatures
-            .where(
-              (a) => !state.training || gridRange(a.cell, state.hero.cell) <= 6,
-            )
-            .toList()
-          ..sort((a, b) => a.id.compareTo(b.id));
-    return actors
-        .map(
-          (a) =>
-              '${a.id}:${a.cell}:${a.hp}:${a.intent.kind}:${a.intent.direction}:${a.intent.target}',
-        )
-        .join('|');
+  bool _threatens(LabState state, Cell cell) {
+    for (final actor in perceivedCreatures(state)) {
+      if (actor.cell.distance(cell) == 1 && !state.blocked(cell)) {
+        return true;
+      }
+      if (actor.intent.kind == ActionKind.strike &&
+          actor.intent.target == cell) {
+        return true;
+      }
+      if (actor.intent.kind == ActionKind.charge) {
+        final trace = chargePath(
+          actor,
+          state.tiles,
+          state.actors,
+          state.features,
+        );
+        if (trace.cells.contains(cell) || trace.contact == cell) return true;
+      }
+      if (actor.intent.kind == ActionKind.sweep &&
+          actorRay(actor, state.tiles, state.features).contains(cell)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> _walk(List<Cell> path) async {
@@ -239,6 +250,8 @@ class FieldController extends ChangeNotifier {
     route = List.of(path);
     destination = path.last;
     walking = true;
+    journeyRevision++;
+    spottedCell = null;
     notice = null;
     final approvedHazards = path
         .where((c) => hazardous(session.state!, c))
@@ -256,20 +269,15 @@ class FieldController extends ChangeNotifier {
           notice = 'Danger appeared on the route. Walking stopped.';
           break;
         }
+        final known = perceivedCreatures(before).map((a) => a.id).toSet();
         final threatened =
-            before.creatures.any(
-              (a) =>
-                  (!before.training ||
-                      gridRange(a.cell, before.hero.cell) <= 6) &&
-                  a.intent.kind != ActionKind.wait,
-            ) ||
+            _threatens(before, before.hero.cell) ||
+            _threatens(before, next) ||
             hazardous(before, before.hero.cell);
         facing = direction;
         final accepted = await session.commit(
           Intent(ActionKind.move, direction: direction),
-          animation: preferences.reducedMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 240),
+          animation: preferences.reducedMotion ? Duration.zero : walkDuration,
         );
         if (_disposed || generation != _walkGeneration) return;
         if (!accepted || !available) break;
@@ -283,17 +291,28 @@ class FieldController extends ChangeNotifier {
           ...route,
           after.hero.cell,
         ].any((c) => hazardous(after, c) && !approvedHazards.contains(c));
+        final newlySeen = perceivedCreatures(after)
+            .where((actor) => !known.contains(actor.id))
+            .toList();
+        if (newlySeen.isNotEmpty) {
+          final actor = newlySeen.first;
+          spottedCell = actor.cell;
+          notice =
+              '${actor.behavior.definition?.name ?? 'Creature'} spotted. Walking stopped.';
+          break;
+        }
         if (after.hero.hp < before.hero.hp ||
-            _creatures(before) != _creatures(after) ||
             newDanger ||
-            threatened) {
-          notice = 'Danger changed. Observe before moving again.';
+            threatened ||
+            _threatens(after, after.hero.cell) ||
+            (route.isNotEmpty && _threatens(after, route.first))) {
+          notice = 'Danger close. Walking stopped.';
           break;
         }
         if (route.isNotEmpty) {
           notifyListeners();
-          // Even reduced motion must leave an opportunity to interrupt a journey.
-          await _pause(const Duration(milliseconds: 120));
+          // Motion already provides a cancellable interval in the normal mode.
+          if (preferences.reducedMotion) await _pause(reducedTravelDuration);
         }
       }
     } finally {
@@ -334,11 +353,17 @@ class FieldController extends ChangeNotifier {
       intent,
       animation: preferences.reducedMotion
           ? Duration.zero
-          : const Duration(milliseconds: 240),
+          : intent.kind == ActionKind.move
+          ? walkDuration
+          : actionDuration,
     );
   }
 
   bool handle(AtlasAction action) {
+    if (walking) {
+      stopWalking(message: 'Walking stopped.');
+      return true;
+    }
     if (action == AtlasAction.cancel) {
       cancel();
       return true;
@@ -362,19 +387,7 @@ class FieldController extends ChangeNotifier {
         }
       case AtlasAction.confirm:
         if (mode == FieldMode.inspect) return false;
-        final s = session.state!;
-        final ahead = s.hero.cell.toward(facing);
-        unawaited(
-          submit(
-            preview ??
-                Intent(
-                  ActionKind.interact,
-                  target: s.training && (s.features[ahead]?.movable ?? false)
-                      ? ahead
-                      : null,
-                ),
-          ),
-        );
+        unawaited(submit(preview ?? const Intent(ActionKind.interact)));
       case AtlasAction.cancel:
         cancel();
       case AtlasAction.inspect:
@@ -411,12 +424,12 @@ String describeCell(LabState s, Cell c) {
     Terrain.fire => 'Fire · ${s.fire[c]} active phases left',
     Terrain.spent => 'Spent fuel · safe passage',
   };
-  final a = s.occupant(c);
+  final a = playerCanPerceive(s, c) ? s.occupant(c) : null;
   final actor = a == null
       ? ''
       : a.id == 'hero'
       ? '\nYou · ${a.hp} health'
-      : '\n${a.behavior.definition?.name ?? 'Creature'} · ${a.hp} health · ${intentDescription(a)}';
+      : '\n${a.behavior.definition?.name ?? 'Creature'} · ${a.hp} health · ${intentDescription(a)}${responseOrderDescription(s, a)}';
   final feature = s.features[c];
   final object = feature == null
       ? ''
@@ -428,15 +441,19 @@ String describeCell(LabState s, Cell c) {
   return '$material$object$actor${s.sampleCell == c ? '\nFragile specimen' : ''}${s.entrance == c ? '\nEntrance · return point' : ''}';
 }
 
+String responseOrderDescription(LabState state, Actor actor) {
+  if (!state.ordered || !playerCanPerceive(state, actor.cell)) return '';
+  final visible = perceivedCreatures(state).map((a) => a.id).toSet();
+  final order = state.enemyOrder.where(visible.contains).toList();
+  return '\nResponse ${order.indexOf(actor.id) + 1} of ${order.length} visible creatures';
+}
+
 String intentDescription(Actor a) => switch (a.intent.kind) {
   ActionKind.strike => 'Strike at ${a.intent.target} next step · 1 damage',
-  ActionKind.move => 'Move ${a.intent.direction!.label} next step',
-  ActionKind.windup =>
-    'Wind up ${a.intent.direction!.label} next step · attack follows',
-  ActionKind.charge =>
-    'Charge ${a.intent.direction!.label} next step · up to 3 tiles, 2 damage',
-  ActionKind.sweep =>
-    'Ray ${a.intent.direction!.label} next step · 3 tiles, 2 damage',
+  ActionKind.move => 'Moving next cycle',
+  ActionKind.windup => 'Preparing an attack · impact follows next cycle',
+  ActionKind.charge => 'Charge next cycle · up to 3 tiles, 2 damage',
+  ActionKind.sweep => 'Ray next cycle · 3 tiles, 2 damage',
   ActionKind.recover => 'Recover next step · cannot attack',
   _ =>
     a.behavior == Behavior.territorial && a.phase == 0
@@ -455,7 +472,7 @@ String previewDescription(LabState s, Intent intent) {
       return props
           .map(
             (c) => canPushFeature(s, c, intent.direction!)
-                ? 'Push ${s.features[c]!.kind.label} one tile ${intent.direction!.label}.'
+                ? 'Displace ${s.features[c]!.kind.label} with Force.'
                 : 'Landing blocked · object stays. Casting still spends focus.',
           )
           .join('\n');
@@ -463,13 +480,14 @@ String previewDescription(LabState s, Intent intent) {
     if (targets.isNotEmpty) {
       return targets
           .map((a) {
-            final dest = a.cell.toward(intent.direction!);
             return canStep(s, a.cell, intent.direction!, movingId: a.id)
-                ? 'Push to $dest · interrupts its action.'
+                ? 'Force displaces it and interrupts its action.'
                 : 'Landing blocked · its action continues. Casting still spends focus.';
           })
           .join('\n');
     }
   }
-  return '${intent.spell?.name ?? 'Move'} ${intent.direction!.label} · ${intent.spell == null ? 'one shared step' : '${intent.spell!.cost} focus'}';
+  return intent.spell == null
+      ? 'Move'
+      : '${intent.spell!.name} · ${intent.spell!.cost} focus';
 }

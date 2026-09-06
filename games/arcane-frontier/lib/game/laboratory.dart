@@ -3,6 +3,10 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 part 'inhabitants.dart';
+part 'ordered_cycle.dart';
+
+const simultaneousRulesVersion = 'simultaneous-v1';
+const orderedRulesVersion = 'ordered-v1';
 
 enum Direction {
   north(0, -1),
@@ -313,6 +317,8 @@ class LabState {
     this.lastAction = '',
     Map<Cell, Feature> features = const {},
     this.activeRoom = '',
+    this.rulesVersion = simultaneousRulesVersion,
+    List<String>? enemyOrder,
     int? revision,
   }) : tiles = Map.unmodifiable(tiles),
        actors = Map.unmodifiable(actors),
@@ -321,6 +327,9 @@ class LabState {
        observations = Set.unmodifiable(observations),
        events = List.unmodifiable(events),
        features = Map.unmodifiable(features),
+       enemyOrder = List.unmodifiable(
+         enemyOrder ?? actors.keys.where((id) => id != 'hero'),
+       ),
        revision = revision ?? step;
   final String fixture, runId, lastAction;
   final Map<Cell, Terrain> tiles;
@@ -335,6 +344,9 @@ class LabState {
   final Map<Cell, Feature> features;
   final String activeRoom;
   final int revision;
+  final String rulesVersion;
+  final List<String> enemyOrder;
+  bool get ordered => rulesVersion == orderedRulesVersion;
   bool get training => fixture == 'training-annex';
   bool blocked(Cell cell) =>
       !walkable(at(cell)) || (features[cell]?.solid ?? false);
@@ -396,13 +408,27 @@ class LabState {
     lastAction: lastAction ?? this.lastAction,
     features: features ?? this.features,
     activeRoom: activeRoom ?? this.activeRoom,
+    rulesVersion: rulesVersion,
+    enemyOrder: [
+      for (final id in enemyOrder)
+        if ((actors ?? this.actors).containsKey(id)) id,
+      ...((actors ?? this.actors).keys
+          .where((id) => id != 'hero' && !enemyOrder.contains(id))
+          .toList()
+        ..sort()),
+    ],
   );
   Map<String, dynamic> toJson() {
     final cells = tiles.keys.toList()
       ..sort((a, b) => a.y == b.y ? a.x.compareTo(b.x) : a.y.compareTo(b.y));
     final ids = actors.keys.toList()..sort();
     return {
-      'version': training ? 2 : 1,
+      'version': ordered
+          ? 3
+          : training
+          ? 2
+          : 1,
+      if (ordered) ...{'rulesVersion': rulesVersion, 'enemyOrder': enemyOrder},
       if (training) ...{
         'revision': revision,
         'activeRoom': activeRoom,
@@ -445,7 +471,7 @@ class LabState {
   static LabState _decode(String raw) {
     if (raw.length > 524288) throw const FormatException('Save too large');
     final j = jsonDecode(raw) as Map<String, dynamic>;
-    if (j['version'] != 1 && j['version'] != 2) {
+    if (j['version'] != 1 && j['version'] != 2 && j['version'] != 3) {
       throw const FormatException('Unsupported save version');
     }
     if (j['fixture'] is! String ||
@@ -456,12 +482,21 @@ class LabState {
           'observations',
           'events',
         ].any((key) => j[key] is! List) ||
-        (j['version'] == 2 &&
+        ((j['version'] == 2 || j['version'] == 3) &&
             (j['fixture'] != 'training-annex' ||
                 j['features'] is! List ||
                 j['revision'] is! int ||
                 j['activeRoom'] is! String))) {
       throw const FormatException('Incomplete save structure');
+    }
+    if (j['version'] == 3 &&
+        (j['rulesVersion'] != orderedRulesVersion ||
+            j['enemyOrder'] is! List)) {
+      throw const FormatException('Unsupported training rules');
+    }
+    if (j['version'] != 3 &&
+        (j.containsKey('rulesVersion') || j.containsKey('enemyOrder'))) {
+      throw const FormatException('Rules do not match save version');
     }
     final tiles = <Cell, Terrain>{};
     final fire = <Cell, int>{};
@@ -502,6 +537,12 @@ class LabState {
       revision: j['revision'] as int?,
       features: features,
       activeRoom: j['activeRoom'] as String? ?? '',
+      rulesVersion: j['version'] == 3
+          ? orderedRulesVersion
+          : simultaneousRulesVersion,
+      enemyOrder: j['version'] == 3
+          ? (j['enemyOrder'] as List).cast<String>()
+          : null,
     );
     if (state.runId.isEmpty ||
         state.runId.length > 100 ||
@@ -511,7 +552,13 @@ class LabState {
         state.focus > 12 ||
         tiles.isEmpty ||
         tiles.length > (state.training ? 4096 : 1024) ||
-        (state.training != (j['version'] == 2)) ||
+        (state.training != (j['version'] != 1)) ||
+        (state.ordered &&
+            (state.enemyOrder.length != state.creatures.length ||
+                state.enemyOrder.toSet().length != state.enemyOrder.length ||
+                state.enemyOrder.any(
+                  (id) => id == 'hero' || !state.actors.containsKey(id),
+                ))) ||
         state.revision < state.step ||
         state.revision > 2000000 ||
         (!state.training &&
@@ -723,6 +770,9 @@ String? invalidReason(LabState state, Intent action) {
         return 'The spell cannot reach a cell in that direction.';
       }
     case ActionKind.interact:
+      if (state.ordered && action.target != null) {
+        return 'Use Force to move an object.';
+      }
       if (state.training &&
           action.target != null &&
           state.features[action.target]?.movable == true) {
@@ -806,14 +856,35 @@ Map<String, Actor> chooseIntents(
   return next;
 }
 
+class CycleBeat {
+  const CycleBeat({
+    required this.actorId,
+    this.action,
+    required this.before,
+    required this.after,
+  });
+  final String actorId;
+  final Intent? action;
+  final LabState before, after;
+}
+
 class StepResult {
-  const StepResult(this.state, {this.error, this.accepted = false});
+  const StepResult(
+    this.state, {
+    this.error,
+    this.accepted = false,
+    this.beats = const [],
+  });
   final LabState state;
   final String? error;
   final bool accepted;
+  final List<CycleBeat> beats;
 }
 
 StepResult resolve(LabState before, Intent action, {required String actionId}) {
+  if (before.ordered) {
+    return _resolveOrdered(before, action, actionId: actionId);
+  }
   if (actionId == before.lastAction) return StepResult(before);
   if (actionId != before.actionId) {
     return StepResult(

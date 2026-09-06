@@ -4,6 +4,7 @@ import 'package:arcane_frontier/game/fixtures.dart';
 import 'package:arcane_frontier/game/laboratory.dart';
 import 'package:arcane_frontier/game/pathfinding.dart';
 import 'package:arcane_frontier/input/field_controller.dart';
+import 'package:arcane_frontier/input/semantic_input.dart';
 import 'package:arcane_frontier/platform/presentation.dart';
 import 'package:arcane_frontier/session.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,7 +329,29 @@ void main() {
     }
   });
   test(
-    'changed creature intention stops walking; a stable distant wait does not',
+    'alternate movement input consumes the interruption during a durable walk',
+    () async {
+      final store = HeldStore()..value = room().encode();
+      final session = LabSession(store);
+      await session.load();
+      final prefs = AtlasPreferences(SilentPlatform())..reducedMotion = true;
+      final field = FieldController(session, prefs, pause: (_) async {});
+      store.gate = Completer<void>();
+      final journey = field.selectCell(const Cell(4, 4));
+      expect(session.busy, isTrue);
+      expect(field.handle(AtlasAction.west), isTrue);
+      store.gate!.complete();
+      await journey;
+      expect(session.state!.step, 1);
+      expect(session.state!.hero.cell, const Cell(1, 1));
+      expect(field.route, isEmpty);
+      field.dispose();
+      session.dispose();
+      prefs.dispose();
+    },
+  );
+  test(
+    'a known calm creature moving does not repeatedly interrupt travel',
     () async {
       for (final moving in [true, false]) {
         final actor = Actor(
@@ -345,7 +368,7 @@ void main() {
         final prefs = AtlasPreferences(SilentPlatform())..reducedMotion = true;
         final field = FieldController(session, prefs, pause: (_) async {});
         await field.selectCell(const Cell(4, 4));
-        expect(session.state!.step, moving ? 1 : 4);
+        expect(session.state!.step, 4);
         field.dispose();
         session.dispose();
         prefs.dispose();
@@ -372,4 +395,85 @@ void main() {
     session.dispose();
     prefs.dispose();
   });
+  test(
+    'newly perceived hostile stops the route before another automatic step',
+    () async {
+      final session = LabSession(
+        MemorySaveStore()
+          ..value = room(
+            hero: const Cell(-4, 0),
+            creatures: [Actor(id: 'watcher', cell: const Cell(3, 0), hp: 3)],
+          ).encode(),
+      );
+      await session.load();
+      final prefs = AtlasPreferences(SilentPlatform())..reducedMotion = true;
+      final field = FieldController(session, prefs, pause: (_) async {});
+      await field.selectCell(const Cell(0, 0));
+      expect(session.state!.step, 2);
+      expect(field.notice, contains('spotted'));
+      expect(field.spottedCell, const Cell(3, 0));
+      expect(field.walking, isFalse);
+      await field.submit(const Intent.wait());
+      expect(field.spottedCell, isNull);
+      field.dispose();
+      session.dispose();
+      prefs.dispose();
+    },
+  );
+  test('a creature behind a wall neither interrupts travel nor leaks through inspection', () async {
+    final session = LabSession(
+      MemorySaveStore()
+        ..value = room(
+          hero: const Cell(-4, 0),
+          changes: {for (var x = -4; x <= 4; x++) Cell(x, -1): Terrain.wall},
+          creatures: [
+            Actor(
+              id: 'hidden',
+              cell: const Cell(0, -2),
+              hp: 3,
+              behavior: Behavior.walker,
+              script: const [
+                Intent(ActionKind.move, direction: Direction.east),
+              ],
+            ),
+          ],
+        ).encode(),
+    );
+    await session.load();
+    expect(
+      describeCell(session.state!, const Cell(0, -2)),
+      isNot(contains('Creature')),
+    );
+    final prefs = AtlasPreferences(SilentPlatform())..reducedMotion = true;
+    final field = FieldController(session, prefs, pause: (_) async {});
+    await field.selectCell(const Cell(4, 0));
+    expect(session.state!.step, 8);
+    expect(field.spottedCell, isNull);
+    field.dispose();
+    session.dispose();
+    prefs.dispose();
+  });
+  test(
+    'normal walking uses motion duration without an added idle pause',
+    () async {
+      final session = LabSession(MemorySaveStore()..value = room().encode());
+      await session.load();
+      final prefs = AtlasPreferences(SilentPlatform());
+      final pauses = <Duration>[];
+      final field = FieldController(
+        session,
+        prefs,
+        pause: (duration) async {
+          pauses.add(duration);
+        },
+      );
+      await field.selectCell(const Cell(2, 2));
+      expect(session.state!.step, 2);
+      expect(pauses, isEmpty);
+      expect(field.journeyRevision, 1);
+      field.dispose();
+      session.dispose();
+      prefs.dispose();
+    },
+  );
 }

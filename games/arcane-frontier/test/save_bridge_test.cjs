@@ -46,10 +46,47 @@ test('training storage is independent of legacy import and writer ownership', as
   second.window.trainingBridge.release();
 });
 
-test('unsupported locks fail closed without altering either save', async () => {
+test('ordered training uses a separate versioned slot and writer lease', async () => {
+  const first = browser();
+  const second = browser(first.shared);
+  const preserved = new Map([
+    ['arcane_frontier.training.v1', '{"observations":["original annex finding"]}\n'],
+    ['arcane_frontier.p0.3.v1', '{"observations":["original study finding"]}\n'],
+    ['arcane_frontier.presentation.v1', '{"sound":false}'],
+  ]);
+  for (const [key, value] of preserved) first.shared.storage.set(key, value);
+  assert.equal(await first.window.trainingBridge.acquire(), 'ready');
+  assert.equal(await first.window.trainingV2Bridge.acquire(), 'ready');
+  assert.equal(first.window.trainingV2Bridge.read(), null);
+  first.window.trainingV2Bridge.write('ordered-annex');
+  assert.equal(first.shared.storage.get('arcane_frontier.training.v2'), 'ordered-annex');
+  for (const [key, value] of preserved) assert.equal(first.shared.storage.get(key), value);
+  assert.equal(await second.window.trainingV2Bridge.acquire(), 'elsewhere');
+  assert.throws(() => second.window.trainingV2Bridge.write('wrong'), /ownership/);
+  first.window.trainingV2Bridge.release();
+  await new Promise(setImmediate);
+  assert.equal(await second.window.trainingV2Bridge.acquire(), 'ready');
+  assert.equal(second.window.trainingV2Bridge.read(), 'ordered-annex');
+  assert.equal(first.window.trainingBridge.read(), preserved.get('arcane_frontier.training.v1'));
+  first.window.trainingBridge.release();
+  second.window.trainingV2Bridge.release();
+});
+
+test('corrupt ordered slot is read verbatim without importing old training', async () => {
+  const tab = browser();
+  tab.shared.storage.set('arcane_frontier.training.v1', 'old-annex');
+  tab.shared.storage.set('arcane_frontier.training.v2', '{broken');
+  assert.equal(await tab.window.trainingV2Bridge.acquire(), 'ready');
+  assert.equal(tab.window.trainingV2Bridge.read(), '{broken');
+  assert.equal(tab.shared.storage.get('arcane_frontier.training.v1'), 'old-annex');
+  assert.equal(tab.shared.storage.get('arcane_frontier.training.v2'), '{broken');
+  tab.window.trainingV2Bridge.release();
+});
+
+test('unsupported locks fail closed without altering any save', async () => {
   const tab = browser();
   delete tab.navigator.locks;
-  for (const bridge of [tab.window.atlasBridge, tab.window.trainingBridge]) {
+  for (const bridge of [tab.window.atlasBridge, tab.window.trainingBridge, tab.window.trainingV2Bridge]) {
     assert.equal(await bridge.acquire(), 'unsupported');
     assert.throws(() => bridge.read(), /ownership/);
     assert.throws(() => bridge.write('bad'), /ownership/);

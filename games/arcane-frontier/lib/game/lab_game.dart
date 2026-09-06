@@ -9,6 +9,7 @@ import '../session.dart';
 import '../ui/atlas_theme.dart';
 import 'content_catalog.dart';
 import 'laboratory.dart';
+import 'presentation_timing.dart';
 
 const ink = atlasInk, parchment = atlasPaper, gold = atlasCopper;
 Color magicColor(Magic m) => elementColor(m);
@@ -19,6 +20,7 @@ class BoardLayout {
     double width,
     double height, {
     Offset pan = Offset.zero,
+    double zoom = 1,
     Offset? focus,
     Iterable<Cell> reveal = const [],
     Rect? view,
@@ -52,13 +54,22 @@ class BoardLayout {
           .clamp(32.0, 100.0);
       center = Offset((left + right) / 2, (top + bottom) / 2);
     }
+    side *= zoom.clamp(.75, 1.75);
     final x = columns * side <= width
         ? (width - columns * side) / 2
         : width / 2 - (center.dx - minX + .5) * side;
     final y = rows * side <= height
         ? (height - rows * side) / 2
         : height / 2 - (center.dy - minY + .5) * side;
-    origin = area.topLeft + Offset(x, y) + pan;
+    final proposed = area.topLeft + Offset(x, y) + pan;
+    origin = Offset(
+      columns * side <= width
+          ? area.left + (width - columns * side) / 2
+          : proposed.dx.clamp(area.right - columns * side, area.left),
+      rows * side <= height
+          ? area.top + (height - rows * side) / 2
+          : proposed.dy.clamp(area.bottom - rows * side, area.top),
+    );
   }
   late final int minX, minY, columns, rows;
   late double side;
@@ -78,6 +89,7 @@ class BoardLayout {
 class LabGame extends FlameGame {
   LabGame(this.session, this.select) {
     session.addListener(_captureStep);
+    _captureStep();
   }
   final LabSession session;
   final void Function(Cell) select;
@@ -93,10 +105,29 @@ class LabGame extends FlameGame {
   String _key = '';
   LabState? _previous;
   Intent? _action;
-  Offset _pan = Offset.zero;
+  Offset? _manualCenter;
+  double _zoom = 1;
+  double get zoom => _zoom;
+  bool get manualCamera => _manualCenter != null;
+  bool get isHeroVisible {
+    if (session.state == null || size.x <= 0 || size.y <= 0) return true;
+    final layout = layoutFor(size.x, size.y);
+    return (viewRegion ?? Offset.zero & Size(size.x, size.y)).contains(
+      layout.rect(session.state!.hero.cell).center,
+    );
+  }
+
+  List<CycleBeat> _beats = const [];
+  int _beatIndex = 0;
+  LabState? _frameState;
+  String? _actingId;
+  double _beatSeconds = .24;
+  LabState? get presentedState =>
+      _progress < 1 ? _frameState ?? session.state : session.state;
   String? assetError;
   bool assetsReady = false;
   VoidCallback? onAssetsChanged;
+  VoidCallback? onPresentationChanged;
   static const _textures = [
     'ground',
     'ground_alt',
@@ -183,89 +214,59 @@ class LabGame extends FlameGame {
     _loadArt();
   }
 
+  Offset _worldAt(BoardLayout layout, Offset point) => Offset(
+    (point.dx - layout.origin.dx) / layout.side + layout.minX - .5,
+    (point.dy - layout.origin.dy) / layout.side + layout.minY - .5,
+  );
+
   void panBy(Offset delta) {
-    final state = session.state;
-    final limitX = state?.training == true
-        ? 48.0 *
-              (state!.tiles.keys.map((c) => c.x).reduce(math.max) -
-                  state.tiles.keys.map((c) => c.x).reduce(math.min) +
-                  2)
-        : 400.0;
-    final limitY = state?.training == true
-        ? 48.0 *
-              (state!.tiles.keys.map((c) => c.y).reduce(math.max) -
-                  state.tiles.keys.map((c) => c.y).reduce(math.min) +
-                  2)
-        : 400.0;
-    _pan = Offset(
-      (_pan.dx + delta.dx).clamp(-limitX, limitX),
-      (_pan.dy + delta.dy).clamp(-limitY, limitY),
-    );
+    if (session.state == null || size.x <= 0 || size.y <= 0) return;
+    final area = viewRegion ?? Offset.zero & Size(size.x, size.y);
+    final layout = layoutFor(size.x, size.y);
+    _manualCenter = _worldAt(layout, area.center) - delta / layout.side;
+    _manualCenter = _worldAt(layoutFor(size.x, size.y), area.center);
   }
 
-  void recenter() {
-    _pan = Offset.zero;
+  void zoomAt(double value, Offset focalPoint) {
+    if (session.state == null || size.x <= 0 || size.y <= 0) return;
+    final area = viewRegion ?? Offset.zero & Size(size.x, size.y);
+    final layout = layoutFor(size.x, size.y);
+    final anchor = _worldAt(layout, focalPoint);
+    _zoom = value.clamp(.75, 1.75);
+    // Derive the new side from the layout so fit scale remains independent of zoom.
+    final scaled = layoutFor(size.x, size.y).side;
+    _manualCenter = anchor - (focalPoint - area.center) / scaled;
+    _manualCenter = _worldAt(layoutFor(size.x, size.y), area.center);
   }
+
+  void recenter() => followHero();
+  void followHero() => _manualCenter = null;
+  void revealCell(Cell cell) =>
+      _manualCenter = Offset(cell.x.toDouble(), cell.y.toDouble());
 
   BoardLayout layoutFor(double width, double height) {
-    final state = session.state!;
-    Offset center = Offset(
+    final state = presentedState!;
+    var center = Offset(
       state.hero.cell.x.toDouble(),
       state.hero.cell.y.toDouble(),
     );
-    if (inspected != null) {
-      center = Offset(inspected!.x.toDouble(), inspected!.y.toDouble());
-    } else if (_previous != null && _progress < 1) {
+    if (_previous != null && _progress < 1) {
       center = Offset.lerp(
         Offset(
           _previous!.hero.cell.x.toDouble(),
           _previous!.hero.cell.y.toDouble(),
         ),
         center,
-        Curves.easeInOut.transform(_progress),
+        _progress,
       )!;
-    }
-    final reveal = <Cell>[];
-    if (preview?.kind == ActionKind.cast) {
-      reveal.addAll(footprint(state, preview!.spell!, preview!.direction!));
-      if (preview!.spell!.magic == Magic.force) {
-        for (final actor in state.actors.values) {
-          if (reveal.contains(actor.cell)) {
-            reveal.add(actor.cell.toward(preview!.direction!));
-          }
-        }
-      }
-    } else if (preview?.kind == ActionKind.move) {
-      reveal.add(state.hero.cell.toward(preview!.direction!));
-    }
-    if (targetSpell != null) {
-      final all = <Cell>{
-        state.hero.cell,
-        for (final d in Direction.values) ...footprint(state, targetSpell!, d),
-      };
-      final area = viewRegion ?? Rect.fromLTWH(0, 0, width, height);
-      final spanX =
-          all.map((c) => c.x).reduce(math.max) -
-          all.map((c) => c.x).reduce(math.min) +
-          2;
-      final spanY =
-          all.map((c) => c.y).reduce(math.max) -
-          all.map((c) => c.y).reduce(math.min) +
-          2;
-      // Keep all rays visible where possible, retaining usable world targets.
-      if (math.min((area.width - 24) / spanX, (area.height - 24) / spanY) >=
-          32) {
-        reveal.addAll(all);
-      }
     }
     return BoardLayout(
       state,
       width,
       height,
-      pan: _pan,
+      zoom: _zoom,
       view: viewRegion,
-      focus: center,
-      reveal: reveal,
+      focus: _manualCenter ?? center,
     );
   }
 
@@ -278,23 +279,65 @@ class LabGame extends FlameGame {
       _ambient += dt;
     }
     _outcomeFlash = math.max(0, _outcomeFlash - dt);
-    _progress = session.suspended || reducedMotion
-        ? 1
-        : math.min(1, _progress + dt / .24);
+    if (session.suspended || reducedMotion) {
+      _progress = 1;
+      _beats = const [];
+    } else {
+      var remaining = dt;
+      while (_progress < 1 && remaining > 0) {
+        final needed = (1 - _progress) * _beatSeconds;
+        if (remaining < needed) {
+          _progress += remaining / _beatSeconds;
+          break;
+        }
+        remaining -= needed;
+        _progress = 1;
+        if (_beats.isNotEmpty) _advanceBeat();
+      }
+    }
+  }
+
+  void _advanceBeat() {
+    while (_beatIndex < _beats.length) {
+      final beat = _beats[_beatIndex++];
+      final duration = cycleBeatDuration(beat);
+      if (duration == Duration.zero) continue;
+      _previous = beat.before;
+      _frameState = beat.after;
+      _action = beat.action;
+      _actingId = beat.actorId;
+      _beatSeconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
+      _progress = 0;
+      onPresentationChanged?.call();
+      return;
+    }
+    _beats = const [];
+    _frameState = null;
+    _progress = 1;
+    onPresentationChanged?.call();
   }
 
   void _captureStep() {
     final state = session.state;
     final key = state == null ? '' : '${state.runId}:${state.revision}';
     if (key != _key) {
+      if (!_key.startsWith('${state?.runId}:')) _manualCenter = null;
       _key = key;
       _previous = session.previous;
       _outcomeFlash = _previous == null ? 0 : .45;
       _action = session.performed;
+      _actingId = state?.ordered == true ? 'hero' : null;
+      _frameState = null;
+      _beats = session.beats;
+      _beatIndex = 0;
+      _beatSeconds =
+          (_action?.kind == ActionKind.move ? walkDuration : actionDuration)
+              .inMicroseconds /
+          Duration.microsecondsPerSecond;
       _progress = _previous == null || reducedMotion || session.suspended
           ? 1
           : 0;
-      _pan = Offset.zero;
+      if (_progress < 1 && _beats.isNotEmpty) _advanceBeat();
     }
   }
 
@@ -309,7 +352,7 @@ class LabGame extends FlameGame {
   @override
   void render(Canvas canvas) {
     super.render(canvas);
-    final state = session.state;
+    final state = presentedState;
     if (state == null || size.x < 12 || size.y < 12 || _art.isEmpty) {
       return;
     }
@@ -406,7 +449,7 @@ class LabGame extends FlameGame {
       );
     }
     // Ground-level intention and targeting marks never obscure the actors.
-    for (final actor in state.creatures) {
+    for (final actor in perceivedCreatures(state)) {
       final action = actor.intent.kind;
       if (action == ActionKind.windup ||
           action == ActionKind.charge ||
@@ -436,15 +479,6 @@ class LabGame extends FlameGame {
             _hatch(canvas, rect, color.withAlpha(90));
           }
         }
-        if (cells.isNotEmpty) {
-          _arrow(
-            canvas,
-            layout.rect(actor.cell).center,
-            layout.rect(cells.last).center,
-            color,
-            s * .04,
-          );
-        }
       }
       if (actor.intent.kind == ActionKind.strike &&
           actor.intent.target != null) {
@@ -453,48 +487,8 @@ class LabGame extends FlameGame {
           r,
           Paint()..color = const Color(0xffb85029).withAlpha(24),
         );
-        _arrow(
-          canvas,
-          layout.rect(actor.cell).center,
-          r.center,
-          atlasCopper,
-          s * .035,
-        );
         _corners(canvas, r, atlasCopper, 2);
-      } else if (actor.intent.kind == ActionKind.move) {
-        _arrow(
-          canvas,
-          layout.rect(actor.cell).center,
-          layout.rect(actor.cell.toward(actor.intent.direction!)).center,
-          atlasInk.withAlpha(190),
-          s * .03,
-        );
       }
-    }
-    if (route.isNotEmpty) {
-      final path = Path()
-        ..moveTo(
-          layout.rect(state.hero.cell).center.dx,
-          layout.rect(state.hero.cell).center.dy,
-        );
-      for (final cell in route) {
-        final center = layout.rect(cell).center;
-        path.lineTo(center.dx, center.dy);
-        canvas.drawCircle(center, s * .055, Paint()..color = atlasRaised);
-      }
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = atlasRaised.withAlpha(180)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-      _corners(
-        canvas,
-        layout.rect(route.last).deflate(s * .12),
-        atlasRaised,
-        2,
-      );
     }
     if (targetSpell != null) {
       final color = elementColor(targetSpell!.magic);
@@ -520,55 +514,10 @@ class LabGame extends FlameGame {
         canvas.drawRect(r, Paint()..color = color.withAlpha(42));
         _corners(canvas, r, color, 2.5);
       }
-      _arrow(
-        canvas,
-        layout.rect(state.hero.cell).center,
-        layout.rect(state.hero.cell.toward(p.direction!)).center,
-        color,
-        s * .035,
-      );
-      if (p.spell?.magic == Magic.force) {
-        for (final actor in state.creatures.where(
-          (a) => cells.contains(a.cell),
-        )) {
-          final dest = actor.cell.toward(p.direction!);
-          final blocked = !canStep(
-            state,
-            actor.cell,
-            p.direction!,
-            movingId: actor.id,
-          );
-          final r = layout.rect(dest).deflate(s * .1);
-          _corners(canvas, r, blocked ? atlasCopper : color, 2);
-          if (blocked) {
-            _hatch(canvas, r, atlasCopper.withAlpha(180));
-          } else {
-            canvas.drawCircle(
-              r.center,
-              s * .12,
-              Paint()
-                ..color = color
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 2,
-            );
-          }
-        }
-        for (final entry in state.features.entries.where(
-          (e) => e.value.movable && cells.contains(e.key),
-        )) {
-          final dest = entry.key.toward(p.direction!);
-          final blocked = !canPushFeature(state, entry.key, p.direction!);
-          final rect = layout.rect(dest).deflate(s * .1);
-          _corners(canvas, rect, blocked ? atlasCopper : color, 2);
-          if (blocked) {
-            _hatch(canvas, rect, atlasCopper.withAlpha(180));
-          }
-        }
-      }
     }
-    final actors = <Actor>[...state.actors.values];
+    final actors = <Actor>[state.hero, ...perceivedCreatures(state)];
     if (_progress < 1 && _previous != null) {
-      for (final a in _previous!.creatures) {
+      for (final a in perceivedCreatures(_previous!)) {
         if (!state.actors.containsKey(a.id)) {
           actors.add(a.copy(hp: 0));
         }
@@ -629,7 +578,10 @@ class LabGame extends FlameGame {
     }
     if (_progress < 1 && _previous != null) {
       for (final actor in _previous!.creatures.where(
-        (a) => a.intent.kind == ActionKind.sweep,
+        (a) =>
+            a.intent.kind == ActionKind.sweep &&
+            (_actingId == null || _actingId == a.id) &&
+            playerCanPerceive(_previous!, a.cell),
       )) {
         final current = state.actors[actor.id];
         // A displaced sentinel had its committed attack interrupted by Force.
@@ -1017,11 +969,7 @@ class LabGame extends FlameGame {
     var position = l.rect(a.cell).center;
     final moving = before != null && before.cell != a.cell;
     if (moving && _progress < 1) {
-      position = Offset.lerp(
-        l.rect(before.cell).center,
-        position,
-        Curves.easeInOut.transform(_progress),
-      )!;
+      position = Offset.lerp(l.rect(before.cell).center, position, _progress)!;
     }
     Direction direction = hero ? facing : a.intent.direction ?? Direction.south;
     if (!hero && a.intent.target != null) {
@@ -1052,6 +1000,7 @@ class LabGame extends FlameGame {
         _progress < 1 &&
         ((hero && _action?.kind == ActionKind.cast) ||
             (!hero &&
+                (_actingId == null || _actingId == a.id) &&
                 const [
                   ActionKind.strike,
                   ActionKind.charge,
@@ -1196,14 +1145,6 @@ class LabGame extends FlameGame {
         );
         painter.paint(c, point);
         painter.dispose();
-      } else if (a.behavior == Behavior.walker) {
-        _arrow(
-          c,
-          foot.translate(-s * .18, s * .07),
-          foot.translate(s * .20, s * .07),
-          atlasCopper,
-          s * .03,
-        );
       }
     }
     if (hero && state.sample == SampleStatus.carried) {
@@ -1300,22 +1241,5 @@ class LabGame extends FlameGame {
       );
     }
     c.restore();
-  }
-
-  void _arrow(Canvas c, Offset a, Offset b, Color color, double width) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
-    final delta = b - a;
-    if (delta.distance < 1) {
-      return;
-    }
-    final unit = delta / delta.distance,
-        side = Offset(-unit.dy, unit.dx),
-        tip = b - unit * 7;
-    c.drawLine(a + unit * 14, tip, paint);
-    c.drawLine(tip, tip - unit * 7 + side * 5, paint);
-    c.drawLine(tip, tip - unit * 7 - side * 5, paint);
   }
 }

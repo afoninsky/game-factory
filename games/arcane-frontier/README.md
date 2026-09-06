@@ -8,13 +8,13 @@ The current implementation is the connected
 hideout training. The owner approved implementation and a private playable
 release. The earlier seeded expedition remains deferred.
 
-**Version 0.1.3:** [Play the training annex](https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.3/)
+**Previous release 0.1.3:** [Play the training annex](https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.3/)
 or [download the Android APK](https://games.internal.afoninsky.xyz/downloads/arcane-frontier/0.1.3/apk).
 [Verification and runtime captures](docs/evidence/training-annex/verification.md)
 record 99 passing tests, independent review and Pixel save/lifecycle checks.
 
-Private P0 magic laboratory, using the approved illustrated top-down presentation
-and simultaneous action steps. This is a personal project for fun. The working
+The current source implements the owner-selected Conservatory Instrument UI
+and ordered training cycles, preserving the illustrated top-down world. This is a personal project for fun. The working
 name and local Android identity carry no publishing authorization.
 
 ## Playable scope
@@ -28,7 +28,8 @@ movable props in the workshop. Room resets restore resources and abort the live
 exercise. Devices and resets are explicit saved setup transitions, not paid
 world steps. The study archive retains the earlier laboratory separately.
 
-Crates and stones accept physical cardinal pushes or eight-direction Force.
+Crates and stones move through eight-direction Force magic. Physical pushing
+is unavailable in the new annex.
 Crates burn; stones can weight plates to open gates. Pursuers, charging boars,
 ranged sentinels and territorial wardens join the original two creatures.
 Attacks commit to visible intentions; successful Force interrupts them, while
@@ -40,25 +41,41 @@ moves, and simultaneous lethal damage. Prepare three of six Heat/Cold/Force ×
 Touch/Line spells. Recover and return a sample, or clear a diagnostic threat.
 Optional hints introduce a safe experiment and the contrasting Force situations.
 
-P0.3 fills the viewport with the illustrated world and overlays a small resource
-HUD and action kit. Tap a tile to follow the shortest safe eight-direction path;
-if only a dangerous route exists, tap again to accept the risk. Each tile is one
-saved shared step. Walls, roots and occupied corners prevent diagonal squeezing.
-Walking stops when danger changes, input interrupts it, a menu opens, saving
-fails or the app backgrounds. No route is persisted or resumed automatically.
+The Conservatory Instrument interface puts a portrait lens, health/focus and
+actual conditions above the world, with three labeled spell medallions below.
+The field guide groups character details, event history, observations, room
+help, camera controls and preferences; devices use explicit draft/Apply/Cancel.
 
-Select a spell, then tap an aligned tile to cast once in any of eight directions.
-Touch reaches one cell; Line reaches three, stopping at stone and stone corners.
-Inspect is free. To collect or return a specimen, stand on it, select Interact,
-then tap your tile. Wait deliberately advances one shared step. Drag pans and
-Recenter restores the view. Menus and the journal leave the world paused.
+Tap a destination to follow a safe eight-direction path. Dangerous routes need
+a second tap. Each tile resolves a saved cycle: the player acts, each surviving
+enemy takes its previously announced response in persisted order, then hazards
+advance once. Lethal magic prevents retaliation. Successfully displaced enemies
+lose their response; blocked Force remains paid and does not interrupt. Earlier
+movement can claim a contested tile. Inspection lists visible response order.
+The eight archived studies retain their original simultaneous rules.
+
+Travel uses 160ms linear motion without an added idle pause; reduced motion
+retains a cancellable 120ms cadence. Newly perceived enemies, actual threats,
+damage, blocked/newly hazardous routes and manual input stop automatic travel.
+Five-cell occluded perception is independent of the camera. Reading, menus and
+camera gestures are free; no walking route survives backgrounding or relaunch.
+
+Select a spell, then tap an aligned tile to cast once. Touch reaches one cell;
+Line reaches three, respecting stone, blocked corners and the exact target.
+Force is the only object-displacement action. There are no player route arrows
+or direction prompts. Use nearby devices, or Take/Return a specimen beneath the
+hero, through contextual controls. Wait advances one complete cycle.
+
+Drag to pan; pinch to zoom between 0.75× and 1.75× with a fixed world focal point.
+The HUD stays fixed. New destinations restore follow; choosing spells retains
+manual camera position. Recenter retains zoom. Labeled zoom controls in the
+field guide provide an alternative to multitouch.
 Keyboard arrows/WASD remain cardinal alternate controls. Controller development
 is deferred; the existing mapping remains available without new qualification.
 
 Phone, foldable, tablet and desktop layouts use the same touch actions. Reported
 hinges keep the camera focus and HUD in an unobstructed pane while the background
-fills the display. HUD targets are at least 48 logical pixels; compact spell
-views can use 32-pixel world tiles with pan/recenter. Generated illustrations,
+fills the display. HUD targets are at least 48 logical pixels; map zoom scales the world while controls stay fixed. Generated illustrations,
 material/light effects, local sound cues and bundled fonts retain Field Atlas's
 accepted visual identity. The annex and eight studies remain authored and
 resettable. Seeded expeditions, progression and systemic quests are future work.
@@ -84,10 +101,13 @@ resettable. Seeded expeditions, progression and systemic quests are future work.
   older file only if the new file is absent. Older slots are left unchanged.
   Corrupt data is preserved; unsupported durable storage offers explicit unsaved
   practice. Background views release ownership and reacquire/reload on resume.
-  Training uses `arcane_frontier.training.v1` with its own writer lock and
-  Android `training-v1.json`. Schema 2 saves features and AI state; revision
-  advances for both setup and paid actions while step counts only paid actions.
-  Training never imports or replaces a legacy study slot.
+  Ordered training uses `arcane_frontier.training.v2`, its own writer lock and
+  Android `training-v2.json`. Schema 3 binds `ordered-v1` and persisted enemy
+  response order. Setup advances revision; only paid cycles advance step.
+  Entire cycles save before transient playback snapshots are exposed. Legacy
+  training-v1 bytes and observations stay intact; the previous web version can
+  still open its slot. Native old training is retained without an import route.
+  New training never imports old rules or replaces a legacy study slot.
 - `lib/game/pathfinding.dart`: safe-first equal-cost BFS over the physical rules.
 - `lib/input/`: interruptible saved journeys, free modes and alternate controls.
 - `art/production/2026-09-06/`, `tool/export_art.py`: generated masters, prompts,
@@ -98,7 +118,7 @@ resettable. Seeded expeditions, progression and systemic quests are future work.
 The immutable approved contract is located through
 [the design proposal pointer](docs/design/design-proposal.md). The workflow and
 receipts record its later approval and implementation; the dated proposal is
-preserved as the exact decision input. Current P0.3 technical verification is recorded in the
+preserved as the exact decision input. Historical P0.3 verification is recorded in the
 [verification report](docs/evidence/p03/verification.md);
 [P0.2 evidence](docs/evidence/p02/verification.md) and `docs/evidence/p0/`
 retain the earlier proof.

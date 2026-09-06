@@ -15,13 +15,13 @@ external JSString? _legacy();
 @JS('atlasBridge.write')
 external void _write(JSString value);
 
-@JS('trainingBridge.acquire')
+@JS('trainingV2Bridge.acquire')
 external JSPromise<JSString> _acquireTraining();
-@JS('trainingBridge.release')
+@JS('trainingV2Bridge.release')
 external void _releaseTraining();
-@JS('trainingBridge.read')
+@JS('trainingV2Bridge.read')
 external JSString? _readTraining();
-@JS('trainingBridge.write')
+@JS('trainingV2Bridge.write')
 external void _writeTraining(JSString value);
 
 class DeviceSaveStore implements ManagedSaveStore {

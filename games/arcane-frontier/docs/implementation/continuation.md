@@ -7,15 +7,22 @@ locates the owner's decisions, priorities, history and next design boundary.
 Read that note and the latest [mobile exploration note](../design/mobile-exploration.md)
 before selecting a new milestone; consult older notes only for affected details.
 
-## Pending mobile interface and turn-model choice
+## Selected Conservatory Instrument and ordered cycle
 
-The next owner request is research and concept review before implementation.
-Read [the current proposal locator](../design/mobile-interface-concepts.md) and
-[research packet](../evidence/mobile-interface-study/README.md), including the
-later requested turn-order comparison. Workflow
-`arcane-frontier-362b3cd86778f952` owns that pending choice. Production remains
-the delivered 0.1.3 below; the research does not approve a new interface family
-or replace its simultaneous rules. Reuse this bound worktree.
+The owner selected **C — Conservatory Instrument** and the **ordered fixed
+cycle** on 2026-09-06. Read [the selected contract locator](../design/mobile-interface-concepts.md)
+and [research packet](../evidence/mobile-interface-study/README.md). Design
+workflow `arcane-frontier-362b3cd86778f952` is completed; implementation workflow
+`arcane-frontier-c292f9fd067b0604` owns the bounded shared-source revision and
+browser feedback build with matching Pixel qualification. The selection is
+recorded; do not repeat approval or the requirements interview.
+
+Reuse this bound worktree. The implementation introduces explicitly versioned
+ordered training in a separate save slot while preserving old bytes and the
+simultaneous archived studies. Keep the original combat values, all registered
+content/devices, illustrated world and noncommercial purpose. Production edits
+are in progress; 0.1.3 below remains the last delivered version until new proof
+is recorded. Concept captures remain immutable design references.
 
 The owner redirected the next milestone on 2026-09-06 to a hidden, connected
 mechanics test stand, then explicitly approved implementing the rooms, shared

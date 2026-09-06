@@ -1,5 +1,12 @@
 part of 'laboratory.dart';
 
+/// Awareness is tied to the hero's sight, independent of the camera.
+bool playerCanPerceive(LabState state, Cell cell) =>
+    visibleTo(state.hero, cell, state.tiles, state.features);
+
+Iterable<Actor> perceivedCreatures(LabState state) =>
+    state.creatures.where((actor) => playerCanPerceive(state, actor.cell));
+
 int gridRange(Cell a, Cell b) => math.max((a.x - b.x).abs(), (a.y - b.y).abs());
 
 bool visibleTo(
@@ -160,12 +167,14 @@ Map<String, Actor> advanceInhabitants(
   Map<String, Actor> actors,
   Map<Cell, Terrain> tiles,
   Map<Cell, Feature> features,
-  Set<String> pushed,
-) {
+  Set<String> pushed, {
+  Set<String>? acted,
+}) {
   final next = Map<String, Actor>.of(actors);
   for (final actor in actors.values.where(
     (a) => a.behavior.index >= Behavior.pursuer.index,
   )) {
+    if (acted != null && !acted.contains(actor.id)) continue;
     final old = before.actors[actor.id]!;
     var phase = old.phase;
     Direction? heading = old.heading;

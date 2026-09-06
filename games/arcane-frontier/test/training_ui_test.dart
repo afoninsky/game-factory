@@ -101,7 +101,7 @@ void main() {
   }
 
   Future<void> openInstrument(WidgetTester tester, String name) async {
-    await tester.tap(find.byTooltip('Interact'));
+    await tester.tap(find.byTooltip('Use'));
     await tick(tester);
     await tester.tap(find.text(name));
     await tick(tester);
@@ -218,6 +218,14 @@ void main() {
         await tester.ensureVisible(available);
         await tester.tap(available);
         await tick(tester);
+        expect(store.value, before, reason: 'Selecting a tile is only a draft');
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('training-material-confirm')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('training-material-confirm')),
+        );
+        await tick(tester);
         final state = LabState.decode(store.value!);
         expect(state.at(const Cell(2, 3)), Terrain.water);
         expect(state.hero.cell, trainingRoom('objects').start);
@@ -236,11 +244,9 @@ void main() {
         .copy(sample: SampleStatus.carried);
     final store = MemorySaveStore()..value = state.encode();
     await mount(tester, store);
-    await tester.tap(find.byTooltip('Interact'));
+    await tester.tap(find.byTooltip('Return'));
     await tick(tester);
     expect(find.text('Nearby instruments'), findsNothing);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
-    await tick(tester);
     expect(LabState.decode(store.value!).sample, SampleStatus.returned);
     expect(LabState.decode(store.value!).step, 1);
     expect(find.text('Nearby instruments'), findsNothing);
@@ -296,10 +302,10 @@ void main() {
         }
         await mount(tester, MemorySaveStore(), size: size, scale: 2);
         for (final label in [
-          'Connected room guide',
-          'Pause and settings',
+          'Field guide',
+          'Character and conditions',
           'Wait one step',
-          'Interact',
+          'Use',
         ]) {
           final rect = tester.getRect(find.byTooltip(label));
           expect(rect.width, greaterThanOrEqualTo(48));
@@ -315,7 +321,7 @@ void main() {
         if (withHinge) expect(game.viewRegion!.overlaps(hinge), isFalse);
         expect(find.byTooltip('Field journal'), findsNothing);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.byTooltip('Connected room guide'));
+        await tester.tap(find.byTooltip('Field guide'));
         await tick(tester);
         await tester.scrollUntilVisible(
           find.text('Field journal').hitTestable(),
@@ -330,6 +336,75 @@ void main() {
       },
     );
   }
+
+  testWidgets('pinch and remaining-finger drag change only the camera', (
+    tester,
+  ) async {
+    final store = MemorySaveStore();
+    await mount(tester, store, size: const Size(390, 844));
+    final game = tester
+        .widget<GameWidget<LabGame>>(find.byType(GameWidget<LabGame>))
+        .game!;
+    final before = store.value;
+    final controls = tester.getRect(find.byKey(const ValueKey('spell-0')));
+    await tester.tap(find.byKey(const ValueKey('spell-2')));
+    await tick(tester);
+    final first = await tester.startGesture(const Offset(160, 350), pointer: 1);
+    final second = await tester.startGesture(
+      const Offset(230, 350),
+      pointer: 2,
+    );
+    await tester.pump();
+    await second.moveTo(const Offset(275, 350));
+    await tester.pump();
+    await first.moveTo(const Offset(130, 350));
+    await tester.pump();
+    expect(game.zoom, greaterThan(1));
+    final pinched = game.zoom;
+    await second.up();
+    await tester.pump();
+    await first.moveTo(const Offset(145, 375));
+    await tester.pump();
+    await first.up();
+    await tick(tester);
+    expect(store.value, before);
+    expect(game.zoom, closeTo(pinched, .001));
+    expect(game.manualCamera, isTrue);
+    expect(tester.getRect(find.byKey(const ValueKey('spell-0'))), controls);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'portrait describes real conditions and guide reads without spending',
+    (tester) async {
+      final state = createTraining(runId: 'character-water');
+      final store = MemorySaveStore()
+        ..value = state
+            .copy(tiles: {...state.tiles, state.hero.cell: Terrain.water})
+            .encode();
+      await mount(tester, store, size: const Size(390, 844));
+      final before = store.value;
+      await tester.tap(find.byTooltip('Character and conditions'));
+      await tick(tester);
+      expect(find.text('In water'), findsOneWidget);
+      expect(
+        find.text('Lose 1 health each action cycle while you remain in water.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Wet'), findsNothing);
+      expect(store.value, before);
+      await tester.tap(find.byTooltip('Close The researcher'));
+      await tick(tester);
+      await tester.tap(find.byTooltip('Field guide'));
+      await tick(tester);
+      expect(find.text('Connected room guide'), findsOneWidget);
+      expect(find.text('Preferences'), findsOneWidget);
+      expect(store.value, before);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets(
     'training sound activates on a gesture and later movement emits a cue',
@@ -350,7 +425,7 @@ void main() {
   );
 
   test(
-    'Interact pushes props and inspection describes real creature intentions',
+    'props move only through Force and inspection preserves creature intent',
     () async {
       var state = createTraining(runId: 'input-props');
       state = state.copy(
@@ -366,6 +441,13 @@ void main() {
         ..reducedMotion = true;
       final field = FieldController(session, preferences);
       field.selectInteract();
+      await field.selectCell(const Cell(4, 7));
+      expect(
+        session.state!.features[const Cell(4, 7)]?.kind,
+        FeatureKind.crate,
+      );
+      expect(session.state!.step, 0);
+      field.selectSpell(2);
       await field.selectCell(const Cell(4, 7));
       expect(
         session.state!.features[const Cell(5, 7)]?.kind,

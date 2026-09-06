@@ -40,7 +40,7 @@ extension CreatureContent on Behavior {
     Behavior.walker => const MonsterDefinition(
       Behavior.walker,
       'Wandering construct',
-      'A predictable moving target. Compare a fixed-cell spell with its next step.',
+      'A predictable moving target that follows a repeating route.',
       3,
       'guardian',
     ),
@@ -87,8 +87,8 @@ extension FeatureContent on FeatureKind {
     FeatureKind.studyDevice => 'Study archive',
   };
   String get description => switch (this) {
-    FeatureKind.crate => 'Push with Force or Interact from beside it. Heat consumes it into fire; Cold extinguishes the fire.',
-    FeatureKind.stone => 'Pushable, fireproof and heavy enough to hold a plate. It blocks movement and physical corners.',
+    FeatureKind.crate => 'Move with Force. Heat consumes it into fire; Cold extinguishes the fire.',
+    FeatureKind.stone => 'Movable with Force, fireproof and heavy enough to hold a plate. It blocks movement and physical corners.',
     FeatureKind.plate => 'A crate or stone weight opens its linked gate. Your weight alone is not enough.',
     FeatureKind.gate => 'Opens while its plate is weighted. Holds open for an occupant; never crushes. Closed stone blocks spells.',
     FeatureKind.spellDevice => 'Choose any three available spells. Preparing restores a safe baseline and ends a live exercise.',

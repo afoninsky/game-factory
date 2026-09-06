@@ -16,60 +16,75 @@ Color elementColor(Magic m) => switch (m) {
   Magic.force => const Color(0xff72569c),
 };
 
+// Interface materials are separate from terrain/actor ink used by Flame.
+const instrumentBase = Color(0xff1b342a),
+    instrumentRaised = Color(0xff294438),
+    instrumentText = Color(0xffeee4c5),
+    instrumentMuted = Color(0xffb7c2aa),
+    instrumentBrass = Color(0xffc5ae7b),
+    instrumentLine = Color(0xff687657);
+Color instrumentElementColor(Magic magic) => switch (magic) {
+  Magic.heat => const Color(0xffdea175),
+  Magic.cold => const Color(0xffa0cccb),
+  Magic.force => const Color(0xffceb3df),
+};
+
 ThemeData atlasTheme() => ThemeData(
   useMaterial3: true,
-  brightness: Brightness.light,
+  brightness: Brightness.dark,
   fontFamily: 'SourceSans3',
-  scaffoldBackgroundColor: atlasPaper,
-  colorScheme: const ColorScheme.light(
-    primary: atlasInk,
-    secondary: atlasCopper,
-    surface: atlasPaper,
-    onSurface: atlasInk,
-    error: Color(0xffa63828),
+  scaffoldBackgroundColor: instrumentBase,
+  colorScheme: const ColorScheme.dark(
+    primary: instrumentBrass,
+    onPrimary: instrumentBase,
+    secondary: instrumentBrass,
+    surface: instrumentBase,
+    onSurface: instrumentText,
+    error: Color(0xffe39b82),
   ),
   textTheme: const TextTheme(
     displayLarge: TextStyle(
       fontFamily: 'Alegreya',
       fontSize: 56,
       height: 1.02,
-      color: atlasInk,
+      color: instrumentText,
     ),
     headlineLarge: TextStyle(
       fontFamily: 'Alegreya',
       fontSize: 36,
       height: 1.12,
-      color: atlasInk,
+      color: instrumentText,
     ),
     headlineMedium: TextStyle(
       fontFamily: 'Alegreya',
       fontSize: 28,
-      color: atlasInk,
+      color: instrumentText,
     ),
     headlineSmall: TextStyle(
       fontFamily: 'Alegreya',
       fontSize: 24,
-      color: atlasInk,
+      color: instrumentText,
     ),
     titleLarge: TextStyle(
       fontFamily: 'Alegreya',
       fontSize: 22,
-      color: atlasInk,
+      color: instrumentText,
     ),
     titleMedium: TextStyle(
       fontSize: 17,
       fontWeight: FontWeight.w600,
-      color: atlasInk,
+      color: instrumentText,
     ),
-    bodyLarge: TextStyle(fontSize: 17, height: 1.4, color: atlasInk),
-    bodyMedium: TextStyle(fontSize: 16, height: 1.35, color: atlasInk),
-    bodySmall: TextStyle(fontSize: 14, height: 1.3, color: atlasMuted),
+    bodyLarge: TextStyle(fontSize: 17, height: 1.4, color: instrumentText),
+    bodyMedium: TextStyle(fontSize: 16, height: 1.35, color: instrumentText),
+    bodySmall: TextStyle(fontSize: 14, height: 1.3, color: instrumentMuted),
     labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: const Size(48, 48),
-      foregroundColor: atlasRaised,
+      foregroundColor: instrumentText,
+      backgroundColor: instrumentRaised,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
     ).copyWith(backgroundBuilder: _focusRing),
@@ -77,8 +92,8 @@ ThemeData atlasTheme() => ThemeData(
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
       minimumSize: const Size(48, 48),
-      foregroundColor: atlasInk,
-      side: const BorderSide(color: atlasLine),
+      foregroundColor: instrumentText,
+      side: const BorderSide(color: instrumentLine),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     ).copyWith(backgroundBuilder: _focusRing),
@@ -90,19 +105,19 @@ ThemeData atlasTheme() => ThemeData(
   iconButtonTheme: IconButtonThemeData(
     style: IconButton.styleFrom(
       minimumSize: const Size(48, 48),
-      side: const BorderSide(color: atlasLine),
+      side: const BorderSide(color: instrumentLine),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
     ).copyWith(backgroundBuilder: _focusRing),
   ),
-  dividerColor: atlasLine,
+  dividerColor: instrumentLine,
   dialogTheme: const DialogThemeData(
-    backgroundColor: atlasRaised,
+    backgroundColor: instrumentRaised,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(8)),
     ),
   ),
   bottomSheetTheme: const BottomSheetThemeData(
-    backgroundColor: atlasRaised,
+    backgroundColor: instrumentRaised,
     showDragHandle: false,
     shape: RoundedRectangleBorder(),
   ),
@@ -120,9 +135,9 @@ class AtlasPanel extends StatelessWidget {
   final bool raised;
   @override
   Widget build(BuildContext context) => Material(
-    color: raised ? atlasRaised : atlasPaper,
+    color: raised ? instrumentRaised : instrumentBase,
     shape: RoundedRectangleBorder(
-      side: const BorderSide(color: atlasLine),
+      side: const BorderSide(color: instrumentLine),
       borderRadius: BorderRadius.circular(3),
     ),
     child: Padding(padding: padding, child: child),
@@ -146,7 +161,7 @@ class _GlyphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width,
         center = Offset(s / 2, s / 2),
-        color = elementColor(magic);
+        color = instrumentElementColor(magic);
     canvas.drawCircle(center, s * .46, Paint()..color = color.withAlpha(18));
     canvas.drawCircle(
       center,
@@ -172,11 +187,17 @@ class _GlyphPainter extends CustomPainter {
         shape.lineTo(s * .23, s * .5);
         shape.close();
       case Magic.force:
-        shape.moveTo(s * .30, s * .23);
-        shape.quadraticBezierTo(s * .6, s * .5, s * .30, s * .77);
-        shape.lineTo(s * .43, s * .77);
-        shape.quadraticBezierTo(s * .72, s * .5, s * .43, s * .23);
-        shape.close();
+        final stroke = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s * .045
+          ..strokeCap = StrokeCap.round;
+        for (final radius in [.15, .29]) {
+          final oval = Rect.fromCircle(center: center, radius: s * radius);
+          canvas.drawArc(oval, math.pi * .62, math.pi * .76, false, stroke);
+          canvas.drawArc(oval, -math.pi * .38, math.pi * .76, false, stroke);
+        }
+        canvas.drawCircle(center, s * .035, Paint()..color = color);
     }
     canvas.drawPath(shape, Paint()..color = color);
     if (magic == Magic.cold) {
@@ -184,14 +205,14 @@ class _GlyphPainter extends CustomPainter {
         Offset(s * .5, s * .24),
         Offset(s * .5, s * .76),
         Paint()
-          ..color = atlasRaised
+          ..color = instrumentRaised
           ..strokeWidth = s * .025,
       );
       canvas.drawLine(
         Offset(s * .30, s * .5),
         Offset(s * .70, s * .5),
         Paint()
-          ..color = atlasRaised
+          ..color = instrumentRaised
           ..strokeWidth = s * .025,
       );
     }
@@ -219,7 +240,7 @@ class Eyebrow extends StatelessWidget {
       fontSize: 14,
       letterSpacing: 2.1,
       fontWeight: FontWeight.w600,
-      color: atlasMuted,
+      color: instrumentMuted,
     ),
   );
 }
@@ -249,13 +270,13 @@ class _FocusRingPainter extends CustomPainter {
       canvas.drawRRect(
         rect,
         paint
-          ..color = atlasRaised
+          ..color = instrumentRaised
           ..strokeWidth = 3,
       );
       canvas.drawRRect(
         rect,
         paint
-          ..color = atlasInk
+          ..color = instrumentText
           ..strokeWidth = 1.5,
       );
     }

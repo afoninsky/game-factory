@@ -2,298 +2,214 @@ import 'package:flutter/material.dart';
 
 import 'atlas_theme.dart';
 
-/// The annex is a real destination; campaign entry stays visibly unavailable.
+/// The conservatory's instrument is the entry to its real training annex.
 class MainMenu extends StatelessWidget {
   const MainMenu({super.key, required this.onTest});
-
   final VoidCallback onTest;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xff15251f),
+    backgroundColor: instrumentBase,
     body: Semantics(
       container: true,
       label: 'Arcane Frontier game ready',
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final viewportPortrait = constraints.maxWidth < 680;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              ExcludeSemantics(
-                child: Image.asset(
-                  'assets/images/training_menu.webp',
-                  fit: BoxFit.cover,
-                  alignment: viewportPortrait
-                      ? const Alignment(.65, 0)
-                      : Alignment.center,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const ColoredBox(color: Color(0xff15251f)),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: viewportPortrait
-                        ? Alignment.topCenter
-                        : Alignment.centerLeft,
-                    end: viewportPortrait
-                        ? Alignment.bottomCenter
-                        : Alignment.centerRight,
-                    colors: viewportPortrait
-                        ? const [Color(0x80101e19), Color(0xee101e19)]
-                        : const [
-                            Color(0xe6101e19),
-                            Color(0xa3101e19),
-                            Color(0x00101e19),
-                          ],
-                    stops: viewportPortrait ? null : const [0, .36, .8],
-                  ),
-                ),
-              ),
-              SafeArea(
-                child: DisplayFeatureSubScreen(
-                  child: LayoutBuilder(
-                    builder: (context, safe) {
-                      final portrait = safe.maxWidth < 680;
-                      final compact = safe.maxHeight < 520;
-                      final split = compact && !portrait;
-                      return SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: portrait ? 28 : safe.maxWidth * .07,
-                          vertical: compact ? 20 : 36,
-                        ),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: (safe.maxHeight - (compact ? 40 : 72))
-                                .clamp(0, double.infinity),
-                          ),
-                          child: Align(
-                            alignment: portrait
-                                ? Alignment.center
-                                : Alignment.centerLeft,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: split
-                                    ? 1000
-                                    : portrait
-                                    ? 400
-                                    : 500,
-                              ),
-                              child: split
-                                  ? Row(
-                                      children: [
-                                        Expanded(
-                                          child: _MenuHeading(
-                                            compact: compact,
-                                            portrait: portrait,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 36),
-                                        Expanded(
-                                          child: _MenuActions(onTest: onTest),
-                                        ),
-                                      ],
-                                    )
-                                  : Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        _MenuHeading(
-                                          compact: compact,
-                                          portrait: portrait,
-                                        ),
-                                        SizedBox(height: compact ? 22 : 38),
-                                        _MenuActions(onTest: onTest),
-                                        SizedBox(height: compact ? 20 : 34),
-                                        Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Container(
-                                              width: 26,
-                                              height: 1,
-                                              margin: const EdgeInsets.only(
-                                                top: 10,
-                                                right: 12,
-                                              ),
-                                              color: const Color(0xffb58b56),
-                                            ),
-                                            const Flexible(
-                                              child: Text(
-                                                'Beyond the glass, a place to experiment.',
-                                                style: TextStyle(
-                                                  fontSize: 14,
-                                                  height: 1.45,
-                                                  color: Color(0xffc7c6ad),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    ),
-  );
-}
-
-class _MenuHeading extends StatelessWidget {
-  const _MenuHeading({required this.compact, required this.portrait});
-  final bool compact, portrait;
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          const _AtlasSeal(),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              'THE FIELD ATLAS',
-              style: TextStyle(
-                color: atlasPaper.withAlpha(210),
-                letterSpacing: 3,
-                fontSize: compact ? 12 : 14,
-                fontWeight: FontWeight.w600,
+          ExcludeSemantics(
+            child: Image.asset(
+              'assets/images/training_menu.webp',
+              fit: BoxFit.cover,
+              alignment: const Alignment(.4, 0),
+              errorBuilder: (_, _, _) =>
+                  const ColoredBox(color: instrumentBase),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x6620392e),
+                  Color(0x3320392e),
+                  Color(0xbb10291f),
+                ],
+              ),
+            ),
+          ),
+          DisplayFeatureSubScreen(
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final landscape = box.maxWidth >= 600 && box.maxHeight < 600;
+                  final actions = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _EntryDial(onTest: onTest, compact: landscape),
+                      const SizedBox(height: 28),
+                      const _UnavailableEntries(),
+                    ],
+                  );
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (box.maxHeight - 48).clamp(
+                          0,
+                          double.infinity,
+                        ),
+                      ),
+                      child: landscape
+                          ? Row(
+                              children: [
+                                const Expanded(child: _Heading()),
+                                const SizedBox(width: 32),
+                                Expanded(child: actions),
+                              ],
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const SizedBox(height: 26),
+                                const _Heading(),
+                                const SizedBox(height: 50),
+                                actions,
+                                const SizedBox(height: 24),
+                                const Text(
+                                  'THE TRAINING ANNEX',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: instrumentMuted,
+                                    fontSize: 14,
+                                    letterSpacing: 1.6,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
         ],
       ),
-      SizedBox(height: compact ? 12 : 24),
-      Semantics(
-        header: true,
-        child: Text(
-          'Arcane\nFrontier',
-          style: TextStyle(
-            fontFamily: 'Alegreya',
-            fontSize: compact
-                ? 48
-                : portrait
-                ? 64
-                : 84,
-            height: .96,
-            letterSpacing: -.8,
-            color: atlasRaised,
-            shadows: const [Shadow(color: Color(0x99000000), blurRadius: 18)],
-          ),
+    ),
+  );
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading();
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text(
+        'THE FIELD ATLAS',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 14,
+          letterSpacing: 2.8,
+          color: instrumentText,
         ),
       ),
-      SizedBox(height: compact ? 12 : 20),
-      const Text(
-        'Every spell leaves a trace.',
-        style: TextStyle(
-          fontFamily: 'Alegreya',
-          fontStyle: FontStyle.italic,
-          fontSize: 21,
-          height: 1.3,
-          color: Color(0xffd6c7a6),
+      const SizedBox(height: 18),
+      Semantics(
+        header: true,
+        child: const Text(
+          'Arcane\nFrontier',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Alegreya',
+            fontSize: 53,
+            height: .98,
+            color: instrumentText,
+            shadows: [Shadow(color: Color(0xaa10271d), blurRadius: 18)],
+          ),
         ),
       ),
     ],
   );
 }
 
-class _MenuActions extends StatelessWidget {
-  const _MenuActions({required this.onTest});
+class _EntryDial extends StatelessWidget {
+  const _EntryDial({required this.onTest, required this.compact});
   final VoidCallback onTest;
-  @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 340),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _MenuButton(label: 'Play', detail: 'Expeditions · coming soon'),
-        const SizedBox(height: 10),
-        _MenuButton(
-          label: 'Test',
-          detail: 'Enter the training annex',
-          onPressed: onTest,
-        ),
-        const SizedBox(height: 10),
-        const _MenuButton(label: 'Settings', detail: 'Coming soon'),
-      ],
-    ),
-  );
-}
-
-class _MenuButton extends StatelessWidget {
-  const _MenuButton({
-    required this.label,
-    required this.detail,
-    this.onPressed,
-  });
-  final String label, detail;
-  final VoidCallback? onPressed;
-
+  final bool compact;
   @override
   Widget build(BuildContext context) {
-    final active = onPressed != null;
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: const Color(0xffe7d2a5),
-        foregroundColor: atlasInk,
-        disabledBackgroundColor: const Color(0x6615221d),
-        disabledForegroundColor: const Color(0xffa4ac99),
-        side: BorderSide(
-          color: active ? const Color(0xfff4dfb3) : const Color(0xff59604d),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        minimumSize: const Size(48, 66),
-      ),
-      child: Semantics(
-        label: label,
-        child: ExcludeSemantics(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        fontFamily: 'Alegreya',
-                        fontSize: 25,
-                        height: 1.1,
-                      ),
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final diameter = (compact ? 204.0 : 260.0) + (scale > 1.4 ? 40 : 0);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: diameter),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: instrumentBrass.withAlpha(170)),
+            gradient: const RadialGradient(
+              colors: [Color(0xef25473d), Color(0xdf18392e), Color(0x557c7654)],
+              stops: [0, .83, 1],
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x660c2017),
+                blurRadius: 22,
+                offset: Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: instrumentBrass.withAlpha(95)),
+              ),
+              child: FilledButton(
+                onPressed: onTest,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: instrumentText,
+                  shape: const CircleBorder(),
+                  padding: const EdgeInsets.all(17),
+                ),
+                child: Semantics(
+                  label: 'Test',
+                  child: ExcludeSemantics(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.diamond_outlined, size: compact ? 30 : 38),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Test',
+                          style: TextStyle(
+                            fontFamily: 'Alegreya',
+                            fontSize: scale > 1.4
+                                ? (compact ? 22 : 26)
+                                : compact
+                                ? 34
+                                : 43,
+                            height: 1,
+                          ),
+                        ),
+                        if (scale <= 1.4) ...[
+                          const SizedBox(height: 9),
+                          const Text(
+                            'The training annex',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 16, height: 1.15),
+                          ),
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      detail,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.2,
-                        color: active
-                            ? const Color(0xff4b5b4c)
-                            : const Color(0xffa4ac99),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              if (active)
-                const Padding(
-                  padding: EdgeInsets.only(left: 12),
-                  child: Icon(Icons.arrow_forward_rounded, size: 22),
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -301,36 +217,50 @@ class _MenuButton extends StatelessWidget {
   }
 }
 
-class _AtlasSeal extends StatelessWidget {
-  const _AtlasSeal();
+class _UnavailableEntries extends StatelessWidget {
+  const _UnavailableEntries();
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: const Size.square(34), painter: _SealPainter()),
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 310),
+    child: Row(
+      children: [
+        for (final label in ['Play', 'Settings'])
+          Expanded(
+            child: TextButton(
+              onPressed: null,
+              style: TextButton.styleFrom(
+                disabledForegroundColor: instrumentMuted,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 10,
+                ),
+              ),
+              child: Semantics(
+                label: label,
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontFamily: 'Alegreya',
+                          fontSize: 24,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      const Text(
+                        'Coming later',
+                        style: TextStyle(fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
   );
-}
-
-class _SealPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xffc8a46f)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final center = size.center(Offset.zero);
-    canvas.drawCircle(center, 15, paint);
-    canvas.drawCircle(center, 11, paint);
-    canvas.drawPath(
-      Path()
-        ..moveTo(17, 4)
-        ..lineTo(23, 17)
-        ..lineTo(17, 30)
-        ..lineTo(11, 17)
-        ..close(),
-      paint,
-    );
-    canvas.drawLine(const Offset(4, 17), const Offset(30, 17), paint);
-  }
-
-  @override
-  bool shouldRepaint(_SealPainter oldDelegate) => false;
 }

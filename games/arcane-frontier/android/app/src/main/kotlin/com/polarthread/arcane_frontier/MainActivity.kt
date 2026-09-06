@@ -83,6 +83,7 @@ class MainActivity : FlutterActivity(), InputManager.InputDeviceListener {
         }
         registerSave("arcane_frontier/save", "laboratory-p03-v1.json", "laboratory-v1.json")
         registerSave("arcane_frontier/training-save", "training-v1.json", maxSize = 524288)
+        registerSave("arcane_frontier/training-save-v2", "training-v2.json", maxSize = 524288)
         val prefs = getSharedPreferences("field-atlas", Context.MODE_PRIVATE)
         pool = SoundPool.Builder().setMaxStreams(6).setAudioAttributes(
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)

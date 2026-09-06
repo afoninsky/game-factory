@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'game/fixtures.dart';
 import 'game/laboratory.dart';
+import 'game/presentation_timing.dart';
 import 'game/training.dart';
 
 abstract interface class SaveStore {
@@ -37,6 +38,7 @@ class LabSession extends ChangeNotifier {
   final bool training;
   LabState? state, previous;
   Intent? performed;
+  List<CycleBeat> beats = const [];
   bool loading = true, busy = false, disposed = false;
   bool recoveryRequired = false;
   bool suspended = false, temporary = false;
@@ -57,8 +59,12 @@ class LabSession extends ChangeNotifier {
       if (raw != null) {
         final loaded = LabState.decode(raw);
         if (loaded.training != training ||
+            loaded.rulesVersion !=
+                (training ? orderedRulesVersion : simultaneousRulesVersion) ||
             (!training && !studies.any((s) => s.id == loaded.fixture))) {
-          throw const FormatException('Save belongs to a different location');
+          throw const FormatException(
+            'Save belongs to a different location or rules',
+          );
         }
         state = loaded;
       } else {
@@ -140,8 +146,11 @@ class LabSession extends ChangeNotifier {
     return _persist(
       result.state,
       animate: true,
-      animation: animation,
+      animation: state!.ordered && animation > Duration.zero
+          ? orderedCycleDuration(result.beats)
+          : animation,
       action: intent,
+      cycleBeats: result.beats,
     );
   }
 
@@ -150,6 +159,7 @@ class LabSession extends ChangeNotifier {
     required bool animate,
     Duration animation = Duration.zero,
     Intent? action,
+    List<CycleBeat> cycleBeats = const [],
   }) async {
     busy = true;
     error = null;
@@ -179,6 +189,7 @@ class LabSession extends ChangeNotifier {
       recoveryRequired = false;
       previous = animate ? state : null;
       performed = action;
+      beats = List.unmodifiable(cycleBeats);
       state = next;
       _notify();
       if (animate && animation > Duration.zero) {
@@ -188,6 +199,7 @@ class LabSession extends ChangeNotifier {
       }
       previous = null;
       performed = null;
+      beats = const [];
       return true;
     } finally {
       busy = false;
