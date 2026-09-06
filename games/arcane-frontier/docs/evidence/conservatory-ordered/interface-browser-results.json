@@ -1,0 +1,200 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "browser": "152.0.7977.82",
+  "checks": [
+    "Main menu has exactly Test active, Play and Settings inactive at four real browser sizes.",
+    "Character, guide, preferences and lectern use the same instrument materials and do not spend a cycle or change the saved world.",
+    {
+      "viewport": "small",
+      "waitRect": {
+        "x": 211.35203552246094,
+        "y": 508,
+        "width": 80.18751525878906,
+        "height": 48
+      },
+      "waitFits": true
+    },
+    {
+      "viewport": "landscape",
+      "waitRect": {
+        "x": 682.5520629882812,
+        "y": 275,
+        "width": 80.1875,
+        "height": 48
+      },
+      "waitFits": true
+    },
+    {
+      "viewport": "tablet",
+      "waitRect": {
+        "x": 435.35205078125,
+        "y": 964,
+        "width": 80.1875,
+        "height": 48
+      },
+      "waitFits": true
+    },
+    "Real two-finger CDP pinch enlarges map tiles, remaining-finger drag pans, neither casts while aiming, and the spell control rect/save bytes remain exact.",
+    "The real prism draft materializes a Flint boar, Glass sentinel and Briar hound together in The Proving Ground."
+  ],
+  "errors": [],
+  "origins": [
+    "http://192.168.1.110:48591"
+  ],
+  "pixelSizes": [
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      568
+    ],
+    [
+      800,
+      360
+    ],
+    [
+      768,
+      1024
+    ]
+  ],
+  "limits": [
+    "Actual browser normal text scale only; text-scale2 and hinge assertions are in Flutter widget tests.",
+    "This is a UI/gesture inspection; native ordered combat/save qualification is separate."
+  ],
+  "sourceCommit": "b1d87e4cd83c1d684913e1ab571dacbc450c8eb6",
+  "sourceArchiveSha256": "03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025",
+  "webArtifactSha256": "9357346487956e2bbe83a3b1dbd96f5d99f2d28591204e807ae7b5775ed8e1ed",
+  "images": {
+    "aim-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "b43c57e7b15c65d528c2d8ef1d1c5fde1d55573c9e840405cd2993cd6f52b38e"
+    },
+    "arena-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "097062776d0f5e4ae2de41db8ad7c4edbdc7f2e074664ad1c87e7dfa59e13c9a"
+    },
+    "character-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "77ec15eb69ba3c55448895862d60813177f2fd16526cdc4222cdcb1fb1d14c57"
+    },
+    "events-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "e2ed1d1d8905c083aacb948472947a20f59a52e3ab85c861d05ecafe7e202e57"
+    },
+    "guide-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "f503b028e3869451218dc46e86aa4d683ed6079d59c29de185e4082f102675cc"
+    },
+    "hub-landscape.png": {
+      "width": 800,
+      "height": 360,
+      "sha256": "d3a29d5a765869b389a242020505aa8f49ece236880bf8839f8f8f12f9d1e46a"
+    },
+    "hub-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "d77447d64321839153d63f1af63d9413cf4e424ada1e86c902ec8fc3e6d66ff1"
+    },
+    "hub-small.png": {
+      "width": 320,
+      "height": 568,
+      "sha256": "bac4c60445979537b569e94807b7dee9a0148b61f2ca375e216ab3fd923887f0"
+    },
+    "hub-tablet.png": {
+      "width": 768,
+      "height": 1024,
+      "sha256": "c73519421d958e8bc53c76c63aed24b7a39e2734a9f83c54bbc846c756869195"
+    },
+    "lectern-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "2aaca4554ad686010cfbcba8b3bae521f08b7aa74fd84a866d93d1ba740a8c7f"
+    },
+    "menu-landscape.png": {
+      "width": 800,
+      "height": 360,
+      "sha256": "f18405104d9e60539a711fdf0ec8408b037f850525a50df83427625f30943462"
+    },
+    "menu-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "51476abd9761b071912873fe5e61a88eb6f1646e2f4a0da001cd4aefc6b714c2"
+    },
+    "menu-small.png": {
+      "width": 320,
+      "height": 568,
+      "sha256": "937776709c0160a7c8c0fde899fad04b71ef3d84de7d2f05dbbdf9b1c3e233c5"
+    },
+    "menu-tablet.png": {
+      "width": 768,
+      "height": 1024,
+      "sha256": "5f949748f167a8a020e981c8d709106b817f95fa5dcf51b4c6382f1f152baf96"
+    },
+    "pinch-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "64a75d4c8c278252ab6686c3dd62180ad0f201da4e5f6f4fa5db8537abfb464e"
+    },
+    "preferences-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "1672b363c1d5456adcc6cad3044b81b650e82b9c9a2b3db6d976204074d37244"
+    },
+    "prism-draft-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "1c68dfa546cddf005f2905e5af73d5ec520a4998a7d178d446db89a3b30dd7fd"
+    },
+    "prism-phone.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "eaa4d113931a9c18a81bfb8a887b60b2f6d4fc84dca7e91b6ef1d7373f2d4d0d"
+    }
+  },
+  "gestureGeometry": {
+    "beforeTile": {
+      "x": 171,
+      "y": 338.5,
+      "width": 48,
+      "height": 48
+    },
+    "afterTile": {
+      "x": 103.02173614501953,
+      "y": 356.5,
+      "width": 66.78124237060547,
+      "height": 66.78125
+    },
+    "controls": {
+      "x": 256,
+      "y": 660,
+      "width": 122,
+      "height": 106
+    },
+    "saveBytesPreserved": true
+  },
+  "selectionGeometry": {
+    "exploreControl": {
+      "x": 256,
+      "y": 660,
+      "width": 122,
+      "height": 106
+    },
+    "aimControl": {
+      "x": 256,
+      "y": 660,
+      "width": 122,
+      "height": 106
+    }
+  },
+  "notes": [
+    "prism-draft-phone.png captures catalogue choices before activation; it does not show the below-fold Apply control. The subsequent real Materialize control creates all three monsters.",
+    "Earlier source8cc7420 target40px measurements remain in the parent directory; they are superseded by final48px measurements here."
+  ]
+}

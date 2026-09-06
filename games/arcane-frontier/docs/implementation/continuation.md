@@ -7,40 +7,41 @@ locates the owner's decisions, priorities, history and next design boundary.
 Read that note and the latest [mobile exploration note](../design/mobile-exploration.md)
 before selecting a new milestone; consult older notes only for affected details.
 
-## Selected Conservatory Instrument and ordered cycle
+## Current Conservatory release and local integration
 
 The owner selected **C — Conservatory Instrument** and the **ordered fixed
-cycle** on 2026-09-06. Read [the selected contract locator](../design/mobile-interface-concepts.md)
-and [research packet](../evidence/mobile-interface-study/README.md). Design
-workflow `arcane-frontier-362b3cd86778f952` is completed; implementation workflow
-`arcane-frontier-c292f9fd067b0604` owns the bounded shared-source revision and
-browser feedback build with matching Pixel qualification. The selection is
-recorded; do not repeat approval or the requirements interview.
+cycle** on 2026-09-06. Version **0.1.4+5** implements that bounded contract.
+Read [the selected contract locator](../design/mobile-interface-concepts.md),
+[release note locator](../design/conservatory-release.md) and
+[verification](../evidence/conservatory-ordered/verification.md).
+[Delivery identities](../evidence/conservatory-ordered/delivery.json) bind the
+same-source web and Pixel APK built at `b1d87e4`. Private play:
+<https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.4/>.
 
-Reuse this bound worktree. The implementation introduces explicitly versioned
-ordered training in a separate save slot while preserving old bytes and the
-simultaneous archived studies. Keep the original combat values, all registered
-content/devices, illustrated world and noncommercial purpose. Production edits
-are in progress; 0.1.3 below remains the last delivered version until new proof
-is recorded. Concept captures remain immutable design references.
+Workflow `arcane-frontier-c292f9fd067b0604` owns this implementation. Its design
+choice is settled: no repeated interview. Ordered training uses a separate v2
+save; old bytes/observations and simultaneous archived studies are preserved.
+Keep original combat values, registered content/devices and illustrated world.
+The larger seeded expedition remains deferred.
 
-The owner redirected the next milestone on 2026-09-06 to a hidden, connected
-mechanics test stand, then explicitly approved implementing the rooms, shared
-content devices and atmospheric main menu as a playable release. Resume through
-[the training release contract](../design/training-release.md); its accepted
-scope supersedes the design-only stop in the earlier
-[approach](../design/mechanics-test-stand.md). The
-[seeded expedition handoff](seeded-expedition-handoff.md) remains deferred.
-P0.3 below is the delivered historical baseline, not the active implementation.
+The owner explicitly requested committing to the primary branch (`main` in this
+repository) and deleting the game worktree, then requested skipping additional
+checks for an immediate best-effort merge. The retiring source checkout is
+`/home/codex/projects/games-factory-arcane-frontier-p1` on
+`codex/arcane-frontier-seeded-expedition`. Resume from main after retirement;
+create/bind a new game worktree for a future requested change. Existing scoped
+verification passed 145 tests; no additional post-merge gameplay test is implied.
+The current retirement receipt is `conservatory-archive-receipt.json` alongside
+this file; consult it for the final archive and cleanup status.
 
-The existing bound worktree `/home/codex/projects/games-factory-arcane-frontier-p1`
-now hosts this implementation on `codex/arcane-frontier-seeded-expedition`;
-the branch name reflects its earlier request. Workflow
-`arcane-frontier-5134b847bb5179c2` owns the training release; the earlier
-approach and expedition workflows were explicitly stopped as superseded. Use this worktree
-while it exists instead of following the historical new-worktree step below.
+Artifacts, logs and raw research are retained under main's ignored
+`.gf/worktree-archives/arcane-frontier-conservatory-20260906/`. Canonical hosting
+artifacts and evidence are promoted to main's `.gf` roots. Historical absolute
+paths in receipts are provenance; resolve them through that retained archive.
+No remote push or Google Play publication is implied. The sections below are
+historical baseline/continuation records, superseded by this section.
 
-## Delivered training annex
+## Previous training annex (0.1.3)
 
 Version **0.1.3+4** now delivers that contract. The
 [verification report](../evidence/training-annex/verification.md) and
@@ -88,7 +89,7 @@ seeded-expedition contract is still proposed; a future explicit owner prompt can
 approve it. Do not manufacture approval for new core rules from this handoff.
 The exact latest user feedback on P0.3 itself has not arrived.
 
-## Current delivered baseline
+## Historical P0.3 baseline
 
 - App `0.1.2+3`, private web feedback proof. Direct play:
   <https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.2/>.

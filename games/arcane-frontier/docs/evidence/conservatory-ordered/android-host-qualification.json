@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "kind": "games-factory-debug-apk-host-qualification",
+  "producer": "gf-device-host",
+  "game": "arcane-frontier",
+  "sourceSha256": "03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025",
+  "artifactPath": "arcane-frontier/03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025/android/app-debug.apk",
+  "artifactSha256": "71159f893062a9cf36b6367025928ef18e6c8b4eda980fce5b0936e7116e2687",
+  "package": "com.polarthread.arcane_frontier",
+  "versionName": "0.1.4",
+  "versionCode": 5,
+  "debugSignerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+  "buildToolsRevision": "36.0.0",
+  "qualifiedAt": "2026-09-06T20:28:14Z"
+}

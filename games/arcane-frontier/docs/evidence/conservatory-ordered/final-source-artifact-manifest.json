@@ -1,0 +1,174 @@
+{
+  "baseline": "a312b1f",
+  "previewSourceCommit": "b1d87e4cd83c1d684913e1ab571dacbc450c8eb6",
+  "sourceArchive": "03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025",
+  "webArchiveSha256": "9357346487956e2bbe83a3b1dbd96f5d99f2d28591204e807ae7b5775ed8e1ed",
+  "servedMainDartUrl": "http://192.168.1.110:48591/main.dart.js",
+  "servedMainDartSha256": "cd228e0894224fcb7680fc950e853b5e64591ad2a2828f98fb039281a5592169",
+  "authorityFile": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/mobile-interface-concepts.md",
+  "authorityFileSha256": "60ec4477008d7332a06e21acb4ca19344929c3781d1d0f53c762c701b032023e",
+  "files": [
+    {
+      "path": "games/arcane-frontier/android/app/src/main/kotlin/com/polarthread/arcane_frontier/MainActivity.kt",
+      "candidateSha256": "fed2ff96c26011630edb6927056fb2faeb1cbae93a47a1375bbe25301dc72870",
+      "currentSha256": "fed2ff96c26011630edb6927056fb2faeb1cbae93a47a1375bbe25301dc72870",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/content_catalog.dart",
+      "candidateSha256": "abca3698f59903667702db403beea1f7f2b0de5d6f3cfe96e77dba067dee0c97",
+      "currentSha256": "abca3698f59903667702db403beea1f7f2b0de5d6f3cfe96e77dba067dee0c97",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/inhabitants.dart",
+      "candidateSha256": "49f68e18c02e35272bb60c3be7c0678eb0c10dc333d56a8a9decd107363a95f1",
+      "currentSha256": "49f68e18c02e35272bb60c3be7c0678eb0c10dc333d56a8a9decd107363a95f1",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/lab_game.dart",
+      "candidateSha256": "b2f8fbb9f97a43dd0a33a2c9445657a7f87f669fe143e84e53816ec370936fac",
+      "currentSha256": "b2f8fbb9f97a43dd0a33a2c9445657a7f87f669fe143e84e53816ec370936fac",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/laboratory.dart",
+      "candidateSha256": "d5564b1e26d60a6a75c531737cddd91cbb054f1f2b417fedb8ff0efe196dbb99",
+      "currentSha256": "d5564b1e26d60a6a75c531737cddd91cbb054f1f2b417fedb8ff0efe196dbb99",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/ordered_cycle.dart",
+      "candidateSha256": "fd75dafeef825d0fc810d1daf01b1ead391786ad9e18656e542b02a51b8bdf9e",
+      "currentSha256": "fd75dafeef825d0fc810d1daf01b1ead391786ad9e18656e542b02a51b8bdf9e",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/presentation_timing.dart",
+      "candidateSha256": "7a003a3506486c8852c3875de746fedfde63d13803b212b2947a8456c2ac273f",
+      "currentSha256": "7a003a3506486c8852c3875de746fedfde63d13803b212b2947a8456c2ac273f",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/game/training.dart",
+      "candidateSha256": "334538c58149e666b5ad23f1d108f0cac4c792d1f3dd27dd261397e2958da5d7",
+      "currentSha256": "334538c58149e666b5ad23f1d108f0cac4c792d1f3dd27dd261397e2958da5d7",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/input/field_controller.dart",
+      "candidateSha256": "884eef406560d35828926456f33b2b657d6d20cc98fdd9765b93ed2d9d4b978d",
+      "currentSha256": "884eef406560d35828926456f33b2b657d6d20cc98fdd9765b93ed2d9d4b978d",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/platform/save_store_native.dart",
+      "candidateSha256": "6bd913030c0f2037f749ec9262da5a86441aed2d9f5c811e97cafbf297b4550b",
+      "currentSha256": "6bd913030c0f2037f749ec9262da5a86441aed2d9f5c811e97cafbf297b4550b",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/platform/save_store_web.dart",
+      "candidateSha256": "ee0bcb4937bff88cde8cda487a2be800532c641aed283dd387de215adfd1fc8e",
+      "currentSha256": "ee0bcb4937bff88cde8cda487a2be800532c641aed283dd387de215adfd1fc8e",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/session.dart",
+      "candidateSha256": "2aea4892a19725d219986233979a6d6056469bf3b98ba510724086dcae378731",
+      "currentSha256": "2aea4892a19725d219986233979a6d6056469bf3b98ba510724086dcae378731",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/ui/atlas_theme.dart",
+      "candidateSha256": "bc78d2d6d45fd14e1a2944e178dc421ad05722353a0e52ce8b98acbe38f9ace3",
+      "currentSha256": "bc78d2d6d45fd14e1a2944e178dc421ad05722353a0e52ce8b98acbe38f9ace3",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/ui/lab_screen.dart",
+      "candidateSha256": "ab33d7e2e1ce25e3ee895e140283c26789e611fec68e750f757b42fabc632c8d",
+      "currentSha256": "ab33d7e2e1ce25e3ee895e140283c26789e611fec68e750f757b42fabc632c8d",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/lib/ui/main_menu.dart",
+      "candidateSha256": "2fc7296dd44de30a1475d7d5efc842edebae897752cb3d488d104c255f3dc01f",
+      "currentSha256": "2fc7296dd44de30a1475d7d5efc842edebae897752cb3d488d104c255f3dc01f",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/pubspec.yaml",
+      "candidateSha256": "c74e94c927147752f2957be3de34f98b4828fe2220a08aa0517362aad65c787a",
+      "currentSha256": "c74e94c927147752f2957be3de34f98b4828fe2220a08aa0517362aad65c787a",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/camera_test.dart",
+      "candidateSha256": "34a39ff83ece34cd441e6678a9093d5a8d4e37e99214f9ee3a5713c9e80cb434",
+      "currentSha256": "34a39ff83ece34cd441e6678a9093d5a8d4e37e99214f9ee3a5713c9e80cb434",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/game/ordered_cycle_test.dart",
+      "candidateSha256": "4a0e3b7e718ec4983c8cea91da743bb8efe06c5dee4a9b836e95a7bcaee0c86a",
+      "currentSha256": "4a0e3b7e718ec4983c8cea91da743bb8efe06c5dee4a9b836e95a7bcaee0c86a",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/game/ordered_policy_test.dart",
+      "candidateSha256": "76038da4af37efceb5c4ddc06ac7dfb04ed06c21165ff51f18fdb7495ed7edaf",
+      "currentSha256": "76038da4af37efceb5c4ddc06ac7dfb04ed06c21165ff51f18fdb7495ed7edaf",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/game/training_test.dart",
+      "candidateSha256": "6d51816b1a2dd4f12cf8bb28bc2fbb1a0f57e721e35dea1295a12509bb085c62",
+      "currentSha256": "6d51816b1a2dd4f12cf8bb28bc2fbb1a0f57e721e35dea1295a12509bb085c62",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/main_test.dart",
+      "candidateSha256": "c9eb21594c2014ebeedc8054a0f09ad183dc1e2a1dbb08f4d1a5f901a587e241",
+      "currentSha256": "c9eb21594c2014ebeedc8054a0f09ad183dc1e2a1dbb08f4d1a5f901a587e241",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/navigation_test.dart",
+      "candidateSha256": "fed562366462fbbd44e7b010cb61ed12da4d1ce59a4916fac8e1a73f61ddae46",
+      "currentSha256": "fed562366462fbbd44e7b010cb61ed12da4d1ce59a4916fac8e1a73f61ddae46",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/save_bridge_test.cjs",
+      "candidateSha256": "9dbb714c355d418335c012a297a558b4a37fa1c3874f6734f0e52f8b1967c6c0",
+      "currentSha256": "9dbb714c355d418335c012a297a558b4a37fa1c3874f6734f0e52f8b1967c6c0",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/save_store_native_test.dart",
+      "candidateSha256": "010c713583efc88f23a59efec4b5e11ad5abd110e788f85be7b2088473d29fd2",
+      "currentSha256": "010c713583efc88f23a59efec4b5e11ad5abd110e788f85be7b2088473d29fd2",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/training_session_test.dart",
+      "candidateSha256": "92df3c2a2427993f23c5947e765a9161c9995ed732448636017f056ed77cd170",
+      "currentSha256": "92df3c2a2427993f23c5947e765a9161c9995ed732448636017f056ed77cd170",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/test/training_ui_test.dart",
+      "candidateSha256": "1be48c4f935ad98a6a3afc3827cef9f84113c7e0726888a64b297029f4b53f9a",
+      "currentSha256": "1be48c4f935ad98a6a3afc3827cef9f84113c7e0726888a64b297029f4b53f9a",
+      "matchesCandidate": true
+    },
+    {
+      "path": "games/arcane-frontier/web/field_atlas.js",
+      "candidateSha256": "11d8f822061f2414f1822290bfed05a7fdbd1499e841574014bfbcec838ad682",
+      "currentSha256": "11d8f822061f2414f1822290bfed05a7fdbd1499e841574014bfbcec838ad682",
+      "matchesCandidate": true
+    }
+  ]
+}

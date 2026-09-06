@@ -1,0 +1,1612 @@
+[
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Briar hound",
+    "initialMonsterHp": 3,
+    "policy": "repeated-heat",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 2,
+    "focusSpent": 2,
+    "hpLost": 1,
+    "remainingHp": 5,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 5,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 1,
+        "nextMonsterIntent": {
+          "kind": "strike",
+          "direction": null,
+          "spell": null,
+          "target": [
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 5,
+        "focus": 10,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Briar hound",
+    "initialMonsterHp": 3,
+    "policy": "retreat-heat",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 3,
+    "focusSpent": 2,
+    "hpLost": 3,
+    "remainingHp": 3,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 5,
+        "focus": 12,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 3,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 4,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          -1
+        ],
+        "monsterHp": 1,
+        "nextMonsterIntent": {
+          "kind": "strike",
+          "direction": null,
+          "spell": null,
+          "target": [
+            0,
+            -1
+          ]
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 3,
+        "focus": 10,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Briar hound",
+    "initialMonsterHp": 3,
+    "policy": "force-terrain",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 4,
+    "focusSpent": 2,
+    "hpLost": 0,
+    "remainingHp": 6,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "force/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "southWest",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "strike",
+          "direction": null,
+          "spell": null,
+          "target": [
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 10,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Briar hound",
+    "initialMonsterHp": 3,
+    "policy": "cold-route",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 4,
+    "focusSpent": 3,
+    "hpLost": 1,
+    "remainingHp": 5,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "north",
+          "spell": "cold/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 5,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 3,
+        "nextMonsterIntent": {
+          "kind": "strike",
+          "direction": null,
+          "spell": null,
+          "target": [
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "action": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 5,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 3,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 5,
+        "focus": 10,
+        "monsterCell": [
+          1,
+          -1
+        ],
+        "monsterHp": 1,
+        "nextMonsterIntent": {
+          "kind": "strike",
+          "direction": null,
+          "spell": null,
+          "target": [
+            0,
+            -1
+          ]
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 5,
+        "focus": 9,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Flint boar",
+    "initialMonsterHp": 4,
+    "policy": "repeated-heat",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 2,
+    "focusSpent": 2,
+    "hpLost": 0,
+    "remainingHp": 6,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "charge",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 10,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Flint boar",
+    "initialMonsterHp": 4,
+    "policy": "retreat-heat",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 5,
+    "focusSpent": 2,
+    "hpLost": 5,
+    "remainingHp": 1,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 5,
+        "focus": 12,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "charge",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 4,
+        "focus": 11,
+        "monsterCell": [
+          -2,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 3,
+        "focus": 11,
+        "monsterCell": [
+          -2,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "northEast",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 2,
+        "focus": 11,
+        "monsterCell": [
+          -1,
+          -1
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "windup",
+          "direction": "east",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "west",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 5,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 1,
+        "focus": 10,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Flint boar",
+    "initialMonsterHp": 4,
+    "policy": "force-terrain",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 5,
+    "focusSpent": 2,
+    "hpLost": 0,
+    "remainingHp": 6,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "force/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          0
+        ],
+        "monsterHp": 3,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "southWest",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "windup",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 5,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 10,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Flint boar",
+    "initialMonsterHp": 4,
+    "policy": "cold-route",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 4,
+    "focusSpent": 3,
+    "hpLost": 0,
+    "remainingHp": 6,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "north",
+          "spell": "cold/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "charge",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 10,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "windup",
+          "direction": "northWest",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 9,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Glass sentinel",
+    "initialMonsterHp": 6,
+    "policy": "repeated-heat",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 3,
+    "focusSpent": 3,
+    "hpLost": 2,
+    "remainingHp": 4,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "sweep",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 4,
+        "focus": 10,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 4,
+        "focus": 9,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Glass sentinel",
+    "initialMonsterHp": 6,
+    "policy": "retreat-heat",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 4,
+    "focusSpent": 3,
+    "hpLost": 4,
+    "remainingHp": 2,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 5,
+        "focus": 12,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 6,
+        "nextMonsterIntent": {
+          "kind": "sweep",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 4,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 3,
+        "focus": 10,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "windup",
+          "direction": "northWest",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 2,
+        "focus": 9,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Glass sentinel",
+    "initialMonsterHp": 6,
+    "policy": "force-terrain",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 12,
+    "focusSpent": 1,
+    "hpLost": 0,
+    "remainingHp": 6,
+    "monsterHp": 4,
+    "outcome": "horizon-unfinished",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "east",
+          "spell": "force/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          0
+        ],
+        "monsterHp": 5,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 5,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 6,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 7,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 8,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 9,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 10,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 11,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 12,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          2,
+          -1
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      }
+    ]
+  },
+  {
+    "evidence": "bounded-agent-simulation",
+    "monster": "Glass sentinel",
+    "initialMonsterHp": 6,
+    "policy": "cold-route",
+    "fixture": "hero(0,0); monster(1,0); water(0,-1),(2,0); ground[-2..4,-3..1]",
+    "prepared": [
+      "heat/touch",
+      "cold/touch",
+      "force/touch"
+    ],
+    "horizon": 12,
+    "cycles": 5,
+    "focusSpent": 4,
+    "hpLost": 0,
+    "remainingHp": 6,
+    "monsterHp": 0,
+    "outcome": "monster-defeated",
+    "trace": [
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "north",
+          "spell": "cold/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 1,
+        "heroCell": [
+          0,
+          0
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 6,
+        "nextMonsterIntent": {
+          "kind": "sweep",
+          "direction": "west",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "move",
+          "direction": "north",
+          "spell": null,
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 2,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 11,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 6,
+        "nextMonsterIntent": {
+          "kind": "recover",
+          "direction": null,
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 3,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 10,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 4,
+        "nextMonsterIntent": {
+          "kind": "windup",
+          "direction": "northWest",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 4,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 9,
+        "monsterCell": [
+          1,
+          0
+        ],
+        "monsterHp": 2,
+        "nextMonsterIntent": {
+          "kind": "sweep",
+          "direction": "northWest",
+          "spell": null,
+          "target": null
+        }
+      },
+      {
+        "action": {
+          "kind": "cast",
+          "direction": "southEast",
+          "spell": "heat/touch",
+          "target": null
+        },
+        "accepted": true,
+        "cycle": 5,
+        "heroCell": [
+          0,
+          -1
+        ],
+        "hp": 6,
+        "focus": 8,
+        "monsterCell": null,
+        "monsterHp": 0,
+        "nextMonsterIntent": null
+      }
+    ]
+  }
+]

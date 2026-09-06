@@ -1,0 +1,8 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "failedGroundRequests": 1,
+  "groundRequests": 2,
+  "retryRestoredPlayableArtwork": true,
+  "saveBytesUnchanged": true,
+  "errors": []
+}

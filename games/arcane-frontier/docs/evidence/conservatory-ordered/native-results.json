@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "scope": "Bounded final physical Pixel qualification; no production source edits",
+  "artifact": {
+    "passed": true,
+    "artifact": "/home/codex/projects/games-factory-arcane-frontier-p1/.gf/artifacts/arcane-frontier/03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025/android/app-debug.apk",
+    "sha256": "71159f893062a9cf36b6367025928ef18e6c8b4eda980fce5b0936e7116e2687",
+    "bytes": 162187304,
+    "sourceSha256": "03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025",
+    "immutableCommit": "b1d87e4cd83c1d684913e1ab571dacbc450c8eb6",
+    "package": "com.polarthread.arcane_frontier",
+    "versionName": "0.1.4",
+    "versionCode": 5,
+    "signerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+    "tools": {
+      "/opt/android-sdk/platform-tools/adb": "a902be8f45c6c62e76c9efaf6947a0fa747c9cabd89a2ac8e0d16ecb30b3ed01",
+      "/opt/android-sdk/build-tools/36.0.0/aapt2": "1a6a396b9cd071f7040071fdd108718cb98c3c9f4960044f373b288993d19eb7",
+      "/opt/android-sdk/build-tools/36.0.0/apksigner": "b47549e373b895ce6ca620d0c7887e674d9615ffa837a86ac601dcfd04adb0f0",
+      "/opt/android-sdk/build-tools/36.0.0/lib/apksigner.jar": "3716d9311e55d2b0918a2fd9d54ba9e406c5f6abeea700b287f11259bc163dec"
+    }
+  },
+  "productSourceSha256": "9321a02e3ca7c60163d6b69db30ce496efbe195ab62e3f133422a323f1035d14",
+  "device": {
+    "model": "Pixel7a",
+    "hardwareSerial": "39151JEHN14458",
+    "androidApi": 37,
+    "displayPixels": [
+      1080,
+      2400
+    ],
+    "densityDpi": 420,
+    "exclusiveControl": true
+  },
+  "checks": {
+    "canonicalIdentityAndInstalledHash": "PASS",
+    "disabledPlaySettingsActiveTest": "PASS",
+    "legacyV1RawBytesPreserved": "PASS",
+    "orderedV2SeparatedAndColdRestored": "PASS",
+    "actualTwoFingerPinchInOutWhileAimingNoPaidAction": "PASS",
+    "oneFingerPanWhileAimingNoPaidAction": "PASS",
+    "paidWaitAndMaterializationSave": "PASS",
+    "routeManualStop": "PASS",
+    "routeBackgroundStopNoAutoResume": "PASS",
+    "native48dpUtilityTargets": "PASS",
+    "fontScale2HudAndScrollableDevicePanel": "PASS",
+    "originalFontRestored": "PASS",
+    "fatalRuntimeMarkersAbsent": "PASS"
+  },
+  "v1": {
+    "sha256": "5fc51962f4cf35f673becd0626b1cd21ffd1a675a6e50cb9a2b3f3c4594cc5fc",
+    "bytes": 27534,
+    "observations": 14,
+    "matchingRawCaptures": 38,
+    "lastStep": 103,
+    "lastRevision": 109
+  },
+  "gestures": {
+    "transport": "Android UiAutomator performTwoPointerGesture through temporary framework-only JAR",
+    "aimedSpell": "Cold line",
+    "cellWidthsLogical": [
+      48.0,
+      48.0,
+      74.8,
+      36.0,
+      36.0
+    ],
+    "panBefore": [
+      187.7,
+      388.1,
+      223.7,
+      424.1
+    ],
+    "panAfter": [
+      241.5,
+      425.0,
+      277.5,
+      461.0
+    ],
+    "sameOrderedSaveSha256": "39b4e942b96feab0a09cc2371b8da61c672883f0ed90ade887b9c4f74496a50b",
+    "step": 0,
+    "revision": 0
+  },
+  "manualRoute": {
+    "start": [
+      34,
+      36
+    ],
+    "target": [
+      30,
+      36
+    ],
+    "stoppedAt": [
+      32,
+      36
+    ],
+    "step": 9,
+    "revision": 10,
+    "stableSha256": "266cbad13c861fbab1d07c200bf9aa24bf9f9a6beb773eef8cfe59c2ce6501c2"
+  },
+  "backgroundRoute": {
+    "start": [
+      32,
+      36
+    ],
+    "target": [
+      36,
+      36
+    ],
+    "stoppedAt": [
+      33,
+      36
+    ],
+    "backgroundDurationSeconds": 3,
+    "sameBytesOnBackgroundResumeCold": true
+  },
+  "finalV2": {
+    "present": true,
+    "sha256": "f8d03fe2b15ed9d1f016cb47c127983f93e2fa41b91104c1978125b69f03272b",
+    "bytes": 26912,
+    "version": 3,
+    "rulesVersion": "ordered-v1",
+    "step": 10,
+    "revision": 11,
+    "runId": "1788725741864408-0",
+    "hero": [
+      33,
+      36
+    ],
+    "prepared": [
+      "heat/touch",
+      "cold/line",
+      "force/touch"
+    ],
+    "observations": [
+      "Fire spreads one cell outward; new flames become dangerous next step."
+    ],
+    "enemyOrder": [
+      "range-defender",
+      "range-walker",
+      "arena-8-0"
+    ]
+  },
+  "cleanup": {
+    "fontScaleOriginal": "1.15",
+    "fontScaleRestored": "1.15",
+    "temporaryDeviceHelperRemoved": true,
+    "deviceLockReleased": true,
+    "temporaryQualificationWorktreeRemoved": true,
+    "originalWorktreeBinding": "arcane-frontier",
+    "canonicalArtifactRetained": true,
+    "originalPreviewState": "running",
+    "originalPreviewHealth": "healthy",
+    "originalPreviewProductCurrent": true
+  },
+  "limits": [
+    "Native qualification covers one Pixel7a at411logical pixels; native320px width and TalkBack/controller were not exercised in this bounded pass.",
+    "SELinux blocked raw sendevent; actual multitouch proof used the successful supported UiAutomator helper. The initial missing-framework-class helper attempt is retained as tooling evidence.",
+    "Legacy training-v1 is preserved byte-for-byte and is not silently opened under ordered laws; legacy-view limitation remains documented by root.",
+    "This is a debug APK qualification, not Play-delivered or production-signer testing."
+  ],
+  "userStop": "All 13 bounded native checks completed before the user requested skipping additional checks. No further journeys, tests or builds were run."
+}

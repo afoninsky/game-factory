@@ -8,14 +8,17 @@ The current implementation is the connected
 hideout training. The owner approved implementation and a private playable
 release. The earlier seeded expedition remains deferred.
 
-**Previous release 0.1.3:** [Play the training annex](https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.3/)
-or [download the Android APK](https://games.internal.afoninsky.xyz/downloads/arcane-frontier/0.1.3/apk).
-[Verification and runtime captures](docs/evidence/training-annex/verification.md)
-record 99 passing tests, independent review and Pixel save/lifecycle checks.
+**Release 0.1.4:** [Play the Conservatory](https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.4/)
+or [download the Android APK](https://games.internal.afoninsky.xyz/downloads/arcane-frontier/0.1.4/apk).
+[Verification and runtime captures](docs/evidence/conservatory-ordered/verification.md)
+record 145 passing tests, independent review and physical Pixel evidence.
+[Version 0.1.3](https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.3/)
+remains available with its original training save.
 
 The current source implements the owner-selected Conservatory Instrument UI
-and ordered training cycles, preserving the illustrated top-down world. This is a personal project for fun. The working
-name and local Android identity carry no publishing authorization.
+and ordered training cycles, preserving the illustrated top-down world.
+This is a personal project for fun. The working name and local Android identity
+carry no Google Play publishing authorization.
 
 ## Playable scope
 
@@ -82,15 +85,16 @@ resettable. Seeded expeditions, progression and systemic quests are future work.
 
 ## Implementation
 
-- `lib/game/laboratory.dart`: immutable plain-Dart state, shared-step resolver,
-  validation, canonical save format and action identity.
+- `lib/game/laboratory.dart`: immutable plain-Dart state, versioned resolver,
+  validation, canonical save format and action identity. `ordered_cycle.dart`
+  resolves ordered training while the original simultaneous studies remain.
 - `lib/game/fixtures.dart`: authored contract fixtures and optional hints.
 - `lib/game/training.dart`: connected annex layout and saved setup operations.
   `content_catalog.dart` defines shared spell, material and creature catalogues;
   device UI enumerates them. `inhabitants.dart` owns deterministic perception,
   pursuit and committed attack phases as part of the shared rules library.
 - `lib/game/lab_game.dart`: Flame rendering, targeting, ambient motion and
-  concurrent impact feedback. Render time never changes gameplay state.
+  causal cycle playback. Render time never changes gameplay state.
 - `lib/ui/lab_screen.dart`: Flutter controls, semantic inspection and previews,
   preparation, recovery and adaptive layout; `lib/ui/atlas_theme.dart` owns tokens
   and stable accessible button labels.

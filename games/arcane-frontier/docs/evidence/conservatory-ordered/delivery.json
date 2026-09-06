@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "version": "0.1.4",
+  "versionCode": 5,
+  "distribution": "private-prototype",
+  "workflowId": "arcane-frontier-c292f9fd067b0604",
+  "source": {
+    "commit": "b1d87e4cd83c1d684913e1ab571dacbc450c8eb6",
+    "worktree": "/home/codex/projects/games-factory-arcane-frontier-p1",
+    "branch": "codex/arcane-frontier-seeded-expedition",
+    "archiveSha256": "03f1c9da12d0200f4e8eb9b0f798dbf452a12bf8a7972d0e066282ac2980d025",
+    "productSha256": "00824b705cb8abd7f8875f29dcd247dc396f00e34bb76d34872fcb3301ad9ff3",
+    "webProductSha256": "9321a02e3ca7c60163d6b69db30ce496efbe195ab62e3f133422a323f1035d14"
+  },
+  "web": {
+    "buildRun": "gf-20260906T202514Z-682560-30660",
+    "archiveSha256": "9357346487956e2bbe83a3b1dbd96f5d99f2d28591204e807ae7b5775ed8e1ed",
+    "servedMainSha256": "cd228e0894224fcb7680fc950e853b5e64591ad2a2828f98fb039281a5592169",
+    "playUrl": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.4/",
+    "catalogueUrl": "https://games.internal.afoninsky.xyz/games/arcane-frontier/versions/0.1.4"
+  },
+  "android": {
+    "buildRun": "gf-20260906T202705Z-685600-13014",
+    "apkSha256": "71159f893062a9cf36b6367025928ef18e6c8b4eda980fce5b0936e7116e2687",
+    "package": "com.polarthread.arcane_frontier",
+    "debugSignerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+    "downloadUrl": "https://games.internal.afoninsky.xyz/downloads/arcane-frontier/0.1.4/apk",
+    "hostReceipt": "android-host-qualification.json",
+    "installedApkSha256": "71159f893062a9cf36b6367025928ef18e6c8b4eda980fce5b0936e7116e2687",
+    "completedRuntimeProof": [
+      "menu availability",
+      "native pinch out/in and pan while aiming without a paid action",
+      "legacy training byte preservation across 38 captures",
+      "native text scaling",
+      "registry materialization",
+      "route cancellation",
+      "background/resume",
+      "two cold launches preserve ordered state without resuming a route"
+    ],
+    "additionalJourneys": "none after owner stop request; bounded native checks had already completed",
+    "runtimeChecksPassed": 13,
+    "runtimeReceipt": "native-results.json"
+  },
+  "verification": {
+    "profile": "prototype",
+    "run": "gf-20260906T202357Z-677296-6890",
+    "testsPassed": 145,
+    "analysis": "PASS",
+    "format": "37 files, zero changes",
+    "independentSaveBridgeTestsPassed": 4,
+    "independentReview": "independent-review.md",
+    "densityControlsMeasured": 21,
+    "policyCases": 12,
+    "ownerPlayVerdict": null,
+    "stoppingInstruction": "Owner requested skipping additional checks and immediate best-effort local merge."
+  },
+  "scope": {
+    "googlePlay": false,
+    "remoteGitPush": false,
+    "newDependencies": false,
+    "newPermissions": false,
+    "legacyBytesPreserved": true,
+    "legacyTrainingImported": false
+  },
+  "evidence": {
+    "catalogue": "catalogue-results.json",
+    "browser": "independent-browser-results.json",
+    "finalInterface": "interface-browser-results.json",
+    "density": "density-results.json",
+    "policyTraces": "policy-results.json",
+    "sourceManifest": "final-source-artifact-manifest.json",
+    "native": "native-results.json"
+  }
+}

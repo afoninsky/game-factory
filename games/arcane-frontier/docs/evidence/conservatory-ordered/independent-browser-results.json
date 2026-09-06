@@ -1,0 +1,18 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "checks": [
+    "Four reached menu viewports: Test enabled, Play/Settings disabled; no new save or old-byte changes before Test.",
+    "First Test creates ordered-v1 schema 3 in the new slot; old training/study sentinel bytes remain exact.",
+    "Real CDP multitouch: both finger-release orders plus remaining-finger drag, and stationary second-finger cancellation preserve exact save bytes.",
+    "Field guide, researcher and Preferences reached through real semantic controls without paid action.",
+    "Failed write leaves exact final save unchanged; successful write with lost acknowledgement advances exactly one ordered cycle and leaves old slots untouched.",
+    "Fresh page on same browser profile restores exact complete ordered save and consumes no idle action.",
+    "Corrupt ordered bytes survive opening and canceled replacement; explicit confirmed replacement affects only new slot.",
+    "Unsupported Web Locks fails closed; explicit practice permits action without creating or overwriting any saved slot.",
+    "Blocked decorative menu image retains usable C fallback and Test opens real training."
+  ],
+  "errors": [],
+  "origins": [
+    "http://192.168.1.110:48591"
+  ]
+}

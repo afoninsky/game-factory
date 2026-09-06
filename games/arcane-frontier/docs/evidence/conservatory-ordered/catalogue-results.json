@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-09-06T20:35:24.079Z",
+  "origin": "https://games.internal.afoninsky.xyz",
+  "versions": {
+    "0.1.0": 200,
+    "0.1.1": 200,
+    "0.1.2": 200,
+    "0.1.3": 200,
+    "0.1.4": 200
+  },
+  "previous": {
+    "0.1.2": "9a236213a0bee708f71947b7ad1c0087f67afeddece7e7080d7b68c165b0f502",
+    "0.1.3": "6537d84ed6d5412bdc16e36b8f17c36d3b145d354e285503a995c1ffe3575a60"
+  },
+  "previousApk": "b8c97aa30c3661cf99993f40bd7b81eab966f11c1578b3edbd9d71bb8bc73041",
+  "mainSha": "cd228e0894224fcb7680fc950e853b5e64591ad2a2828f98fb039281a5592169",
+  "apkSha": "71159f893062a9cf36b6367025928ef18e6c8b4eda980fce5b0936e7116e2687",
+  "step": 1,
+  "rulesVersion": "ordered-v1",
+  "schema": 3,
+  "errors": [],
+  "origins": [
+    "https://games.internal.afoninsky.xyz"
+  ]
+}
