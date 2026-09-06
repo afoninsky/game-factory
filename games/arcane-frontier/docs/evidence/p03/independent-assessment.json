@@ -1,0 +1,43 @@
+{
+  "reviewer": "independent subagent p03_review",
+  "timestamp": "2026-09-06T15:00:19.911601+00:00",
+  "baseCommit": "33952958c0e722eb0fcc33c3f07192c06456a9b5",
+  "sourceFiles": {
+    "games/arcane-frontier/README.md": "36d14dfb5c470f711e9c1bfa2eddc471079cb14ea10166467288bb0c521ba9c7",
+    "games/arcane-frontier/android/app/src/main/kotlin/com/polarthread/arcane_frontier/MainActivity.kt": "b163c932ea7d3d3332bae0816e7f016a52097a48704032a353cd53e23ed690b2",
+    "games/arcane-frontier/docs/design/mobile-exploration.md": "21c299e19abb5d5ed15c80aa1fce7d54ed31a00fdab04f0c37b764cda538788d",
+    "games/arcane-frontier/docs/evidence/p03/diagonal-checks.json": "f1e9cd1f6f75c7b3771f1498cd2de255b8edf71210f5930adef11005a89cf46a",
+    "games/arcane-frontier/docs/evidence/p03/pixel-lifecycle.json": "0ad90e578b73b84bd0eef6aea6fc8914cbb423e52072afd70dc73e3c3a48a88d",
+    "games/arcane-frontier/docs/evidence/p03/pixel-performance.json": "327a7a9f782e60478403d50a1a6c4d8d8c5135be1c916cd36a6a2f8740ba78d6",
+    "games/arcane-frontier/docs/evidence/p03/recovery-checks.json": "f4d9cfdbb878b58b436b5706e0497f7df4d89e14d01c9a736a8a140edc640edb",
+    "games/arcane-frontier/docs/evidence/p03/runtime-checks.json": "a5cd84548b93bc5520475a3c8159f5de83910fd8f969c8335da0790c9321fbf1",
+    "games/arcane-frontier/docs/evidence/p03/verification.md": "007f5e5f1a07f549a1e2c025f4f981ad6baef566c3a386efcabadc2896c86b7b",
+    "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-e951b24015d7a364/product-source-972c63dc38d9d85ac6d5a338fdd8f2627302634d51eef8279399ebeedc80c5b2.json": "4664fcd8338bccc5a964e06acb3a1dc68966699e93e3ec1ca750ee4fc7532e68",
+    "games/arcane-frontier/lib/game/fixtures.dart": "b9a7261e534024c7e302812810f05394a16e85c06798195f098b6cee5dd09d65",
+    "games/arcane-frontier/lib/game/lab_game.dart": "e39fad78cf92da11a54b9d362a5a54e002e7d5d7b7379e415b1bd4874be2cba0",
+    "games/arcane-frontier/lib/game/laboratory.dart": "8fbdcdaa36c048c613a4f0deb7511567eaa69b14f0093028334e81e01b56ffec",
+    "games/arcane-frontier/lib/game/pathfinding.dart": "7f48741ee8c639aad0f2f96b938a866e7e730080af62836cdcf921adc8c2999b",
+    "games/arcane-frontier/lib/input/field_controller.dart": "6253a90701f1e1cf6446b706b0bc8ff409564d0dd147d029ebe7ac6a6ae8b02e",
+    "games/arcane-frontier/lib/platform/presentation.dart": "2ed5994c034d91e61ec52789ebe1839c1cc361b63360848432585150f181ed5e",
+    "games/arcane-frontier/lib/ui/lab_screen.dart": "e093b9c235cd829f2685cb023984a1c78774595ba6f4a29cd30a73c43cc6d0c6",
+    "games/arcane-frontier/pubspec.yaml": "923ad7e54c28e5861def6373866d8612fc100034ebb5cfb94f92d75207736d0e",
+    "games/arcane-frontier/test/input_test.dart": "f8d4856e99624fad02cbe49fe44b6f27ee23cda35a4f1987980542d7b4645fd5",
+    "games/arcane-frontier/test/main_test.dart": "5687d385d34bbc19590257ed0a31b293785aee34fae4a05e71148b0871de89da",
+    "games/arcane-frontier/test/navigation_test.dart": "d940bb126b54a1d7430486a861515a4a511c93622a106c82f1a60d9e13e24b39",
+    "games/arcane-frontier/web/field_atlas.js": "d7d94fe013492d1ef56e117ac0c435cf948a3e7e3c845462b53bce2e00597d80"
+  },
+  "conclusion": "PASS",
+  "actionableFindings": [],
+  "independentRuntime": "probe-result.json",
+  "reviewedProvidedEvidence": [
+    "../p03-browser/runtime-checks.json",
+    "../p03-browser/recovery-checks.json",
+    "../p03-browser/diagonal-checks.json",
+    "../p03-browser/pixel-performance.json",
+    "../p03-browser/pixel-lifecycle.json",
+    "/tmp/arcane-p03-tests4.log",
+    "/tmp/arcane-p03-analyze2.log"
+  ],
+  "reviewedFinalCommit": "0a74615789d8686f749154094a24f0f3a3a8ed02",
+  "runtimeQualification": "Independent probe ran on managed preview before final clean packaging; parent confirms only study hint copy changed, with rule/UI source unchanged. Final catalogue readback belongs to parent."
+}

@@ -1,0 +1,17 @@
+{
+  "url": "https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.2/",
+  "mainSha256": "9a236213a0bee708f71947b7ad1c0087f67afeddece7e7080d7b68c165b0f502",
+  "apkSha256": "400ea9b0105ce180aba68e34d43ea70dd2a76a90da38153f01c981c0382c86ff",
+  "checks": [
+    "Versioned HTTPS game initializes; secure Web Locks available; downloaded main script and APK match accepted artifacts.",
+    "Renderer and fonts load from the catalogue origin.",
+    "Retained 0.1.0 Flutter game still initializes.",
+    "Retained 0.1.1 Flutter game still initializes.",
+    "Catalogue embeds the new playable version."
+  ],
+  "errors": [],
+  "failures": [],
+  "requestOrigins": [
+    "https://games.internal.afoninsky.xyz"
+  ]
+}

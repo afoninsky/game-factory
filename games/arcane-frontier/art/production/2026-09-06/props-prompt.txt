@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: six isolated Field Atlas game props, in a precise THREE columns by TWO rows atlas on pure white #ffffff, with equal-sized cells and generous white padding so each asset can be cut out separately.
+Style reference ONLY: the supplied illustrated glasshouse. Match warm botanical ink drawing, softly shaded gouache, quiet moss green, brown wood, pale sandstone and brass. Camera orthographic, looking down about 35 degrees, no isometric diamonds. Each prop complete, contained entirely in its cell. No text, labels, checkerboards, shadows cast onto the white background, UI or frames.
+Top left: a lush leafy fern in a small terracotta pot.
+Top middle: a modest dark wooden botanical workbench with closed folios, small copper kettle and two specimen jars; visually quiet scenery.
+Top right: one upright dense barrier of tangled briar roots and tiny green leaves, thick intertwined woody strands, nearly square silhouette.
+Bottom left: a beautiful small teal field specimen folio, closed, brass corners and a pale botanical leaf medallion on its cover, recognizable collectible silhouette without any writing.
+Bottom middle: a pair of simple weathered wooden storage crates with one earthenware pot, quiet scenery.
+Bottom right: a round inset brass compass rose on a warm sandstone paving slab, clear entrance/return marker, viewed from the same overhead angle.
+No character, no loose items outside those groups. Background perfectly white, untextured, for deterministic alpha extraction; light areas inside props are warm ivory, never pure white.

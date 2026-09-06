@@ -1,0 +1,20 @@
+{
+  "device": "Pixel 7a",
+  "visibility": "visible",
+  "viewport": [
+    411,
+    789
+  ],
+  "ratio": 2.625,
+  "agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Mobile Safari/537.36",
+  "secure": true,
+  "audioReady": true,
+  "elapsedMs": 60001.200000000004,
+  "frameCount": 5365,
+  "p50FrameIntervalMs": 11.099999999998545,
+  "p95FrameIntervalMs": 11.200000000000728,
+  "p99FrameIntervalMs": 11.200000000004366,
+  "maxFrameIntervalMs": 166.30000000000018,
+  "measurement": "Foreground Chrome requestAnimationFrame intervals during actual CDP touch movement/casts and ambient effects; not GPU raster timings",
+  "errors": []
+}

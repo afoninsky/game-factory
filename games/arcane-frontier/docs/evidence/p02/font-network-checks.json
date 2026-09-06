@@ -1,0 +1,21 @@
+{
+  "origin": "http://192.168.1.110:48591",
+  "requests": [
+    "http://192.168.1.110:48591/",
+    "http://192.168.1.110:48591/field_atlas.js",
+    "http://192.168.1.110:48591/flutter_bootstrap.js",
+    "http://192.168.1.110:48591/canvaskit/chromium/canvaskit.wasm",
+    "http://192.168.1.110:48591/canvaskit/chromium/canvaskit.js",
+    "http://192.168.1.110:48591/main.dart.js",
+    "http://192.168.1.110:48591/assets/FontManifest.json",
+    "http://192.168.1.110:48591/assets/fonts/MaterialIcons-Regular.otf",
+    "http://192.168.1.110:48591/assets/assets/fonts/Alegreya.ttf",
+    "http://192.168.1.110:48591/assets/assets/fonts/SourceSans3.ttf",
+    "http://192.168.1.110:48591/assets/assets/fonts/SourceSans3.ttf",
+    "http://192.168.1.110:48591/assets/AssetManifest.bin.json",
+    "http://192.168.1.110:48591/assets/assets/images/guardian_south.png",
+    "http://192.168.1.110:48591/assets/assets/images/researcher_south.png"
+  ],
+  "external": [],
+  "errors": []
+}

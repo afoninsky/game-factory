@@ -6,6 +6,7 @@ environment:
   sdk: ^3.13.2
 
 workspace:
+  - games/arcane-frontier
   - games/cascade-dispatch
   - games/program-pulse
   - games/route-puzzle

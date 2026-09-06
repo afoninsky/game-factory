@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "tool": "built-in image_gen plus owner-authorized deterministic export_art.py",
+  "acceptedReference": "art/explorations/2026-09-05/concept-b-v1.png",
+  "animation": {
+    "cellSize": 192,
+    "frames": 8,
+    "rows": [
+      "idle",
+      "walk",
+      "cast",
+      "hit",
+      "defeat"
+    ],
+    "method": "controlled cutout layers from one directional master"
+  },
+  "assets": [
+    {
+      "path": "assets/images/bench.png",
+      "sha256": "19bda36d6bb5cbe319b870fe7bed2481ccaa576febf76c5346deb5dec4b26429",
+      "size": [
+        376,
+        384
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/briar.png",
+      "sha256": "6e747149efb7fc9b83399c5ae88fb8681f30b5dcb6d15548d4847fdf792c9eaa",
+      "size": [
+        384,
+        367
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/crates.png",
+      "sha256": "2310dd599ad0aeb9c7a6b93ba160834b9fa0e6598e2a1c44fcf4045f2da6e419",
+      "size": [
+        384,
+        382
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/entrance.png",
+      "sha256": "49de9a9f4216993277a871f8d136f53f3ebb2892c5821c172152abcf319b119c",
+      "size": [
+        382,
+        336
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/fern.png",
+      "sha256": "bfc93a68f25f261cd10c0b3746cb1867cbb6c9b1216d7832fd1c5838416e2784",
+      "size": [
+        373,
+        384
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/fuel.png",
+      "sha256": "9f7750b1dc2c6abcaeaa51af699b91eeacaae47d5e809e32f00f1c9b1c4c0ae3",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/ground.png",
+      "sha256": "6ff2e7bd2c6357d080f7ce4c6eda8a652ee64ba72a545bbaaad65f216e4d84db",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/ground_alt.png",
+      "sha256": "aee843c8c89a5053ff4d101d1d9c4f889486d47ade075635b3dbeddc603aa3fc",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/guardian_east.png",
+      "sha256": "b443f7911e2cdcff382791715a4e25469fab33fd7bf914e2b8886a6f9988626d",
+      "size": [
+        294,
+        544
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_east_motion.png",
+      "sha256": "32f628de3960dc88839a0ad27bfed9a24712f22a5b526d2237a57a27490a5a30",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_north.png",
+      "sha256": "4160c136eba56947e6e592547a7d2150504fe88af54148df25a16c483b18bcd5",
+      "size": [
+        355,
+        534
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_north_motion.png",
+      "sha256": "e7164d63a6cee1a3ac83d5ca2f33c192cc24bf649a46fcafbf8d7507661847e8",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_south.png",
+      "sha256": "545245cdf76b45ab5ad95321c18f78cb645bd6087de2028274bd11fb0d467731",
+      "size": [
+        372,
+        530
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_south_motion.png",
+      "sha256": "e9b80f22f3562b18a63139b95027eccc2e8b9d77042c8da040cfa01c2a3a826a",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_west.png",
+      "sha256": "a519a50281b5509c83dfcfa46125fe76d17b9f8e27d65540eacc60d0c3187e7a",
+      "size": [
+        297,
+        546
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/guardian_west_motion.png",
+      "sha256": "b1f75377294385b9e032b4fab7015558bceec8bfd8bebc125c4b2cbc1235a112",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/ice.png",
+      "sha256": "25e61a04f7849f0dffb007721b0103a3bd92da32a90b283be9d5dcf939bab137",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/paper.png",
+      "sha256": "5ad85bb0d2650e9bb2f1dc371ee8f67914c51cf9b483c04117022a2d4ad3489e",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/researcher_east.png",
+      "sha256": "ba526482448ae2fe5f85f20aa0eec10bd4fb01406ed736f88e63f4340ef4b33e",
+      "size": [
+        183,
+        514
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_east_motion.png",
+      "sha256": "a1bdfe704c336d20fe21f2ddd5be06a614271d6eef1a2ba8e6765236300000a5",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_north.png",
+      "sha256": "de2a16ddad93c468da82a55e6ca8924ce23ffd361f16c8f4a81f60e2dcffa587",
+      "size": [
+        199,
+        509
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_north_motion.png",
+      "sha256": "26ad83436150b15859bb07cc96304f924060becd015ab176a1df56d62c9ffc12",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_south.png",
+      "sha256": "30cea265ac1032a3f6f951d66f629563e92e5b5832badb8f7cc0a7b7651ef9f4",
+      "size": [
+        221,
+        510
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_south_motion.png",
+      "sha256": "a51cdbff5fb9735f6af7872090a653b8f53b72dc1f0d0d696fa9c05f44bb29fb",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_west.png",
+      "sha256": "dc0f7a6bc8ca278d9356929e1bce825361e348fd6273f66c75e6bd41919c2b1c",
+      "size": [
+        190,
+        518
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/researcher_west_motion.png",
+      "sha256": "04885450de47e1a0158c00015eecabdae0a16467883de64af4e9b9b6c8ada6a3",
+      "size": [
+        1536,
+        960
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/roots.png",
+      "sha256": "ac17a39352ddee2bc4282a73582e894abca1ddafc97df1de63e270ba5213bf98",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/specimen.png",
+      "sha256": "ddf8ab417e175ef68973e1ff82de55d05919b1f1dfa4e8243b34eb83e617f4c2",
+      "size": [
+        300,
+        348
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/images/spent.png",
+      "sha256": "20b09633d8e5465ee73e19c523989db5679e3d6dbc7c29869d3ee83cfd4e3600",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/wall.png",
+      "sha256": "c031a100263d75d648153b3d1e1fab154f0d89c2361da50e5feb1358d61398e4",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/images/water.png",
+      "sha256": "0d91f34d1a7073e81879459de882f861ca1b9f700a9c6d930b9cd1b55b65e33a",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGB"
+    }
+  ]
+}

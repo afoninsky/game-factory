@@ -1,0 +1,182 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "date": "2026-09-05",
+  "generator": "image_gen.imagegen",
+  "mode": "built-in",
+  "productionIntegrated": false,
+  "externalImageInputs": [],
+  "assets": [
+    {
+      "file": "concept-a-v1.png",
+      "sha256": "32163f4d114aa2e150c7244394fdc1b961b40208f373f3053f9b32eaaa44a847",
+      "bytes": 2847743,
+      "width": 1024,
+      "height": 1536,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/concept-a.txt",
+      "promptSha256": "9ced857c5073e26b5ffac0ac81e2abd3dcc686d125dc188081018c3f4a439dde",
+      "referenceImages": [],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-8d212727-9016-4a4e-a115-80bd9416078b.png",
+      "status": "concept-only",
+      "transparencyTrial": "not-requested",
+      "pngStructureCheck": "pass"
+    },
+    {
+      "file": "concept-a-v2.png",
+      "sha256": "f971d30f90f7b2fbebd774f3cd9ffefa3da5c348711eb7076aee97faadf0c40e",
+      "bytes": 2989530,
+      "width": 1024,
+      "height": 1536,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/concept-a-v2.txt",
+      "promptSha256": "2f1949a6abcf0a69dc3e32f721e74ddb36236d9dd167b19479ccf2ffcedeb6eb",
+      "referenceImages": [
+        {
+          "file": "concept-a-v1.png",
+          "sha256": "32163f4d114aa2e150c7244394fdc1b961b40208f373f3053f9b32eaaa44a847"
+        }
+      ],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-e342bace-978e-4cc9-a38c-1a1bd48280b7.png",
+      "status": "concept-only",
+      "transparencyTrial": "not-requested",
+      "pngStructureCheck": "pass"
+    },
+    {
+      "file": "concept-b-v1.png",
+      "sha256": "df808a08cb986de53f8b88a23859bb75c6f421125e2af8b28a9b05481cd652b0",
+      "bytes": 3549429,
+      "width": 1024,
+      "height": 1536,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/concept-b.txt",
+      "promptSha256": "2728f2aced243f5313b0973023f3d614688da31b8a8a65d90009851029f25909",
+      "referenceImages": [],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-7692900a-bccf-4e1e-b50c-acaaf7978d47.png",
+      "status": "concept-only",
+      "transparencyTrial": "not-requested",
+      "pngStructureCheck": "pass"
+    },
+    {
+      "file": "concept-c-v1.png",
+      "sha256": "135c47c1f73f93567e586d1cd9d46b69defc5d185e2883259cb63377e2954e27",
+      "bytes": 2647341,
+      "width": 1024,
+      "height": 1536,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/concept-c.txt",
+      "promptSha256": "ae4fcf544c0cb1f0c40b1da8c34415f0de3e3a86ca7263cd5f70fb2c1a762a80",
+      "referenceImages": [],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-3cdb3acd-07d6-4c11-876c-39c18421c297.png",
+      "status": "concept-only",
+      "transparencyTrial": "not-requested",
+      "pngStructureCheck": "pass"
+    },
+    {
+      "file": "material-magic-studies.png",
+      "sha256": "c2fe0f9ceb8063e0701a426ca22768cf89ec9c16785d697976d32c53f322157f",
+      "bytes": 3035386,
+      "width": 1536,
+      "height": 1024,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/material-magic-studies.txt",
+      "promptSha256": "1158d5440c87f9903db725d21886d2b29acea50a2b0866774d75291497c62029",
+      "referenceImages": [
+        {
+          "file": "concept-a-v2.png",
+          "sha256": "f971d30f90f7b2fbebd774f3cd9ffefa3da5c348711eb7076aee97faadf0c40e"
+        }
+      ],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-fbf0b35d-80c0-470e-a4ec-7ae4faa0a988.png",
+      "status": "concept-only",
+      "transparencyTrial": "not-requested",
+      "pngStructureCheck": "pass"
+    },
+    {
+      "file": "researcher-study-v1.png",
+      "sha256": "7321a07338b84f82fddd891425b66b8fc9370b4edc06784e3d8c385f405b05cb",
+      "bytes": 1149184,
+      "width": 1254,
+      "height": 1254,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/researcher-study-v1.txt",
+      "promptSha256": "3c2b9bfa38a7745b941753d41ae7d77090adf46c1dd7d0d10b58c4d2f5bb94e4",
+      "referenceImages": [
+        {
+          "file": "concept-a-v2.png",
+          "sha256": "f971d30f90f7b2fbebd774f3cd9ffefa3da5c348711eb7076aee97faadf0c40e"
+        }
+      ],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-db09a354-d2a2-43af-8c96-a4193cc2a632.png",
+      "status": "concept-only",
+      "transparencyTrial": "failed-baked-checkerboard",
+      "pngStructureCheck": "pass"
+    },
+    {
+      "file": "researcher-study-v2.png",
+      "sha256": "1c4db6277b5facb6ad911bd8be71be8a55528b8418effbbdfbd676e1bf6ed00e",
+      "bytes": 1273148,
+      "width": 1254,
+      "height": 1254,
+      "bitDepth": 8,
+      "pngColorType": 2,
+      "hasAlphaChannel": false,
+      "hasTransparencyChunk": false,
+      "prompt": "prompts/researcher-study-v2.txt",
+      "promptSha256": "e2578cbb878c05feb9a9def9841323ff69a027625e9adf335919cf3f00a93c11",
+      "referenceImages": [
+        {
+          "file": "researcher-study-v1.png",
+          "sha256": "7321a07338b84f82fddd891425b66b8fc9370b4edc06784e3d8c385f405b05cb"
+        }
+      ],
+      "generatedOriginal": "/home/codex/.codex/generated_images/01a071e7-ee95-7000-b006-aae049e1092c/exec-e73c9671-74b3-4b01-b2f4-071a1f5ddbb0.png",
+      "status": "concept-only",
+      "transparencyTrial": "failed-baked-checkerboard",
+      "pngStructureCheck": "pass"
+    }
+  ],
+  "gallery": {
+    "file": "index.html",
+    "sha256": "7932b09ae7779e7d248478c54a2dfb7910ddf580a43eecf873ed49a0a95e3394",
+    "kind": "static-art-review",
+    "browser": "Chromium 152.0.7977.75 built on Debian GNU/Linux 13 (trixie)",
+    "check": "gallery-check.json",
+    "checkSha256": "2135d7f6e5912998ae0cf0b8732f1999693d6d5315103d9c54d75a85ac12aa1f",
+    "captures": [
+      {
+        "file": "concept-comparison.png",
+        "sha256": "441e67f4b05383b72346ae08b3a1bd3aa516782690e7d55f22b31480e875bf71",
+        "method": "Chromium rendering of index.html; original images displayed without image processing"
+      },
+      {
+        "file": "gallery-desktop.png",
+        "sha256": "511beedcbb92dcd94873aa77cf19789697efcdce44e14bd676aabc8d666cdb83",
+        "method": "Chromium rendering of index.html; original images displayed without image processing"
+      },
+      {
+        "file": "gallery-mobile.png",
+        "sha256": "1978453255c2eddb631b70ee24da179ffd7c11a750712c5cccd434fc37167e75",
+        "method": "Chromium rendering of index.html; original images displayed without image processing"
+      }
+    ]
+  }
+}

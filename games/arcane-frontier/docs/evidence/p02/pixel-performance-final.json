@@ -1,0 +1,21 @@
+{
+  "audioReady": true,
+  "device": "Pixel 7a",
+  "android": "17 / API37",
+  "visibility": "visible",
+  "viewport": [
+    411,
+    789
+  ],
+  "ratio": 2.625,
+  "agent": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Mobile Safari/537.36",
+  "secure": true,
+  "frameCount": 5233,
+  "elapsedMs": 60006,
+  "p50FrameIntervalMs": 11.099999999998545,
+  "p95FrameIntervalMs": 11.200000000004366,
+  "p99FrameIntervalMs": 22.200000000000728,
+  "maxFrameIntervalMs": 77.60000000000036,
+  "measurement": "60 seconds requestAnimationFrame intervals in foreground Chrome; touch movement, casts, fire/impact effects and idle; not GPU raster timings",
+  "errors": []
+}

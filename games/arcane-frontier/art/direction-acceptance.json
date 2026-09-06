@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "kind": "owner-art-direction-acceptance",
+  "game": "arcane-frontier",
+  "date": "2026-09-05",
+  "ownerRole": "game-owner",
+  "direction": "The Field Atlas",
+  "candidate": "B v1",
+  "sourceCommit": "df3297b433871e163f82533c30cf9f772396f94a",
+  "reference": {
+    "path": "games/arcane-frontier/art/explorations/2026-09-05/concept-b-v1.png",
+    "sha256": "df808a08cb986de53f8b88a23859bb75c6f421125e2af8b28a9b05481cd652b0",
+    "width": 1024,
+    "height": 1536,
+    "role": "accepted-style-reference",
+    "isRuntimeGolden": false
+  },
+  "ownerStatement": "Also, lets switch design to \"Field Atlas\" as main concept - it gives more options on gameplay and elements are better visible (environment don't mix with actionable things)",
+  "supersedesDirection": "Verdant Reliquary",
+  "acceptedScope": [
+    "Illustrated non-pixel top-down visual language of the reviewed glasshouse concept",
+    "Separation of actionable objects from decorative scenery",
+    "Ink silhouettes and parchment interface direction"
+  ],
+  "notAcceptedByThisDecision": [
+    "Pixel-exact production UI layout",
+    "Known concept-image targeting or anchor inaccuracies",
+    "Animation, controller scheme or rendering implementation",
+    "Device validation, owner play or publication"
+  ],
+  "canonicalNoteId": "games-factory:arcane-frontier:visual-direction",
+  "canonicalNoteBodySha256": "fe54d60a47e93f88351ac508d08ea948b6cdaa5e177f0883d3b67be7d7d8c087"
+}

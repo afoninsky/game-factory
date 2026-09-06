@@ -1,0 +1,64 @@
+{
+  "artifact": "f0e9fde3132bfca91a834bdf296ee0394bc828a346feea7c234369a307867fe2",
+  "url": "http://192.168.1.110:48591/",
+  "started": "2026-09-06T08:19:33.127Z",
+  "checks": [
+    {
+      "name": "one-time artwork failure recovers without a state change",
+      "requestsBeforeRetry": 1,
+      "requestsAfterRetry": 2
+    },
+    {
+      "name": "reduced-motion commit is saved once; immediate and expired frames captured",
+      "step": 1
+    },
+    {
+      "name": "compact aim restores hero and all Line cells after optional pan",
+      "aimedCells": [
+        {
+          "cell": "0,2",
+          "bounds": {
+            "x": 64,
+            "y": 186,
+            "width": 48,
+            "height": 48
+          }
+        },
+        {
+          "cell": "1,2",
+          "bounds": {
+            "x": 112,
+            "y": 186,
+            "width": 48,
+            "height": 48
+          }
+        },
+        {
+          "cell": "2,2",
+          "bounds": {
+            "x": 160,
+            "y": 186,
+            "width": 48,
+            "height": 48
+          }
+        },
+        {
+          "cell": "3,2",
+          "bounds": {
+            "x": 208,
+            "y": 186,
+            "width": 48,
+            "height": 48
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "servedMainScript": "14d74fea367f7eecddf9e7a9f21646398ae9284af04a992459bb7067123a2aab",
+  "browser": "152.0.7977.82",
+  "reducedMotionClock": "Controlled browser clock: 80 ms after pointer commit, then 650 ms expiry advance. This proves rendering, not physical-device frame timing.",
+  "finished": "2026-09-06T08:20:13.164Z",
+  "reducedMotionCaptureWallMilliseconds": 531,
+  "reducedMotionVirtualAdvanceMilliseconds": 80
+}

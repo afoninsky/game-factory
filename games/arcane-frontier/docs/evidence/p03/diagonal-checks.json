@@ -1,0 +1,9 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "fixture": "Injected valid diagnostic chamber; not shipped content or a procedural-generation claim",
+  "checks": [
+    "Diagnostic chamber: physical diagonal movement, free off-axis tap, diagonal Line cast, diagonal Cold Touch freezes water, diagonal entry is safe.",
+    "Opening and closing a modal interrupts a multi-step journey without replaying its remaining path."
+  ],
+  "errors": []
+}
