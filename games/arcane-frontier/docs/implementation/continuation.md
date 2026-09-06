@@ -7,6 +7,12 @@ locates the owner's decisions, priorities, history and next design boundary.
 Read that note and the latest [mobile exploration note](../design/mobile-exploration.md)
 before selecting a new milestone; consult older notes only for affected details.
 
+The next design task on 2026-09-06 produced a reviewable P1.0 proposal. Resume
+that work through [the seeded expedition handoff](seeded-expedition-handoff.md)
+and [canonical contract locator](../design/seeded-expedition.md). The historical
+P0.3 baseline and archive instructions below remain valid; the new contract is
+proposed and no P1 gameplay has been implemented or approved by that design task.
+
 ## Resume without the conversation
 
 The repository is `/home/codex/projects/games-factory`; development source is
