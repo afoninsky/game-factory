@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cascade_dispatch/game/dispatch_session.dart';
 import 'package:cascade_dispatch/game/dispatch_rules.dart';
@@ -5,6 +7,77 @@ import 'package:cascade_dispatch/game/dispatch_rules.dart';
 import '../fake_platform.dart';
 
 void main() {
+  test('audio, onboarding and lifecycle survive a cold restore', () async {
+    final platform = MemoryPlatform();
+    final s = DispatchSession(platform: platform);
+    await s.load();
+    expect(platform.configurations.last.active, isFalse);
+    s.startPlaying();
+    expect(platform.configurations.last.active, isTrue);
+    for (final id in [0, 1, 4]) {
+      s.remove(id);
+    }
+    s.setSound(false);
+    s.setMusic(false);
+    s.setHaptics(false);
+    s.setActive(false);
+    expect(platform.configurations.last, (
+      sound: false,
+      music: false,
+      active: false,
+    ));
+    await s.persist();
+    s.dispose();
+    final restored = DispatchSession(platform: platform);
+    await restored.load();
+    expect(restored.welcomed, isTrue);
+    expect(restored.onboardingDone, isTrue);
+    expect(restored.music, isFalse);
+    expect(restored.actions, [0, 1, 4]);
+    expect(restored.tutorialParcel, isNull);
+    restored.dispose();
+  });
+  test('older prototype saves resume without replaying the welcome', () async {
+    final platform = MemoryPlatform();
+    final s = DispatchSession(platform: platform);
+    await s.load();
+    s.remove(0);
+    s.remove(1);
+    final old = jsonDecode(s.encode()) as Map<String, dynamic>;
+    old.remove('music');
+    old.remove('welcomed');
+    old.remove('onboardingDone');
+    platform.value = jsonEncode(old);
+    s.dispose();
+    final restored = DispatchSession(platform: platform);
+    await restored.load();
+    expect(restored.actions, [0, 1]);
+    expect(restored.state.tray, [1]);
+    expect(restored.welcomed, isTrue);
+    expect(restored.onboardingDone, isTrue);
+    expect(restored.music, isTrue);
+    restored.dispose();
+  });
+  test('legacy empty first-shift save is still a returning player', () async {
+    final platform = MemoryPlatform()
+      ..value = jsonEncode({
+        'version': 1,
+        'generator': DispatchGenerator.version,
+        'shift': 0,
+        'completed': 1,
+        'undos': 0,
+        'actions': <int>[],
+        'sound': false,
+        'haptics': false,
+      });
+    final s = DispatchSession(platform: platform);
+    await s.load();
+    expect(s.storageNotice, isNull);
+    expect(s.welcomed, isTrue);
+    expect(s.onboardingDone, isTrue);
+    expect(s.completed, 1);
+    s.dispose();
+  });
   test(
     'hold, cascade, undo and restart restore complete causal state',
     () async {

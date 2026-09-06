@@ -37,6 +37,10 @@ android {
         versionName = flutter.versionName
     }
 
+    androidResources {
+        noCompress += "wav"
+    }
+
     buildTypes {
         release {
             // Release credentials never enter Gradle or the normal runner.

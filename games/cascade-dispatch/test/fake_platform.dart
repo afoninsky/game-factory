@@ -5,6 +5,16 @@ class MemoryPlatform extends DispatchPlatform {
   bool failRead = false;
   bool failWrite = false;
   final List<String> events = [];
+  final List<({bool sound, bool music, bool active})> configurations = [];
+  @override
+  Future<void> configureAudio({
+    required bool sound,
+    required bool music,
+    required bool active,
+  }) async {
+    configurations.add((sound: sound, music: music, active: active));
+  }
+
   @override
   Future<String?> read() async {
     if (failRead) {

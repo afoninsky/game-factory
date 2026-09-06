@@ -5,6 +5,24 @@ class DispatchPlatform {
   Future<String?> read() => _channel.invokeMethod<String>('read');
   Future<void> write(String value) =>
       _channel.invokeMethod<void>('write', value);
+  Future<void> configureAudio({
+    required bool sound,
+    required bool music,
+    required bool active,
+  }) async {
+    try {
+      await _channel.invokeMethod<void>('configureAudio', {
+        'sound': sound,
+        'music': music,
+        'active': active,
+      });
+    } on MissingPluginException {
+      // Silent fallback on hosts without the native adapter.
+    } on PlatformException {
+      // Audio availability does not affect play.
+    }
+  }
+
   Future<void> feedback(
     String event, {
     required bool sound,

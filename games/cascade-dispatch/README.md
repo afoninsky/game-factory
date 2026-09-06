@@ -3,9 +3,9 @@
 A compact offline dispatch puzzle. Remove fixed parcels along clear cardinal
 arrow paths, fulfil the visible ticket in order, and avoid leaving three parcels
 waiting in the holding tray. Matching parcels dispatch automatically in one
-atomic cascade. Undo, restart, help, and sound/haptic settings are free.
+atomic cascade. Undo, restart, help, and sound/music/haptic settings are free.
 
-The first shift introduces the rule on a small desk. Later shifts use a versioned
+The illustrated welcome leads into three skippable guided moves on the real board: delivery, holding, then a cascade. Returning players resume their saved shift directly. Later shifts use a versioned
 seeded generator, independently searched for a legal solution. Normal generated
 boards require temporary holding and screen out a trivial first-legal policy.
 Progress counts fulfilled deliveries and unique completed shifts; it does not
@@ -20,13 +20,15 @@ number of parcels.
   serialized local saves. Android uses private preferences; web uses localStorage.
 - `lib/game/dispatch_board.dart`: original Flame parcel rendering and brief
   delivery/rejection feedback. Flutter widgets own semantic hit targets and UI.
-- Native Android feedback uses original synthesized PCM sounds and view haptics,
-  respects toggles, and needs no new permission. Browser feedback is visual.
+- Android and browser feedback use original local PCM effects and a quiet looping
+  melody, with independent toggles and background suspension. Android uses view
+  haptics; the browser requests vibration only where supported. Audio failures
+  preserve complete silent play. No audio SDK or new permission is needed.
 - The game pauses decorative animation in the background and honours reduced
   motion. No clock controls the rules. Large text and narrow screens can scroll.
 
-The canonical brief and naming screen are Obsidian notes located by
-`docs/design/brief.md` and `docs/design/naming.md`. The prototype identity is
+The canonical brief, naming screen, and phone-polish direction are Obsidian notes
+located by the pointers under `docs/design/`. The prototype identity is
 `com.polarthread.cascade_dispatch`, version 0.1.0+1. Its release contract stays
 inactive until an actual reviewed-device owner decision. No ads, purchases,
 accounts, backend, runtime analytics, or external publication are included.
@@ -50,7 +52,13 @@ physical Android observations remain distinct from tests and player feedback.
 
 ## Assets
 
-The parcel/desk presentation and Android vector icon are original geometric
-artwork rendered from source. Six short 22.05kHz mono PCM effects are synthesized
-sine tones with an exponential envelope, authored for this prototype; no external
-recording or artwork is used. Material icons are supplied by Flutter.
+Original folded parcel rendering, arrival/departure motion, directional press
+feedback, and bounded cascade confetti are drawn with Flame. The welcome uses
+original generated key art; typography is locally bundled Nunito. Nine local
+sound effects and a four-phrase music loop are reproducible from
+`tool/make_audio.py`. See `docs/assets.md` for provenance and licensing.
+
+The default portrait screen keeps the board and thumb controls together. Compact,
+landscape, and large-text layouts scroll without hiding recovery controls. Restart
+asks for confirmation only when it would discard an active shift. Settings and
+help are dismissible sheets; progress never depends on animation or sound.

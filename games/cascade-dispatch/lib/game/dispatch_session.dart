@@ -23,6 +23,25 @@ class DispatchSession extends ChangeNotifier {
   int completed = 0;
   int undos = 0;
   bool sound = true;
+  bool music = true;
+  bool welcomed = false;
+  bool onboardingDone = false;
+  int lastDeliveryCount = 0;
+  int? get tutorialParcel {
+    if (onboardingDone || shift != 0 || status != DispatchStatus.playing) {
+      return null;
+    }
+    if (_actions.isEmpty) return 0;
+    if (_actions.length == 1 && _actions.first == 0) return 1;
+    if (_actions.length == 2 && _actions[0] == 0 && _actions[1] == 1) return 4;
+    return null;
+  }
+
+  int get tutorialStep => tutorialParcel == 0
+      ? 0
+      : tutorialParcel == 1
+      ? 1
+      : 2;
   bool haptics = true;
   bool ready = false;
   bool active = true;
@@ -51,6 +70,7 @@ class DispatchSession extends ChangeNotifier {
       storageNotice = 'Save unavailable. You can still play this session.';
     }
     ready = true;
+    _configureAudio();
     if (!disposed) {
       notifyListeners();
     }
@@ -98,6 +118,11 @@ class DispatchSession extends ChangeNotifier {
       undos = savedUndos;
       sound = savedSound;
       haptics = savedHaptics;
+      music = data['music'] is bool ? data['music'] as bool : true;
+      welcomed = data['welcomed'] is bool ? data['welcomed'] as bool : true;
+      onboardingDone = data['onboardingDone'] is bool
+          ? data['onboardingDone'] as bool
+          : true;
       _actions.addAll(savedActions);
       _history.addAll(history);
       message = status == DispatchStatus.playing
@@ -117,6 +142,9 @@ class DispatchSession extends ChangeNotifier {
     'undos': undos,
     'actions': _actions,
     'sound': sound,
+    'music': music,
+    'welcomed': welcomed,
+    'onboardingDone': onboardingDone,
     'haptics': haptics,
   });
 
@@ -163,6 +191,10 @@ class DispatchSession extends ChangeNotifier {
     _history.add(state);
     _actions.add(id);
     final deliveredNow = after.delivered - state.delivered;
+    lastDeliveryCount = deliveredNow;
+    if (_actions.length >= 3 || (_actions.isNotEmpty && _actions.first != 0)) {
+      onboardingDone = true;
+    }
     state = after;
     if (status == DispatchStatus.cleared) {
       if (completed <= shift) {
@@ -177,7 +209,7 @@ class DispatchSession extends ChangeNotifier {
       message = deliveredNow > 1
           ? '$deliveredNow parcels dispatched in a cascade!'
           : 'Delivered. Next up: ${puzzle.orders[state.delivered].label}.';
-      _changed('deliver', id);
+      _changed(deliveredNow > 1 ? 'cascade' : 'deliver', id);
     } else {
       message =
           'Held for later. ${3 - state.tray.length} ${3 - state.tray.length == 1 ? 'slot' : 'slots'} left.';
@@ -229,6 +261,34 @@ class DispatchSession extends ChangeNotifier {
     _changed('start', null);
   }
 
+  void startPlaying() {
+    welcomed = true;
+    _configureAudio();
+    _changed('start', null);
+  }
+
+  void skipTutorial() {
+    onboardingDone = true;
+    _changed('setting', null);
+  }
+
+  void setMusic(bool value) {
+    music = value;
+    _changed('setting', null);
+  }
+
+  void _configureAudio() {
+    unawaited(
+      platform
+          .configureAudio(
+            sound: sound,
+            music: music,
+            active: active && welcomed,
+          )
+          .catchError((Object _) {}),
+    );
+  }
+
   void setSound(bool value) {
     sound = value;
     _changed('setting', null);
@@ -241,6 +301,7 @@ class DispatchSession extends ChangeNotifier {
 
   void setActive(bool value) {
     active = value;
+    _configureAudio();
     if (!value && ready) {
       unawaited(persist());
     }
@@ -250,7 +311,8 @@ class DispatchSession extends ChangeNotifier {
     lastEvent = event;
     lastParcel = parcel;
     revision++;
-    if (active && event != 'start' && event != 'setting') {
+    if (event == 'setting') _configureAudio();
+    if (active && event != 'setting') {
       unawaited(
         platform
             .feedback(event, sound: sound, haptics: haptics)
@@ -266,6 +328,11 @@ class DispatchSession extends ChangeNotifier {
   @override
   void dispose() {
     disposed = true;
+    unawaited(
+      platform
+          .configureAudio(sound: false, music: false, active: false)
+          .catchError((Object _) {}),
+    );
     super.dispose();
   }
 }
