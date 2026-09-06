@@ -7,11 +7,20 @@ locates the owner's decisions, priorities, history and next design boundary.
 Read that note and the latest [mobile exploration note](../design/mobile-exploration.md)
 before selecting a new milestone; consult older notes only for affected details.
 
-The next design task on 2026-09-06 produced a reviewable P1.0 proposal. Resume
-that work through [the seeded expedition handoff](seeded-expedition-handoff.md)
-and [canonical contract locator](../design/seeded-expedition.md). The historical
-P0.3 baseline and archive instructions below remain valid; the new contract is
-proposed and no P1 gameplay has been implemented or approved by that design task.
+The owner subsequently redirected the next milestone on 2026-09-06 to a hidden,
+connected mechanics test stand, potentially reusable as hideout training.
+Resume through [the current approach locator](../design/mechanics-test-stand.md).
+The owner explicitly requests agreeing the approach before implementation.
+The [seeded expedition handoff](seeded-expedition-handoff.md) and its contract
+are deferred historical proposals. The P0.3 baseline and archive instructions
+below remain valid; no new gameplay has been implemented or approved.
+
+The existing bound worktree `/home/codex/projects/games-factory-arcane-frontier-p1`
+now hosts this design discussion on `codex/arcane-frontier-seeded-expedition`;
+the branch name reflects its earlier request. Workflow
+`arcane-frontier-4c996957a24cb586` owns the test-stand approach; the earlier
+expedition workflow was explicitly stopped as superseded. Use this worktree
+while it exists instead of following the historical new-worktree step below.
 
 ## Resume without the conversation
 

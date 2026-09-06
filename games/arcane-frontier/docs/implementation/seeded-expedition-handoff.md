@@ -1,5 +1,11 @@
 # P1.0 seeded expedition — design handoff
 
+Superseded as the next task on 2026-09-06: the owner now requests a hidden
+[mechanics test stand](../design/mechanics-test-stand.md) and approach agreement
+before implementation. This document and the expedition contract remain
+historical, unapproved proposals. Its workflow was stopped; use
+[the current continuation](continuation.md) for routing.
+
 Date: 2026-09-06. The requested design task is complete when the canonical
 proposal and acceptance checks are reviewable and their knowledge bindings
 verify. Gameplay implementation is a subsequent task, not part of this request.

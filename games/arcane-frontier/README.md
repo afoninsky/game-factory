@@ -3,10 +3,10 @@
 **Fresh agent:** begin with [the continuation handoff](docs/implementation/continuation.md)
 and its canonical Obsidian index. Earlier design-stage handoffs are historical.
 
-The proposed next milestone is located through
-[the seeded expedition contract](docs/design/seeded-expedition.md), with
-[a technical continuation](docs/implementation/seeded-expedition-handoff.md).
-It is a design proposal; the playable scope below remains P0.3.
+The current next-step discussion is a hidden
+[mechanics test stand](docs/design/mechanics-test-stand.md), potentially reusable
+as hideout training. The earlier seeded expedition is deferred. The owner has
+requested approach agreement before implementation; playable scope remains P0.3.
 
 Private P0 magic laboratory, using the approved illustrated top-down presentation
 and simultaneous action steps. This is a personal project for fun. The working
