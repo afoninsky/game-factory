@@ -1,0 +1,13 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "checks": [
+    "Menu exposes exactly Play and Settings disabled, Test active, across six adaptive viewport sizes.",
+    "Registered spell preparation and material placement are saved setup revisions. Physical touch Heat destroys a crate and Cold extinguishes the resulting finite fire.",
+    "Reset/menu/resume preserve exact saved world; connected gallery journey reaches Hearth, prism spawns a boar/sentinel pair with no overlap; gameplay HUD stays reachable across six sizes.",
+    "True cold page launch restores creature phases, kit, map and resources exactly without advancing time or resuming a walk."
+  ],
+  "errors": [],
+  "origins": [
+    "http://192.168.1.110:48591"
+  ]
+}

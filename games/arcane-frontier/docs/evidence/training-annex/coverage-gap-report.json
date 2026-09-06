@@ -1,0 +1,77 @@
+{
+  "subject": {
+    "build": "2bd247399a5aca22cf310b4d69361e28bb9f2a16",
+    "audited_artifacts": "audited-artifacts.json",
+    "authority_order": [
+      "latest owner authorization supplied by coordinator",
+      "AGENTS.md",
+      "active training-release.md",
+      "existing shared-step laws"
+    ],
+    "known_exclusions": [
+      "pre-review decoder correction",
+      "coordinator-found initial spawn visibility",
+      "UI test selector/scroll corrections"
+    ]
+  },
+  "method": {
+    "frozen_axes": [
+      "spec",
+      "lifecycle",
+      "accessibility",
+      "placeholder",
+      "capability",
+      "fallback"
+    ],
+    "pruning_rules": [
+      "changed training/menu and coupled shared paths",
+      "no production edits by reviewer",
+      "test assertions distinguished from runtime"
+    ],
+    "verification_harness": [
+      "independent-browser.cjs",
+      "independent-artwork-fallback.cjs",
+      "node --test games/arcane-frontier/test/save_bridge_test.cjs",
+      "inspected coordinator Kubernetes99test log and runtime/Pixel receipts"
+    ]
+  },
+  "summary": {
+    "status": "pass-within-bounded-review",
+    "confirmed_novel_defects": 0,
+    "implementation_gaps": 0,
+    "presentation_gaps": 0,
+    "probe_gaps": 0,
+    "spec_conflicts": 0,
+    "intent_questions": 0,
+    "unverified": 0,
+    "count_scope": "unresolved findings in final audited source/browser six-facet scope"
+  },
+  "findings": [],
+  "covered_high_risk": "coverage-ledger.md (30 stable obligation rows; authority/implementation/observable/test links)",
+  "unexamined_scope": [
+    "perceived learning/fun/replay",
+    "physical screen reader/controller hardware",
+    "exhaustive emergent combinations",
+    "Google Play/signing/production",
+    "private publication and prior-version link readback handled by coordinator",
+    "extended native background/archive journey handled by coordinator"
+  ],
+  "effect_evidence": {
+    "novel_confirmed_findings": [],
+    "resolved_during_review": [
+      "occupied movable-prop placement guard and inverse regression",
+      "persistent corrupt-annex recovery with cancel/confirmation preservation",
+      "training sound activation and disposal guard",
+      "menu hinge layout and distinguishing probes",
+      "narrow training HUD at 2x text and journal fallback route"
+    ],
+    "adjudicated_false_positives": [
+      "movable stone spell-ray behavior consistent with explicit physical-prop vs terrain-wall rule",
+      "exact-text Playwright locator failure was harness semantics mismatch"
+    ],
+    "coverage_delta": [
+      "live browser write failure/readback, cold restore, corrupt recovery, artwork retry now independently exercised"
+    ],
+    "recall": "unknown-on-live-build"
+  }
+}

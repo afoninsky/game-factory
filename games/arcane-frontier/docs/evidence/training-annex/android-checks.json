@@ -1,0 +1,119 @@
+{
+  "result": "PASS",
+  "capturedAt": "2026-09-06T18:16:34.328208+00:00",
+  "sourceCommit": "2bd247399a5aca22cf310b4d69361e28bb9f2a16",
+  "artifact": {
+    "schemaVersion": 1,
+    "kind": "games-factory-debug-apk-host-qualification",
+    "producer": "gf-device-host",
+    "game": "arcane-frontier",
+    "sourceSha256": "c7c9f5cb5d97522acf30b8fb8a763f35a1d3ca76789422d9630e30b543e5996c",
+    "artifactPath": "arcane-frontier/c7c9f5cb5d97522acf30b8fb8a763f35a1d3ca76789422d9630e30b543e5996c/android/app-debug.apk",
+    "artifactSha256": "b8c97aa30c3661cf99993f40bd7b81eab966f11c1578b3edbd9d71bb8bc73041",
+    "package": "com.polarthread.arcane_frontier",
+    "versionName": "0.1.3",
+    "versionCode": 4,
+    "debugSignerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+    "buildToolsRevision": "36.0.0",
+    "qualifiedAt": "2026-09-06T18:07:13Z"
+  },
+  "installedApkSha256": "b8c97aa30c3661cf99993f40bd7b81eab966f11c1578b3edbd9d71bb8bc73041",
+  "installedVersion": [
+    "versionCode=4 minSdk=24 targetSdk=36",
+    "versionName=0.1.3"
+  ],
+  "device": {
+    "ro.serialno": "39151JEHN14458",
+    "ro.product.device": "lynx",
+    "ro.product.manufacturer": "Google",
+    "ro.product.model": "Pixel 7a",
+    "ro.build.version.sdk": "37"
+  },
+  "checks": {
+    "01-main-menu": true,
+    "02-play-disabled": true,
+    "03-settings-disabled": true,
+    "testEntersHearthAndCreatesTrainingSave": true,
+    "lecternPersistsChangedThreeSpellRepertoire": true,
+    "oneWaitIsOneSavedStep": true,
+    "routeCancelledAcrossActualBackground": true,
+    "coldRestoresEntirePersistedState": true,
+    "freshInputAfterColdRestoreAdvancesExactlyOnce": true
+  },
+  "lifecycle": {
+    "startedAt": "2026-09-06T18:14:48.898836+00:00",
+    "before": {
+      "step": 1,
+      "revision": 2,
+      "runId": "1788718268862958-0",
+      "hero": [
+        19,
+        19
+      ],
+      "sha256": "2e734077ae3b8167782cdab565382ed60f56b76a407e9fa8cbca85a4661575d3"
+    },
+    "routeTarget": [
+      19,
+      13
+    ],
+    "pidBefore": "7913",
+    "backgroundPackage": "com.android.settings",
+    "backgroundSettled": {
+      "step": 2,
+      "revision": 3,
+      "runId": "1788718268862958-0",
+      "hero": [
+        19,
+        18
+      ],
+      "sha256": "d88470d5ce8cdb672adf8c36e97a66a4d3e1c5c38811f9ce96e173e1b4043816"
+    },
+    "backgroundAfter3s": {
+      "step": 2,
+      "revision": 3,
+      "runId": "1788718268862958-0",
+      "hero": [
+        19,
+        18
+      ],
+      "sha256": "d88470d5ce8cdb672adf8c36e97a66a4d3e1c5c38811f9ce96e173e1b4043816"
+    },
+    "resumedPackage": "com.polarthread.arcane_frontier",
+    "afterResume": {
+      "step": 2,
+      "revision": 3,
+      "runId": "1788718268862958-0",
+      "hero": [
+        19,
+        18
+      ],
+      "sha256": "d88470d5ce8cdb672adf8c36e97a66a4d3e1c5c38811f9ce96e173e1b4043816"
+    },
+    "pidAfter": "7913"
+  },
+  "coldRestore": {
+    "oldPid": "7913",
+    "newPid": "9989",
+    "entireStateEqual": true,
+    "runId": "1788718268862958-0",
+    "revision": 3,
+    "step": 2,
+    "prepared": [
+      "cold/line",
+      "force/touch",
+      "heat/line"
+    ],
+    "freshWaitRevision": 4,
+    "freshWaitStep": 3
+  },
+  "legacyFilesAfterJourney": {
+    "laboratory-v1.json": false,
+    "laboratory-p03-v1.json": false
+  },
+  "fatalApplicationMarkers": [],
+  "limits": [
+    "Fresh install: no historical native save existed on this Pixel, so an actual old-version upgrade was not exercised. Training did not create either legacy save file.",
+    "Android UIAutomator returns null root on this device; native Flutter VM semantics were retained for menu/hub/cold restore, with screenshots and private game-save readback for the journey. This is not TalkBack qualification.",
+    "Physical controller, audible output, long-duration performance and all training rooms were outside this bounded native proof."
+  ]
+}

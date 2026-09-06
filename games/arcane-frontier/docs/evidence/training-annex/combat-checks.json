@@ -1,0 +1,344 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "traces": [
+    {
+      "label": "windup",
+      "step": 0,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          36
+        ],
+        "hp": 6,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [
+        {
+          "id": "arena-1-0",
+          "cell": [
+            34,
+            33
+          ],
+          "hp": 4,
+          "behavior": "charger",
+          "intent": {
+            "kind": "windup",
+            "direction": "south",
+            "spell": null,
+            "target": null
+          },
+          "script": [],
+          "cursor": 0,
+          "phase": 0,
+          "heading": null,
+          "home": [
+            34,
+            33
+          ],
+          "memory": null,
+          "memoryAge": 0,
+          "group": "arena"
+        }
+      ],
+      "focus": 12
+    },
+    {
+      "label": "committed charge",
+      "step": 1,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          36
+        ],
+        "hp": 6,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [
+        {
+          "id": "arena-1-0",
+          "cell": [
+            34,
+            33
+          ],
+          "hp": 4,
+          "behavior": "charger",
+          "intent": {
+            "kind": "charge",
+            "direction": "south",
+            "spell": null,
+            "target": null
+          },
+          "script": [],
+          "cursor": 0,
+          "phase": 1,
+          "heading": "south",
+          "home": [
+            34,
+            33
+          ],
+          "memory": [
+            34,
+            36
+          ],
+          "memoryAge": 0,
+          "group": "arena"
+        }
+      ],
+      "focus": 12
+    },
+    {
+      "label": "charge impact",
+      "step": 2,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          36
+        ],
+        "hp": 4,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [
+        {
+          "id": "arena-1-0",
+          "cell": [
+            34,
+            35
+          ],
+          "hp": 4,
+          "behavior": "charger",
+          "intent": {
+            "kind": "recover",
+            "direction": null,
+            "spell": null,
+            "target": null
+          },
+          "script": [],
+          "cursor": 0,
+          "phase": 2,
+          "heading": "south",
+          "home": [
+            34,
+            33
+          ],
+          "memory": [
+            34,
+            36
+          ],
+          "memoryAge": 0,
+          "group": "arena"
+        }
+      ],
+      "focus": 12
+    },
+    {
+      "label": "heat during recovery",
+      "step": 3,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          36
+        ],
+        "hp": 4,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [
+        {
+          "id": "arena-1-0",
+          "cell": [
+            34,
+            35
+          ],
+          "hp": 2,
+          "behavior": "charger",
+          "intent": {
+            "kind": "windup",
+            "direction": "south",
+            "spell": null,
+            "target": null
+          },
+          "script": [],
+          "cursor": 0,
+          "phase": 0,
+          "heading": "south",
+          "home": [
+            34,
+            33
+          ],
+          "memory": [
+            34,
+            36
+          ],
+          "memoryAge": 0,
+          "group": "arena"
+        }
+      ],
+      "focus": 11
+    },
+    {
+      "label": "force interrupts",
+      "step": 4,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          36
+        ],
+        "hp": 4,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [
+        {
+          "id": "arena-1-0",
+          "cell": [
+            34,
+            34
+          ],
+          "hp": 2,
+          "behavior": "charger",
+          "intent": {
+            "kind": "recover",
+            "direction": null,
+            "spell": null,
+            "target": null
+          },
+          "script": [],
+          "cursor": 0,
+          "phase": 2,
+          "heading": "south",
+          "home": [
+            34,
+            33
+          ],
+          "memory": [
+            34,
+            36
+          ],
+          "memoryAge": 0,
+          "group": "arena"
+        }
+      ],
+      "focus": 10
+    },
+    {
+      "label": "close during recovery",
+      "step": 5,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          35
+        ],
+        "hp": 4,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [
+        {
+          "id": "arena-1-0",
+          "cell": [
+            34,
+            34
+          ],
+          "hp": 2,
+          "behavior": "charger",
+          "intent": {
+            "kind": "windup",
+            "direction": "south",
+            "spell": null,
+            "target": null
+          },
+          "script": [],
+          "cursor": 0,
+          "phase": 0,
+          "heading": "south",
+          "home": [
+            34,
+            33
+          ],
+          "memory": [
+            34,
+            35
+          ],
+          "memoryAge": 0,
+          "group": "arena"
+        }
+      ],
+      "focus": 10
+    },
+    {
+      "label": "defeated",
+      "step": 6,
+      "hero": {
+        "id": "hero",
+        "cell": [
+          34,
+          35
+        ],
+        "hp": 4,
+        "behavior": "hero",
+        "intent": {
+          "kind": "wait",
+          "direction": null,
+          "spell": null,
+          "target": null
+        },
+        "script": [],
+        "cursor": 0
+      },
+      "enemy": [],
+      "focus": 9
+    }
+  ],
+  "errors": []
+}

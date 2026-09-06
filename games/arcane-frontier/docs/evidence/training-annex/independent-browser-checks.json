@@ -1,0 +1,14 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "checks": [
+    "Five menu sizes expose disabled Play/Settings and enabled Test; no state exists before Test.",
+    "Matter cabinet rejects the existing crate at 4,7 without changing save; inverse clear tile 2,3 placement succeeds as one setup revision.",
+    "Real Wait rejects a failed write without advancing saved state; committed write with lost acknowledgement advances exactly one step. Training user gesture activates sound.",
+    "Cold page reopen restores exact saved annex and idle time consumes no steps.",
+    "Malformed annex bytes survive load and canceled replacement; explicit confirmed replacement restores a fresh persistent annex."
+  ],
+  "errors": [],
+  "origins": [
+    "http://192.168.1.110:48591"
+  ]
+}

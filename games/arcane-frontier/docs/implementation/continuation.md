@@ -23,6 +23,27 @@ the branch name reflects its earlier request. Workflow
 approach and expedition workflows were explicitly stopped as superseded. Use this worktree
 while it exists instead of following the historical new-worktree step below.
 
+## Delivered training annex
+
+Version **0.1.3+4** now delivers that contract. The
+[verification report](../evidence/training-annex/verification.md) and
+[delivery identities](../evidence/training-annex/delivery.json) own current proof;
+[the release note locator](../design/training-annex-release.md) owns the
+owner-facing result. Play at
+<https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.3/>.
+
+Shared source and receipts were committed at `e80f3fb` and `2bd2473` before web
+and Android builds. The private catalogue retains previous versions. All 99
+tests pass, independent source/browser review passes, and Pixel Android proves
+interrupted walking, saved setup/actions, background/resume and cold restore.
+Training uses separate storage; legacy studies remain accessible through the
+Hearth archive. The main menu has inactive Play/Settings and active Test.
+
+Keep the bound worktree and its `.gf` artifacts/evidence. No Play, remote push,
+owner play verdict or new expedition approval is implied. Further work should
+start from feedback on this version, without repeating accepted decisions.
+The sections below retain P0.3's historical delivery and archive context.
+
 ## Resume without the conversation
 
 The repository is `/home/codex/projects/games-factory`; development source is

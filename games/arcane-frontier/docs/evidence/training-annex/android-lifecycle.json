@@ -1,0 +1,51 @@
+{
+  "startedAt": "2026-09-06T18:14:48.898836+00:00",
+  "before": {
+    "step": 1,
+    "revision": 2,
+    "runId": "1788718268862958-0",
+    "hero": [
+      19,
+      19
+    ],
+    "sha256": "2e734077ae3b8167782cdab565382ed60f56b76a407e9fa8cbca85a4661575d3"
+  },
+  "routeTarget": [
+    19,
+    13
+  ],
+  "pidBefore": "7913",
+  "backgroundPackage": "com.android.settings",
+  "backgroundSettled": {
+    "step": 2,
+    "revision": 3,
+    "runId": "1788718268862958-0",
+    "hero": [
+      19,
+      18
+    ],
+    "sha256": "d88470d5ce8cdb672adf8c36e97a66a4d3e1c5c38811f9ce96e173e1b4043816"
+  },
+  "backgroundAfter3s": {
+    "step": 2,
+    "revision": 3,
+    "runId": "1788718268862958-0",
+    "hero": [
+      19,
+      18
+    ],
+    "sha256": "d88470d5ce8cdb672adf8c36e97a66a4d3e1c5c38811f9ce96e173e1b4043816"
+  },
+  "resumedPackage": "com.polarthread.arcane_frontier",
+  "afterResume": {
+    "step": 2,
+    "revision": 3,
+    "runId": "1788718268862958-0",
+    "hero": [
+      19,
+      18
+    ],
+    "sha256": "d88470d5ce8cdb672adf8c36e97a66a4d3e1c5c38811f9ce96e173e1b4043816"
+  },
+  "pidAfter": "7913"
+}

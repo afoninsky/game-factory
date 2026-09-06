@@ -1,0 +1,43 @@
+{
+  "subject": "Arcane Frontier training annex private 0.1.3 candidate",
+  "baseline": "7f44dbf",
+  "independence": "Reviewer has not authored production, model, UI, renderer, or regression test changes. Read-only production audit; report and harness writes only.",
+  "authority_order": [
+    "Latest owner instruction provided by coordinating agent",
+    "AGENTS.md",
+    "active training-release.md contract",
+    "existing shared-step laws and original study behavior"
+  ],
+  "frozen_axes": [
+    "spec registry and room/device coverage",
+    "lifecycle exactly-once setup/paid actions and separate legacy storage",
+    "accessibility responsive input semantics",
+    "placeholder/menu inactive actions and complete art",
+    "local-only capabilities",
+    "save/assets/resource-limit fallback"
+  ],
+  "pruning_rules": [
+    "Only changed or structurally coupled training/menu/shared-rule paths",
+    "Tests inspected for distinguishing assertions, not counted as execution until runner receipts are supplied",
+    "Use isolated browser contexts and real controls; no production-source changes",
+    "Cosmetic or unclear intent does not create an invented release requirement"
+  ],
+  "known_exclusions": [
+    "Parent reports malformed overlay decode correction before review",
+    "Parent independently found out-of-view initial summons and assigned correction",
+    "UI regression tests awaiting scroll/semantics correction"
+  ],
+  "pending_candidates": [
+    "Existing movable prop occupancy accepted by material cabinet; parent accepted issue and assigned repair",
+    "Corrupted annex fallback promises a new saved annex but exposes only retry or temporary practice",
+    "Menu hinge exclusion lacks distinguishing probe"
+  ],
+  "verification_harness": "Node Playwright with system Chromium; inherited local Node save-bridge tests; parent Kubernetes verify receipt; no NAS Flutter build/test",
+  "unexamined_scope": [
+    "Google Play/signing/production monetization",
+    "Perceived fun and voluntary replay pull",
+    "Physical screen reader/controller hardware",
+    "Android execution until parent artifact/device proof",
+    "Exhaustive emergent actor/terrain combinations"
+  ]
+}

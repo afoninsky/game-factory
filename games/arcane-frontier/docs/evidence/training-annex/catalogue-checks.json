@@ -1,0 +1,17 @@
+{
+  "origin": "https://games.internal.afoninsky.xyz",
+  "status": {
+    "0.1.0": 200,
+    "0.1.1": 200,
+    "0.1.2": 200,
+    "0.1.3": 200
+  },
+  "oldSha": "9a236213a0bee708f71947b7ad1c0087f67afeddece7e7080d7b68c165b0f502",
+  "mainSha": "6537d84ed6d5412bdc16e36b8f17c36d3b145d354e285503a995c1ffe3575a60",
+  "apkSha": "b8c97aa30c3661cf99993f40bd7b81eab966f11c1578b3edbd9d71bb8bc73041",
+  "step": 1,
+  "errors": [],
+  "origins": [
+    "https://games.internal.afoninsky.xyz"
+  ]
+}

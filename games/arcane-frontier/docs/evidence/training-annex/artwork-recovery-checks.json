@@ -1,0 +1,8 @@
+{
+  "url": "http://192.168.1.110:48591/",
+  "checks": [
+    "Missing registered creature artwork locks gameplay and offers Retry artwork.",
+    "Retry after asset becomes available restores the playable hub without changing saved revision, step, kit or world."
+  ],
+  "errors": []
+}

@@ -8,6 +8,11 @@ The current implementation is the connected
 hideout training. The owner approved implementation and a private playable
 release. The earlier seeded expedition remains deferred.
 
+**Version 0.1.3:** [Play the training annex](https://games.internal.afoninsky.xyz/play/arcane-frontier/0.1.3/)
+or [download the Android APK](https://games.internal.afoninsky.xyz/downloads/arcane-frontier/0.1.3/apk).
+[Verification and runtime captures](docs/evidence/training-annex/verification.md)
+record 99 passing tests, independent review and Pixel save/lifecycle checks.
+
 Private P0 magic laboratory, using the approved illustrated top-down presentation
 and simultaneous action steps. This is a personal project for fun. The working
 name and local Android identity carry no publishing authorization.
