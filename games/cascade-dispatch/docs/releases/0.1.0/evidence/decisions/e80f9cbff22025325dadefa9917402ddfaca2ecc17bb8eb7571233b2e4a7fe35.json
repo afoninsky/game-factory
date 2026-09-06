@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "core-design-decision",
+  "game": "cascade-dispatch",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-06",
+  "decisionMaker": {
+    "identity": "Andrei (owner request in this task)",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "APPROVE",
+  "binding": {
+    "brief": {
+      "path": "games/cascade-dispatch/docs/design/brief.md",
+      "sha256": "1fda153d9f81495ddb345c0938d893ca0923c40f7e285f0587155ee63ffcb1ac"
+    },
+    "contractSha256": "ce3150d9676c9d8208ab32209afb6e48488c86a7498e6a756e7c710d472a31ce",
+    "source": {
+      "gitCommit": "b9358e274bef6c223b96e8b87866bc4b5515d4cb",
+      "gitTree": "d4010cbfb0a9ac8c0ff149aaa3a918698a30dcbf",
+      "sourceSha256": "794fc142fd9371606afef4eb16626dd6d7920192777b03966d306fd8335cba83"
+    },
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "deviceReview": null
+  },
+  "checks": [
+    {
+      "id": "core_mechanic",
+      "result": "PASS",
+      "detail": "Owner selected the immediately proposed Cascade Dispatch parcel/ordered-tray mechanic."
+    },
+    {
+      "id": "prototype_scope",
+      "result": "PASS",
+      "detail": "Owner authorized all necessary autonomous work through ready-for-review on mobile. Routine details are recorded in the brief; external release and monetization remain inactive."
+    },
+    {
+      "id": "success_pivot_kill",
+      "result": "PASS",
+      "detail": "The recommendation authorized a small prototype test of solvability, clear tray decisions, and voluntary replay. Technical review comes first; actual human outcome remains pending."
+    },
+    {
+      "id": "originality_assets",
+      "result": "PASS",
+      "detail": "Original implementation and vector assets; distinct from existing routing games. Limited name screen documented; public trademark/market clearance is not claimed."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/design/brief.md",
+      "sha256": "1fda153d9f81495ddb345c0938d893ca0923c40f7e285f0587155ee63ffcb1ac"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/design/naming.md",
+      "sha256": "a0bd20cdc6ab9afa8bb30229bc91c6fdd4c8afe8dc1ed084a36565a347e4f52d"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/owner-prototype-request.json",
+      "sha256": "7aa91da9a64828682181c55a613e7396673b46c702fd4b9f60715c65f61ae94e"
+    }
+  ]
+}
