@@ -167,7 +167,7 @@
           "phase": "result",
           "action": "tap-semantic",
           "value": "Service bell. Tap to move",
-          "waitFor": "Shift over",
+          "waitFor": "PLAY AGAIN",
           "timeoutSeconds": 20
         },
         {
