@@ -1,11 +1,13 @@
 # Independent Conservatory / ordered-cycle review
 
-Status: **in progress; source review only, runtime acceptance pending**.
+Status: **source and independent browser checks complete; final assessment held
+for the parallel artwork investigation and remaining parent acceptance receipts**.
 
 The review compares the approved C — Conservatory Instrument / ordered-cycle
 delta with `a312b1f` in `codex/arcane-frontier-seeded-expedition`. The reviewer
 did not author or modify production source. Implementation continued during
-this review; final commit, artifact bindings and exact file hashes are pending.
+this review. The independently exercised preview is bound below to immutable
+commit `8cc7420b1cd665efaf8b2cac8e23afa738e11f48` and exact file hashes.
 
 ## Authority and method
 
@@ -35,9 +37,9 @@ performed by the reviewer.
 | ID | Obligation / observed omission | Disposition |
 | --- | --- | --- |
 | GAP-order-01 | Persisted enemy order had no consumer in inspect, semantics or menus, despite the explicit inspectable-order promise. | Source correction read back: `responseOrderDescription` lists the visible subset in persisted order, used by `describeCell`; hidden identities remain private. Runtime pending. |
-| GAP-status-01 | Critical save error used two-line ellipsis, and history omitted the error, so tapping did not expose it fully. | Source correction read back: critical text scrolls without ellipsis and history includes the current error. Runtime pending. |
+| GAP-status-01 | Critical save error used two-line ellipsis, and history omitted the error, so tapping did not expose it fully. | Corrected and independently exercised with an actual failed write. `save-failure.png` visibly contains the complete error and retry instruction. |
 | GAP-reveal-01 | `spottedCell` survived later actions/setup, allowing a stale reveal button after a creature disappeared or a room reset. | Source correction read back: revision/new selection/cancel/inspection clear it; distinguishing navigation assertion added. Runtime pending. |
-| GAP-fallback-01 | Menu conversion dropped the existing failed-background asset fallback. | Source correction read back: image failure uses a solid instrument background. Runtime pending. |
+| GAP-fallback-01 | Menu conversion dropped the existing failed-background asset fallback. | Corrected and independently exercised: aborted menu-image request retains readable C controls; Test still loads the real game. |
 | GAP-status-02 | Hazardous-route confirmation did not qualify for the critical path and could truncate the risk/second-tap instruction at large text. | Source correction read back: every explicit field notice uses the untruncated critical path. 2× viewport proof pending. |
 | GAP-policy-01 | Six deterministic scenarios existed, but the accepted comparison across three enemy types and four policies had no measured result. | `test/game/ordered_policy_test.dart` now runs the 12 prescribed cases using production stats/resolver and compares the full trace with decode/reload after every cycle. Executed values pending. |
 
@@ -89,15 +91,60 @@ Reviewer-owned executed probe: `node --test test/save_bridge_test.cjs`, four
 tests passed. Exact output is retained at
 `.gf/evidence/arcane-frontier/conservatory-ordered-review/independent-save-bridge.log`.
 
-Parent reported the first Kubernetes run as 121 pass / 9 failures; those failures
-are being corrected. Empty earlier `/tmp` redirect logs were not a test run and
-are not cited as success. Final verification must use retained `.gf/runs/` logs.
+Retained current verification log
+`.gf/runs/gf-20260906T200007Z-654777-18190.log` was independently read: 37 files
+formatted with zero changes, clean analysis, **144 tests passed**. This includes
+the concrete rules, lifecycle, camera, input and UI assertions listed above.
+Earlier failures were corrected before this run. Empty earlier `/tmp` redirect
+logs were not a test run and are not cited as success.
+
+The independent browser harness completed nine grouped checks with zero page
+errors; every HTTP request stayed on the preview origin. It used Chromium and
+Playwright against the production Flutter/Flame web build. Retained results:
+`.gf/evidence/arcane-frontier/conservatory-ordered-review/independent-browser-results.json`.
+Checks directly establish:
+
+- Four menu sizes expose Test enabled and Play/Settings disabled without creating
+  a save; opening Test creates ordered schema 3 in the new slot and preserves
+  exact old training/study bytes.
+- Actual CDP multitouch tests both finger-release orders with remaining-finger
+  movement, plus a stationary second-finger cancellation; saved state stays
+  byte-identical. Free guide/researcher/preferences actions also preserve it.
+- A thrown write leaves the exact prior save; a write followed by a lost
+  acknowledgement advances one cycle. Fresh page launch restores the complete
+  save and idle time does not advance it.
+- Malformed v2 bytes survive opening and canceled replacement; confirmed
+  replacement affects only v2. Missing Web Locks permits only explicitly chosen
+  unsaved practice and does not overwrite any slot.
+- Blocking the decorative menu image leaves a usable solid C fallback and a
+  working Test action.
+
+The reviewer visually inspected the reached C hub, narrow/landscape menus,
+field guide, researcher, preferences, save error, corrupt recovery, unsupported
+Locks and decorative asset fallback captures. No layout/fidelity blocker was
+found in those screens. The narrow main menu scrolls; this is not a claim that
+all content fits simultaneously in a 320×568 viewport.
+
+Exact binding in `source-artifact-manifest.json`: 27 changed game source/test/
+platform files match the exercised commit, with per-file SHA-256 values and no
+drift. Source archive:
+`0ba558196bf38f15a5bc8a151cb814cd29422d4de9817771ebaf31ac2f304d12`.
+Independently hashed web archive:
+`ff1690303450d27bd31373430da6fc0a8ab99132feb6b9c500b025ea1ae2cc84`.
+Independently fetched served `main.dart.js`:
+`4d2f4f39f4857f1a3f18679be395baea0ce839bfb88614f18daf45a789b7a5b3`.
+
+A parallel browser context reached artwork recovery. The reviewer's contexts
+did not reproduce that failure, but the final release assessment remains held
+until the parent establishes its cause and appropriate recovery/readback.
+The complete 12-policy output, course journeys and physical Pixel receipt
+remain parent-owned acceptance evidence to attach.
 
 Unexamined scope: new expedition design, monetization, Play publication, external
 services, long-term balance/enjoyment, hardware gamepad qualification, exhaustive
 TalkBack behavior, every terrain/enemy/spell combination. Private catalogue
 publication and preservation of previous links are parent-owned final receipts.
 
-Final artifact identities, exact SHA-256 manifest, successful current-source
-Kubernetes run, independent browser findings, and parent Pixel evidence will be
-added before a scoped release assessment is issued.
+The table's original source-stage `pending` annotations are resolved only by
+the concrete evidence above or later attached parent receipts. They are not
+silently promoted by a generic passing smoke test.
