@@ -1,0 +1,196 @@
+{
+  "study": "Shattered Pixel Dungeon reference interface, physical Android",
+  "capturedAt": "2026-09-06T18:55:23.465855Z",
+  "package": "com.shatteredpixel.shatteredpixeldungeon",
+  "versionName": "3.3.8",
+  "versionCode": 896,
+  "matchingOfficialSourceCommit": "7b8b845a76fe76c6b7c031ae9e570852411f56db",
+  "device": {
+    "model": "Google Pixel 7a",
+    "device": "lynx",
+    "android": "17",
+    "api": 37,
+    "resolution": [
+      1080,
+      2400
+    ],
+    "densityDpi": 420
+  },
+  "tool": {
+    "path": "/opt/android-sdk/platform-tools/adb",
+    "sha256": "a902be8f45c6c62e76c9efaf6947a0fa747c9cabd89a2ac8e0d16ecb30b3ed01",
+    "version": "37.0.1",
+    "sharedDeviceLockHeldDuringMutations": true
+  },
+  "session": {
+    "class": "Warrior",
+    "level": 6,
+    "depth": 4,
+    "healthBefore": "30/49",
+    "healthAfter": "30/49",
+    "experienceBefore": "22/35",
+    "experienceAfter": "22/35",
+    "goldInspected": 1415,
+    "initialEffects": [
+      "Hungry",
+      "Max Health Boost"
+    ],
+    "preferencesChanged": false,
+    "appDataCleared": false,
+    "installedOrRestarted": false,
+    "movement": "Two destination taps: approximately two cells right and return to original cell; game time advanced. A distant enemy became visible; study stopped. No combat or item use.",
+    "byteIdenticalSave": false
+  },
+  "limitations": [
+    "True multipointer pinch not injected; built-in input is single pointer only.",
+    "No measured animation timing: idle capture ended before movement.",
+    "Enemy warning observed, but no proof of interruption before intended destination.",
+    "No screen-reader/controller or one-handed human comfort test."
+  ],
+  "curated": [
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-gameplay.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/01-current.png",
+      "sha256": "8727a5d682fe00e491752b98d1c49e47cddf12e2ca2030dd1b4bb7130d4592fc"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-hero.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/02-hero.png",
+      "sha256": "03226db663ffef065e6dd7c34db8d9bb8505f8fcb669d7fda702aa04fa78d198"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-effects.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/03-effects.png",
+      "sha256": "8487a60768529dbce5d6d7913517e596872d51cc54bdb55da16eb04fc6c53c0e"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-effect-detail.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/04-effect-detail.png",
+      "sha256": "96348e96d7c58e71b82f21fa884d6d7a26d93ea1557a5b20441b2b123c3ea1a4"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-pause-menu.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/05-menu.png",
+      "sha256": "f9525cd91004e1802e2b7a4b2b252966734fe2e3e6627a63467a23ce8c50583b"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-display-settings.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/06-settings-display.png",
+      "sha256": "3268bd7a3cef57694aa2c588e8a2a514e98e0ec44fcfd775dbd5338fb023c1a9"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-toolbar-settings.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/08-toolbar-settings.png",
+      "sha256": "c23a26e8913a52469c8990e8ac9c7cf22a20cfa3e18c6642e727b783b2055010"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-panned-map.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/11-after-pan.png",
+      "sha256": "b0cd74200c71ebb9272d68a14f7416b114725dc21aeb8721fd293f5f38fe1925"
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/mobile-interface-study/spd-pixel-enemy-warning.png",
+      "source": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/15-final-gameplay.png",
+      "sha256": "ec024974ca475e28bda6b6b01c12226b63126d93b32df9b6420f43078cc22c32"
+    }
+  ],
+  "raw": [
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/01-current.png",
+      "sha256": "8727a5d682fe00e491752b98d1c49e47cddf12e2ca2030dd1b4bb7130d4592fc"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/02-hero.png",
+      "sha256": "03226db663ffef065e6dd7c34db8d9bb8505f8fcb669d7fda702aa04fa78d198"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/03-effects.png",
+      "sha256": "8487a60768529dbce5d6d7913517e596872d51cc54bdb55da16eb04fc6c53c0e"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/04-effect-detail.png",
+      "sha256": "96348e96d7c58e71b82f21fa884d6d7a26d93ea1557a5b20441b2b123c3ea1a4"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/05-menu.png",
+      "sha256": "f9525cd91004e1802e2b7a4b2b252966734fe2e3e6627a63467a23ce8c50583b"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/06-settings-display.png",
+      "sha256": "3268bd7a3cef57694aa2c588e8a2a514e98e0ec44fcfd775dbd5338fb023c1a9"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/07-settings-ui.png",
+      "sha256": "0c8bb48a1f943b23146e7ce6ac829e3e05bf3c468a42d3e0ec7feac2dc315111"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/08-toolbar-settings.png",
+      "sha256": "c23a26e8913a52469c8990e8ac9c7cf22a20cfa3e18c6642e727b783b2055010"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/09-inventory.png",
+      "sha256": "5e358da1d071e5d6367414ba81552a54fe296726c0b05d81a22fea813d2f1f5a"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/10-before-pan.png",
+      "sha256": "a7dfa24629460b4c9261ccf4bb96a60fbb535d6ffc3717b31edbda688370e0ca"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/11-after-pan.png",
+      "sha256": "b0cd74200c71ebb9272d68a14f7416b114725dc21aeb8721fd293f5f38fe1925"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/12-pan-restored.png",
+      "sha256": "f244d4bd3f87f63796d94cee174b5d918ff9cd105d13cf4d3f53575af1b5a930"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/13-walk-right.png",
+      "sha256": "5723a15309b122a7a5fb04794da4448d7e13dffac75a07d39495f2ba036827f4"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/14-walk-returned.png",
+      "sha256": "4d8ab92230bf8adc5932af896ad1db79c19bfb343d5dd6f1b6be1d3852b6387e"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/15-final-gameplay.png",
+      "sha256": "ec024974ca475e28bda6b6b01c12226b63126d93b32df9b6420f43078cc22c32"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/extract-video-frames.cjs",
+      "sha256": "0d282b69a528683175749d8d97a282ba435e1b45661e3cc18d75795c1395a92f"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/idle-capture.mp4",
+      "sha256": "84864064cdcdd552534fd0ce59e1b04e85c8c784dbfbd5307f55fe2578e11bd6"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-frame-0.1.png",
+      "sha256": "9f39507a444b94ddb7a6f5e931bd99a43b88930bb10fdbc0b6207e47467126a1"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-frame-10.png",
+      "sha256": "3d31d0a3c35e4358a746c2139c07a12d0c45c5e85643f530d255e85ec80cab03"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-frame-2.png",
+      "sha256": "805acb3b9ea82e632e30faaf4147f59180ca10557e154c24043c017c04935a25"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-frame-4.png",
+      "sha256": "e8ee7af6324d97d7f173d4fd94d910f4305cd14d0ff22d2a6555ec04a5aa40f8"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-frame-6.png",
+      "sha256": "9f4f68f652804be0379bcf61d0bfe3efe67902d05d7e913855c7b2a3f54a6d20"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-frame-8.png",
+      "sha256": "b163b47c534471c99d075f2ad6c1f13079d20345a0317802af513239f53b804d"
+    },
+    {
+      "path": ".gf/evidence/arcane-frontier/mobile-interface-study/pixel/video-metadata.json",
+      "sha256": "07b407ca7ccc2db7bbe493d2830bc6a616b7590467bd2f1ca2d06798637a8f84"
+    }
+  ],
+  "captureStartedAt": "2026-09-06T18:50:49.774163Z"
+}

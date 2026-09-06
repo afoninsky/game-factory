@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "studyDate": "2026-09-06",
+  "upstream": "https://github.com/00-Evan/shattered-pixel-dungeon",
+  "commit": "7b8b845a76fe76c6b7c031ae9e570852411f56db",
+  "versionName": "3.3.8",
+  "versionCode": 896,
+  "pixelVersionMatched": true,
+  "apkReproducibilityVerified": false,
+  "arcaneBaselineCommit": "a82e34a",
+  "scope": "Source research and proposed adaptations; no production changes",
+  "reportSha256": "3da20c7b47c308d2cfc75c09ccd27322ddb46097fa80fc698264c55170c330cc",
+  "files": [
+    {
+      "path": "SPD-classes/src/main/java/com/watabou/noosa/Camera.java",
+      "sha256": "336c0cc519636377e38a33707cb243c0fb5b5fb44bc6c5d45f30a28382240a12",
+      "lines": 321
+    },
+    {
+      "path": "SPD-classes/src/main/java/com/watabou/noosa/tweeners/PosTweener.java",
+      "sha256": "b48d0ca4042f61f9faaf989e26825a9505585f2f8867b17198c191e49f9b3053",
+      "lines": 46
+    },
+    {
+      "path": "build.gradle",
+      "sha256": "602fbf796f123f971cd4dbbf4d9450c99dbb5d349fb1b6312af367af554fc904",
+      "lines": 38
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.java",
+      "sha256": "c66c99665b473620fb50795e254a13c9e61cc75125502a96f9cf8435ac5e83e6",
+      "lines": 396
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.java",
+      "sha256": "cc1885cd7f13b0e0ecade97264eb3b2a5974b6162b7abe02c579a515bce9bf8d",
+      "lines": 2637
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.java",
+      "sha256": "6a127adf3b54e9e6d55fc3cfbf4cb322cf16275218abbc870ab90cea225c349c",
+      "lines": 525
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.java",
+      "sha256": "0d1cafbe26b311d99a6ec499a3c56c35f4843194c7135761e6fcbd8da974bb40",
+      "lines": 1865
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.java",
+      "sha256": "1252f358e2c8b97fe80e6cf03677eb25f8b3bfc116872f94b3afd59237c07bc6",
+      "lines": 502
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.java",
+      "sha256": "57dc4086327815b195acf9088f2bff42be82b5504457a32a37fd0492a70e0dc8",
+      "lines": 890
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.java",
+      "sha256": "326083a1fb4881809ebfc5f3ea5643b04d2e4d5b4235a5307cc92254666bb0d2",
+      "lines": 195
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.java",
+      "sha256": "af9642d97a20db2c835aa2288dad56f3ac08469c22183ab86a58f6631b395724",
+      "lines": 208
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.java",
+      "sha256": "2547348cf0336ca5de257e7ac02a7a69e0f8ed23e2f40054c4ef30550a5bf8d4",
+      "lines": 421
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.java",
+      "sha256": "5771400f89b16ebaef19806307948590bf8e76ec45e1e68b21d1ec65744bdd54",
+      "lines": 183
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.java",
+      "sha256": "1a735d310eb9eb5ce4d7696d4550137b442b917f120ed9a25171adba5411858f",
+      "lines": 412
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/StatusPane.java",
+      "sha256": "993317b462da50ef4b50b20e12f3090516e17801bf84fa7a6f9d37403b75c33b",
+      "lines": 407
+    },
+    {
+      "path": "core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.java",
+      "sha256": "5e10515c15c3b43dc47a26d5c6372c470d7584f4a7654bcb184686564229be63",
+      "lines": 992
+    }
+  ]
+}

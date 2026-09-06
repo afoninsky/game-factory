@@ -1,0 +1,349 @@
+{
+  "rendered": "2026-09-06T19:17:52.241Z",
+  "kind": "Static editable interface concepts, not production runtime",
+  "renderer": "152.0.7977.82",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "deviceScaleFactor": 1,
+  "textScale": 1,
+  "locale": "en",
+  "fonts": [
+    "Alegreya (repository font)",
+    "Source Sans 3 (repository font)"
+  ],
+  "fixture": "Researcher 4/6 HP, 9/12 focus, standing in water (-1 HP per shared step); Force Line selected; timber crate and Flint boar visible; auto-walk stopped on hostile perception. Illustrative composition, not an executed gameplay trace.",
+  "sourceHashes": {
+    "index.html": "f32fc4167accde30ea0647c70527f39d40bbc7a308a5914d7503627ee2046a53",
+    "study.css": "ff515820781ce87219ca0f3eeab0526755340a5cc3a1e671c5dc6e57a5f9eb98",
+    "study.js": "851cc8c049fb0b48e62ebaadc0595fdc3e086e1915997d41ae1f81ab71c169d5",
+    "render.cjs": "af8a52ef0e0361439888f799ae4c31dc2b65226f7c92aa92d456a73661b5737c"
+  },
+  "images": [
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/training_charger.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/crates.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/fern.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/roots.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/training_charger.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/crates.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/fern.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/roots.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/training_charger.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/crates.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/fern.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/roots.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    },
+    {
+      "src": "../../../../assets/images/researcher_south.png",
+      "loaded": true
+    }
+  ],
+  "phoneBounds": [
+    {
+      "family": "phone kit menu",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone kit play",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone book menu",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone book play",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone instrument menu",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone instrument play",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone device",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone character",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone journal",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    },
+    {
+      "family": "phone pause",
+      "width": 390,
+      "height": 844,
+      "overflow": false
+    }
+  ],
+  "phoneCaptures": [
+    {
+      "name": "field-kit-menu.png",
+      "selector": "#field-kit .phone.menu",
+      "clip": {
+        "x": 341,
+        "y": 226,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "field-kit-play.png",
+      "selector": "#field-kit .phone.play",
+      "clip": {
+        "x": 755,
+        "y": 226,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "living-grimoire-menu.png",
+      "selector": "#living-grimoire .phone.menu",
+      "clip": {
+        "x": 341,
+        "y": 193,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "living-grimoire-play.png",
+      "selector": "#living-grimoire .phone.play",
+      "clip": {
+        "x": 755,
+        "y": 193,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "conservatory-instrument-menu.png",
+      "selector": "#conservatory-instrument .phone.menu",
+      "clip": {
+        "x": 341,
+        "y": 193,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "conservatory-instrument-play.png",
+      "selector": "#conservatory-instrument .phone.play",
+      "clip": {
+        "x": 755,
+        "y": 193,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "field-kit-pause.png",
+      "selector": "#pause-family .phone",
+      "clip": {
+        "x": 341,
+        "y": 128,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "field-kit-device.png",
+      "selector": "#family .phone.device",
+      "clip": {
+        "x": 134,
+        "y": 128,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "field-kit-character.png",
+      "selector": "#family .phone.character",
+      "clip": {
+        "x": 548,
+        "y": 128,
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "name": "field-kit-journal.png",
+      "selector": "#family .phone.journal",
+      "clip": {
+        "x": 962,
+        "y": 128,
+        "width": 390,
+        "height": 844
+      }
+    }
+  ],
+  "pngDimensions": {
+    "comparison.png": {
+      "width": 1450,
+      "height": 849,
+      "sha256": "a45ff3d9f4ce257779a2cda7297beb56e05136e415439701ef75402a9f121784"
+    },
+    "conservatory-instrument-menu.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "b35ca5e20971d8eeeba2700cbdd9821a4c93e3631b579d9d039d3ec0b1a765b0"
+    },
+    "conservatory-instrument-play.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "1bbc0d7de80aca645bc3ef2a977918c15e0e620536e3729592390faeadb5061d"
+    },
+    "conservatory-instrument.png": {
+      "width": 878,
+      "height": 1035,
+      "sha256": "89020d441e2329c8aa77f56fdfcdb5a2689ad571d0e84b76952cfc935c476f59"
+    },
+    "family.png": {
+      "width": 1292,
+      "height": 1032,
+      "sha256": "380d3197138b10f38e053cd860c850f987cad82a4e9b0c2c674b2e267e51d626"
+    },
+    "field-kit-character.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "b91443d5129bb74fe1775f1ed4617dff78abcfc43681866c4e672e80b5bf57b2"
+    },
+    "field-kit-device.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "01c07c38528e044c192f5a2cd378c4c1499c86c47f45679174e414439fd2bd56"
+    },
+    "field-kit-journal.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "d795d2b51a50d4fb565c16414dccb1752777431afb5886e6f637cc913e846a19"
+    },
+    "field-kit-menu.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "37651a3d38dcaa98f71641e8f345285547cd152137be7c99f3250384e654c902"
+    },
+    "field-kit-pause.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "ac22aeee5a9beb9793df105bba62ae96abb5165867f18a692293bc60713f8bd1"
+    },
+    "field-kit-play.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "14dfd35586000a1d53df16d20a938a26c67e6a371cbba8d344df969ba1b4e608"
+    },
+    "field-kit.png": {
+      "width": 878,
+      "height": 1035,
+      "sha256": "88c8db6559a05bf393ab6c43d1b2ec61c8b23bc57b319684523a69f4a73903f8"
+    },
+    "living-grimoire-menu.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "008d2984ab0cf52c8959a4bf8775100db8b11da03a2977bc8a77dde04215d88b"
+    },
+    "living-grimoire-play.png": {
+      "width": 390,
+      "height": 844,
+      "sha256": "5223431cdd0110773fe112e5400669aaae64d67160ca58fd65b79c6f0c0d4f90"
+    },
+    "living-grimoire.png": {
+      "width": 878,
+      "height": 1035,
+      "sha256": "506f319fb5b9f7ecc4364fa181bec293a6b1d966be8856d9d29f33d7c5bc0e7d"
+    }
+  },
+  "errors": [],
+  "limitations": [
+    "No gesture, navigation, save, accessibility semantics, engine animation or Android behavior is executed or proven.",
+    "390×844 portrait concepts only; landscape, fold/hinge, large text and 320px adaptation remain next-stage proofs.",
+    "Subdued floor compositing demonstrates interface hierarchy; no terrain asset replacement is proposed or performed.",
+    "Main menu Play and Settings inactive; Test active. No controls function in this static study."
+  ]
+}
