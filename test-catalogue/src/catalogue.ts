@@ -199,6 +199,7 @@ async function discoverFilesystemWeb(
         versionCode: candidate.versionCode,
         generatedAt: candidate.generatedAt,
         artifact: {
+          modifiedAt: candidate.modifiedAt,
           repositoryRoot: repoRoot,
           archivePath: relative(repoRoot, candidate.archivePath).split("\\").join("/"),
           archiveSha256: candidate.archiveSha256,
@@ -290,6 +291,7 @@ async function discoverFilesystemApk(
       versionCode: candidate.versionCode,
       generatedAt: candidate.generatedAt,
       artifact: {
+        modifiedAt: candidate.modifiedAt,
         repositoryRoot: repoRoot,
         path: relative(repoRoot, candidate.path).split("\\").join("/"),
         sha256: candidate.sha256,
@@ -323,7 +325,7 @@ async function mergeFilesystemWeb(
       }
       continue;
     }
-    if (!version.manifest) {
+    if (!version.manifest && (!version.filesystemWeb || web.artifact.modifiedAt > version.filesystemWeb.modifiedAt)) {
       version.filesystemWeb = web.artifact;
       version.generatedAt = web.generatedAt;
       version.availability = "available";
@@ -354,11 +356,13 @@ async function mergeFilesystemApk(
       }
       continue;
     }
-    if (!version.manifest) {
+    if (!version.manifest && (!version.filesystemApk || apk.artifact.modifiedAt > version.filesystemApk.modifiedAt)) {
       version.filesystemApk = apk.artifact;
       version.generatedAt = version.generatedAt ?? apk.generatedAt;
-      version.lifecycle = apk.artifact.origin.kind === "worktree" ? "WORKTREE_BUILD" : "FILESYSTEM_BUILD";
-      version.gitCommit = gitCommit ?? version.gitCommit;
+      if (!version.filesystemWeb) {
+        version.lifecycle = apk.artifact.origin.kind === "worktree" ? "WORKTREE_BUILD" : "FILESYSTEM_BUILD";
+        version.gitCommit = gitCommit ?? version.gitCommit;
+      }
     }
   }
   return [...byVersion.values()].sort((a, b) => Bun.semver.order(b.version, a.version));

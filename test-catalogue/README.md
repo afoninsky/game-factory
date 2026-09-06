@@ -91,7 +91,9 @@ never serves the repository tree.
 
 The temporary filesystem holds extracted browser builds. Its 2 GiB limit allows
 multiple retained versions; a full temporary filesystem prevents additional
-builds from appearing in the catalogue.
+builds from appearing in the catalogue. When multiple worktrees provide the
+same version, the newest verified file wins for each platform. The displayed
+revision follows the selected web build when one is available.
 
 Docker Compose binds to loopback by default. To expose the catalogue on one
 specific trusted LAN interface, set the address explicitly instead of opening

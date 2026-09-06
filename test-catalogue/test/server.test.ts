@@ -46,6 +46,7 @@ beforeAll(async () => {
         generatedAt: "2026-01-02T12:30:00.000Z",
         availability: "available",
         filesystemWeb: {
+          modifiedAt: Date.parse("2026-01-02T12:30:00.000Z"),
           repositoryRoot: root,
           archivePath: ".gf/artifacts/test-game/source/web/web-release.tar.gz",
           archiveSha256: "e".repeat(64),
@@ -54,6 +55,7 @@ beforeAll(async () => {
           origin: { kind: "worktree", label: "Worktree · feature/test-game", branch: "feature/test-game" },
         },
         filesystemApk: {
+          modifiedAt: Date.parse("2026-01-02T12:30:00.000Z"),
           repositoryRoot: root,
           path: "game.apk",
           sha256: "b".repeat(64),

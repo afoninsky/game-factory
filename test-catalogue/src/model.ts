@@ -29,6 +29,7 @@ export interface ChangeEntry {
 }
 
 export interface FilesystemWebArtifact {
+  modifiedAt: number;
   repositoryRoot: string;
   archivePath: string;
   archiveSha256: string;
@@ -38,6 +39,7 @@ export interface FilesystemWebArtifact {
 }
 
 export interface FilesystemApkArtifact {
+  modifiedAt: number;
   repositoryRoot: string;
   path: string;
   sha256: string;

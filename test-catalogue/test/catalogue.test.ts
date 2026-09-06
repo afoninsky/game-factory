@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadCatalogue } from "../src/catalogue.ts";
@@ -139,6 +139,42 @@ describe("catalogue integrity", () => {
       availability: "available",
       generatedAt: expect.any(String),
       filesystemWeb: { sourceSha256: "d".repeat(64) },
+    });
+  });
+
+  test("keeps the newest verified builds when an older worktree is scanned last", async () => {
+    const value = await fixture();
+    await rm(value.manifest);
+    git(value.repo, "init", "-q");
+    git(value.repo, "config", "user.name", "Catalogue Test");
+    git(value.repo, "config", "user.email", "catalogue@example.test");
+    git(value.repo, "add", ".");
+    git(value.repo, "commit", "-qm", "test fixture");
+    const newer = join(dirname(value.repo), "a-newer-worktree");
+    const older = join(dirname(value.repo), "z-older-worktree");
+    for (const [root, branch, timestamp] of [
+      [newer, "feature/newer", "2026-02-02T12:00:00Z"],
+      [older, "feature/older", "2026-02-01T12:00:00Z"],
+    ]) {
+      git(value.repo, "worktree", "add", "-q", "-b", branch!, root!);
+      await mkdir(join(root!, ".gf"), { recursive: true });
+      await writeFile(join(root!, ".gf", "worktree-game"), "test-game\n");
+      await addFilesystemWeb(root!);
+      await addFilesystemApk(root!);
+      const artifacts = join(root!, ".gf", "artifacts", "test-game", "d".repeat(64));
+      for (const relative of ["web/web-release.tar.gz", "android/app-debug.apk"]) {
+        await utimes(join(artifacts, relative), new Date(timestamp!), new Date(timestamp!));
+      }
+    }
+    await writeFile(join(newer, "games", "test-game", "revision.txt"), "newer revision\n");
+    git(newer, "add", "games");
+    git(newer, "commit", "-qm", "newer game revision");
+    const catalogue = await loadCatalogue(value.repo, value.catalogue, join(value.repo, ".runtime"), dirname(value.repo));
+    expect(catalogue.games[0]?.versions[0]).toMatchObject({
+      availability: "available",
+      gitCommit: git(newer, "rev-parse", "HEAD"),
+      filesystemWeb: { repositoryRoot: newer },
+      filesystemApk: { repositoryRoot: newer },
     });
   });
 
