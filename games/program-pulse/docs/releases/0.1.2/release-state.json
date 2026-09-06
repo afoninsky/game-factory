@@ -1,0 +1,188 @@
+{
+  "$schema": "../../../../../schemas/release-state.schema.json",
+  "automationContract": {
+    "active": true,
+    "allowedActions": [
+      "create_play_app_with_approved_identity",
+      "provision_and_back_up_upload_key",
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "allowedTracks": [
+      "internal",
+      "alpha"
+    ],
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "capabilityPolicy": {
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ],
+      "androidProfileSha256": "25b6a79010d17e7fdc165a40feb39e0e55e270ec09edff5c5df08a8bf250bf64",
+      "releaseProfileSha256": "886d1bb0194928e918c6f00f4e1f7e1cc186f117d4ca1fd9d2cde0a40ca40fbe"
+    },
+    "capabilityProfile": "local_only_no_sdk",
+    "package": "com.polarthread.one_flip_ahead",
+    "productProfile": {
+      "appAccess": "all_features_without_special_access",
+      "appName": "One Flip Ahead",
+      "audiencePolicy": "not_child_directed_unless_explicitly_approved",
+      "childDirectedContent": false,
+      "commercialModel": "free",
+      "containsAds": false,
+      "defaultLanguage": "en-US",
+      "locales": [
+        "en-US"
+      ],
+      "marketPolicy": "all_play_supported_where_legal_and_compliant",
+      "playCategoryId": "GAME_PUZZLE",
+      "playTagIds": [
+        "puzzle"
+      ],
+      "supportEmail": "play@afoninsky.xyz",
+      "targetAgeGroups": [
+        "18_plus"
+      ]
+    },
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ],
+    "testerGroup": "polar-thread-qa@googlegroups.com"
+  },
+  "candidate": {
+    "artifactSha256": "6d10c9f66d86417b4634e99ec345c85747ce3fc8d485873117cfc5dbb7f1170f",
+    "gitCommit": "ddc456dd33e6538ac730b2383867ae231ca13b80",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "9e4b34b308e10646bff890abdc58fd06f9a9cca81cc99d412669468819803266",
+    "runtimeEvidence": ".gf/evidence/program-pulse/runtime-16k/6d10c9f66d86417b4634e99ec345c85747ce3fc8d485873117cfc5dbb7f1170f/9e4b34b308e10646bff890abdc58fd06f9a9cca81cc99d412669468819803266",
+    "runtimeReceiptSha256": "fe912e68c95f354bf83e3aa4679af63d7bd1f3273baac6a763e0460175df5a13",
+    "runtimeScenarioSha256": "9213861fc998f011fd01eb26493c405b783d8d16453111fde59a721146d063f2",
+    "sourceSha256": "1a08b4a844a0b44ebbb5f34a01045bc0b4d3a6184363a066f204f3c19bc0d158"
+  },
+  "currentHumanDecision": null,
+  "evidence": {
+    "candidateReview": {
+      "path": "games/program-pulse/docs/releases/0.1.2/evidence/reviews/964d48e8134803fe0b80b57248c1359e4be64f42cc69e806841e49034111443f.json",
+      "sha256": "964d48e8134803fe0b80b57248c1359e4be64f42cc69e806841e49034111443f"
+    },
+    "closedTestUpdateReview": {
+      "path": "games/program-pulse/docs/releases/0.1.2/evidence/reviews/b701baafa196ca080f232f43f98a1e8f318ecd0d20f765ff8c318996acea9d6a.json",
+      "sha256": "b701baafa196ca080f232f43f98a1e8f318ecd0d20f765ff8c318996acea9d6a"
+    },
+    "designDecision": {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1.json",
+      "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
+    },
+    "prototypeDisposition": {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/f5f2d6357658377bcbb7f8ad3ee0629f0fc9ffcd47f660eaaa5a5ff1aae2efd0.json",
+      "sha256": "f5f2d6357658377bcbb7f8ad3ee0629f0fc9ffcd47f660eaaa5a5ff1aae2efd0"
+    },
+    "prototypeReview": {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/reviews/20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748.json",
+      "sha256": "20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748"
+    }
+  },
+  "external": {
+    "appStatus": "published",
+    "closedTestUpdate": {
+      "baseline": {
+        "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+        "gitCommit": "f1f732715a9fab33966dc2aaae6698e406f56912",
+        "gitTree": "bd7eb12c03c7d6562d66da8c72e8d9a3c763aec8",
+        "productEvidence": {
+          "designDecision": {
+            "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1.json",
+            "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
+          },
+          "prototypeDisposition": {
+            "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/f5f2d6357658377bcbb7f8ad3ee0629f0fc9ffcd47f660eaaa5a5ff1aae2efd0.json",
+            "sha256": "f5f2d6357658377bcbb7f8ad3ee0629f0fc9ffcd47f660eaaa5a5ff1aae2efd0"
+          },
+          "prototypeReview": {
+            "path": "games/program-pulse/docs/releases/0.1.1/evidence/reviews/20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748.json",
+            "sha256": "20236cd39271d77cc1d1d1675009855320d1583acd098bbf0a655e6a5a756748"
+          }
+        },
+        "sourceSha256": "acdb32307a43040efc81acc99362e40999bb755a030550fc4a2f76dc6041463a",
+        "stateFile": "games/program-pulse/docs/releases/0.1.1/release-state.json",
+        "stateSha256": "b3648990b875181e8e57321134c10922d3b2ba33a71fe25370eab17603130cb5",
+        "versionCode": 2,
+        "versionName": "0.1.1"
+      },
+      "changeClass": "defect-presentation",
+      "facets": [
+        "content-onboarding",
+        "platform-lifecycle-save",
+        "presentation-assets",
+        "rules",
+        "toolchain-packaging"
+      ],
+      "reason": "Polish text panels, dish destinations, music and accessibility; prevent duplicate delivery credit on failed-beat retries",
+      "schemaVersion": 1
+    },
+    "closedTrack": {
+      "name": "alpha",
+      "status": "pending",
+      "versionCode": 3
+    },
+    "internalTrack": {
+      "name": "internal",
+      "status": "pending",
+      "versionCode": 3
+    },
+    "playAppId": "4975012747391510692",
+    "playAppSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/program-pulse/2/evidence/play-bootstrap/captures/253799a154ddbdea440940e9cb3403c091e9df04f3b69d949fb8b09f7a8b183d.json",
+        "redacted": true,
+        "sha256": "253799a154ddbdea440940e9cb3403c091e9df04f3b69d949fb8b09f7a8b183d"
+      },
+      "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+      "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-bootstrap/39c7d1775b7c45a6b52a0e52e04f7f8579e4aada97c68dc4ae2bd437f2d0dfd4.json",
+      "evidenceSha256": "39c7d1775b7c45a6b52a0e52e04f7f8579e4aada97c68dc4ae2bd437f2d0dfd4",
+      "observedAt": "2026-09-04T06:55:44Z",
+      "playAppId": "4975012747391510692",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Owner created the Draft Play app and authenticated the local browser; the agent verified the approved public listing title, package, Draft status, developer account, and active Play App Signing in the live Console.",
+      "source": "owner_assisted_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401",
+    "supersededFrom": {
+      "reason": "closed-test feedback update: Polish text panels, dish destinations, music and accessibility; prevent duplicate delivery credit on failed-beat retries",
+      "sourceCommit": "f1f732715a9fab33966dc2aaae6698e406f56912",
+      "state": "CLOSED_TEST_STARTED",
+      "stateFile": "games/program-pulse/docs/releases/0.1.1/release-state.json",
+      "versionCode": 2,
+      "versionName": "0.1.1"
+    }
+  },
+  "externalWait": null,
+  "game": "program-pulse",
+  "humanAssist": [],
+  "schemaVersion": 2,
+  "state": "CANDIDATE_QUALIFIED",
+  "versionCode": 3,
+  "versionName": "0.1.2"
+}

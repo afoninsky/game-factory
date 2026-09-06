@@ -1,0 +1,405 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.2",
+  "versionCode": 3,
+  "reviewedOn": "2026-09-06",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/independent_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Independently inspected product source98ecdb1..722e9a3 and full product delta from deliveredf1f7327. No product edits, builds, device operation, or approval creation. PASS covers product source and retained test/browser evidence. Final Android runtime, release-state repair, account eligibility, publication, and human music preference are outside this PASS."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "4e0a91e4b712c7984e56143c022fd00fae7086d5",
+      "gitTree": "0992d28523b78f490452772233e6cc77a5070314",
+      "sourceSha256": "80ec3bbfbedb8cb0dabd6b436186852484ffe9267a0b4f8de273f511bc25a9b1"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "Unchanged simultaneous-routing rules and generated challenges retain the approved core. The scoring fix prevents repeat credit on recovery. Source review and passing regressions support this product PASS; release qualification is separate."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Pause, explicit resume, restart, timer cleanup and score scopes are covered by source and bounded-frame tests. Music continues across clears. This is not physical Android runtime proof."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Equal widths, responsive scrolling, enlarged text, distinct food/check indicators, independent feedback settings and modal semantic blocking address the affected paths. Small-phone geometry tests pass; no screen-reader user study or final Android rendering qualification is claimed."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Launcher art matches the approved icon bytes; the original audio stems are complete, aligned and unclipped. No shipped placeholder/debug UI was found in the reviewed changes. Human music preference remains unmeasured."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Package and offline free/ad-free scope remain unchanged, with no added SDK, dependency, collection, accounts, ads, billing or network permission. Release authority and production eligibility are outside this review."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Optional native/browser feedback and persistence failures remain nonfatal, and generated boards retain their certified fallback. These fallback conclusions are from source inspection."
+    }
+  ],
+  "claims": [
+    {
+      "id": "delivery-credit-once",
+      "dimension": "spec",
+      "promise": "Each dish scores once per kitchen, including a simultaneous delivery/deadline beat that is recovered and retried.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart",
+          "method": "source-inspection",
+          "detail": "Credited dish IDs filter score updates; recovery preserves them and _load clears them."
+        },
+        {
+          "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+          "method": "unit-test",
+          "detail": "Repeated delivery/deadline regression verifies one credit across retries, successful correction, and restart reset."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/check-game.log",
+          "method": "unit-test",
+          "detail": "Retained Kubernetes output reports no analysis issues and all62 tests passing, including the scoring regression."
+        }
+      ]
+    },
+    {
+      "id": "shared-routing-core",
+      "dimension": "spec",
+      "promise": "Arcade and Step preserve simultaneous routing, generated puzzles, distinct failures and replay progression.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart",
+          "method": "source-inspection",
+          "detail": "Rules are unchanged in this polish: flips precede simultaneous movement with collision, wrong-table and deadline outcomes."
+        },
+        {
+          "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+          "method": "source-inspection",
+          "detail": "Seeded generation and solver-certified nontrivial plans remain unchanged."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/after-tutorial-delivery.png",
+          "method": "runtime-observation",
+          "detail": "Inspected retained browser frame shows delivery checked at the matching table while the second dish remains in transit."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/easy-clear-next.png",
+          "method": "runtime-observation",
+          "detail": "Inspected retained browser frame shows score progression and the next two-turntable kitchen after a clear."
+        }
+      ]
+    },
+    {
+      "id": "explicit-lifecycle-resume",
+      "dimension": "lifecycle",
+      "promise": "Backgrounding freezes play behind explicit pause; Step resume never schedules automatic movement.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+          "method": "source-inspection",
+          "detail": "Lifecycle observer pauses on inactive/hidden/paused/detached; dispose cancels timers and music; Step decision resume returns without an automatic phase timer. Kitchen clears use setMusic, preserving loop position."
+        },
+        {
+          "path": "games/program-pulse/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Bounded-frame lifecycle tests require explicit resume before Arcade advances and keep Step at beat zero. Restart and leaderboard scoping are covered."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/check-game.log",
+          "method": "integration-test",
+          "detail": "Backgrounding and Step pause/resume regressions pass in the62-test run."
+        }
+      ]
+    },
+    {
+      "id": "readable-controls-targets-and-modals",
+      "dimension": "accessibility",
+      "promise": "Affected controls support enlarged text and short layouts; destination food is distinct and modal navigation excludes obscured gameplay.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Menus use equal-width controls and scroll when constrained; pause/results use BlockSemantics; all board overlay coordinates pass the system top inset."
+        },
+        {
+          "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart",
+          "method": "accessibility-inspection",
+          "detail": "Board geometry reserves vertical inset80 plus safeTopInset; targets show full-opacity food, vertically stack shared orders and mark delivered dishes with a check."
+        },
+        {
+          "path": "games/program-pulse/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Tests cover320x568 enlarged text,800x360 menus, mode widths, modal semantic isolation and target bounds with topInset24 for every difficulty."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/check-game.log",
+          "method": "integration-test",
+          "detail": "The all table targets clear the HUD and screen edge on small phones test is explicitly present and passing."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/after-modes.png",
+          "method": "runtime-observation",
+          "detail": "Inspected browser mode screen shows aligned text and equal card widths."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/landscape-modes.png",
+          "method": "runtime-observation",
+          "detail": "Inspected retained landscape menu keeps mode choices readable."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/final-hard-small.png",
+          "method": "runtime-observation",
+          "detail": "Independently inspected final shared-source browser frame at320x568: top Taco destination clears the HUD, four full-color dishes are distinct including the stacked fish/cake orders, and every table remains on screen."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/final-hard-phone.png",
+          "method": "runtime-observation",
+          "detail": "Independently inspected final shared-source browser frame at393x851: top target clears the HUD, shared orders stack legibly, and the bottom destination stays above the service bell area."
+        }
+      ]
+    },
+    {
+      "id": "finished-audio-and-branding",
+      "dimension": "placeholders",
+      "promise": "The installed branding uses approved artwork and the replacement music is complete aligned original audio.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Label is One Flip Ahead and icon/roundIcon resolve to the added launcher resources."
+        },
+        {
+          "path": "games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png",
+          "method": "source-inspection",
+          "detail": "Independent hash equals the approved store icon and web/icon.png:08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc."
+        },
+        {
+          "path": "games/program-pulse/store-assets/icon.png",
+          "method": "source-inspection",
+          "detail": "Retained approved store icon supplies the installed launcher bytes."
+        },
+        {
+          "path": "games/program-pulse/android/app/src/main/res/raw/kitchen_music_base.wav",
+          "method": "source-inspection",
+          "detail": "Independently decoded mono16-bit22050Hz WAV:352800 frames,16seconds,705600 decoded bytes, peak5301, seam2 integer samples, no clipping."
+        },
+        {
+          "path": "games/program-pulse/android/app/src/main/res/raw/kitchen_music_percussion.wav",
+          "method": "source-inspection",
+          "detail": "Independently decoded mono16-bit22050Hz WAV:352800 frames,16seconds,705600 decoded bytes, peak4004, seam0, no clipping."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/polish/audio-analysis.json",
+          "method": "source-inspection",
+          "detail": "Numerical analysis agrees with independent wave inspection. Signal properties do not establish human liking."
+        }
+      ]
+    },
+    {
+      "id": "capability-scope-preserved",
+      "dimension": "capabilities",
+      "promise": "The product delta preserves the permanent package and existing offline free/ad-free capability profile.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Only VIBRATE is declared; launcher resources add no permission."
+        },
+        {
+          "path": "games/program-pulse/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "No production dependency was added; shared Android audio is packaged as Flutter assets."
+        },
+        {
+          "path": "games/program-pulse/game.yaml",
+          "method": "source-inspection",
+          "detail": "Permanent package remains com.polarthread.one_flip_ahead with the existing capability profile."
+        },
+        {
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart",
+          "method": "source-inspection",
+          "detail": "The game-local adapter remains the seam for preferences, score, audio and optional haptics; no account, analytics, ads, billing or data transport was introduced."
+        },
+        {
+          "path": "games/program-pulse/publishing/play/store.json",
+          "method": "source-inspection",
+          "detail": "Selects current questionnaire and explicitly sets contentRatingResult:null; no fresh observed rating is asserted."
+        },
+        {
+          "path": "games/program-pulse/publishing/play/data-safety-declaration.json",
+          "method": "source-inspection",
+          "detail": "Compared with delivered declaration: only version changes to0.1.2+3; local-only no-data facts remain unchanged."
+        },
+        {
+          "path": "games/program-pulse/publishing/play/content-rating/questionnaires/7e4ceb1da104814fc13631e694403f95d0736baa0d240988168cf2eae149fcd8.json",
+          "method": "source-inspection",
+          "detail": "All15 question IDs, prompts, answers and factual bases match retained questionnaire; refreshed repository hashes match current bytes. Local validator reports questionnaire_prepared/result:null. Live prompts and actual ratings still require Console observation."
+        }
+      ]
+    },
+    {
+      "id": "optional-platform-fallbacks",
+      "dimension": "fallbacks",
+      "promise": "Optional feedback or persistence failures do not stop deterministic gameplay.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_native.dart",
+          "method": "source-inspection",
+          "detail": "MissingPluginException and PlatformException return null defaults or complete optional calls without throwing into gameplay."
+        },
+        {
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_web.dart",
+          "method": "source-inspection",
+          "detail": "Storage parse/write and vibration failures are guarded; rejected playback is handled and requested music retries after later player gestures."
+        },
+        {
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart",
+          "method": "source-inspection",
+          "detail": "Null native preference and score results resolve to defined application defaults."
+        },
+        {
+          "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+          "method": "source-inspection",
+          "detail": "Generation retains its certified fallback seed."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".gf/evidence/program-pulse/polish/after-modes.png",
+      "sha256": "b108ab85108767e11c1280ccabfd3be2656e720d519ae5669357c160a449d279"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/after-tutorial-delivery.png",
+      "sha256": "65a9d02a607d3a80e3aa2afa2f8680d28c95a96e8bbcdafab6e765d872b37ed9"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/audio-analysis.json",
+      "sha256": "f51ce5d7a68117033e4ac28308259f6be792ff658cfe7489eb142393ed04f035"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/check-game.log",
+      "sha256": "ca7ef2bd9edbdcfa0e6181171b0af94245d9a6bb211e06fa6fa4fe7cfce5fc1d"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/easy-clear-next.png",
+      "sha256": "8ef2e5f55eb74222b426f0464ed2d463b88dbd8016b548ce57425776afe4a192"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/final-hard-phone.png",
+      "sha256": "4491319f7463b983f67e1215246b3428786be2212197ea23c72cbcff90032769"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/final-hard-small.png",
+      "sha256": "c6eb20d7c42d29dedc4581a5b32ff8aaa94cf879677976c53f444cfca3ac0673"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/polish/landscape-modes.png",
+      "sha256": "665c0e4f1feffaf7972d98128d7fab763a23a76061f4e39db3ec7d2152bd68f1"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+      "sha256": "29bd157af0f69f8b18cdb98d7c1d41912afaca147674e89a832603c4c14e8f5d"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png",
+      "sha256": "08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/res/raw/kitchen_music_base.wav",
+      "sha256": "306b74dc2ca566e11f327596d97c3ab4dab07e54a235c3f17907da67d54fde01"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/res/raw/kitchen_music_percussion.wav",
+      "sha256": "d3038a7b497b7d27673e9bde2cd86ff092e9398851e19fa010e2cf12eaf04924"
+    },
+    {
+      "path": "games/program-pulse/game.yaml",
+      "sha256": "d5b4eaf7f5299fe14cd253c295a4477c69a0bab2be7789d71a79c5ff16c6c417"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart",
+      "sha256": "32688d428f18f5ca39f8991a801d40689c64167e8cbe02f30dcfdf13dbf85654"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+      "sha256": "a746e039679c0a2f1cfaaf8792ce9d51d6ef1735610f11d9ec8031efc2b3908e"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart",
+      "sha256": "6a9a61a264eff001a42723511a01f18bdfcccc0ef578a4a56a39d72789901153"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart",
+      "sha256": "bee4115c2b8ec0f9369b9028e61c4d23452a512745d6279a415d56621b7df387"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart",
+      "sha256": "785a7768894dd98f7930295c07eeb01f965f356d0fcad5de8cfcb26a04d6cb0c"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_native.dart",
+      "sha256": "4e578c28349100261b1344d716e890a3553f309bd567d304bcfe1359f44ae4ae"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_web.dart",
+      "sha256": "3ee56dc7508bbd6dd2b3214717c301f476baf6efee3a0a1f57a3330c899a01e9"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+      "sha256": "4458ce6bb7872911bdcee69fe774de7dc236ffc2e6a959fffd331b33b1634347"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/content-rating/questionnaires/7e4ceb1da104814fc13631e694403f95d0736baa0d240988168cf2eae149fcd8.json",
+      "sha256": "7e4ceb1da104814fc13631e694403f95d0736baa0d240988168cf2eae149fcd8"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/data-safety-declaration.json",
+      "sha256": "1abc271936c2db07318f393ff424247fd7aea103c7cb74cdbe550b0d1e5e4caa"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/store.json",
+      "sha256": "483df095a246f58490652157d3c30c3b9f5065bb894876057625acd3831c7a2a"
+    },
+    {
+      "path": "games/program-pulse/pubspec.yaml",
+      "sha256": "9428c5518645e931dd95f76a7a284cf8a2274475bbb37cc40358ecfef7e4c85d"
+    },
+    {
+      "path": "games/program-pulse/store-assets/icon.png",
+      "sha256": "08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+      "sha256": "762a1ceed6263e88f5969f0429f6678dccf0af1046ef087e7605ef7d6849369f"
+    },
+    {
+      "path": "games/program-pulse/test/main_test.dart",
+      "sha256": "d652a3ef4dbe348db967002cccb5b13a3141894e842c530bca258da629d1e28a"
+    }
+  ]
+}

@@ -90,6 +90,14 @@ describe("HTTP catalogue", () => {
     expect(await response.text()).toContain('_flutter.buildConfig = {"useLocalCanvasKit":true,');
   });
 
+  test("allows only Flutter's font fallback host beyond the game origin", async () => {
+    const response = await fetchApp(new Request("http://test/play/test-game/1.2.3/"));
+    const policy = response.headers.get("content-security-policy") ?? "";
+    expect(policy).toContain("connect-src 'self' https://fonts.gstatic.com");
+    expect(policy).toContain("font-src 'self' https://fonts.gstatic.com data:");
+    expect(policy).not.toContain("https://fonts.googleapis.com");
+  });
+
   test("serves a filesystem-only web version without an APK manifest", async () => {
     const page = await fetchApp(new Request("http://test/games/test-game/versions/1.2.4"));
     const body = await page.text();

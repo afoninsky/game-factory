@@ -19,7 +19,7 @@ abstract final class KitchenColors {
 
 ThemeData buildOneFlipAheadTheme() {
   const scheme = ColorScheme.light(
-    primary: KitchenColors.tomato,
+    primary: KitchenColors.tomatoDark,
     onPrimary: Colors.white,
     secondary: KitchenColors.mintDark,
     onSecondary: Colors.white,
@@ -55,20 +55,21 @@ ThemeData buildOneFlipAheadTheme() {
         fontSize: 14,
         height: 1.3,
       ),
-      labelLarge: const TextStyle(fontWeight: FontWeight.w900),
+      labelLarge: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(52, 52),
-        backgroundColor: KitchenColors.tomato,
+        minimumSize: const Size(56, 60),
+        backgroundColor: KitchenColors.tomatoDark,
         foregroundColor: Colors.white,
-        textStyle: const TextStyle(fontWeight: FontWeight.w900),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(52, 48),
+        minimumSize: const Size(56, 60),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         foregroundColor: KitchenColors.woodDark,
         side: const BorderSide(color: KitchenColors.wood, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),

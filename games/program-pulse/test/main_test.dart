@@ -87,6 +87,28 @@ void main() {
     expect(mouth.dy, greaterThan(size.height * .8));
   });
 
+  test('all table targets clear the HUD and screen edge on small phones', () {
+    const size = Size(320, 568);
+    const scale = 320 / 353;
+    for (final difficulty in PulseDifficulty.values) {
+      final level = const OneFlipAheadPuzzleFactory().generate(difficulty, 200);
+      for (final node in level.puzzle.nodes.values.whereType<ExitNode>()) {
+        final center = oneFlipAheadNodeOffset(
+          level.nodePositions[node.id]!,
+          size,
+          topInset: 24,
+        );
+        final meals = level.puzzle.pulses
+            .where((pulse) => pulse.targetExitId == node.id)
+            .length;
+        final tableHeight = meals <= 1 ? 76.0 : meals * 48.0 + 16;
+        expect(center.dx + 53 * scale, lessThan(size.width));
+        expect(center.dy - tableHeight * scale / 2, greaterThan(88));
+        expect(center.dy + tableHeight * scale / 2, lessThan(size.height - 60));
+      }
+    }
+  });
+
   test('preferences migrate missing mode to Arcade and persist Step', () {
     final migrated = OneFlipAheadPreferences.fromMap(<Object?, Object?>{
       'difficulty': 'normal',
@@ -194,6 +216,61 @@ void main() {
     expect(find.byKey(const Key('service-beat')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('mode cards keep equal readable bounds at large text', (
+    tester,
+  ) async {
+    await _setSurface(tester, const Size(320, 568), textScale: 1.4);
+    await tester.pumpWidget(
+      const OneFlipAheadApp(platform: SilentOneFlipAheadPlatform()),
+    );
+    await _pumpFrames(tester);
+    await tester.tap(find.byKey(const Key('play-button')));
+    await tester.pump();
+    final arcade = tester.getSize(find.byKey(const Key('mode-arcade')));
+    final step = tester.getSize(find.byKey(const Key('mode-step')));
+    expect(arcade, step);
+    expect(step.width, greaterThanOrEqualTo(280));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in <Size>[const Size(320, 568), const Size(800, 360)]) {
+    testWidgets('menus remain reachable at $size with double text', (
+      tester,
+    ) async {
+      await _setSurface(tester, size, textScale: 2);
+      await tester.pumpWidget(
+        const OneFlipAheadApp(platform: SilentOneFlipAheadPlatform()),
+      );
+      await _pumpFrames(tester);
+      await tester.ensureVisible(find.byKey(const Key('settings-button')));
+      await tester.tap(find.byKey(const Key('settings-button')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('haptics-setting')));
+      await tester.tap(find.byKey(const Key('haptics-setting')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const Key('menu-back-button')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('play-button')));
+      await tester.tap(find.byKey(const Key('play-button')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('mode-step')));
+      await tester.tap(find.byKey(const Key('mode-step')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('pause-button')));
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(RegExp('0 of 2 meals delivered')),
+        findsNothing,
+      );
+      await tester.ensureVisible(find.byKey(const Key('home-button')));
+      await tester.tap(find.byKey(const Key('home-button')));
+      await tester.pump();
+      expect(find.byKey(const Key('play-button')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('an active run keeps its launch mode during a late load', (
     tester,

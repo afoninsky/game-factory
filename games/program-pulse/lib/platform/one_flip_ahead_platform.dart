@@ -1,9 +1,8 @@
-import 'dart:async';
-
-import 'package:flutter/services.dart';
-
 import '../game/one_flip_ahead_mode.dart';
 import '../game/one_flip_ahead_puzzles.dart';
+import 'one_flip_ahead_platform_native.dart'
+    if (dart.library.js_interop) 'one_flip_ahead_platform_web.dart'
+    as backend;
 
 enum KitchenFeedbackEvent {
   ui,
@@ -111,27 +110,15 @@ abstract interface class OneFlipAheadPlatform {
 final class SystemOneFlipAheadPlatform implements OneFlipAheadPlatform {
   const SystemOneFlipAheadPlatform();
 
-  static const MethodChannel _channel = MethodChannel(
-    'games_factory/one_flip_ahead',
-  );
-
   @override
   Future<OneFlipAheadPreferences> loadPreferences() async {
-    try {
-      final values = await _channel.invokeMapMethod<Object?, Object?>(
-        'loadPreferences',
-      );
-      return OneFlipAheadPreferences.fromMap(values);
-    } on MissingPluginException {
-      return const OneFlipAheadPreferences();
-    } on PlatformException {
-      return const OneFlipAheadPreferences();
-    }
+    final values = await backend.loadPreferences();
+    return OneFlipAheadPreferences.fromMap(values);
   }
 
   @override
   Future<void> savePreferences(OneFlipAheadPreferences preferences) =>
-      _invoke('savePreferences', preferences.toMap());
+      backend.savePreferences(preferences.toMap());
 
   @override
   Future<List<int>> recordScore({
@@ -139,45 +126,36 @@ final class SystemOneFlipAheadPlatform implements OneFlipAheadPlatform {
     required OneFlipAheadMode mode,
     required PulseDifficulty difficulty,
   }) async {
-    try {
-      final scores = await _channel.invokeListMethod<int>(
-        'recordScore',
-        <String, Object>{
-          'score': score,
-          'mode': mode.name,
-          'difficulty': difficulty.name,
-        },
-      );
-      return List<int>.unmodifiable(scores ?? <int>[score]);
-    } on MissingPluginException {
-      return <int>[score];
-    } on PlatformException {
-      return <int>[score];
-    }
+    final scores = await backend.recordScore(
+      score: score,
+      mode: mode.name,
+      difficulty: difficulty.name,
+    );
+    return List<int>.unmodifiable(scores ?? <int>[score]);
   }
 
   @override
   Future<void> startMusic({required bool enabled, required double intensity}) =>
-      _invoke('startMusic', <String, Object>{
-        'enabled': enabled,
-        'intensity': intensity.clamp(0, 1),
-      });
+      backend.startMusic(
+        enabled: enabled,
+        intensity: intensity.clamp(0, 1).toDouble(),
+      );
 
   @override
   Future<void> setMusic({required bool enabled, required double intensity}) =>
-      _invoke('setMusic', <String, Object>{
-        'enabled': enabled,
-        'intensity': intensity.clamp(0, 1),
-      });
+      backend.setMusic(
+        enabled: enabled,
+        intensity: intensity.clamp(0, 1).toDouble(),
+      );
 
   @override
-  Future<void> pauseMusic() => _invoke('pauseMusic');
+  Future<void> pauseMusic() => backend.pauseMusic();
 
   @override
-  Future<void> resumeMusic() => _invoke('resumeMusic');
+  Future<void> resumeMusic() => backend.resumeMusic();
 
   @override
-  Future<void> stopMusic() => _invoke('stopMusic');
+  Future<void> stopMusic() => backend.stopMusic();
 
   @override
   void play(
@@ -187,24 +165,12 @@ final class SystemOneFlipAheadPlatform implements OneFlipAheadPlatform {
     int variation = 0,
   }) {
     if (!soundEnabled && !hapticsEnabled) return;
-    unawaited(
-      _invoke('play', <String, Object>{
-        'event': event.name,
-        'soundEnabled': soundEnabled,
-        'hapticsEnabled': hapticsEnabled,
-        'variation': variation,
-      }),
+    backend.play(
+      event.name,
+      soundEnabled: soundEnabled,
+      hapticsEnabled: hapticsEnabled,
+      variation: variation,
     );
-  }
-
-  Future<void> _invoke(String method, [Map<String, Object>? arguments]) async {
-    try {
-      await _channel.invokeMethod<void>(method, arguments);
-    } on MissingPluginException {
-      // Android owns production feedback; tests and other targets stay silent.
-    } on PlatformException {
-      // Feedback and preference failures never block deterministic gameplay.
-    }
   }
 }
 

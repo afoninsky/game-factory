@@ -61,6 +61,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
   final OneFlipAheadNow _now;
   final List<FlipCommand> _commands = <FlipCommand>[];
   final List<PulseDebugEvent> _debugEvents = <PulseDebugEvent>[];
+  final Set<String> _creditedPulseIds = <String>{};
 
   late OneFlipAheadLevel _level;
   late DateTime _roundStartedAt;
@@ -76,7 +77,6 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int _streak = 0;
   int _mealsDelivered = 0;
   int _kitchensCleared = 0;
-  int _deliveredBeforeStep = 0;
   int _lastDeliveryCount = 0;
   int _stepsThisKitchen = 0;
   int _switchChangesThisKitchen = 0;
@@ -197,7 +197,6 @@ final class OneFlipAheadSession extends ChangeNotifier {
   bool startStep() {
     if (!canAdvance) return false;
     _refreshForecast();
-    _deliveredBeforeStep = deliveredPulseIds.length;
     _lastDeliveryCount = 0;
     _visibleBeat = nextBeat;
     _stepResult = _forecast?.resultBeat == _visibleBeat ? _forecast : null;
@@ -218,8 +217,11 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _isPlaybackPaused = false;
     _result = _stepResult;
     _lastEfficiencyBonus = 0;
-    _lastDeliveryCount =
-        (visibleSnapshot?.deliveredPulseIds.length ?? 0) - _deliveredBeforeStep;
+    final newlyDelivered = deliveredPulseIds.difference(_creditedPulseIds);
+    _lastDeliveryCount = newlyDelivered.length;
+    // A deadline may follow a delivery in the same beat. Recovery rewinds that
+    // beat, but cannot turn an already credited dish into another opportunity.
+    _creditedPulseIds.addAll(newlyDelivered);
     if (_lastDeliveryCount > 0) {
       for (var index = 0; index < _lastDeliveryCount; index += 1) {
         _score += 100 + _streak * 25;
@@ -343,6 +345,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _level = _puzzleFactory.generate(difficulty, seed);
     _minimumSteps = _certifiedMinimumSteps();
     _commands.clear();
+    _creditedPulseIds.clear();
     _forecast = null;
     _result = null;
     _stepResult = null;

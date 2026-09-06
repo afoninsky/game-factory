@@ -4,6 +4,39 @@ import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
 
 void main() {
+  test('a delivery before a deadline can only score once across retries', () {
+    final session = OneFlipAheadSession(
+      initialDifficulty: PulseDifficulty.easy,
+      preferredDifficulty: PulseDifficulty.easy,
+      initialSeed: 200,
+    );
+    addTearDown(session.dispose);
+    _completeStep(session);
+    _completeStep(session);
+    for (var attempt = 0; attempt < 3; attempt += 1) {
+      session.setTurntableState('B', SwitchState.right);
+      _completeStep(session);
+      expect(session.result?.failure?.kind, PulseFailureKind.deadline);
+      expect(session.score, 100);
+      expect(session.mealsDelivered, 1);
+      expect(session.lastDeliveryCount, attempt == 0 ? 1 : 0);
+      session.recoverFailure();
+    }
+    session.setTurntableState('A', SwitchState.right);
+    session.setTurntableState('B', SwitchState.right);
+    _completeStep(session);
+    expect(session.result?.succeeded, isTrue);
+    expect(session.mealsDelivered, 2);
+    expect(session.lastDeliveryCount, 1);
+
+    // A new kitchen reuses pulse IDs but supplies new scoring opportunities.
+    session.restartShift(includeTutorial: true);
+    _completeStep(session);
+    _completeStep(session);
+    expect(session.score, 100);
+    expect(session.mealsDelivered, 1);
+  });
+
   test('tutorial teaches movement before exposing a timed rotation', () {
     final session = OneFlipAheadSession(
       initialSeed: 101,

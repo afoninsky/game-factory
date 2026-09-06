@@ -257,7 +257,8 @@ validate_result_shape() {
 }
 
 validate_repository_bases() {
-  local questionnaire="$1" path expected candidate candidate_real
+  local questionnaire="$1" game="$2" state_file="$3" version_name="$4"
+  local baseline="" baseline_resolved=false path expected candidate candidate_real actual
   while IFS=$'\t' read -r path expected; do
     [[ -n "$path" && "$path" != *..* ]] ||
       fail "content-rating answer evidence has an invalid repository path"
@@ -270,9 +271,48 @@ validate_repository_bases() {
       fail "content-rating answer evidence escapes the repository or uses a symbolic link: $path"
     require_git_tracked_unchanged "$candidate" \
       "content-rating answer evidence $path" "$repo_root"
-    [[ "$(sha256sum "$candidate" | awk '{print $1}')" == "$expected" ]] ||
+    actual="$(sha256sum "$candidate" | awk '{print $1}')"
+    if [[ "$actual" != "$expected" &&
+      "$path" == "games/$game/"* &&
+      "$path" != "games/$game/docs/releases/"* &&
+      "$path" != "games/$game/publishing/"* ]]; then
+      if [[ "$baseline_resolved" == false ]]; then
+        baseline="$(retained_repository_baseline "$game" "$state_file" "$version_name")"
+        baseline_resolved=true
+      fi
+      if [[ -n "$baseline" ]]; then
+        actual="$(git -C "$repo_root" show "$baseline:$path" 2>/dev/null |
+          sha256sum | awk '{print $1}')" ||
+          fail "content-rating answer evidence is absent from the delivered candidate: $path"
+      fi
+    fi
+    [[ "$actual" == "$expected" ]] ||
       fail "content-rating answer evidence SHA-256 mismatch: $path"
   done < <(jq -r '.answers[].basis.repositoryEvidence[] | [.path, .sha256] | @tsv' "$questionnaire")
+}
+
+retained_repository_baseline() {
+  local game="$1" state_file="$2" version_name="$3" baseline
+  # A closed release describes the shipped candidate. Its immutable evidence
+  # remains auditable while a successor edits the source; it cannot qualify the
+  # new version, whose questionnaire, contract and captures must match anew.
+  case "$(jq -r '.state // empty' "$state_file")" in
+    CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE) ;;
+    *) return 0 ;;
+  esac
+  [[ "$state_file" == "$repo_root/games/$game/docs/releases/$version_name/release-state.json" ]] ||
+    fail "retained content-rating state must be canonical"
+  require_git_tracked_unchanged "$state_file" "retained content-rating state" "$repo_root"
+  jq -e '
+    .candidate.reproducible == true and
+    .external.closedTrack.status == "completed" and
+    .external.closedTrack.versionCode == .versionCode
+  ' "$state_file" >/dev/null || fail "retained content-rating requires a delivered candidate"
+  baseline="$(jq -r '.candidate.gitCommit // empty' "$state_file")"
+  [[ "$baseline" =~ ^[0-9a-f]{40}$ ]] &&
+    git -C "$repo_root" merge-base --is-ancestor "$baseline" HEAD 2>/dev/null ||
+    fail "retained content-rating candidate must be an available ancestor"
+  printf '%s\n' "$baseline"
 }
 
 validate_capture() {
@@ -382,7 +422,7 @@ validate_content_rating() {
       .supportEmail == $supportEmail
     ' "$questionnaire_file" >/dev/null ||
     fail "content-rating questionnaire conflicts with release identity or public support email"
-  validate_repository_bases "$questionnaire_file"
+  validate_repository_bases "$questionnaire_file" "$game" "$state_file" "$version_name"
   questionnaire_record="$(jq -cnS --arg path "$questionnaire_relative" \
     --arg sha256 "$questionnaire_sha" --arg canonicalAnswersSha256 "$canonical_answers_sha" \
     --arg preparedAt "$(jq -r .preparedAt "$questionnaire_file")" \

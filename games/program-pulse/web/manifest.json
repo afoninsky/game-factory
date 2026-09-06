@@ -3,8 +3,16 @@
   "short_name": "One Flip Ahead",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
-  "description": "One Flip Ahead deterministic puzzle game.",
-  "prefer_related_applications": false
+  "background_color": "#FFF5DC",
+  "theme_color": "#A93434",
+  "description": "Turn the kitchen. Route every dish to its matching table.",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

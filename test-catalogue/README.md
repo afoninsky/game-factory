@@ -65,7 +65,7 @@ From the repository root:
 docker build -f test-catalogue/Dockerfile -t games-factory-test-catalogue .
 docker run --rm --read-only --cap-drop ALL \
   --security-opt no-new-privileges \
-  --tmpfs /tmp:size=256m,mode=1777 \
+  --tmpfs /tmp:size=2g,mode=1777 \
   -v "$PWD:/repo:ro" \
   -p 127.0.0.1:8080:8080 \
   games-factory-test-catalogue
@@ -75,6 +75,10 @@ The container receives the whole repository as a read-only bind because Git
 history is the changelog source. It exposes only allow-listed manifest fields
 and files from verified web builds, APK manifests, and declared game icons; it
 never serves the repository tree.
+
+The temporary filesystem holds extracted browser builds. Its 2 GiB limit allows
+multiple retained versions; a full temporary filesystem prevents additional
+builds from appearing in the catalogue.
 
 Docker Compose binds to loopback by default. To expose the catalogue on one
 specific trusted LAN interface, set the address explicitly instead of opening
@@ -88,6 +92,11 @@ GF_CATALOGUE_BIND_ADDRESS=192.168.1.110 \
 The catalogue is then available at <http://192.168.1.110:8080>. There is no
 authentication in this MVP, so do not forward this port from the router or bind
 it to an untrusted/public interface.
+
+Playable responses keep a restrictive content policy. Flutter CanvasKit may
+fetch its framework-managed glyph fallback files directly from
+`fonts.gstatic.com`, so that exact origin is allowed for font fetches; other
+remote script, media, image, and connection origins remain blocked.
 
 ## Kubernetes ingress
 

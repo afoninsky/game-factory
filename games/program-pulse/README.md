@@ -1,7 +1,7 @@
 # One Flip Ahead
 
-Lifecycle status is owned by `docs/releases/0.1.1/release-state.json` and must
-be read through `./tool/gf release status program-pulse`. The repository owns
+Lifecycle status is owned by the release state for the current pubspec version
+and must be read through `./tool/gf release status program-pulse`. The repository owns
 the deterministic rules, bounded solver, session controller, Flutter/Flame
 composition, platform adapters, tests, and packaging. Owner-reviewable loop,
 player, presentation, content, and identity decisions live at the Obsidian note
@@ -38,6 +38,21 @@ a known-good seed. Policy tests reject idle, target-blind, timing-blind, fixed-
 position, always-first-switch, and command-spam strategies. Debug evidence stays
 in memory and has no SDK or network transport.
 
+Delivery credit is unique per dish within a kitchen, including a beat that
+delivers one dish before another misses its deadline. Retrying that beat cannot
+award the same dish again; starting a new kitchen resets the credit identities.
+
+Menus keep equal control widths and readable text; short viewports and large
+text scroll menus and results without scaling down their touch targets. The
+board reserves the system inset and HUD area above its destination tables.
+Targets show full-color dishes, stack shared orders, and mark delivery with a
+check. Pause and result overlays hide the obscured board from accessibility.
+
+The original music uses aligned sixteen-second 120 BPM stems with soft chord
+and brush textures. Each decoded mono stem is 705,600 bytes. Music continues
+across kitchen clears; settings and lifecycle still control it independently
+of effects. The approved store icon also supplies Android and web launcher art.
+
 ## Commands
 
 From the repository root, resolve the updated workspace once and then verify:
@@ -48,3 +63,13 @@ From the repository root, resolve the updated workspace once and then verify:
 ./tool/gf preview program-pulse
 ./tool/gf build program-pulse android
 ```
+
+## Platform feedback
+
+The checked-in kitchen WAV files under Android's `res/raw` directory are the
+single audio source for both artifacts. Android plays them through its native
+game-audio channel; web packages the same files as Flutter assets and plays
+them through browser media elements after a valid user gesture. Browser
+autoplay policy may defer the music start until that gesture, but web retains
+the same music, sound, settings, pause/resume, variation, and ducking semantics.
+Haptics remain capability-dependent on both platforms.
