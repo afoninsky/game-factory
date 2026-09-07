@@ -1,0 +1,2134 @@
+{
+  "renderer": "same-source Flutter; neutral cell kit",
+  "results": [
+    {
+      "name": "branching-topology",
+      "family": "branching",
+      "view": "topology",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=topology&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Topology",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "branching-sockets",
+      "family": "branching",
+      "view": "sockets",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=sockets&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Sockets",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "branching-walkability",
+      "family": "branching",
+      "view": "walkability",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=walkability&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Walkability",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "branching-collision",
+      "family": "branching",
+      "view": "collision",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=collision&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Collision",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "branching-structure",
+      "family": "branching",
+      "view": "structure",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=structure&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Structure only",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "branching-environment",
+      "family": "branching",
+      "view": "environment",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=environment&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Environment only",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "branching-finalView",
+      "family": "branching",
+      "view": "finalView",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=finalView&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "branching finalView grid",
+          "role": "group",
+          "x": 41.06666564941406,
+          "y": 201,
+          "width": 637.859375,
+          "height": 832
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 41.06666564941406,
+          "y": 201,
+          "width": 637.859375,
+          "height": 832
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 197.3333282470703,
+          "y": 745.5333251953125,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 391.4666748046875,
+          "y": 828.7333374023438,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 12,
+          "y": 1060,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 644,
+          "y": 1060,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true,
+        "exportedGrid": true
+      }
+    },
+    {
+      "name": "loop-topology",
+      "family": "loop",
+      "view": "topology",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=topology&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Topology",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "loop-sockets",
+      "family": "loop",
+      "view": "sockets",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=sockets&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Sockets",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "loop-walkability",
+      "family": "loop",
+      "view": "walkability",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=walkability&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Walkability",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "loop-collision",
+      "family": "loop",
+      "view": "collision",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=collision&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Collision",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "loop-structure",
+      "family": "loop",
+      "view": "structure",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=structure&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Structure only",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "loop-environment",
+      "family": "loop",
+      "view": "environment",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=environment&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Environment only",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "loop-finalView",
+      "family": "loop",
+      "view": "finalView",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&view=finalView&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "loop finalView grid",
+          "role": "group",
+          "x": 41.06666564941406,
+          "y": 201,
+          "width": 637.859375,
+          "height": 832
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 41.06666564941406,
+          "y": 201,
+          "width": 637.859375,
+          "height": 832
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 86.39999389648438,
+          "y": 246.3333282470703,
+          "width": 48,
+          "height": 47.99998474121094
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 585.5999755859375,
+          "y": 745.5333251953125,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 12,
+          "y": 1060,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 644,
+          "y": 1060,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true,
+        "exportedGrid": true
+      }
+    },
+    {
+      "name": "spine-topology",
+      "family": "spine",
+      "view": "topology",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=topology&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Topology",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "spine-sockets",
+      "family": "spine",
+      "view": "sockets",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=sockets&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Sockets",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "spine-walkability",
+      "family": "spine",
+      "view": "walkability",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=walkability&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Walkability",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "spine-collision",
+      "family": "spine",
+      "view": "collision",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=collision&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Collision",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "spine-structure",
+      "family": "spine",
+      "view": "structure",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=structure&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Structure only",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "spine-environment",
+      "family": "spine",
+      "view": "environment",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=environment&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Environment only",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "spine-finalView",
+      "family": "spine",
+      "view": "finalView",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&view=finalView&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "spine finalView grid",
+          "role": "group",
+          "x": 41.06666564941406,
+          "y": 201,
+          "width": 637.859375,
+          "height": 832
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 41.06666564941406,
+          "y": 201,
+          "width": 637.859375,
+          "height": 832
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 197.3333282470703,
+          "y": 745.5333251953125,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 502.4000244140625,
+          "y": 440.4666748046875,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 12,
+          "y": 1060,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 644,
+          "y": 1060,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true,
+        "exportedGrid": true
+      }
+    },
+    {
+      "name": "branching-phone",
+      "family": "branching",
+      "view": "finalView",
+      "seed": 41,
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=branching&view=finalView&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 312,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 124,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 236,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 280,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 300,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "branching finalView grid",
+          "role": "group",
+          "x": 0,
+          "y": 213.71739196777344,
+          "width": 360,
+          "height": 469.5625
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 0,
+          "y": 213.71739196777344,
+          "width": 360,
+          "height": 469.5625
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 77.73912811279297,
+          "y": 510.58697509765625,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 187.30435180664062,
+          "y": 557.54345703125,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 12,
+          "y": 740,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 284,
+          "y": 740,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true
+      }
+    },
+    {
+      "name": "loop-phone",
+      "family": "loop",
+      "view": "finalView",
+      "seed": 41,
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=loop&view=finalView&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 312,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 124,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 236,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 280,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 300,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "loop finalView grid",
+          "role": "group",
+          "x": 0,
+          "y": 213.71739196777344,
+          "width": 360,
+          "height": 469.5625
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 0,
+          "y": 213.71739196777344,
+          "width": 360,
+          "height": 469.5625
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 15.1304349899292,
+          "y": 228.8478240966797,
+          "width": 48,
+          "height": 48.00001525878906
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 296.86956787109375,
+          "y": 510.58697509765625,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 12,
+          "y": 740,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 284,
+          "y": 740,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true
+      }
+    },
+    {
+      "name": "spine-phone",
+      "family": "spine",
+      "view": "finalView",
+      "seed": 41,
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=spine&view=finalView&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 312,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 124,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 236,
+          "y": 64,
+          "width": 112,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 280,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 300,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "spine finalView grid",
+          "role": "group",
+          "x": 0,
+          "y": 213.71739196777344,
+          "width": 360,
+          "height": 469.5625
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 0,
+          "y": 213.71739196777344,
+          "width": 360,
+          "height": 469.5625
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 249.9130401611328,
+          "y": 338.4130554199219,
+          "width": 47.99998474121094,
+          "height": 47.999969482421875
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 77.73912811279297,
+          "y": 510.58697509765625,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 12,
+          "y": 740,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 284,
+          "y": 740,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true
+      }
+    },
+    {
+      "name": "kit",
+      "family": "branching",
+      "view": "kit",
+      "seed": 41,
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&view=kit&seed=41#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 672,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 12,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 244,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 476,
+          "y": 64,
+          "width": 232,
+          "height": 48
+        },
+        {
+          "label": "Review layer Tile kit",
+          "role": "button",
+          "x": 12,
+          "y": 120,
+          "width": 640,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 660,
+          "y": 120,
+          "width": 48,
+          "height": 48
+        }
+      ],
+      "checks": {}
+    },
+    {
+      "name": "landscape",
+      "family": "loop",
+      "view": "finalView",
+      "seed": 42,
+      "width": 960,
+      "height": 540,
+      "url": "http://192.168.1.110:48591/?family=loop&view=finalView&seed=42#/art-study",
+      "semantics": [
+        {
+          "label": "Back",
+          "role": "button",
+          "x": 4,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Inspect grid data",
+          "role": "button",
+          "x": 912,
+          "y": 4,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "loop finalView grid",
+          "role": "group",
+          "x": 134.46665954589844,
+          "y": 56,
+          "width": 371.0625,
+          "height": 484
+        },
+        {
+          "label": "",
+          "role": "button",
+          "x": 134.46665954589844,
+          "y": 56,
+          "width": 371.0625,
+          "height": 484
+        },
+        {
+          "label": "Inspect fixture-1",
+          "role": "button",
+          "x": 328.26666259765625,
+          "y": 120.73332977294922,
+          "width": 48,
+          "height": 48.00000762939453
+        },
+        {
+          "label": "Inspect fixture-0",
+          "role": "button",
+          "x": 425.066650390625,
+          "y": 185.26666259765625,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Branching",
+          "role": "button",
+          "x": 652,
+          "y": 181.5,
+          "width": 98.65625,
+          "height": 48
+        },
+        {
+          "label": "Loop",
+          "role": "button",
+          "x": 750.6666870117188,
+          "y": 181.5,
+          "width": 98.65618896484375,
+          "height": 48
+        },
+        {
+          "label": "Spine",
+          "role": "button",
+          "x": 849.3333129882812,
+          "y": 181.5,
+          "width": 98.65625,
+          "height": 48
+        },
+        {
+          "label": "Review layer Final",
+          "role": "button",
+          "x": 652,
+          "y": 237.5,
+          "width": 240,
+          "height": 48
+        },
+        {
+          "label": "New seed",
+          "role": "button",
+          "x": 900,
+          "y": 237.5,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Follow route to exit",
+          "role": "button",
+          "x": 652,
+          "y": 362.5,
+          "width": 155.359375,
+          "height": 48
+        },
+        {
+          "label": "Reset",
+          "role": "button",
+          "x": 884,
+          "y": 362.5,
+          "width": 64,
+          "height": 48
+        }
+      ],
+      "checks": {
+        "inspect": true,
+        "navigate": true
+      }
+    }
+  ],
+  "runtimeErrors": []
+}

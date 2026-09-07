@@ -1,0 +1,1498 @@
+{
+  "schemaVersion": 1,
+  "status": "exported-awaiting-assembled-review",
+  "exporter": "tool/export_layered_interiors.py",
+  "exporterSha256": "c968174567b991e7f8051623d015cbceea49a8619709f55640e81d42f793cf4d",
+  "sharedNativeAlphaExporter": "tool/export_dungeon_art.py",
+  "sharedNativeAlphaExporterSha256": "e4a5d46463db273431e3c534200d37a5fd4a88709af79c612e5a66e44f5369f2",
+  "hashHelper": "tool/export_seamless_art.py",
+  "hashHelperSha256": "eaa4cd88d351d1e4360f813dfb2a1e452b42be555e738d099e2c838cc07af6b1",
+  "authoringDependencies": {
+    "Pillow": "12.3.0",
+    "numpy": "2.5.3"
+  },
+  "sources": [
+    {
+      "id": "conservatory_edge",
+      "path": "art/production/layered-interiors/conservatory_edge-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-b2cdf4ab-bdfe-4b62-8be2-d5a533e68e96.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-15632c41-6a87-48eb-b0e4-cf516d9ac221.png",
+        "sha256": "e194be162eb137d9e38194f0596ec8683d24b9bf70dfff03bb543cc25512771a",
+        "size": [
+          1774,
+          887
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "b3110034a810daa882efe0581bb6139477be21fcc046fec299cf55b72643a629",
+      "size": [
+        1774,
+        887
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 830145,
+        "partial": 0,
+        "opaque": 743393,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          44,
+          31,
+          1749,
+          854
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 13876,
+        "backgroundPixelsRemoved": 830145,
+        "sourceHadNativeAlpha": false
+      }
+    },
+    {
+      "id": "archive_edge",
+      "path": "art/production/layered-interiors/archive_edge-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-08b3a3e6-e53d-4246-87a9-735aa598da0b.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-32fec229-6121-4cb9-80d4-938fa08c9d5b.png",
+        "sha256": "d33d31d2a8db5c81297761d5b7fd83c4c9aad2c586fc16bbbea32825ae6467d2",
+        "size": [
+          1672,
+          941
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "8b0d4d47687d0759ec48587a3d5c386645819c3e4696d8806c313462346ac8ce",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 746617,
+        "partial": 0,
+        "opaque": 826735,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          34,
+          113,
+          1626,
+          861
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 4620,
+        "backgroundPixelsRemoved": 746617,
+        "sourceHadNativeAlpha": false
+      }
+    },
+    {
+      "id": "service_edge",
+      "path": "art/production/layered-interiors/service_edge-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-ee5db4fb-5ff0-477a-9d86-9b178207e846.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-5093ee28-14ff-49cf-8a9f-a76126f0c027.png",
+        "sha256": "3bb86eae14cb96017fc81c525975d250d4b7e74d0eb84d520005b09e07a11e31",
+        "size": [
+          1672,
+          941
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "33de9aa3e78c4c8554050f6ef069a5b120a08d9b7378c23ed5961a7a8eec4944",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 889717,
+        "partial": 0,
+        "opaque": 683635,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          27,
+          73,
+          1626,
+          862
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 7190,
+        "backgroundPixelsRemoved": 889717,
+        "sourceHadNativeAlpha": false
+      }
+    },
+    {
+      "id": "threshold_arch",
+      "path": "art/production/layered-interiors/threshold_arch-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-a6233665-b182-4078-9167-bf7632d72637.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-13b8ae45-b67c-45a1-8bbe-6dcaa73d739b.png",
+        "sha256": "7947c3b4d70cf523e5dcb019827946d815f71a3a0e3e66ad4638e240ee42f388",
+        "size": [
+          1023,
+          1537
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "b1bff97cf6ca662a91cfb856e7b3baa56a09b307f8dc794d93be332f455dbe8f",
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 1097118,
+        "partial": 0,
+        "opaque": 475746,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          159,
+          122,
+          1424,
+          960
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.54492,
+            0.18262
+          ],
+          [
+            0.48112,
+            0.18945
+          ]
+        ],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 1994,
+        "backgroundPixelsRemoved": 1097118,
+        "sourceHadNativeAlpha": false
+      }
+    },
+    {
+      "id": "conservatory_station",
+      "path": "art/production/layered-interiors/conservatory_station-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-9a7e474b-8c1c-44e9-9403-60b8b38210ab.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-bdf5c0cb-3886-4502-b102-cd2b6f23fdfd.png",
+        "sha256": "8633ed02a65cf903e325778342b4d19af885fd71ec1cfe6e03de38b5c79aea52",
+        "size": [
+          1535,
+          1024
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "e6797395003a16fa3f3706d1d794a734d95349ae0a1f53bb6abdfb6ab66929b4",
+      "size": [
+        1535,
+        1024
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 779395,
+        "partial": 0,
+        "opaque": 792445,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          138,
+          9,
+          1398,
+          1006
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.25,
+            0.59
+          ],
+          [
+            0.69,
+            0.71
+          ],
+          [
+            0.71,
+            0.18
+          ],
+          [
+            0.70293,
+            0.11328
+          ],
+          [
+            0.74723,
+            0.70605
+          ],
+          [
+            0.73225,
+            0.13574
+          ],
+          [
+            0.24104,
+            0.76758
+          ],
+          [
+            0.67622,
+            0.69824
+          ],
+          [
+            0.23127,
+            0.58105
+          ],
+          [
+            0.69446,
+            0.26562
+          ],
+          [
+            0.67687,
+            0.90527
+          ],
+          [
+            0.30358,
+            0.64062
+          ],
+          [
+            0.28404,
+            0.5957
+          ],
+          [
+            0.47622,
+            0.20703
+          ],
+          [
+            0.69446,
+            0.07715
+          ],
+          [
+            0.21173,
+            0.75293
+          ],
+          [
+            0.6658,
+            0.08105
+          ],
+          [
+            0.68404,
+            0.29395
+          ],
+          [
+            0.73094,
+            0.08496
+          ],
+          [
+            0.62671,
+            0.08008
+          ],
+          [
+            0.54137,
+            0.81055
+          ],
+          [
+            0.65668,
+            0.69336
+          ],
+          [
+            0.4684,
+            0.22559
+          ],
+          [
+            0.79609,
+            0.28418
+          ],
+          [
+            0.29511,
+            0.77832
+          ],
+          [
+            0.68664,
+            0.10352
+          ],
+          [
+            0.29707,
+            0.67871
+          ]
+        ],
+        "sourceNormalizedGapRegions": [
+          [
+            0.18705,
+            0.723394,
+            0.298389,
+            0.801886
+          ],
+          [
+            0.505783,
+            0.772451,
+            0.571277,
+            0.842767
+          ],
+          [
+            0.646594,
+            0.875472,
+            0.752474,
+            0.949058
+          ],
+          [
+            0.705537,
+            0.082375,
+            0.752474,
+            0.183761
+          ],
+          [
+            0.707721,
+            0.239359,
+            0.751383,
+            0.27697
+          ],
+          [
+            0.705537,
+            0.945788,
+            0.787404,
+            0.986669
+          ],
+          [
+            0.231804,
+            0.813332,
+            0.272191,
+            0.857484
+          ]
+        ],
+        "gapRegionColorGate": "minRGB>=215,channelRange<=22",
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 4899,
+        "backgroundPixelsRemoved": 779395,
+        "sourceHadNativeAlpha": false
+      }
+    },
+    {
+      "id": "archive_station",
+      "path": "art/production/layered-interiors/archive_station-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-84893dd4-e882-4282-8e4b-c64d8e16de61.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-6cca6f48-dc09-4284-bab9-af3473c46fa0.png",
+        "sha256": "84bf65a0f31c741cdcc7aea1cf0ffe0fb283591c59b508e60656fdf703acfba9",
+        "size": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "1d4ab89edc105db90ea10c12085219df48a4d12be663c88c260980ed650e3d9d",
+      "size": [
+        1536,
+        1024
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 852463,
+        "partial": 0,
+        "opaque": 720401,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          83,
+          85,
+          1425,
+          948
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.6,
+            0.72
+          ],
+          [
+            0.82,
+            0.83
+          ],
+          [
+            0.7,
+            0.18
+          ],
+          [
+            0.73568,
+            0.20996
+          ],
+          [
+            0.57292,
+            0.64453
+          ]
+        ],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 2150,
+        "backgroundPixelsRemoved": 852463,
+        "sourceHadNativeAlpha": false
+      }
+    },
+    {
+      "id": "service_station",
+      "path": "art/production/layered-interiors/service_station-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-74bc57ac-3f58-4d42-82ec-38858cadfa5d.png",
+      "editedFrom": {
+        "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-baf034e6-c776-45e1-bb9a-2b5c7b86790d.png",
+        "sha256": "368101804d01066a192698f74809130f07b4ca4b934ce4ce8dc33083eab5b2da",
+        "size": [
+          1619,
+          971
+        ],
+        "mode": "RGB",
+        "status": "RGB-reference-not-runtime-asset"
+      },
+      "status": "retained",
+      "sha256": "413ecc3f2e0f067045019de418658ae7c0cd17c39ce15bab654269d9de812364",
+      "size": [
+        1620,
+        971
+      ],
+      "mode": "RGB",
+      "nativeAlpha": null,
+      "preparedAlpha": {
+        "transparent": 939694,
+        "partial": 0,
+        "opaque": 633326,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          43,
+          130,
+          1595,
+          856
+        ]
+      },
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-black",
+        "colorGate": "maxRGB<=12,channelRange<=6",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.54938,
+            0.33162
+          ],
+          [
+            0.44877,
+            0.28939
+          ],
+          [
+            0.75556,
+            0.34398
+          ],
+          [
+            0.22531,
+            0.24923
+          ],
+          [
+            0.33519,
+            0.22657
+          ]
+        ],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": null,
+        "edgeMattePixelsRemoved": 0,
+        "backgroundPixelsRemoved": 939694,
+        "sourceHadNativeAlpha": false
+      }
+    }
+  ],
+  "missingMasters": [],
+  "assets": [
+    {
+      "id": "conservatory_edge",
+      "kind": "sprite",
+      "role": "edge",
+      "path": "assets/images/seamless_study/conservatory_edge.png",
+      "source": "art/production/layered-interiors/conservatory_edge-master.png",
+      "sha256": "3bd20a7b248b93c5055ed21e99cd94b4ad705ab850ebe85da3cba23d7c2084a4",
+      "size": [
+        768,
+        379
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1164288,
+      "alpha": {
+        "transparent": 133523,
+        "partial": 32737,
+        "opaque": 124812,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          371
+        ]
+      },
+      "sourceTrim": [
+        44,
+        31,
+        1749,
+        854
+      ],
+      "resampledContentSize": [
+        752,
+        363
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.978891820580475
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [],
+      "geometryProposals": {},
+      "initialRuntimeBounds": [
+        [
+          225,
+          119
+        ],
+        [
+          121,
+          65
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 13876,
+        "backgroundPixelsRemoved": 830145,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    },
+    {
+      "id": "archive_edge",
+      "kind": "sprite",
+      "role": "edge",
+      "path": "assets/images/seamless_study/archive_edge.png",
+      "source": "art/production/layered-interiors/archive_edge-master.png",
+      "sha256": "04ad558bd5c6b3e20c9b99611dee4aeb91177f3aa5fb3cb175d6e5f136097554",
+      "size": [
+        768,
+        369
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1133568,
+      "alpha": {
+        "transparent": 93577,
+        "partial": 11540,
+        "opaque": 178275,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          361
+        ]
+      },
+      "sourceTrim": [
+        34,
+        113,
+        1626,
+        861
+      ],
+      "resampledContentSize": [
+        752,
+        353
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.978319783197832
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [],
+      "geometryProposals": {},
+      "initialRuntimeBounds": [
+        [
+          225,
+          119
+        ],
+        [
+          121,
+          65
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 4620,
+        "backgroundPixelsRemoved": 746617,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    },
+    {
+      "id": "service_edge",
+      "kind": "sprite",
+      "role": "edge",
+      "path": "assets/images/seamless_study/service_edge.png",
+      "source": "art/production/layered-interiors/service_edge-master.png",
+      "sha256": "100f903bfcb185b5199643ce7f6d64df48dba3604d74efb1ebba15c7b2c099f5",
+      "size": [
+        768,
+        387
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1188864,
+      "alpha": {
+        "transparent": 133932,
+        "partial": 25036,
+        "opaque": 138248,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          379
+        ]
+      },
+      "sourceTrim": [
+        27,
+        73,
+        1626,
+        862
+      ],
+      "resampledContentSize": [
+        752,
+        371
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.979328165374677
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [],
+      "geometryProposals": {},
+      "initialRuntimeBounds": [
+        [
+          225,
+          119
+        ],
+        [
+          121,
+          65
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 7190,
+        "backgroundPixelsRemoved": 889717,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    },
+    {
+      "id": "threshold_arch",
+      "kind": "sprite",
+      "role": "portal",
+      "path": "assets/images/seamless_study/threshold_arch.png",
+      "source": "art/production/layered-interiors/threshold_arch-master.png",
+      "sha256": "90594e4ad95af28556b8896efc4a6de1fcc6755f08801579da634bec070a0535",
+      "size": [
+        768,
+        514
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1579008,
+      "alpha": {
+        "transparent": 220680,
+        "partial": 12036,
+        "opaque": 162036,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          506
+        ]
+      },
+      "sourceTrim": [
+        159,
+        122,
+        1424,
+        960
+      ],
+      "resampledContentSize": [
+        752,
+        498
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.9844357976653697
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [],
+      "geometryProposals": {
+        "postGroundContacts": {
+          "sourceNormalized": [
+            [
+              0.1823,
+              0.9043
+            ],
+            [
+              0.8646,
+              0.8262
+            ]
+          ],
+          "exportNormalized": [
+            [
+              0.104086,
+              0.94513
+            ],
+            [
+              0.915295,
+              0.852666
+            ]
+          ]
+        },
+        "clearThresholdEnds": {
+          "sourceNormalized": [
+            [
+              0.266,
+              0.832
+            ],
+            [
+              0.712,
+              0.777
+            ]
+          ],
+          "exportNormalized": [
+            [
+              0.2036,
+              0.859532
+            ],
+            [
+              0.733864,
+              0.794417
+            ]
+          ]
+        },
+        "clearAperturePolygon": {
+          "sourceNormalized": [
+            [
+              0.255,
+              0.49
+            ],
+            [
+              0.3,
+              0.415
+            ],
+            [
+              0.42,
+              0.373
+            ],
+            [
+              0.515,
+              0.348
+            ],
+            [
+              0.6,
+              0.343
+            ],
+            [
+              0.71,
+              0.355
+            ],
+            [
+              0.71,
+              0.77
+            ],
+            [
+              0.27,
+              0.823
+            ]
+          ],
+          "exportNormalized": [
+            [
+              0.190521,
+              0.454632
+            ],
+            [
+              0.244023,
+              0.365838
+            ],
+            [
+              0.386695,
+              0.316113
+            ],
+            [
+              0.499644,
+              0.286515
+            ],
+            [
+              0.600703,
+              0.280596
+            ],
+            [
+              0.731486,
+              0.294803
+            ],
+            [
+              0.731486,
+              0.786129
+            ],
+            [
+              0.208355,
+              0.848877
+            ]
+          ]
+        }
+      },
+      "initialRuntimeBounds": [
+        [
+          143,
+          130
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.54492,
+            0.18262
+          ],
+          [
+            0.48112,
+            0.18945
+          ]
+        ],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 1994,
+        "backgroundPixelsRemoved": 1097118,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    },
+    {
+      "id": "conservatory_station",
+      "kind": "sprite",
+      "role": "station",
+      "path": "assets/images/seamless_study/conservatory_station.png",
+      "source": "art/production/layered-interiors/conservatory_station-master.png",
+      "sha256": "c205c82c834637ee4e966e49499f774d093ee4d0da28681ba8905888248f8b6e",
+      "size": [
+        768,
+        611
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1876992,
+      "alpha": {
+        "transparent": 175855,
+        "partial": 23010,
+        "opaque": 270383,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          603
+        ]
+      },
+      "sourceTrim": [
+        138,
+        9,
+        1398,
+        1006
+      ],
+      "resampledContentSize": [
+        752,
+        595
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.9869067103109657
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [
+        {
+          "label": "front-valve-wheel",
+          "sourceNormalized": [
+            0.4332,
+            0.6611
+          ],
+          "exportNormalized": [
+            0.419927,
+            0.665525
+          ],
+          "status": "visual-proposal-not-gameplay-or-hitbox-definition"
+        }
+      ],
+      "geometryProposals": {
+        "frontGroundContact": {
+          "sourceNormalized": [
+            [
+              0.5,
+              0.92
+            ]
+          ],
+          "exportNormalized": [
+            [
+              0.499611,
+              0.924473
+            ]
+          ]
+        }
+      },
+      "initialRuntimeBounds": [
+        [
+          199,
+          165
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.25,
+            0.59
+          ],
+          [
+            0.69,
+            0.71
+          ],
+          [
+            0.71,
+            0.18
+          ],
+          [
+            0.70293,
+            0.11328
+          ],
+          [
+            0.74723,
+            0.70605
+          ],
+          [
+            0.73225,
+            0.13574
+          ],
+          [
+            0.24104,
+            0.76758
+          ],
+          [
+            0.67622,
+            0.69824
+          ],
+          [
+            0.23127,
+            0.58105
+          ],
+          [
+            0.69446,
+            0.26562
+          ],
+          [
+            0.67687,
+            0.90527
+          ],
+          [
+            0.30358,
+            0.64062
+          ],
+          [
+            0.28404,
+            0.5957
+          ],
+          [
+            0.47622,
+            0.20703
+          ],
+          [
+            0.69446,
+            0.07715
+          ],
+          [
+            0.21173,
+            0.75293
+          ],
+          [
+            0.6658,
+            0.08105
+          ],
+          [
+            0.68404,
+            0.29395
+          ],
+          [
+            0.73094,
+            0.08496
+          ],
+          [
+            0.62671,
+            0.08008
+          ],
+          [
+            0.54137,
+            0.81055
+          ],
+          [
+            0.65668,
+            0.69336
+          ],
+          [
+            0.4684,
+            0.22559
+          ],
+          [
+            0.79609,
+            0.28418
+          ],
+          [
+            0.29511,
+            0.77832
+          ],
+          [
+            0.68664,
+            0.10352
+          ],
+          [
+            0.29707,
+            0.67871
+          ]
+        ],
+        "sourceNormalizedGapRegions": [
+          [
+            0.18705,
+            0.723394,
+            0.298389,
+            0.801886
+          ],
+          [
+            0.505783,
+            0.772451,
+            0.571277,
+            0.842767
+          ],
+          [
+            0.646594,
+            0.875472,
+            0.752474,
+            0.949058
+          ],
+          [
+            0.705537,
+            0.082375,
+            0.752474,
+            0.183761
+          ],
+          [
+            0.707721,
+            0.239359,
+            0.751383,
+            0.27697
+          ],
+          [
+            0.705537,
+            0.945788,
+            0.787404,
+            0.986669
+          ],
+          [
+            0.231804,
+            0.813332,
+            0.272191,
+            0.857484
+          ]
+        ],
+        "gapRegionColorGate": "minRGB>=215,channelRange<=22",
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 4899,
+        "backgroundPixelsRemoved": 779395,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    },
+    {
+      "id": "archive_station",
+      "kind": "sprite",
+      "role": "station",
+      "path": "assets/images/seamless_study/archive_station.png",
+      "source": "art/production/layered-interiors/archive_station-master.png",
+      "sha256": "12f2a4d0e7373bf7ef0a365ff5b9b58dfa1d38955f69102a88d2237a85e0397d",
+      "size": [
+        768,
+        500
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1536000,
+      "alpha": {
+        "transparent": 150853,
+        "partial": 13495,
+        "opaque": 219652,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          492
+        ]
+      },
+      "sourceTrim": [
+        83,
+        85,
+        1425,
+        948
+      ],
+      "resampledContentSize": [
+        752,
+        484
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.984
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [
+        {
+          "label": "open-reference-book",
+          "sourceNormalized": [
+            0.5944,
+            0.4004
+          ],
+          "exportNormalized": [
+            0.61601,
+            0.380553
+          ],
+          "status": "visual-proposal-not-gameplay-or-hitbox-definition"
+        }
+      ],
+      "geometryProposals": {
+        "frontGroundContact": {
+          "sourceNormalized": [
+            [
+              0.6,
+              0.86
+            ]
+          ],
+          "exportNormalized": [
+            [
+              0.622286,
+              0.908444
+            ]
+          ]
+        }
+      },
+      "initialRuntimeBounds": [
+        [
+          199,
+          165
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.6,
+            0.72
+          ],
+          [
+            0.82,
+            0.83
+          ],
+          [
+            0.7,
+            0.18
+          ],
+          [
+            0.73568,
+            0.20996
+          ],
+          [
+            0.57292,
+            0.64453
+          ]
+        ],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 2150,
+        "backgroundPixelsRemoved": 852463,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    },
+    {
+      "id": "service_station",
+      "kind": "sprite",
+      "role": "station",
+      "path": "assets/images/seamless_study/service_station.png",
+      "source": "art/production/layered-interiors/service_station-master.png",
+      "sha256": "a2f1f4557a3d334f2d498dec92b9aca0ac90394cf996ebbf0813fe7efdddbc2b",
+      "size": [
+        768,
+        368
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1130496,
+      "alpha": {
+        "transparent": 128346,
+        "partial": 11391,
+        "opaque": 142887,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          360
+        ]
+      },
+      "sourceTrim": [
+        43,
+        130,
+        1595,
+        856
+      ],
+      "resampledContentSize": [
+        752,
+        352
+      ],
+      "paddingPx": 8,
+      "pivotNormalized": [
+        0.5,
+        0.9782608695652174
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "focusProposals": [
+        {
+          "label": "front-service-wheel",
+          "sourceNormalized": [
+            0.4333,
+            0.6056
+          ],
+          "exportNormalized": [
+            0.42615,
+            0.625214
+          ],
+          "status": "visual-proposal-not-gameplay-or-hitbox-definition"
+        }
+      ],
+      "geometryProposals": {
+        "frontGroundContact": {
+          "sourceNormalized": [
+            [
+              0.45,
+              0.77
+            ]
+          ],
+          "exportNormalized": [
+            [
+              0.443218,
+              0.835534
+            ]
+          ]
+        }
+      },
+      "initialRuntimeBounds": [
+        [
+          199,
+          165
+        ]
+      ],
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-black",
+        "colorGate": "maxRGB<=12,channelRange<=6",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [
+          [
+            0.54938,
+            0.33162
+          ],
+          [
+            0.44877,
+            0.28939
+          ],
+          [
+            0.75556,
+            0.34398
+          ],
+          [
+            0.22531,
+            0.24923
+          ],
+          [
+            0.33519,
+            0.22657
+          ]
+        ],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": null,
+        "edgeMattePixelsRemoved": 0,
+        "backgroundPixelsRemoved": 939694,
+        "sourceHadNativeAlpha": false
+      },
+      "sizing": "Full nonzero-alpha bounds; uniform premultiplied Lanczos downsample; eight-pixel transparent padding"
+    }
+  ],
+  "totalDecodedBytesRgba8": 9609216,
+  "validationImages": [
+    {
+      "path": "art/production/layered-interiors/alpha-validation.png",
+      "sha256": "74fbde0d9ac8e2ef4ac4eae6864fe244aef6dbafa43745fb01fe65863da55d5c",
+      "size": [
+        2560,
+        5712
+      ]
+    }
+  ],
+  "phoneValidationWidthBounds": [
+    180,
+    280
+  ],
+  "limitations": [
+    "Native alpha is preserved when supplied; these RGB masters require explicitly documented deterministic background extraction.",
+    "Center-bottom pivots are presentation anchors, not wall sockets or collision footprints.",
+    "Station focus points are proposals from visible artwork, not accepted hit targets or gameplay bindings.",
+    "Visual review and assembled mobile rendering remain required; file metrics do not establish owner acceptance."
+  ]
+}

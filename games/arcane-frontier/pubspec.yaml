@@ -23,6 +23,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/images/conservatory_tiles/
     - assets/audio/
     - assets/fonts/Alegreya-OFL.txt
     - assets/fonts/SourceSans3-OFL.txt

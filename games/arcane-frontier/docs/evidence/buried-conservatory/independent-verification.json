@@ -1,0 +1,13 @@
+{
+  "method": "Independent cardinal BFS and complete JSON equality against accepted neutral branching seed 41",
+  "exactAcceptedGrid": true,
+  "walkCells": 290,
+  "floodReached": 290,
+  "reservedCells": 184,
+  "reachableApproaches": 2,
+  "obstacles": 12,
+  "doorAssemblies": 9,
+  "singleCellTiles": 328,
+  "recordSha256": "30434d832442b16573f382b13cd8cb44e98b3fa335444d092ac599a52763fbd1",
+  "atlasSha256": "d98240605c00e848a9471801c5fb88b8c091ca4be0638bac2c207fc1b49e474b"
+}

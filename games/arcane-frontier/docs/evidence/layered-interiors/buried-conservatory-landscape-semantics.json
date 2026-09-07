@@ -1,0 +1,146 @@
+[
+  {
+    "label": "Back",
+    "role": "button",
+    "x": 4,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "About this art study",
+    "role": "button",
+    "x": 912,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "Conservatory landscape",
+    "role": "group",
+    "x": 0,
+    "y": 56,
+    "width": 660,
+    "height": 484
+  },
+  {
+    "label": "Inspect Propagation bench",
+    "role": "button",
+    "x": 219.3754119873047,
+    "y": 240.84060668945312,
+    "width": 58.07814025878906,
+    "height": 58.078125
+  },
+  {
+    "label": "Inspect Conservatory instrument",
+    "role": "button",
+    "x": 382.03204345703125,
+    "y": 330.9608459472656,
+    "width": 58.078125,
+    "height": 58.078125
+  },
+  {
+    "label": "Inspect Work lantern",
+    "role": "button",
+    "x": 259.8877258300781,
+    "y": 424.409912109375,
+    "width": 58.078125,
+    "height": 58.078125
+  },
+  {
+    "label": "Interiors",
+    "role": "checkbox",
+    "x": 700.0922241210938,
+    "y": 66,
+    "width": 114.390625,
+    "height": 48
+  },
+  {
+    "label": "Outdoors",
+    "role": "checkbox",
+    "x": 822.4859619140625,
+    "y": 66,
+    "width": 97.40625,
+    "height": 48
+  },
+  {
+    "label": "Conservatory",
+    "role": "checkbox",
+    "x": 717.9248046875,
+    "y": 114,
+    "width": 110.25,
+    "height": 48
+  },
+  {
+    "label": "Archive",
+    "role": "checkbox",
+    "x": 832.180908203125,
+    "y": 114,
+    "width": 69.890625,
+    "height": 48
+  },
+  {
+    "label": "Service hall",
+    "role": "checkbox",
+    "x": 762.771240234375,
+    "y": 162,
+    "width": 94.453125,
+    "height": 48
+  },
+  {
+    "label": "New layout",
+    "role": "button",
+    "x": 807.3053588867188,
+    "y": 216,
+    "width": 140.6875,
+    "height": 48
+  },
+  {
+    "label": "Structure only",
+    "role": "checkbox",
+    "x": 672,
+    "y": 264,
+    "width": 130.53125,
+    "height": 48
+  },
+  {
+    "label": "Environment only",
+    "role": "checkbox",
+    "x": 672,
+    "y": 312,
+    "width": 155.28125,
+    "height": 48
+  },
+  {
+    "label": "Grayscale",
+    "role": "checkbox",
+    "x": 835.2894287109375,
+    "y": 312,
+    "width": 99.28125,
+    "height": 48
+  },
+  {
+    "label": "Propagation bench",
+    "role": "checkbox",
+    "x": 672,
+    "y": 479,
+    "width": 186.203125,
+    "height": 48
+  },
+  {
+    "label": "Conservatory instrument",
+    "role": "checkbox",
+    "x": 672,
+    "y": 527,
+    "width": 227.578125,
+    "height": 13
+  },
+  {
+    "label": "Work lantern",
+    "role": "checkbox",
+    "x": 672,
+    "y": 575,
+    "width": 144.765625,
+    "height": 48
+  }
+]

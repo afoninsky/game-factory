@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'location_framework/conservatory_screen.dart';
+import 'location_framework/grid_study_screen.dart';
 import 'platform/device_presentation.dart';
 import 'platform/presentation.dart';
 import 'platform/save_store.dart';
@@ -18,6 +20,32 @@ class ArcaneFrontierApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     title: 'Arcane Frontier · Field Atlas',
     theme: atlasTheme(),
+    routes: {
+      '/conservatory-study': (_) => const ConservatoryStudyScreen(),
+      '/art-study': (_) => Theme(
+        data: ThemeData(
+          useMaterial3: true,
+          visualDensity: VisualDensity.standard,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          fontFamily: 'SourceSans3',
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xff315640),
+            surface: const Color(0xffedf0df),
+          ),
+          textTheme: const TextTheme(
+            bodyMedium: TextStyle(fontSize: 16, color: Color(0xff2c4334)),
+            labelLarge: TextStyle(fontSize: 16),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+          ),
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+          ),
+        ),
+        child: const GridStudyScreen(),
+      ),
+    },
     home: Builder(
       builder: (context) => MainMenu(
         onTest: () => Navigator.of(context).push<void>(

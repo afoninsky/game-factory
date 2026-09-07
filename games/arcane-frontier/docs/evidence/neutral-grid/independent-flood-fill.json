@@ -1,0 +1,44 @@
+{
+  "method": "Independent Python cardinal BFS over exported final walk mask",
+  "results": [
+    {
+      "family": "branching",
+      "seed": 41,
+      "walkCells": 290,
+      "floodReached": 290,
+      "reservedCells": 184,
+      "structuralInfillCells": 0,
+      "reachableApproaches": 2,
+      "doorAssemblies": 9,
+      "obstacles": 12,
+      "rejectedObstacleProposals": 39,
+      "gridSha256": "7db52011d76ca0692f5b9d3c055933cb83a3723989e5c970ae3c2c8640bd6872"
+    },
+    {
+      "family": "loop",
+      "seed": 41,
+      "walkCells": 229,
+      "floodReached": 229,
+      "reservedCells": 183,
+      "structuralInfillCells": 2,
+      "reachableApproaches": 2,
+      "doorAssemblies": 9,
+      "obstacles": 11,
+      "rejectedObstacleProposals": 73,
+      "gridSha256": "8b72707e243e6969014efb54f3ce4b55f68774590e6ca5c8b6cc95ab9bfd3344"
+    },
+    {
+      "family": "spine",
+      "seed": 41,
+      "walkCells": 163,
+      "floodReached": 163,
+      "reservedCells": 126,
+      "structuralInfillCells": 0,
+      "reachableApproaches": 2,
+      "doorAssemblies": 6,
+      "obstacles": 9,
+      "rejectedObstacleProposals": 36,
+      "gridSha256": "c22f2a59786ff53a4ca19268684bf1ad7c832ccbfc4680a717fedcc7a2e2727a"
+    }
+  ]
+}

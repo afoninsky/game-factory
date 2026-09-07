@@ -1,0 +1,6 @@
+{
+  "method": "Independent reciprocal profile/width/offset matching on exported glazing sockets",
+  "wallCells": 50,
+  "matchedDirectedPorts": 270,
+  "allSupportedByAcceptedWalls": true
+}

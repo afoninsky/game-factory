@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "acceptance-knowledge-classification",
+  "game": "arcane-frontier",
+  "classification": "defect-presentation",
+  "semanticChanges": "Record owner acceptance of existing visual/structural foundation and handoff-only boundary; defer future loop/spine styling",
+  "sourceChangeRequired": false,
+  "invalidatedEvidence": [],
+  "invalidationRationale": "Acceptance records the existing successful result without changing construction, visual acceptance criteria or runtime behavior. Keep the exact accepted preview qualified.",
+  "changes": [
+    {
+      "noteId": "games-factory:arcane-frontier:location-layout-feedback",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/presentation/location-layout-feedback.md",
+      "pointer": "games/arcane-frontier/docs/design/location-layout-feedback.md",
+      "priorBodySha256": "2d8412c26c8a9533664055eed6f1fa47efdfb03437b6d3309f72f23c72ceb814",
+      "bodySha256": "cd29f7f1a1eefa457668aca2dac8c8612b0585b76ab0bf1a9cd18b04b791e314"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:visual-direction",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/presentation/interface.md",
+      "pointer": "games/arcane-frontier/docs/design/visual-direction.md",
+      "priorBodySha256": "cae0d494a9f1594acd22813a989e81e35016e1230e19f7dcf9e9e2c7ec440b08",
+      "bodySha256": "47cc5b938690c2369a80fd5da11e6bf0f3d31f4688d06c9e6210cc0e1613c220"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:continuation",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/development/status.md",
+      "pointer": "games/arcane-frontier/docs/design/continuation.md",
+      "priorBodySha256": "913933c6a69a2b49b5f9abe9abf2ed168ccd8cb5b57c2b952387e10ca438d17e",
+      "bodySha256": "c62e6fd92ee014e6e1c1d8131eb5ad88b319a98e37598d07abc60e78d0308720"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:environment-assets",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/presentation/environment-assets.md",
+      "pointer": "games/arcane-frontier/docs/design/environment-assets.md",
+      "priorBodySha256": "2b181f35f00b430bea8a6f399e95e6c08946c1fbe0feec02f340cd9341d52bb5",
+      "bodySha256": "74611c6cf6ce549e1c4949ccf52261cdcd0599cf902e48b9a0475c77340f6acf"
+    }
+  ],
+  "completedWorkflow": {
+    "goalId": "arcane-frontier-59417ef636f40e01",
+    "status": "COMPLETED",
+    "phase": "VERIFIED",
+    "outcome": "web-feedback-ready",
+    "frozenSuccessCriteriaSha256": "2b181f35f00b430bea8a6f399e95e6c08946c1fbe0feec02f340cd9341d52bb5"
+  },
+  "acceptanceReceipt": "games/arcane-frontier/docs/evidence/buried-conservatory/owner-acceptance.json",
+  "syncRationale": "Final acceptance updates disposition only after the verified web goal closed against its original criteria. No new generation/rendering requirement or implementation is introduced, so no accepted evidence is invalidated."
+}

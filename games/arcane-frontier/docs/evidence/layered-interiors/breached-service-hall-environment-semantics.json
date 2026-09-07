@@ -1,0 +1,114 @@
+[
+  {
+    "label": "Back",
+    "role": "button",
+    "x": 4,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "About this art study",
+    "role": "button",
+    "x": 342,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "Interiors",
+    "role": "checkbox",
+    "x": 85.09223937988281,
+    "y": 62,
+    "width": 114.390625,
+    "height": 48
+  },
+  {
+    "label": "Outdoors",
+    "role": "checkbox",
+    "x": 207.48599243164062,
+    "y": 62,
+    "width": 97.40625,
+    "height": 48
+  },
+  {
+    "label": "Conservatory",
+    "role": "checkbox",
+    "x": 53.97618103027344,
+    "y": 110,
+    "width": 105.453125,
+    "height": 48
+  },
+  {
+    "label": "Archive",
+    "role": "checkbox",
+    "x": 163.438720703125,
+    "y": 110,
+    "width": 69.890625,
+    "height": 48
+  },
+  {
+    "label": "Service hall",
+    "role": "checkbox",
+    "x": 237.33303833007812,
+    "y": 110,
+    "width": 98.6875,
+    "height": 48
+  },
+  {
+    "label": "New layout",
+    "role": "button",
+    "x": 237.3053741455078,
+    "y": 688,
+    "width": 140.68748474121094,
+    "height": 48
+  },
+  {
+    "label": "Structure only",
+    "role": "checkbox",
+    "x": 12,
+    "y": 736,
+    "width": 130.53125,
+    "height": 48
+  },
+  {
+    "label": "Environment only",
+    "role": "checkbox",
+    "x": 150.5315704345703,
+    "y": 736,
+    "width": 178.28123474121094,
+    "height": 48
+  },
+  {
+    "label": "Grayscale",
+    "role": "checkbox",
+    "x": 12,
+    "y": 784,
+    "width": 99.28125,
+    "height": 48
+  },
+  {
+    "label": "Boiler control station",
+    "role": "checkbox",
+    "x": 12,
+    "y": 951,
+    "width": 200.328125,
+    "height": 9
+  },
+  {
+    "label": "Allocation valve",
+    "role": "checkbox",
+    "x": 12,
+    "y": 999,
+    "width": 164.34375,
+    "height": 48
+  },
+  {
+    "label": "Rune sentinel",
+    "role": "checkbox",
+    "x": 182.35784912109375,
+    "y": 999,
+    "width": 149.703125,
+    "height": 48
+  }
+]

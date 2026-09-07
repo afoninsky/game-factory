@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "kind": "owner-visual-structural-acceptance",
+  "game": "arcane-frontier",
+  "outcome": "ACCEPT",
+  "observedAt": "2026-09-07T16:54:38.749525+00:00",
+  "provenance": {
+    "actorRole": "game-owner",
+    "evidenceKind": "owner-visual-review"
+  },
+  "productSourceSha256": "489d930dc989eb67a1627bf69538c06c2956e65e42db5c0a0b6c77640db443a4",
+  "workflowProductSourceSha256": "67258078dc378400adf915685dffcb4ae6daa12c998b13906b0f8ec57c8efdac",
+  "webArtifactSha256": "495443ed783445eae7b195c3c1cba734e31e73ba0cbeeb7fff49474a1824eb98",
+  "atlasSha256": "d98240605c00e848a9471801c5fb88b8c091ca4be0638bac2c207fc1b49e474b",
+  "scope": {
+    "family": "branching",
+    "seed": 41,
+    "biome": "buried-conservatory",
+    "accepted": [
+      "neutral construction framework",
+      "Buried Conservatory visual and structural foundation"
+    ],
+    "construction": [
+      "gameplay cell grid source of truth",
+      "connected topology through compatible module sockets",
+      "derived floor and wall masks with matching reusable tile variants",
+      "explicit joined architecture and connected environmental systems",
+      "preserved circulation, walk mask and reachable interaction approaches"
+    ],
+    "visual": [
+      "reusable floor, wall, corner, doorway and overlay tiles",
+      "connected roots, irrigation, planting and attached workstations",
+      "structure-only, environment-only, final and 360x800 phone views"
+    ],
+    "currentTask": "Durable handoff, commit accepted work to main, and clean up the art worktree only"
+  },
+  "physicalDevicePlayAccepted": false,
+  "releaseAuthorized": false,
+  "nextImplementationAuthorized": false,
+  "gameplayIntegrationAuthorized": false,
+  "deferredProposal": {
+    "objective": "Extend the approved Conservatory kit to loop and spine while preserving the branching golden slice, without new biomes or gameplay integration",
+    "authorized": false
+  },
+  "typedFeedback": {
+    "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-59417ef636f40e01/feedback-269121dbfbdbaced4e7ccd5ad99b377ca45e94160751f995ec24f1f3682bc0ce.json",
+    "sha256": "269121dbfbdbaced4e7ccd5ad99b377ca45e94160751f995ec24f1f3682bc0ce"
+  },
+  "verification": {
+    "path": "games/arcane-frontier/docs/evidence/buried-conservatory/verification.json",
+    "sha256": "5e36d8a38d93e62300faf7d6afe08810a4d1417a76361af1277861da8ee03a90"
+  },
+  "knowledgeNote": {
+    "bodySha256": "cd29f7f1a1eefa457668aca2dac8c8612b0585b76ab0bf1a9cd18b04b791e314",
+    "noteId": "games-factory:arcane-frontier:location-layout-feedback",
+    "pointer": "games/arcane-frontier/docs/design/location-layout-feedback.md"
+  },
+  "acceptedFiles": {
+    "assets/images/conservatory_tiles/floor-material.png": "bec94e960b1c76fd1f3f235cabb7df4decb883b880991f329e13eacb845a79a7",
+    "assets/images/conservatory_tiles/plant-rosette.png": "27a841964db8074ed877a763c96f84c9456acd34a749e61311a42441b4c5dc1d",
+    "assets/images/conservatory_tiles/wall-material.png": "c633e94fe9b13d6f6b3f40f7088e0ddf2a8b92c84e23484ba0006cb28b08f6f9",
+    "assets/images/conservatory_tiles/workstation.png": "fbcf7ddd23ead296bcafb69afa471c1f45578863224bf52967c1cb5a03bf7114",
+    "lib/location_framework/grid_location.dart": "728f83c233f983cb0687fecf9005121398f3e74dab80ed7b5bddc6f06d2056ae",
+    "lib/location_framework/conservatory_layers.dart": "5740153ee57723e049f6dcef7b9363ca87e2e1d9d830e6247868a655c43e86ca",
+    "lib/location_framework/conservatory_tiles.dart": "f4ce7fa52d23e4dfa667c888b0e8bae9ddd6e634347e95c1c19ff1a502f8d4c1",
+    "lib/location_framework/conservatory_renderer.dart": "dbe32751d66b0690874f9a5a9ee0602c6896430eda777cfa279134c77a3b420c",
+    "lib/location_framework/conservatory_screen.dart": "3928fc8ed1550225b4648347e950282d9979453c90948a7ca842b9e75e5b0ac1",
+    "docs/evidence/buried-conservatory/generation-record.json": "30434d832442b16573f382b13cd8cb44e98b3fa335444d092ac599a52763fbd1",
+    "docs/evidence/buried-conservatory/tile-manifest.json": "4f2378a94a0757eee4a69d07fde173c8d6c38f631e7e7b48949c54ee674b7c41",
+    "docs/evidence/buried-conservatory/tile-atlas.png": "d98240605c00e848a9471801c5fb88b8c091ca4be0638bac2c207fc1b49e474b",
+    "docs/evidence/buried-conservatory/structure.png": "73dc652d1b55e25e2df168ecf7c462c48d240943f7a6f21ba97353474da58d0b",
+    "docs/evidence/buried-conservatory/environment.png": "941596aa4dfaa7f5044d8a90e48de01d70886b95805e978f36446560e6bab8f1",
+    "docs/evidence/buried-conservatory/finalView.png": "87fa35c29d454a8485724ab4aef66511938bd6aae0c17769568098cf357f3248",
+    "docs/evidence/buried-conservatory/phone.png": "c4c20c5de4844c69cf1b81b00785b78e337f26f9911af78fce31725b43912a1f",
+    "docs/evidence/buried-conservatory/phone-detail.png": "3f225f2feb9fbb7f0565b151baaa244b47f311e39b97143b68d537b610077bfe",
+    "docs/evidence/buried-conservatory/landscape.png": "51cbd59d23fc775ae272ba63aa8b6a1bfff2302f16481d2bd2b177d5e092cd4b",
+    "docs/evidence/buried-conservatory/tile-catalog.png": "899f94e5853ca2c2d3c339e2be60e73d7fb4a387c91c0611202e708f13566cad"
+  },
+  "acceptedGoldenViews": [
+    "structure.png",
+    "environment.png",
+    "finalView.png",
+    "phone.png",
+    "phone-detail.png",
+    "landscape.png",
+    "tile-catalog.png"
+  ]
+}

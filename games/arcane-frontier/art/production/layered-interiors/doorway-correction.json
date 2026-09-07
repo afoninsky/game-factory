@@ -1,0 +1,6 @@
+{
+  "method": "built-in imagegen",
+  "prompt": "Edit the referenced game doorway into a WIDE, LOW projected doorway for an elevated orthographic mobile game camera. Keep the same ivory masonry, brass, lamp and worn Victorian identity, but change the proportions substantially: finished frame WIDTH is 1.5 times its HEIGHT, with a wide segmental arch, two stout connected jambs and a common shallow threshold. The clear central aperture must occupy about TWO THIRDS of the full outer width, not a narrow slit. Camera looks down from about55 degrees, shortening the visible wall height. Fold the door leaf out of the opening, flush alongside the right jamb, so it does not obscure the passage. Keep both jamb feet level. Return ONLY the connected frame, lamp, door leaf and threshold on REAL TRANSPARENT RGBA PNG. All space outside and inside the open aperture must have alpha=0. Absolutely no drawn checkerboard, white/gray backdrop, black opening or floor rectangle. Wide3:2 composition. Preserve practical architectural connections, not separate decorative columns.",
+  "origin": "exec-a6233665-b182-4078-9167-bf7632d72637.png",
+  "status": "Broad frame retained; RGB background extracted by export_layered_interiors.py under existing owner authorization."
+}

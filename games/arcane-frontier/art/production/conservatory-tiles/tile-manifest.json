@@ -1,0 +1,8759 @@
+{
+  "schema": "conservatory-cell-kit-v1",
+  "tilePixels": 64,
+  "atlasPixels": [
+    1088,
+    1428
+  ],
+  "columns": 16,
+  "extrudedGutterPixels": 2,
+  "stridePixels": 68,
+  "tiles": [
+    {
+      "id": "floor/0",
+      "rect": [
+        2,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/1",
+      "rect": [
+        70,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/2",
+      "rect": [
+        138,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/3",
+      "rect": [
+        206,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/4",
+      "rect": [
+        274,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/5",
+      "rect": [
+        342,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/6",
+      "rect": [
+        410,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/7",
+      "rect": [
+        478,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/8",
+      "rect": [
+        546,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/9",
+      "rect": [
+        614,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/10",
+      "rect": [
+        682,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/11",
+      "rect": [
+        750,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/12",
+      "rect": [
+        818,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/13",
+      "rect": [
+        886,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/14",
+      "rect": [
+        954,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/15",
+      "rect": [
+        1022,
+        2,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/16",
+      "rect": [
+        2,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/17",
+      "rect": [
+        70,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/18",
+      "rect": [
+        138,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/19",
+      "rect": [
+        206,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/20",
+      "rect": [
+        274,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/21",
+      "rect": [
+        342,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/22",
+      "rect": [
+        410,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/23",
+      "rect": [
+        478,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/24",
+      "rect": [
+        546,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/25",
+      "rect": [
+        614,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/26",
+      "rect": [
+        682,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/27",
+      "rect": [
+        750,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/28",
+      "rect": [
+        818,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/29",
+      "rect": [
+        886,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/30",
+      "rect": [
+        954,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/31",
+      "rect": [
+        1022,
+        70,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/32",
+      "rect": [
+        2,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/33",
+      "rect": [
+        70,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/34",
+      "rect": [
+        138,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/35",
+      "rect": [
+        206,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/36",
+      "rect": [
+        274,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/37",
+      "rect": [
+        342,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/38",
+      "rect": [
+        410,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/39",
+      "rect": [
+        478,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/40",
+      "rect": [
+        546,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/41",
+      "rect": [
+        614,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/42",
+      "rect": [
+        682,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/43",
+      "rect": [
+        750,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/44",
+      "rect": [
+        818,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/45",
+      "rect": [
+        886,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/46",
+      "rect": [
+        954,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/47",
+      "rect": [
+        1022,
+        138,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/48",
+      "rect": [
+        2,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/49",
+      "rect": [
+        70,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/50",
+      "rect": [
+        138,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/51",
+      "rect": [
+        206,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/52",
+      "rect": [
+        274,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/53",
+      "rect": [
+        342,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/54",
+      "rect": [
+        410,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/55",
+      "rect": [
+        478,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/56",
+      "rect": [
+        546,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/57",
+      "rect": [
+        614,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/58",
+      "rect": [
+        682,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/59",
+      "rect": [
+        750,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/60",
+      "rect": [
+        818,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/61",
+      "rect": [
+        886,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/62",
+      "rect": [
+        954,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "floor/63",
+      "rect": [
+        1022,
+        206,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "profile": "floor",
+      "port": {
+        "profile": "floor",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/0/0",
+      "rect": [
+        2,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/0/1",
+      "rect": [
+        70,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/1/0",
+      "rect": [
+        138,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/1/1",
+      "rect": [
+        206,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/2/0",
+      "rect": [
+        274,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/2/1",
+      "rect": [
+        342,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/3/0",
+      "rect": [
+        410,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/0/3/1",
+      "rect": [
+        478,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/0/0",
+      "rect": [
+        546,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/0/0",
+      "rect": [
+        614,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/0/1",
+      "rect": [
+        682,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/0/1",
+      "rect": [
+        750,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/0/0",
+      "rect": [
+        818,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": []
+    },
+    {
+      "id": "trellis/0/1",
+      "rect": [
+        886,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": []
+    },
+    {
+      "id": "trellis/0/2",
+      "rect": [
+        954,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 0,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": []
+    },
+    {
+      "id": "wall/1/0/0",
+      "rect": [
+        1022,
+        274,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/0/1",
+      "rect": [
+        2,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/1/0",
+      "rect": [
+        70,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/1/1",
+      "rect": [
+        138,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/2/0",
+      "rect": [
+        206,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/2/1",
+      "rect": [
+        274,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/3/0",
+      "rect": [
+        342,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/1/3/1",
+      "rect": [
+        410,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/1/0",
+      "rect": [
+        478,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/1/0",
+      "rect": [
+        546,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/1/1",
+      "rect": [
+        614,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/1/1",
+      "rect": [
+        682,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/1/0",
+      "rect": [
+        750,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/1/1",
+      "rect": [
+        818,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/1/2",
+      "rect": [
+        886,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 1,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/2/0/0",
+      "rect": [
+        954,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/0/1",
+      "rect": [
+        1022,
+        342,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/1/0",
+      "rect": [
+        2,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/1/1",
+      "rect": [
+        70,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/2/0",
+      "rect": [
+        138,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/2/1",
+      "rect": [
+        206,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/3/0",
+      "rect": [
+        274,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/2/3/1",
+      "rect": [
+        342,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/2/0",
+      "rect": [
+        410,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/2/0",
+      "rect": [
+        478,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/2/1",
+      "rect": [
+        546,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/2/1",
+      "rect": [
+        614,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/2/0",
+      "rect": [
+        682,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/2/1",
+      "rect": [
+        750,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/2/2",
+      "rect": [
+        818,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 2,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/3/0/0",
+      "rect": [
+        886,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/0/1",
+      "rect": [
+        954,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/1/0",
+      "rect": [
+        1022,
+        410,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/1/1",
+      "rect": [
+        2,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/2/0",
+      "rect": [
+        70,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/2/1",
+      "rect": [
+        138,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/3/0",
+      "rect": [
+        206,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/3/3/1",
+      "rect": [
+        274,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/3/0",
+      "rect": [
+        342,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/3/0",
+      "rect": [
+        410,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/3/1",
+      "rect": [
+        478,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/3/1",
+      "rect": [
+        546,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/3/0",
+      "rect": [
+        614,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/3/1",
+      "rect": [
+        682,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/3/2",
+      "rect": [
+        750,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 3,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/4/0/0",
+      "rect": [
+        818,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/0/1",
+      "rect": [
+        886,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/1/0",
+      "rect": [
+        954,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/1/1",
+      "rect": [
+        1022,
+        478,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/2/0",
+      "rect": [
+        2,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/2/1",
+      "rect": [
+        70,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/3/0",
+      "rect": [
+        138,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/4/3/1",
+      "rect": [
+        206,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/4/0",
+      "rect": [
+        274,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/4/0",
+      "rect": [
+        342,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/4/1",
+      "rect": [
+        410,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/4/1",
+      "rect": [
+        478,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/4/0",
+      "rect": [
+        546,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/4/1",
+      "rect": [
+        614,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/4/2",
+      "rect": [
+        682,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 4,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/5/0/0",
+      "rect": [
+        750,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/0/1",
+      "rect": [
+        818,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/1/0",
+      "rect": [
+        886,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/1/1",
+      "rect": [
+        954,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/2/0",
+      "rect": [
+        1022,
+        546,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/2/1",
+      "rect": [
+        2,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/3/0",
+      "rect": [
+        70,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/5/3/1",
+      "rect": [
+        138,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/5/0",
+      "rect": [
+        206,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/5/0",
+      "rect": [
+        274,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/5/1",
+      "rect": [
+        342,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/5/1",
+      "rect": [
+        410,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/5/0",
+      "rect": [
+        478,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/5/1",
+      "rect": [
+        546,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/5/2",
+      "rect": [
+        614,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 5,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/6/0/0",
+      "rect": [
+        682,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/0/1",
+      "rect": [
+        750,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/1/0",
+      "rect": [
+        818,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/1/1",
+      "rect": [
+        886,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/2/0",
+      "rect": [
+        954,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/2/1",
+      "rect": [
+        1022,
+        614,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/3/0",
+      "rect": [
+        2,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/6/3/1",
+      "rect": [
+        70,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/6/0",
+      "rect": [
+        138,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/6/0",
+      "rect": [
+        206,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/6/1",
+      "rect": [
+        274,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/6/1",
+      "rect": [
+        342,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/6/0",
+      "rect": [
+        410,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/6/1",
+      "rect": [
+        478,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/6/2",
+      "rect": [
+        546,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 6,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/7/0/0",
+      "rect": [
+        614,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/0/1",
+      "rect": [
+        682,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/1/0",
+      "rect": [
+        750,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/1/1",
+      "rect": [
+        818,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/2/0",
+      "rect": [
+        886,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/2/1",
+      "rect": [
+        954,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/3/0",
+      "rect": [
+        1022,
+        682,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/7/3/1",
+      "rect": [
+        2,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/7/0",
+      "rect": [
+        70,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/7/0",
+      "rect": [
+        138,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/7/1",
+      "rect": [
+        206,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/7/1",
+      "rect": [
+        274,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/7/0",
+      "rect": [
+        342,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/7/1",
+      "rect": [
+        410,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/7/2",
+      "rect": [
+        478,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 7,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/8/0/0",
+      "rect": [
+        546,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/0/1",
+      "rect": [
+        614,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/1/0",
+      "rect": [
+        682,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/1/1",
+      "rect": [
+        750,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/2/0",
+      "rect": [
+        818,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/2/1",
+      "rect": [
+        886,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/3/0",
+      "rect": [
+        954,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/8/3/1",
+      "rect": [
+        1022,
+        750,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/8/0",
+      "rect": [
+        2,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/8/0",
+      "rect": [
+        70,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/8/1",
+      "rect": [
+        138,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/8/1",
+      "rect": [
+        206,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/8/0",
+      "rect": [
+        274,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/8/1",
+      "rect": [
+        342,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/8/2",
+      "rect": [
+        410,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 8,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/9/0/0",
+      "rect": [
+        478,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/0/1",
+      "rect": [
+        546,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/1/0",
+      "rect": [
+        614,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/1/1",
+      "rect": [
+        682,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/2/0",
+      "rect": [
+        750,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/2/1",
+      "rect": [
+        818,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/3/0",
+      "rect": [
+        886,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/9/3/1",
+      "rect": [
+        954,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/9/0",
+      "rect": [
+        1022,
+        818,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/9/0",
+      "rect": [
+        2,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/9/1",
+      "rect": [
+        70,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/9/1",
+      "rect": [
+        138,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/9/0",
+      "rect": [
+        206,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/9/1",
+      "rect": [
+        274,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/9/2",
+      "rect": [
+        342,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 9,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/10/0/0",
+      "rect": [
+        410,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/0/1",
+      "rect": [
+        478,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/1/0",
+      "rect": [
+        546,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/1/1",
+      "rect": [
+        614,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/2/0",
+      "rect": [
+        682,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/2/1",
+      "rect": [
+        750,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/3/0",
+      "rect": [
+        818,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/10/3/1",
+      "rect": [
+        886,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/10/0",
+      "rect": [
+        954,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/10/0",
+      "rect": [
+        1022,
+        886,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/10/1",
+      "rect": [
+        2,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/10/1",
+      "rect": [
+        70,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/10/0",
+      "rect": [
+        138,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/10/1",
+      "rect": [
+        206,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/10/2",
+      "rect": [
+        274,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 10,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/11/0/0",
+      "rect": [
+        342,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/0/1",
+      "rect": [
+        410,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/1/0",
+      "rect": [
+        478,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/1/1",
+      "rect": [
+        546,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/2/0",
+      "rect": [
+        614,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/2/1",
+      "rect": [
+        682,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/3/0",
+      "rect": [
+        750,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/11/3/1",
+      "rect": [
+        818,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/11/0",
+      "rect": [
+        886,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/11/0",
+      "rect": [
+        954,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/11/1",
+      "rect": [
+        1022,
+        954,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/11/1",
+      "rect": [
+        2,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/11/0",
+      "rect": [
+        70,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/11/1",
+      "rect": [
+        138,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/11/2",
+      "rect": [
+        206,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 11,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/12/0/0",
+      "rect": [
+        274,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/0/1",
+      "rect": [
+        342,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/1/0",
+      "rect": [
+        410,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/1/1",
+      "rect": [
+        478,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/2/0",
+      "rect": [
+        546,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/2/1",
+      "rect": [
+        614,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/3/0",
+      "rect": [
+        682,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/12/3/1",
+      "rect": [
+        750,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/12/0",
+      "rect": [
+        818,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/12/0",
+      "rect": [
+        886,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/12/1",
+      "rect": [
+        954,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/12/1",
+      "rect": [
+        1022,
+        1022,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/12/0",
+      "rect": [
+        2,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/12/1",
+      "rect": [
+        70,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/12/2",
+      "rect": [
+        138,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 12,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/13/0/0",
+      "rect": [
+        206,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/0/1",
+      "rect": [
+        274,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/1/0",
+      "rect": [
+        342,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/1/1",
+      "rect": [
+        410,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/2/0",
+      "rect": [
+        478,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/2/1",
+      "rect": [
+        546,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/3/0",
+      "rect": [
+        614,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/13/3/1",
+      "rect": [
+        682,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/13/0",
+      "rect": [
+        750,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/13/0",
+      "rect": [
+        818,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/13/1",
+      "rect": [
+        886,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/13/1",
+      "rect": [
+        954,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/13/0",
+      "rect": [
+        1022,
+        1090,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/13/1",
+      "rect": [
+        2,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/13/2",
+      "rect": [
+        70,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 13,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/14/0/0",
+      "rect": [
+        138,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/0/1",
+      "rect": [
+        206,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/1/0",
+      "rect": [
+        274,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/1/1",
+      "rect": [
+        342,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/2/0",
+      "rect": [
+        410,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/2/1",
+      "rect": [
+        478,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/3/0",
+      "rect": [
+        546,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/14/3/1",
+      "rect": [
+        614,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/14/0",
+      "rect": [
+        682,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/14/0",
+      "rect": [
+        750,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/14/1",
+      "rect": [
+        818,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/14/1",
+      "rect": [
+        886,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/14/0",
+      "rect": [
+        954,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/14/1",
+      "rect": [
+        1022,
+        1158,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/14/2",
+      "rect": [
+        2,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 14,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "wall/15/0/0",
+      "rect": [
+        70,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/0/1",
+      "rect": [
+        138,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/1/0",
+      "rect": [
+        206,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/1/1",
+      "rect": [
+        274,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/2/0",
+      "rect": [
+        342,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/2/1",
+      "rect": [
+        410,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/3/0",
+      "rect": [
+        478,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 0,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "wall/15/3/1",
+      "rect": [
+        546,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "wall",
+      "variant": 1,
+      "port": {
+        "profile": "wall",
+        "width": 1,
+        "elevation": 0
+      }
+    },
+    {
+      "id": "pipe/15/0",
+      "rect": [
+        614,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "pipe",
+      "variant": 0,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/15/0",
+      "rect": [
+        682,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "root",
+      "variant": 0,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "pipe/15/1",
+      "rect": [
+        750,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "pipe",
+      "variant": 1,
+      "port": {
+        "profile": "pipe",
+        "width": 0.18,
+        "elevation": 0.35
+      }
+    },
+    {
+      "id": "root/15/1",
+      "rect": [
+        818,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "root",
+      "variant": 1,
+      "port": {
+        "profile": "root",
+        "width": 0.1,
+        "elevation": 0.08
+      }
+    },
+    {
+      "id": "trellis/15/0",
+      "rect": [
+        886,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "conservatory-trellis",
+      "variant": 0,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/15/1",
+      "rect": [
+        954,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "conservatory-trellis",
+      "variant": 1,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "trellis/15/2",
+      "rect": [
+        1022,
+        1226,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "mask": 15,
+      "profile": "conservatory-trellis",
+      "variant": 2,
+      "ports": [
+        {
+          "direction": "north",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "north",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "east",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "south",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-trellis",
+          "width": 0.1,
+          "edgeOffset": 0.5
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.1875
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glazing-rail",
+          "width": 0.05,
+          "edgeOffset": 0.8125
+        },
+        {
+          "direction": "west",
+          "profile": "conservatory-glass",
+          "width": 0.625,
+          "edgeOffset": 0.5
+        }
+      ]
+    },
+    {
+      "id": "plant/0",
+      "rect": [
+        2,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 0
+    },
+    {
+      "id": "planter/0",
+      "rect": [
+        70,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 0
+    },
+    {
+      "id": "soil/0",
+      "rect": [
+        138,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 0
+    },
+    {
+      "id": "moss/0",
+      "rect": [
+        206,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 0
+    },
+    {
+      "id": "plant/1",
+      "rect": [
+        274,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 1
+    },
+    {
+      "id": "planter/1",
+      "rect": [
+        342,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 1
+    },
+    {
+      "id": "soil/1",
+      "rect": [
+        410,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 1
+    },
+    {
+      "id": "moss/1",
+      "rect": [
+        478,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 1
+    },
+    {
+      "id": "plant/2",
+      "rect": [
+        546,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 2
+    },
+    {
+      "id": "planter/2",
+      "rect": [
+        614,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 2
+    },
+    {
+      "id": "soil/2",
+      "rect": [
+        682,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 2
+    },
+    {
+      "id": "moss/2",
+      "rect": [
+        750,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "variant": 2
+    },
+    {
+      "id": "workstation/0",
+      "rect": [
+        818,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "door/0",
+      "rect": [
+        886,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "jamb/0",
+      "rect": [
+        954,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "workstation/1",
+      "rect": [
+        1022,
+        1294,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "door/1",
+      "rect": [
+        2,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "jamb/1",
+      "rect": [
+        70,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "workstation/2",
+      "rect": [
+        138,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "door/2",
+      "rect": [
+        206,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "jamb/2",
+      "rect": [
+        274,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "workstation/3",
+      "rect": [
+        342,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "door/3",
+      "rect": [
+        410,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "jamb/3",
+      "rect": [
+        478,
+        1362,
+        64,
+        64
+      ],
+      "footprint": [
+        1,
+        1
+      ]
+    }
+  ],
+  "floorPhase": "8x8 mirrored material phase; adjacent phases advance by one in world cell coordinates",
+  "wallPhase": "2x2 mirrored material phase; variant marks never touch endpoints",
+  "glazingVariants": [
+    "intact",
+    "broken pane",
+    "open pane"
+  ],
+  "cornerTiles": "Wall masks with two adjacent exposed edges contain joined corner trim; all16 masks supported",
+  "doorTiles": "Each threshold/jamb piece occupies one cell or less; orientation0=north then clockwise"
+}

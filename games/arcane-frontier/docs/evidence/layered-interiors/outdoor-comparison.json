@@ -1,0 +1,13 @@
+{
+  "identicalPixels": true,
+  "worldRect": [
+    0,
+    164,
+    390,
+    684
+  ],
+  "acceptedCapture": "docs/evidence/seamless-study/glasshouse-phone.png",
+  "currentCapture": "docs/evidence/layered-interiors/outdoor-regression.png",
+  "acceptedSha256": "bf268766155dd42bc693c622da7cac497107e71d5e1474717def2812872f3740",
+  "currentSha256": "ad32c5a77dcf450a17f12e81b73123454e0902ff498c9e48e1c56832705b6916"
+}

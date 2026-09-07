@@ -1,0 +1,170 @@
+[
+  {
+    "label": "Back",
+    "role": "button",
+    "x": 4,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "About this art study",
+    "role": "button",
+    "x": 312,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "Glasshouse",
+    "role": "checkbox",
+    "x": 50.53354263305664,
+    "y": 62,
+    "width": 133.9375,
+    "height": 48
+  },
+  {
+    "label": "Reed archive",
+    "role": "checkbox",
+    "x": 188.4788818359375,
+    "y": 62,
+    "width": 120.984375,
+    "height": 48
+  },
+  {
+    "label": "Kiln orchard",
+    "role": "checkbox",
+    "x": 121.50733947753906,
+    "y": 110,
+    "width": 116.984375,
+    "height": 48
+  },
+  {
+    "label": "Glasshouse landscape",
+    "role": "group",
+    "x": 0,
+    "y": 164,
+    "width": 360,
+    "height": 480
+  },
+  {
+    "label": "Inspect Work lantern",
+    "role": "button",
+    "x": 99.69979095458984,
+    "y": 179.18264770507812,
+    "width": 68.00000762939453,
+    "height": 92.796875
+  },
+  {
+    "label": "Inspect Allocation valve",
+    "role": "button",
+    "x": 209.79136657714844,
+    "y": 169.38514709472656,
+    "width": 68.00001525878906,
+    "height": 92.79685974121094
+  },
+  {
+    "label": "Inspect Conservatory instrument",
+    "role": "button",
+    "x": 149.05126953125,
+    "y": 297.8531494140625,
+    "width": 68,
+    "height": 92.796875
+  },
+  {
+    "label": "Inspect Rune sentinel",
+    "role": "button",
+    "x": 111.777099609375,
+    "y": 398.6594543457031,
+    "width": 68,
+    "height": 92.796875
+  },
+  {
+    "label": "Inspect Research lectern",
+    "role": "button",
+    "x": 83.52916717529297,
+    "y": 514.8115844726562,
+    "width": 68.00000762939453,
+    "height": 92.796875
+  },
+  {
+    "label": "Inspect Specimen",
+    "role": "button",
+    "x": 238.08546447753906,
+    "y": 463.54876708984375,
+    "width": 67.99998474121094,
+    "height": 92.796875
+  },
+  {
+    "label": "New layout",
+    "role": "button",
+    "x": 207.3053741455078,
+    "y": 648,
+    "width": 140.68748474121094,
+    "height": 48
+  },
+  {
+    "label": "Terrain only",
+    "role": "checkbox",
+    "x": 12,
+    "y": 696,
+    "width": 114.5,
+    "height": 48
+  },
+  {
+    "label": "Grayscale",
+    "role": "checkbox",
+    "x": 134.5124969482422,
+    "y": 696,
+    "width": 99.28125,
+    "height": 48
+  },
+  {
+    "label": "Allocation valve",
+    "role": "checkbox",
+    "x": 12,
+    "y": 863,
+    "width": 164.34375,
+    "height": 48
+  },
+  {
+    "label": "Work lantern",
+    "role": "checkbox",
+    "x": 182.35784912109375,
+    "y": 863,
+    "width": 144.765625,
+    "height": 48
+  },
+  {
+    "label": "Conservatory instrument",
+    "role": "checkbox",
+    "x": 12,
+    "y": 911,
+    "width": 227.578125,
+    "height": 48
+  },
+  {
+    "label": "Rune sentinel",
+    "role": "checkbox",
+    "x": 12,
+    "y": 959,
+    "width": 149.703125,
+    "height": 48
+  },
+  {
+    "label": "Specimen",
+    "role": "checkbox",
+    "x": 167.71737670898438,
+    "y": 959,
+    "width": 123.875,
+    "height": 48
+  },
+  {
+    "label": "Research lectern",
+    "role": "checkbox",
+    "x": 12,
+    "y": 1007,
+    "width": 169.71875,
+    "height": 48
+  }
+]

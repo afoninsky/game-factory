@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "kind": "location-framework-evidence-retention",
+  "date": "2026-09-07",
+  "archiveRoot": ".gf/worktree-archives/arcane-frontier-art-20260907",
+  "manifest": ".gf/worktree-archives/arcane-frontier-art-20260907/manifest.json",
+  "manifestSha256": "8f817756e98e8293f45eb3d0470a3befe75fec0c035f043a73b831951ee95ed8",
+  "files": 550,
+  "bytes": 2035643134,
+  "verified": "Every retained file SHA-256 matched source before worktree removal.",
+  "pathMapping": {
+    "historicalWorktree": "/home/codex/projects/games-factory-arcane-frontier-art",
+    "historicalPrefix": ".gf/",
+    "retainedPrefix": ".gf/worktree-archives/arcane-frontier-art-20260907/gf/",
+    "rule": "Strip the historical worktree prefix when absolute, then replace the initial .gf/ with retainedPrefix. Never rewrite immutable historical receipt bytes."
+  },
+  "retained": "All local art-worktree .gf regular files, including accepted and rejected build artifacts, raw logs, recovered source and browser evidence. Historical/rejected files do not supersede committed owner acceptance.",
+  "excluded": [
+    ".gf/authoring-tools/ (reproducible venv)",
+    "games/arcane-frontier/tool/__pycache__/ (reproducible Python cache)"
+  ],
+  "portableEntryPoint": "location-framework-handoff.md",
+  "portableEvidence": "../evidence/buried-conservatory/handoff-verification.json",
+  "freshClone": "The ignored host archive is not copied by Git. Committed source, four PNG inputs, atlas, manifests, acceptance and screenshots are sufficient to understand and rebuild using the handoff commands. Old binaries/raw logs require this host archive.",
+  "preview": "Stopped after equivalent current-main build; future work starts its own gf preview.",
+  "noReleaseOrNextPhase": true
+}

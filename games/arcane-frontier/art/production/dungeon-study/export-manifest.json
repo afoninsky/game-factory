@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "status": "dungeon-biome-assets-awaiting-assembled-review",
+  "exporter": "tool/export_dungeon_art.py",
+  "exporterSha256": "e4a5d46463db273431e3c534200d37a5fd4a88709af79c612e5a66e44f5369f2",
+  "sharedSurfaceExporter": "tool/export_seamless_art.py",
+  "sharedSurfaceExporterSha256": "eaa4cd88d351d1e4360f813dfb2a1e452b42be555e738d099e2c838cc07af6b1",
+  "authoringDependencies": {
+    "Pillow": "12.3.0",
+    "numpy": "2.5.3"
+  },
+  "sources": [
+    {
+      "id": "vault_floor",
+      "path": "art/production/dungeon-study/vault_floor-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-fcf37be3-660f-42b3-b551-8eab1e6402d1.png",
+      "sha256": "c2978d5731bd3ff599073be0b9a7e0e07e3e54fd1310886ca1d9b12179392658",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB"
+    },
+    {
+      "id": "wall_stone",
+      "path": "art/production/dungeon-study/wall_stone-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-f14f58a1-bd8a-4303-95e4-30f13c3c39c3.png",
+      "sha256": "0877eb21b618ee3a7f14e3b70b024c89594a78198c9e38764fea7484386d43ca",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGB"
+    },
+    {
+      "id": "broken_arch",
+      "path": "art/production/dungeon-study/broken_arch-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-9b84d011-d4e7-48ac-8f62-b960ee957b77.png",
+      "sha256": "1e57eeb699ac7d8d75c04fdfd6f0bca7bacc40ab9965eb5f7c31ebbbabfdc9c8",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha": {
+        "transparent": 1055456,
+        "partial": 516543,
+        "opaque": 517,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": false,
+        "visibleBounds": [
+          0,
+          21,
+          1221,
+          1228
+        ]
+      }
+    },
+    {
+      "id": "archive_shelves",
+      "path": "art/production/dungeon-study/archive_shelves-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-968bf4a6-a8fa-4973-9004-8c7cd7ce694a.png",
+      "sha256": "44fd33dfc704e5d3bdf721879afd174e60cf93d289d6a7fba459b39313b92e1f",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha": {
+        "transparent": 885539,
+        "partial": 686375,
+        "opaque": 602,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": false,
+        "visibleBounds": [
+          0,
+          39,
+          1230,
+          1190
+        ]
+      }
+    },
+    {
+      "id": "copper_pipe_cluster",
+      "path": "art/production/dungeon-study/copper_pipe_cluster-master.png",
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-d27f83c8-e700-4c8d-bcdd-f41344bf7c32.png",
+      "sha256": "8804dfe88d18e5b1f1b92e7607be0c1a69a5a182eca9646e1b73c8de023fd120",
+      "size": [
+        1254,
+        1254
+      ],
+      "mode": "RGBA",
+      "alpha": {
+        "transparent": 941380,
+        "partial": 630724,
+        "opaque": 412,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": false,
+        "visibleBounds": [
+          0,
+          20,
+          1218,
+          1254
+        ]
+      }
+    }
+  ],
+  "assets": [
+    {
+      "id": "vault_floor",
+      "kind": "material",
+      "path": "assets/images/seamless_study/vault_floor.png",
+      "source": "art/production/dungeon-study/vault_floor-master.png",
+      "sha256": "215edb22b8f00f8ad580c60ca4c6b693e5718d5f570f9a43c05308228549eec3",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "min": 255,
+        "max": 255,
+        "perimeterTransparent": false,
+        "visibleBounds": [
+          0,
+          0,
+          512,
+          512
+        ]
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "seamMethod": "Full master resampled to 512px; shared 64px smoothstep overlap on both axes; 448px result resampled to 512px; no mirroring",
+      "seamsMaster": {
+        "meanInteriorAdjacentRgbDeltaX": 6.4344,
+        "meanInteriorAdjacentRgbDeltaY": 6.514,
+        "meanWrapRgbDeltaX": 10.2145,
+        "meanWrapRgbDeltaY": 14.2076,
+        "wrapToInteriorRatioX": 1.5875,
+        "wrapToInteriorRatioY": 2.1811
+      },
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 6.9186,
+        "meanInteriorAdjacentRgbDeltaY": 6.823,
+        "meanWrapRgbDeltaX": 9.7943,
+        "meanWrapRgbDeltaY": 13.9408,
+        "wrapToInteriorRatioX": 1.4157,
+        "wrapToInteriorRatioY": 2.0432
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 5.6567,
+        "meanInteriorAdjacentRgbDeltaY": 5.5592,
+        "meanWrapRgbDeltaX": 8.0345,
+        "meanWrapRgbDeltaY": 5.888,
+        "wrapToInteriorRatioX": 1.4204,
+        "wrapToInteriorRatioY": 1.0591
+      }
+    },
+    {
+      "id": "wall_stone",
+      "kind": "material",
+      "path": "assets/images/seamless_study/wall_stone.png",
+      "source": "art/production/dungeon-study/wall_stone-master.png",
+      "sha256": "810d92ae1164a064d009b370385cc57202fb8923f6b9e9009785d922502fc937",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "min": 255,
+        "max": 255,
+        "perimeterTransparent": false,
+        "visibleBounds": [
+          0,
+          0,
+          512,
+          512
+        ]
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "seamMethod": "Full master resampled to 512px; shared 64px smoothstep overlap on both axes; 448px result resampled to 512px; no mirroring",
+      "seamsMaster": {
+        "meanInteriorAdjacentRgbDeltaX": 5.8456,
+        "meanInteriorAdjacentRgbDeltaY": 7.4934,
+        "meanWrapRgbDeltaX": 7.3525,
+        "meanWrapRgbDeltaY": 8.0505,
+        "wrapToInteriorRatioX": 1.2578,
+        "wrapToInteriorRatioY": 1.0743
+      },
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 5.9941,
+        "meanInteriorAdjacentRgbDeltaY": 7.2808,
+        "meanWrapRgbDeltaX": 7.0905,
+        "meanWrapRgbDeltaY": 7.4974,
+        "wrapToInteriorRatioX": 1.1829,
+        "wrapToInteriorRatioY": 1.0298
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 5.0172,
+        "meanInteriorAdjacentRgbDeltaY": 6.1831,
+        "meanWrapRgbDeltaX": 6.972,
+        "meanWrapRgbDeltaY": 6.6087,
+        "wrapToInteriorRatioX": 1.3896,
+        "wrapToInteriorRatioY": 1.0688
+      }
+    },
+    {
+      "id": "broken_arch",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/broken_arch.png",
+      "source": "art/production/dungeon-study/broken_arch-master.png",
+      "sha256": "3d46d0b45dbced7773a4ade092a7f05770c16e5bfa5bc18cc0c58cd32975f8e3",
+      "size": [
+        768,
+        759
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 2331648,
+      "alpha": {
+        "transparent": 387831,
+        "partial": 194121,
+        "opaque": 960,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          751
+        ]
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9894598155467721
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "sourceTrim": [
+        0,
+        21,
+        1221,
+        1228
+      ],
+      "resampledContentSize": [
+        752,
+        743
+      ],
+      "paddingPx": 8,
+      "extraction": "Native source alpha retained; alpha-bounds trim; uniform premultiplied Lanczos downsample; transparent padding",
+      "phoneValidationBounds": [
+        63,
+        108
+      ]
+    },
+    {
+      "id": "archive_shelves",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/archive_shelves.png",
+      "source": "art/production/dungeon-study/archive_shelves-master.png",
+      "sha256": "009a4cc94ba3ce6d34297d6fd30a9fd44ddda39345e32318e35c504e631eae90",
+      "size": [
+        768,
+        720
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 2211840,
+      "alpha": {
+        "transparent": 295825,
+        "partial": 256129,
+        "opaque": 1006,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          760,
+          707
+        ]
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9888888888888889
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "sourceTrim": [
+        0,
+        39,
+        1230,
+        1190
+      ],
+      "resampledContentSize": [
+        752,
+        704
+      ],
+      "paddingPx": 8,
+      "extraction": "Native source alpha retained; alpha-bounds trim; uniform premultiplied Lanczos downsample; transparent padding",
+      "phoneValidationBounds": [
+        76,
+        50
+      ]
+    },
+    {
+      "id": "copper_pipe_cluster",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/copper_pipe_cluster.png",
+      "source": "art/production/dungeon-study/copper_pipe_cluster-master.png",
+      "sha256": "5a18ce94722985dd31a1fd5a61b3d131e6fbf819866105b22afda3e52ea26e48",
+      "size": [
+        758,
+        768
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 2328576,
+      "alpha": {
+        "transparent": 347865,
+        "partial": 233157,
+        "opaque": 1122,
+        "min": 0,
+        "max": 255,
+        "perimeterTransparent": true,
+        "visibleBounds": [
+          8,
+          8,
+          750,
+          760
+        ]
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9895833333333334
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "sourceTrim": [
+        0,
+        20,
+        1218,
+        1254
+      ],
+      "resampledContentSize": [
+        742,
+        752
+      ],
+      "paddingPx": 8,
+      "extraction": "Native source alpha retained; alpha-bounds trim; uniform premultiplied Lanczos downsample; transparent padding",
+      "phoneValidationBounds": [
+        76,
+        100
+      ]
+    }
+  ],
+  "totalDecodedBytesRgba8": 8969216,
+  "validationImages": [
+    {
+      "path": "art/production/dungeon-study/alpha-validation.png",
+      "sha256": "840b01fdd2055f46b3ceebad9eff90d6a14a7ecbd9a650a5941ce4eee493cc9c"
+    },
+    {
+      "path": "art/production/dungeon-study/terrain-repeat-validation.png",
+      "sha256": "cc60031937d9bc942a3418b07069022d80e2845231330a000667bb6a4d4b6926"
+    }
+  ],
+  "limitations": [
+    "Native source alpha includes partial transparency and colored silhouette pixels; retained without chroma reconstruction.",
+    "Boundary metrics measure seam discontinuity, not subjective repetition or owner acceptance.",
+    "Center-bottom pivots are presentation anchors, not collision footprints or modular wall sockets.",
+    "Architecture is an unsplit illustration; renderer must prevent it obscuring interaction cues."
+  ]
+}

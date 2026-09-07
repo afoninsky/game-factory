@@ -71,3 +71,10 @@ focus emulation can otherwise make visibility evidence misleading.
 Use the current factory tooling and device configuration. No historical command,
 private build or research receipt grants a remote push, public release, new
 capability or additional product scope.
+
+## Location framework handoff
+
+The accepted Buried Conservatory foundation is a separate presentation track.
+Use [its implementation handoff](location-framework-handoff.md) for the source,
+assets, immutable acceptance, verification and exact deferred next objective.
+The study routes do not replace training gameplay or alter the M1/W2/B1 contracts.

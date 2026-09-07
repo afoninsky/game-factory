@@ -1,0 +1,40 @@
+{
+  "scope": "Buried Conservatory branching seed41; owner visual acceptance pending; loop/spine neutral",
+  "productSourceSha256": "489d930dc989eb67a1627bf69538c06c2956e65e42db5c0a0b6c77640db443a4",
+  "previewUrl": "http://192.168.1.110:48591/#/conservatory-study",
+  "previewArtifact": {
+    "health": "verified",
+    "path": "/home/codex/projects/games-factory-arcane-frontier-art/.gf/artifacts/arcane-frontier/333d8f9cb8c33f943c5066fff7df1e25c2202835d7b00475926547fe8f0d730a/web/web-release.tar.gz",
+    "sha256": "495443ed783445eae7b195c3c1cba734e31e73ba0cbeeb7fff49474a1824eb98"
+  },
+  "android": {
+    "path": ".gf/artifacts/arcane-frontier/8ee5e87398bfbfa5d1d9a35b1fb9e1b1bd323d5f19af1584c4f9259b3700670a/android/app-debug.apk",
+    "sha256": "148dd5108dc9959c70e6afe625cf4470673e1e6355665804477200c4231893a6",
+    "build": "passed",
+    "clusterRun": "gf-20260907T162307Z-1351937-13951",
+    "physicalDeviceTested": false
+  },
+  "checks": {
+    "analysis": "clean",
+    "testsPassed": 222,
+    "renderedSeamCases": 34304,
+    "clusterRun": "gf-20260907T161853Z-1348353-8410",
+    "log": ".gf/conservatory-check-7.log"
+  },
+  "browser": {
+    "cases": 7,
+    "runtimeErrors": 0,
+    "log": ".gf/conservatory-browser-7.log",
+    "record": "browser-check.json"
+  },
+  "independentGrid": "independent-verification.json",
+  "independentGlazingPorts": "independent-glazing-ports.json",
+  "independentVisualStatus": "READY_FOR_OWNER_VISUAL_REVIEW",
+  "visualReview": "independent-visual-review.md",
+  "atlas": "d98240605c00e848a9471801c5fb88b8c091ca4be0638bac2c207fc1b49e474b",
+  "limits": [
+    "Clean formal interior; repeated planting cadence; modest ruin/danger atmosphere remain owner art-direction judgments.",
+    "This isolated route does not replace training gameplay.",
+    "Android compile passed; physical-device performance and production integration are not established."
+  ]
+}

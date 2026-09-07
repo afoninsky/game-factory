@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "kind": "accepted-location-framework-handoff-verification",
+  "date": "2026-09-07",
+  "scope": "Current-main integration, preservation, packaging cleanup and durable handoff; no next-phase implementation or release",
+  "baseMainCommit": "f5f55c66e7c6f882cae7479e542dd2a1b9dd374c",
+  "productSourceSha256": "cc3a91cc9ccab9505ea8b222c29e5447268c4f8246d26cd40871a77d1ffe4f90",
+  "ownerAcceptance": {
+    "path": "owner-acceptance.json",
+    "sha256": "8b3775e15342105374016cdd9504146a333c6bf28ba0248c7710c0659b311092"
+  },
+  "checks": {
+    "command": "./tool/gf check-game arcane-frontier",
+    "runner": "Kubernetes",
+    "clusterRun": "gf-20260907T170525Z-1392196-9887",
+    "testsPassed": 265,
+    "analysis": "No issues found",
+    "renderedSeamCases": 34304,
+    "log": ".gf/handoff-check.log",
+    "logSha256": "faeec2e80b0357b32dbbdcdd1993af658292461585c61b3135406a97baef2d9e"
+  },
+  "independentConstruction": {
+    "method": "Independent cardinal BFS, complete accepted neutral branching seed41 equality, and atlas/glazing contract verification",
+    "exactAcceptedGrid": true,
+    "walkCells": 290,
+    "floodReached": 290,
+    "reservedCells": 184,
+    "reachableApproaches": 2,
+    "obstacles": 12,
+    "doorAssemblies": 9,
+    "singleCellTiles": 328,
+    "recordSha256": "30434d832442b16573f382b13cd8cb44e98b3fa335444d092ac599a52763fbd1",
+    "atlasSha256": "d98240605c00e848a9471801c5fb88b8c091ca4be0638bac2c207fc1b49e474b",
+    "matchedDirectedGlazingPorts": 270,
+    "acceptedBaseline": {
+      "receiptSha256": "8b3775e15342105374016cdd9504146a333c6bf28ba0248c7710c0659b311092",
+      "acceptedFilesChecked": 19,
+      "sourceAssetsChecked": 4,
+      "retainedKitCopiesChecked": 2,
+      "linkedReceiptsChecked": 2,
+      "exactAcceptedArt": true
+    }
+  },
+  "browser": {
+    "cases": 7,
+    "runtimeErrors": 0,
+    "pixelComparisons": [
+      {
+        "file": "structure.png",
+        "size": [
+          720,
+          1120
+        ],
+        "pixelsIdentical": true
+      },
+      {
+        "file": "environment.png",
+        "size": [
+          720,
+          1120
+        ],
+        "pixelsIdentical": true
+      },
+      {
+        "file": "finalView.png",
+        "size": [
+          720,
+          1120
+        ],
+        "pixelsIdentical": true
+      },
+      {
+        "file": "phone.png",
+        "size": [
+          360,
+          800
+        ],
+        "pixelsIdentical": true
+      },
+      {
+        "file": "phone-detail.png",
+        "size": [
+          360,
+          800
+        ],
+        "pixelsIdentical": true
+      },
+      {
+        "file": "landscape.png",
+        "size": [
+          960,
+          540
+        ],
+        "pixelsIdentical": true
+      },
+      {
+        "file": "tile-catalog.png",
+        "size": [
+          1024,
+          1440
+        ],
+        "pixelsIdentical": true
+      }
+    ],
+    "interactionChecks": "Both phone zooms preserve exact floor and blocked-cell input, reachable fixture approaches, exit navigation and 48-screen-pixel targets",
+    "rawRecord": ".gf/handoff-browser/browser-check.json",
+    "rawRecordSha256": "6a68bb02afc095f69370b3fe0db1df971647f86961a3414afee61727af1298f4"
+  },
+  "builds": {
+    "web": {
+      "artifact": "/home/codex/projects/games-factory-arcane-frontier-art/.gf/artifacts/arcane-frontier/7b92798cd917c65731e0469f7bff5d57763b74cacf927105dfbdd036299bf50a/web/web-release.tar.gz",
+      "sha256": "77970dfab465ab16a26a6265d02a9f37585420a1824ac0161497591025526e3e",
+      "retiredCutoutAssetsBundled": false,
+      "acceptedSourceAssetsMatched": [
+        "floor-material.png",
+        "plant-rosette.png",
+        "wall-material.png",
+        "workstation.png"
+      ]
+    },
+    "android": {
+      "artifact": "/home/codex/projects/games-factory-arcane-frontier-art/.gf/artifacts/arcane-frontier/b72217098a68fcac5607c40441dcf5219876f395ff3c61dfdd71aacd21c9dbc9/android/app-debug.apk",
+      "sha256": "cefdf35818d6055ee7d4d2b698cb503692264b020aedf6993a3decef466198c4",
+      "retiredCutoutAssetsBundled": false,
+      "acceptedSourceAssetsMatched": [
+        "floor-material.png",
+        "plant-rosette.png",
+        "wall-material.png",
+        "workstation.png"
+      ]
+    }
+  },
+  "linkedReceiptNegativeProbes": [
+    {
+      "case": "reject mutated verification receipt",
+      "passed": true
+    },
+    {
+      "case": "reject mutated typedFeedback receipt",
+      "passed": true
+    }
+  ],
+  "knowledge": {
+    "status": "VALID_CURRENT",
+    "current": true,
+    "documents": 13,
+    "record": ".gf/handoff-final-knowledge.json"
+  },
+  "workflow": {
+    "goal": "arcane-frontier-59417ef636f40e01",
+    "status": "COMPLETED",
+    "phase": "VERIFIED",
+    "nextAction": null,
+    "historicalEvidenceCurrent": false,
+    "explanation": "The completed owner-reviewed goal retains its original pre-integration source and knowledge hashes. Current main includes newer combat/progression work and removal of the retired route/bundle; this receipt separately proves current-main visual equivalence. Do not reopen or rewrite the completed goal to disguise that provenance."
+  },
+  "cleanup": {
+    "retiredRoute": "/legacy-art-study",
+    "retiredSource": "Retained as clearly labelled historical source; no default training-game change",
+    "preview": "Stopped after fresh verification; recorded URLs are historical",
+    "retentionRecord": "../../implementation/location-framework-retention.json"
+  },
+  "limitations": [
+    "Conservatory planner is fixed to branching seed 41; loop and spine remain neutral.",
+    "Topology grammar is bounded; seeds reflect embeddings and vary safe decoration.",
+    "Runtime atlas baking has not been profiled on a physical device; no physical-device runtime or performance claim.",
+    "This isolated study does not integrate training gameplay, saves, encounters or closed-door behavior.",
+    "Accepted formal planting cadence and restrained ruin/danger are retained."
+  ],
+  "nextObjective": {
+    "text": "Apply the same accepted Conservatory kit to loop and spine while preserving the branching golden slice; no new biome or gameplay integration.",
+    "started": false,
+    "authorizedByThisHandoff": false
+  },
+  "releaseWorkPerformed": false,
+  "remotePushPerformed": false
+}

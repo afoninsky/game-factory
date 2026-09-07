@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "method": "built-in image_gen precise background extraction",
+  "reason": "Initial illustrations contained opaque checkerboard backgrounds and were rejected as runtime sprites.",
+  "prompt": "Edit this exact image: remove the white-and-gray checkerboard background completely and return the unchanged illustrated object as a transparent-background PNG with a real RGBA alpha channel. Preserve all original object colors, details, silhouette, and proportions. Every exterior background pixel must have alpha=0, not white or a drawn checkerboard. Remove the checkerboard from interior openings as well: gaps between shelves, beneath desks, inside the doorway and between structural pipes/ribs must be genuinely transparent. Preserve glass as translucent glass where present. Do not draw any replacement backdrop, checkerboard, floor, shadow card or color matte. Do not redesign the object. This is background extraction for a runtime game sprite.",
+  "inputDirectory": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb",
+  "inputs": {
+    "conservatory_edge": "exec-15632c41-6a87-48eb-b0e4-cf516d9ac221.png",
+    "archive_edge": "exec-32fec229-6121-4cb9-80d4-938fa08c9d5b.png",
+    "service_edge": "exec-5093ee28-14ff-49cf-8a9f-a76126f0c027.png",
+    "threshold_arch": "exec-13b8ae45-b67c-45a1-8bbe-6dcaa73d739b.png",
+    "conservatory_station": "exec-bdf5c0cb-3886-4502-b102-cd2b6f23fdfd.png",
+    "archive_station": "exec-6cca6f48-dc09-4284-bab9-af3473c46fa0.png",
+    "service_station": "exec-baf034e6-c776-45e1-bb9a-2b5c7b86790d.png"
+  },
+  "outcome": "All seven edits remained RGB. Their artwork was retained; alpha was subsequently extracted by the owner-authorized deterministic exporter, not supplied by the generator.",
+  "outputs": {
+    "conservatory_edge": "exec-b2cdf4ab-bdfe-4b62-8be2-d5a533e68e96.png",
+    "archive_edge": "exec-08b3a3e6-e53d-4246-87a9-735aa598da0b.png",
+    "service_edge": "exec-ee5db4fb-5ff0-477a-9d86-9b178207e846.png",
+    "threshold_arch": "exec-0cf59d6e-1127-4537-8b1e-3b99c9a0f8f3.png",
+    "conservatory_station": "exec-9a7e474b-8c1c-44e9-9403-60b8b38210ab.png",
+    "archive_station": "exec-84893dd4-e882-4282-8e4b-c64d8e16de61.png",
+    "service_station": "exec-74bc57ac-3f58-4d42-82ec-38858cadfa5d.png"
+  },
+  "doorwayReplacement": "doorway-correction.json records the wider doorway used instead of the tall extraction edit."
+}

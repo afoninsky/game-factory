@@ -1,0 +1,114 @@
+[
+  {
+    "label": "Back",
+    "role": "button",
+    "x": 4,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "About this art study",
+    "role": "button",
+    "x": 342,
+    "y": 4,
+    "width": 48,
+    "height": 48
+  },
+  {
+    "label": "Interiors",
+    "role": "checkbox",
+    "x": 85.09223937988281,
+    "y": 62,
+    "width": 114.390625,
+    "height": 48
+  },
+  {
+    "label": "Outdoors",
+    "role": "checkbox",
+    "x": 207.48599243164062,
+    "y": 62,
+    "width": 97.40625,
+    "height": 48
+  },
+  {
+    "label": "Conservatory",
+    "role": "checkbox",
+    "x": 53.696014404296875,
+    "y": 110,
+    "width": 110.25,
+    "height": 48
+  },
+  {
+    "label": "Archive",
+    "role": "checkbox",
+    "x": 167.95213317871094,
+    "y": 110,
+    "width": 69.890625,
+    "height": 48
+  },
+  {
+    "label": "Service hall",
+    "role": "checkbox",
+    "x": 241.84645080566406,
+    "y": 110,
+    "width": 94.45310974121094,
+    "height": 48
+  },
+  {
+    "label": "New layout",
+    "role": "button",
+    "x": 237.3053741455078,
+    "y": 688,
+    "width": 140.68748474121094,
+    "height": 48
+  },
+  {
+    "label": "Structure only",
+    "role": "checkbox",
+    "x": 12,
+    "y": 736,
+    "width": 153.53125,
+    "height": 48
+  },
+  {
+    "label": "Environment only",
+    "role": "checkbox",
+    "x": 173.5315704345703,
+    "y": 736,
+    "width": 155.28123474121094,
+    "height": 48
+  },
+  {
+    "label": "Grayscale",
+    "role": "checkbox",
+    "x": 12,
+    "y": 784,
+    "width": 99.28125,
+    "height": 48
+  },
+  {
+    "label": "Propagation bench",
+    "role": "checkbox",
+    "x": 12,
+    "y": 951,
+    "width": 186.203125,
+    "height": 9
+  },
+  {
+    "label": "Conservatory instrument",
+    "role": "checkbox",
+    "x": 12,
+    "y": 999,
+    "width": 227.578125,
+    "height": 48
+  },
+  {
+    "label": "Work lantern",
+    "role": "checkbox",
+    "x": 12,
+    "y": 1047,
+    "width": 144.765625,
+    "height": 48
+  }
+]

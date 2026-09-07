@@ -1,0 +1,30 @@
+{
+  "oldRect": [
+    0,
+    164,
+    390,
+    684
+  ],
+  "newRect": [
+    0,
+    164,
+    390,
+    684
+  ],
+  "size": [
+    520,
+    390,
+    3
+  ],
+  "identicalPixels": true,
+  "meanAbsoluteChannelDifference": 0.0,
+  "maxChannelDifference": 0,
+  "acceptedCapture": {
+    "path": "docs/evidence/seamless-study/glasshouse-phone.png",
+    "sha256": "bf268766155dd42bc693c622da7cac497107e71d5e1474717def2812872f3740"
+  },
+  "currentCapture": {
+    "path": "docs/evidence/dungeon-study/outdoor-regression.png",
+    "sha256": "ad32c5a77dcf450a17f12e81b73123454e0902ff498c9e48e1c56832705b6916"
+  }
+}

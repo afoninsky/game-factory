@@ -14,6 +14,15 @@ with B1 combat/progression are specified next rulesets; their research instrumen
 are not shipped gameplay.
 This personal noncommercial project has no Google Play publishing authorization.
 
+The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
+That handoff is the entry point for implementation, reusable assets, constraints,
+verification, historical experiments and the exact deferred next objective.
+`/#/conservatory-study` reproduces the accepted branching seed 41 slice;
+`/#/art-study` exposes neutral branching/loop/spine diagnostics. These isolated
+routes do not replace training gameplay or load its saves. The rejected cutout
+route is retired; [the artwork index](art/README.md) distinguishes accepted,
+historical and deferred assets.
+
 ## Work by subject
 
 | Task | Canonical direction | Technical input |

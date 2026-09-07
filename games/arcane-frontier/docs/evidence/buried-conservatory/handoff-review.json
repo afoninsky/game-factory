@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent-location-handoff-review",
+  "status": "PASS_READY_FOR_COMMIT_AND_RETIREMENT",
+  "scope": "Handoff correctness and preservation only; no new art decision, implementation phase or release authority",
+  "baseMainCommit": "f5f55c66e7c6f882cae7479e542dd2a1b9dd374c",
+  "findings": [],
+  "resolvedFinding": {
+    "originalIssue": "The verification receipt was changed after owner acceptance bound its hash",
+    "resolution": "Original bytes restored; current proof and retention separated; strict verifier validates verification and typedFeedback linked receipts",
+    "verificationSha256": "5e36d8a38d93e62300faf7d6afe08810a4d1417a76361af1277861da8ee03a90"
+  },
+  "independentlyVerified": {
+    "currentOwnerAcceptanceClear": true,
+    "acceptedFilesChecked": 19,
+    "acceptedFileMismatches": [],
+    "sourceAssetsChecked": 4,
+    "productionKitCopiesChecked": 2,
+    "linkedReceiptsChecked": 2,
+    "acceptedGridUnchanged": true,
+    "walkCellsReached": 290,
+    "walkCellsTotal": 290,
+    "glazingDirectedPortsMatched": 270,
+    "freshPixelIdenticalViews": [
+      "structure.png",
+      "environment.png",
+      "finalView.png",
+      "phone.png",
+      "phone-detail.png",
+      "landscape.png",
+      "tile-catalog.png"
+    ],
+    "mainInterveningCommitsPreserved": true,
+    "combatAndWorldSeamsPreserved": true,
+    "handoffLinksMissing": [],
+    "legacyRouteAndBundleRetired": true,
+    "archivedSourceClearlyClassified": true,
+    "allFourRuntimeSourcePNGsRetained": true,
+    "sourceRebuildDoesNotDependOnGeneratedImagesDirectory": true,
+    "currentProofOwnerReceiptHashMatches": true,
+    "currentCheckBrowserWebAndroidProofHashesMatchVerifiedArchive": true
+  },
+  "archiveReviewedSnapshot": {
+    "manifestSha256": "8f817756e98e8293f45eb3d0470a3befe75fec0c035f043a73b831951ee95ed8",
+    "filesIndependentlyHashed": 550,
+    "bytesIndependentlyHashed": 2035643134,
+    "mismatches": [],
+    "note": "Root will append this review and refresh the retention manifest once; snapshot counts describe the independently verified archive before that additive refresh."
+  },
+  "retainedProofReviewed": {
+    "testsPassed": 265,
+    "analysis": "clean",
+    "browserCases": 7,
+    "runtimeErrors": 0,
+    "androidAndWebBuilds": "passed; archived identities verified",
+    "retiredCutoutAssetsBundled": false,
+    "workflowHistoricalEvidenceCurrent": false,
+    "workflowExplanation": "Completed historical owner-review goal remains immutable; separate current-main equivalence proof is explicit"
+  },
+  "remainingAuthorizedOperations": [
+    "Copy this review into committed handoff evidence and refresh archive manifest",
+    "Create scoped local commit and fast-forward main",
+    "Verify clean main then retire only the art worktree/branch and stop"
+  ],
+  "limitations": [
+    "Commit, main fast-forward and actual worktree removal occur after this precommit review; they are not claimed completed here.",
+    "No physical-device performance, next-biome implementation or release claim is made."
+  ]
+}

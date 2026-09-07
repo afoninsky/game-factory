@@ -1,0 +1,955 @@
+{
+  "schemaVersion": 1,
+  "status": "assembled-art-study-awaiting-owner-acceptance",
+  "exporter": "tool/export_seamless_art.py",
+  "exporterSha256": "eaa4cd88d351d1e4360f813dfb2a1e452b42be555e738d099e2c838cc07af6b1",
+  "visualReference": {
+    "path": "assets/images/training_menu.webp",
+    "sha256": "1ca966b729b89e89b5a796aeda83a39f1779d6a44f6b0d9e8aa210921c2288d7"
+  },
+  "sources": [
+    {
+      "path": "art/production/seamless-study/materials-master.png",
+      "sha256": "76f72cf701a7142933ae7c2755ee110592d7e3c9379c3356d94246ca46c4ae89",
+      "size": [
+        1536,
+        1024
+      ],
+      "generatedOrigin": null,
+      "editedFrom": null
+    },
+    {
+      "path": "art/production/seamless-study/vegetation-master.png",
+      "sha256": "de5213d6ba8cb6550548d98c7fbd37a1ec132eed22474ef07f73fa54975795f8",
+      "size": [
+        1536,
+        1024
+      ],
+      "generatedOrigin": null,
+      "editedFrom": null
+    },
+    {
+      "path": "art/production/seamless-study/interactables-master.png",
+      "sha256": "c083d4639fd90821eabbc1dd05348df4608e1a6c87fdb2830abd14c45f764df2",
+      "size": [
+        1536,
+        1024
+      ],
+      "generatedOrigin": null,
+      "editedFrom": null
+    },
+    {
+      "path": "art/production/seamless-study/vegetation-matte.png",
+      "sha256": "2e30e9750e7a0cd10acdaee618e410a382422df1714e48ca341cc9bc144184f9",
+      "size": [
+        1536,
+        1024
+      ],
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-c493d8a4-ad8d-4d26-b3c8-f31f555ff054.png",
+      "editedFrom": "vegetation-master.png"
+    },
+    {
+      "path": "art/production/seamless-study/interactables-matte.png",
+      "sha256": "09907830bf3026876d8a4c54a59c29ba87d088b20acbf1e23fcb397a70a99374",
+      "size": [
+        1536,
+        1024
+      ],
+      "generatedOrigin": "/home/codex/.codex/generated_images/01a07b24-cf30-7b10-9fe0-c3b33f351ceb/exec-02abade3-eb0d-41ec-bb69-1fe853489ee9.png",
+      "editedFrom": "interactables-master.png"
+    }
+  ],
+  "assets": [
+    {
+      "id": "fern",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/fern.png",
+      "source": "vegetation-matte.png",
+      "sourceCrop": [
+        0,
+        0,
+        512,
+        496
+      ],
+      "sha256": "e7e38e412bb6b62acfc5d6b3229e8f948c850fac7e66b18887c4dbcd6cc4afc6",
+      "size": [
+        438,
+        420
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 735840,
+      "alpha": {
+        "transparent": 91950,
+        "partial": 3790,
+        "opaque": 88220,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9809523809523809
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        58,
+        56,
+        480,
+        460
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        241.0,
+        5.0,
+        239.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "ivy",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/ivy.png",
+      "source": "vegetation-matte.png",
+      "sourceCrop": [
+        512,
+        0,
+        1000,
+        496
+      ],
+      "sha256": "ac0db3db7c4e4cbc09469c2aeec1cb681d14d21d3089e384130fa84d3e0ee659",
+      "size": [
+        453,
+        293
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 530916,
+      "alpha": {
+        "transparent": 81802,
+        "partial": 3320,
+        "opaque": 47607,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9726962457337884
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        36,
+        187,
+        473,
+        464
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        241.0,
+        5.0,
+        239.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "reeds",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/reeds.png",
+      "source": "vegetation-matte.png",
+      "sourceCrop": [
+        1000,
+        0,
+        1536,
+        496
+      ],
+      "sha256": "58b4046933dceef1154e5ef0341bb3e3a37a7116ac7bf816e386d27fdcc6eb45",
+      "size": [
+        442,
+        386
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 682448,
+      "alpha": {
+        "transparent": 116103,
+        "partial": 4758,
+        "opaque": 49751,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9792746113989638
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        26,
+        90,
+        452,
+        460
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        241.0,
+        5.0,
+        239.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "stump",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/stump.png",
+      "source": "vegetation-matte.png",
+      "sourceCrop": [
+        0,
+        496,
+        528,
+        1024
+      ],
+      "sha256": "463fe7ff1d3dcca5b0b8fa53819503f94ca13fb5987140efacc9fe23b5a4fa04",
+      "size": [
+        462,
+        430
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 794640,
+      "alpha": {
+        "transparent": 105961,
+        "partial": 3965,
+        "opaque": 88734,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9813953488372092
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        58,
+        16,
+        504,
+        430
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        241.0,
+        5.0,
+        238.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "fallen_column",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/fallen_column.png",
+      "source": "vegetation-matte.png",
+      "sourceCrop": [
+        528,
+        496,
+        984,
+        1024
+      ],
+      "sha256": "27072891fa29c533d865a3d9daf0ce0aae2cc3520e67c43529090b087422f806",
+      "size": [
+        409,
+        358
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 585688,
+      "alpha": {
+        "transparent": 72628,
+        "partial": 1671,
+        "opaque": 72123,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9776536312849162
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        36,
+        76,
+        429,
+        418
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        241.0,
+        5.0,
+        239.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "boulders",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/boulders.png",
+      "source": "vegetation-matte.png",
+      "sourceCrop": [
+        984,
+        496,
+        1536,
+        1024
+      ],
+      "sha256": "68ca7df91cac4fced0fb982126bcd540c38fd5e8f32c7aaf6f77e92e7ff09841",
+      "size": [
+        486,
+        341
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 662904,
+      "alpha": {
+        "transparent": 77476,
+        "partial": 2084,
+        "opaque": 86166,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9765395894428153
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        13,
+        97,
+        483,
+        422
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        241.0,
+        5.0,
+        239.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "valve",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/valve.png",
+      "source": "interactables-matte.png",
+      "sourceCrop": [
+        0,
+        0,
+        512,
+        480
+      ],
+      "sha256": "a9c4dcdaa281e286e47c64285e07ff55987a60351dc25e6cfcbeb90529ed6bd6",
+      "size": [
+        379,
+        364
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 551824,
+      "alpha": {
+        "transparent": 63546,
+        "partial": 1188,
+        "opaque": 73222,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.978021978021978
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        127,
+        92,
+        490,
+        440
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        242.0,
+        4.0,
+        235.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "specimen",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/specimen.png",
+      "source": "interactables-matte.png",
+      "sourceCrop": [
+        512,
+        0,
+        1024,
+        480
+      ],
+      "sha256": "17d38301a8878a01de7bc12d38a99a88fd1a22312640bf0c15729e4b58025bc1",
+      "size": [
+        288,
+        415
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 478080,
+      "alpha": {
+        "transparent": 51289,
+        "partial": 673,
+        "opaque": 67558,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.980722891566265
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        128,
+        51,
+        400,
+        450
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        242.0,
+        4.0,
+        235.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "lectern",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/lectern.png",
+      "source": "interactables-matte.png",
+      "sourceCrop": [
+        1024,
+        0,
+        1536,
+        480
+      ],
+      "sha256": "eaadbf1537cd96263283baa7524e9fca82954573edc35184b77dd9a712d3ce64",
+      "size": [
+        391,
+        391
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 611524,
+      "alpha": {
+        "transparent": 59620,
+        "partial": 728,
+        "opaque": 92533,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.979539641943734
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        7,
+        82,
+        382,
+        457
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        242.0,
+        4.0,
+        235.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "lantern",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/lantern.png",
+      "source": "interactables-matte.png",
+      "sourceCrop": [
+        0,
+        480,
+        512,
+        1024
+      ],
+      "sha256": "2d8a16d42d9b7257e1d63975cd05ca714a58e8f6cc0b238f71dce5fadb03a9c8",
+      "size": [
+        232,
+        414
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 384192,
+      "alpha": {
+        "transparent": 41934,
+        "partial": 1198,
+        "opaque": 52916,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9806763285024155
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        172,
+        49,
+        388,
+        447
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        242.0,
+        4.0,
+        235.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "sentinel",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/sentinel.png",
+      "source": "interactables-matte.png",
+      "sourceCrop": [
+        512,
+        480,
+        1024,
+        1024
+      ],
+      "sha256": "f609b3b4274eb5cec8d2ebdeac5d3f8aa004b466e93a0888c1cd8c032d76a40c",
+      "size": [
+        249,
+        457
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 455172,
+      "alpha": {
+        "transparent": 41562,
+        "partial": 638,
+        "opaque": 71593,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9824945295404814
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        116,
+        22,
+        349,
+        463
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        242.0,
+        4.0,
+        235.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": null
+    },
+    {
+      "id": "instrument",
+      "kind": "sprite",
+      "path": "assets/images/seamless_study/instrument.png",
+      "source": "interactables-matte.png",
+      "sourceCrop": [
+        1024,
+        480,
+        1536,
+        1024
+      ],
+      "sha256": "8edfd61640905b6271725e0ee5faf01641d0b6b561d6b7b707f1c44195731bc5",
+      "size": [
+        286,
+        433
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 495352,
+      "alpha": {
+        "transparent": 58198,
+        "partial": 1985,
+        "opaque": 63655,
+        "perimeterTransparent": true
+      },
+      "pivotNormalized": [
+        0.5,
+        0.9815242494226328
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale"
+      ],
+      "trimInsideCrop": [
+        77,
+        52,
+        347,
+        469
+      ],
+      "paddingPx": 8,
+      "sampledMatteRgb": [
+        242.0,
+        4.0,
+        235.0
+      ],
+      "extraction": "hue-gated exterior key plus source-specific magenta/pink enclosed gaps; local edge uncompositing",
+      "protectedSourceEllipse": [
+        1218,
+        729,
+        27,
+        30
+      ]
+    },
+    {
+      "id": "limestone_dust",
+      "kind": "material",
+      "path": "assets/images/seamless_study/limestone_dust.png",
+      "source": "materials-master.png",
+      "sourceCrop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "sha256": "678c6b3e18f1c164e934cdfa90d9cd6c38aebd7901cdc1a7ae74fc78bcbcdee7",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "perimeterTransparent": false
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale",
+        "rotate"
+      ],
+      "seamMethod": "64px smoothstep wrap overlap on each axis; 448px result resampled to 512px; no mirroring",
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 5.3004,
+        "meanInteriorAdjacentRgbDeltaY": 6.0435,
+        "meanWrapRgbDeltaX": 18.2598,
+        "meanWrapRgbDeltaY": 18.6979,
+        "wrapToInteriorRatioX": 3.445,
+        "wrapToInteriorRatioY": 3.0939
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 4.4696,
+        "meanInteriorAdjacentRgbDeltaY": 5.1354,
+        "meanWrapRgbDeltaX": 5.1764,
+        "meanWrapRgbDeltaY": 4.6784,
+        "wrapToInteriorRatioX": 1.1582,
+        "wrapToInteriorRatioY": 0.911
+      }
+    },
+    {
+      "id": "earth",
+      "kind": "material",
+      "path": "assets/images/seamless_study/earth.png",
+      "source": "materials-master.png",
+      "sourceCrop": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "sha256": "02ce02584e74817d721f422a7001b9ba375fe8f769183f60b2bde3c99d6a09e1",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "perimeterTransparent": false
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale",
+        "rotate"
+      ],
+      "seamMethod": "64px smoothstep wrap overlap on each axis; 448px result resampled to 512px; no mirroring",
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 5.8231,
+        "meanInteriorAdjacentRgbDeltaY": 6.5894,
+        "meanWrapRgbDeltaX": 16.1712,
+        "meanWrapRgbDeltaY": 10.8971,
+        "wrapToInteriorRatioX": 2.7771,
+        "wrapToInteriorRatioY": 1.6537
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 4.8322,
+        "meanInteriorAdjacentRgbDeltaY": 5.4943,
+        "meanWrapRgbDeltaX": 5.5775,
+        "meanWrapRgbDeltaY": 5.8236,
+        "wrapToInteriorRatioX": 1.1542,
+        "wrapToInteriorRatioY": 1.0599
+      }
+    },
+    {
+      "id": "moss",
+      "kind": "material",
+      "path": "assets/images/seamless_study/moss.png",
+      "source": "materials-master.png",
+      "sourceCrop": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "sha256": "9ead3071966bc780afac878678420f6554f1aecdd28edf65b6aff343909da91e",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "perimeterTransparent": false
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale",
+        "rotate"
+      ],
+      "seamMethod": "64px smoothstep wrap overlap on each axis; 448px result resampled to 512px; no mirroring",
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 7.9909,
+        "meanInteriorAdjacentRgbDeltaY": 9.0538,
+        "meanWrapRgbDeltaX": 19.8118,
+        "meanWrapRgbDeltaY": 18.0905,
+        "wrapToInteriorRatioX": 2.4793,
+        "wrapToInteriorRatioY": 1.9981
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 6.6084,
+        "meanInteriorAdjacentRgbDeltaY": 7.5266,
+        "meanWrapRgbDeltaX": 6.4382,
+        "meanWrapRgbDeltaY": 9.1087,
+        "wrapToInteriorRatioX": 0.9742,
+        "wrapToInteriorRatioY": 1.2102
+      }
+    },
+    {
+      "id": "water",
+      "kind": "material",
+      "path": "assets/images/seamless_study/water.png",
+      "source": "materials-master.png",
+      "sourceCrop": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "sha256": "65f3784d8a655a95398c31cbaf505a2a02e30822fdf146ec93509f7d382978d0",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "perimeterTransparent": false
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale",
+        "rotate"
+      ],
+      "seamMethod": "64px smoothstep wrap overlap on each axis; 448px result resampled to 512px; no mirroring",
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 1.8345,
+        "meanInteriorAdjacentRgbDeltaY": 2.4278,
+        "meanWrapRgbDeltaX": 9.1693,
+        "meanWrapRgbDeltaY": 8.3776,
+        "wrapToInteriorRatioX": 4.9982,
+        "wrapToInteriorRatioY": 3.4506
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 1.5258,
+        "meanInteriorAdjacentRgbDeltaY": 2.045,
+        "meanWrapRgbDeltaX": 1.597,
+        "meanWrapRgbDeltaY": 1.7637,
+        "wrapToInteriorRatioX": 1.0466,
+        "wrapToInteriorRatioY": 0.8624
+      }
+    },
+    {
+      "id": "ash",
+      "kind": "material",
+      "path": "assets/images/seamless_study/ash.png",
+      "source": "materials-master.png",
+      "sourceCrop": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "sha256": "0270d9770eb83c6e21e41c36bc211524ca542c248df3a5bf358371552e274621",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "perimeterTransparent": false
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale",
+        "rotate"
+      ],
+      "seamMethod": "64px smoothstep wrap overlap on each axis; 448px result resampled to 512px; no mirroring",
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 5.7636,
+        "meanInteriorAdjacentRgbDeltaY": 6.5118,
+        "meanWrapRgbDeltaX": 17.4681,
+        "meanWrapRgbDeltaY": 8.9219,
+        "wrapToInteriorRatioX": 3.0308,
+        "wrapToInteriorRatioY": 1.3701
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 4.7783,
+        "meanInteriorAdjacentRgbDeltaY": 5.4709,
+        "meanWrapRgbDeltaX": 5.0996,
+        "meanWrapRgbDeltaY": 5.7923,
+        "wrapToInteriorRatioX": 1.0672,
+        "wrapToInteriorRatioY": 1.0587
+      }
+    },
+    {
+      "id": "limestone",
+      "kind": "material",
+      "path": "assets/images/seamless_study/limestone.png",
+      "source": "materials-master.png",
+      "sourceCrop": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "sha256": "0aee15cfcaf3d8b29e3ab16858a2806fb583bc928018e6d370b5bd4f59fd9c10",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "decodedBytesRgba8": 1048576,
+      "alpha": {
+        "transparent": 0,
+        "partial": 0,
+        "opaque": 262144,
+        "perimeterTransparent": false
+      },
+      "pivotNormalized": [
+        0.0,
+        0.0
+      ],
+      "allowedTransforms": [
+        "translate",
+        "uniform-scale",
+        "rotate"
+      ],
+      "seamMethod": "64px smoothstep wrap overlap on each axis; 448px result resampled to 512px; no mirroring",
+      "seamsBefore": {
+        "meanInteriorAdjacentRgbDeltaX": 6.1376,
+        "meanInteriorAdjacentRgbDeltaY": 6.667,
+        "meanWrapRgbDeltaX": 11.9245,
+        "meanWrapRgbDeltaY": 14.3613,
+        "wrapToInteriorRatioX": 1.9429,
+        "wrapToInteriorRatioY": 2.1541
+      },
+      "seamsAfter": {
+        "meanInteriorAdjacentRgbDeltaX": 5.0998,
+        "meanInteriorAdjacentRgbDeltaY": 5.5599,
+        "meanWrapRgbDeltaX": 6.0716,
+        "meanWrapRgbDeltaY": 6.1361,
+        "wrapToInteriorRatioX": 1.1906,
+        "wrapToInteriorRatioY": 1.1036
+      }
+    }
+  ],
+  "totalDecodedBytesRgba8": 13260036,
+  "validationImages": [
+    {
+      "path": "art/production/seamless-study/alpha-validation.png",
+      "sha256": "315f9d55ec63c824a5037d45dd22d90579bed70ae0d257b3a6b32e749f53e85e"
+    },
+    {
+      "path": "art/production/seamless-study/terrain-repeat-validation.png",
+      "sha256": "44997185cbb91cf9d6c37f867533a54bd6cdb8c4f2075074a80b392d9c5e8764"
+    }
+  ],
+  "limitations": [
+    "Seam metrics measure boundary discontinuity, not subjective repetition or scene acceptance.",
+    "Sprite collision footprints and gameplay bindings remain integration work.",
+    "Matte removal preserves opaque illustrated glass; it does not reconstruct physically transparent glass."
+  ]
+}

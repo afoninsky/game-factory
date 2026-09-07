@@ -1,0 +1,154 @@
+{
+  "scope": "Neutral grid framework; owner acceptance pending; biome polish paused",
+  "productSourceSha256": "b04e966154792649a6331c5c09b04476eb36ce643bb4287a33d320629e74ef3d",
+  "preview": {
+    "archiveSourceCurrent": false,
+    "artifact": {
+      "health": "verified",
+      "path": "/home/codex/projects/games-factory-arcane-frontier-art/.gf/artifacts/arcane-frontier/2e4b996b70a90df7041e49a3997b0cb330a3929eabda534c234272ad0002ab1d/web/web-release.tar.gz",
+      "sha256": "cf3b1d40b41b2cf4f88a51c9c93be22f7bb45a793c6239fbf798b19d19d30abd"
+    },
+    "bindAddress": "192.168.1.110",
+    "checks": {
+      "flutterRuntime": "passed",
+      "http": "passed"
+    },
+    "container": {
+      "contentRoot": "/home/codex/projects/games-factory/.git/games-factory/previews/arcane-frontier/content/cf3b1d40b41b2cf4f88a51c9c93be22f7bb45a793c6239fbf798b19d19d30abd/web",
+      "image": "nginxinc/nginx-unprivileged:1.30.4-alpine@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83",
+      "name": "games-factory-preview-arcane-frontier",
+      "present": true,
+      "running": true
+    },
+    "currentProductSourceSha256": "b04e966154792649a6331c5c09b04476eb36ce643bb4287a33d320629e74ef3d",
+    "currentSourceSha256": "dec240404860418a4bb2b09d89457feec3abf865bd1eb36ad0587790bf940adb",
+    "game": "arcane-frontier",
+    "health": "healthy",
+    "port": 48591,
+    "productSourceSha256": "b04e966154792649a6331c5c09b04476eb36ce643bb4287a33d320629e74ef3d",
+    "schemaVersion": 1,
+    "sourceCurrent": true,
+    "sourceSha256": "2e4b996b70a90df7041e49a3997b0cb330a3929eabda534c234272ad0002ab1d",
+    "startedAt": "2026-09-07T15:01:31Z",
+    "state": "running",
+    "url": "http://192.168.1.110:48591/"
+  },
+  "tests": {
+    "result": "passed",
+    "count": 210,
+    "generatedLayouts": 150,
+    "allowedSeamVariantPairs": 8192,
+    "scales": [
+      14,
+      32,
+      14.666666666666666,
+      29.333333333333332
+    ],
+    "log": ".gf/neutral-check-4.log",
+    "logSha256": "5ac4f8cecff2101f8d9cf0bf6c47a2289ee7541c260c34c6d0afa8b14f4b681e"
+  },
+  "browser": {
+    "cases": 26,
+    "runtimeErrors": 0,
+    "receipt": "games/arcane-frontier/docs/evidence/neutral-grid/browser-check.json",
+    "sha256": "a26bd35e3a9b38485aa82a2400209d9b49909bb5bc2dcd2ab0ffe9806ebe80e9"
+  },
+  "independentFloodFill": {
+    "method": "Independent Python cardinal BFS over exported final walk mask",
+    "results": [
+      {
+        "family": "branching",
+        "seed": 41,
+        "walkCells": 290,
+        "floodReached": 290,
+        "reservedCells": 184,
+        "structuralInfillCells": 0,
+        "reachableApproaches": 2,
+        "doorAssemblies": 9,
+        "obstacles": 12,
+        "rejectedObstacleProposals": 39,
+        "gridSha256": "7db52011d76ca0692f5b9d3c055933cb83a3723989e5c970ae3c2c8640bd6872"
+      },
+      {
+        "family": "loop",
+        "seed": 41,
+        "walkCells": 229,
+        "floodReached": 229,
+        "reservedCells": 183,
+        "structuralInfillCells": 2,
+        "reachableApproaches": 2,
+        "doorAssemblies": 9,
+        "obstacles": 11,
+        "rejectedObstacleProposals": 73,
+        "gridSha256": "8b72707e243e6969014efb54f3ce4b55f68774590e6ca5c8b6cc95ab9bfd3344"
+      },
+      {
+        "family": "spine",
+        "seed": 41,
+        "walkCells": 163,
+        "floodReached": 163,
+        "reservedCells": 126,
+        "structuralInfillCells": 0,
+        "reachableApproaches": 2,
+        "doorAssemblies": 6,
+        "obstacles": 9,
+        "rejectedObstacleProposals": 36,
+        "gridSha256": "c22f2a59786ff53a4ca19268684bf1ad7c832ccbfc4680a717fedcc7a2e2727a"
+      }
+    ]
+  },
+  "independentVisualReview": {
+    "result": "PASS for bounded neutral construction only",
+    "path": "games/arcane-frontier/docs/evidence/neutral-grid/visual-review.md",
+    "sha256": "135e18cd9d06d3409bcee2c635f3c489c572031be059e6d757a32905a51352c5"
+  },
+  "android": {
+    "result": "debug compilation passed on Kubernetes",
+    "path": ".gf/artifacts/arcane-frontier/dec240404860418a4bb2b09d89457feec3abf865bd1eb36ad0587790bf940adb/android/app-debug.apk",
+    "sha256": "c07daaaa89a3797920274652ce5f9ccbf4047c3da33981bf7fef0e2202afc19c",
+    "sourceArchiveSha256": "dec240404860418a4bb2b09d89457feec3abf865bd1eb36ad0587790bf940adb",
+    "runtimeDeviceTest": false
+  },
+  "evidenceFiles": {
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-topology.png": "9c84bfb3a024c76e05466f8fe99d45bb78e2533c9999174beb56a4233b11f50f",
+    "games/arcane-frontier/docs/evidence/neutral-grid/kit.png": "84ed8d03dbcbee58a1e8df67ad8d691fe5a1ff0590a754ea91fb0ee7d14263f6",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-structure.png": "6bb237d221acd5510282f0e7814d117e1b1145b7093fb7ef0b1c2dafb3d3bd09",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-grid.json": "8b72707e243e6969014efb54f3ce4b55f68774590e6ca5c8b6cc95ab9bfd3344",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-phone.png": "e2c381066c0818868159a0f67f4a167c70c144f2c2bb78b509a833804ecf0465",
+    "games/arcane-frontier/docs/evidence/neutral-grid/README.md": "0fd46ddb26263a4339a771d5aae8ef3c58cb00fa93a55aff254b4db5d5498d27",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-finalView.png": "6a698015dd02e1d6339dd4547e9b8d142d89d6de6fba8f1794fbe0bf0dbe8954",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-topology.png": "c0e6eb2816a5599c5be7f0601e5120c3cf8386a3ba5f8aae7a839472242b5cf4",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-collision.png": "839d9ad9418efc78dd63891b6e6723776f64b4475c6ac8644a5fcc913a1c606a",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-phone.png": "60201bc2fc11ddd60f7c9b894addda9514a0db68e8e8d4d3aed3807d9d98fbcd",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-phone.png": "7efc2491db539d4583e5ee78de998db461f6bc5def1f08262a85ad07b9d2341f",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-environment.png": "a9003efcc9500507314fa018202c02f9787d5c96c5882fd31f4ae21afdb4476e",
+    "games/arcane-frontier/docs/evidence/neutral-grid/landscape.png": "eaf351e9aa97fc0569cac205964a1ce975c0c5d9e189b0224daa262c6bd3169d",
+    "games/arcane-frontier/docs/evidence/neutral-grid/corner-rejection-and-fix.png": "d5bc54a5ea654734d641825b9fffdbf8ededf0629102a6d40646b9a1df998fc6",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-sockets.png": "a049e5b0c7b1691a50e39038628e7dfe68e8dca12d70f9b5cff52012eb7ebfbd",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-collision.png": "457d8d69e6ef237256626bf7b237a9e5559050af6e6b4f439c9f0a5a093b8f2c",
+    "games/arcane-frontier/docs/evidence/neutral-grid/browser-check.json": "a26bd35e3a9b38485aa82a2400209d9b49909bb5bc2dcd2ab0ffe9806ebe80e9",
+    "games/arcane-frontier/docs/evidence/neutral-grid/independent-flood-fill.json": "401b5b742f5c23b9754f9cb192a64128852cf0d11f93b3d6aa3cb5ce67f3dd0e",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-walkability.png": "02239278d9ce6a250a00780e59d8c854e31c0d4ad066e7f58d10e034a447193c",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-walkability.png": "9e7fbf7f0ebebe3eed18bb148d7628c0e6120b6082a1781cbea61ae32b517587",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-grid.json": "c22f2a59786ff53a4ca19268684bf1ad7c832ccbfc4680a717fedcc7a2e2727a",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-grid.json": "7db52011d76ca0692f5b9d3c055933cb83a3723989e5c970ae3c2c8640bd6872",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-environment.png": "a14d7375454521e95b7e99333de58b0e12fefdc3620c4f0c6dbdcf4e38d7703d",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-sockets.png": "5f410db63d5d19b900d3b71152e1cc0de973772a3f58cae1c6ca9da5a38146df",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-sockets.png": "642417a32022952f75f9bec2d67667bc0e228c33f6f04a3720a2318d9f2ed6b6",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-structure.png": "c88c9bc8968c5644ed36ddf91a523883c2f4703bcdbf39d914657de6d1abeb74",
+    "games/arcane-frontier/docs/evidence/neutral-grid/phone-comparison.png": "fabb3d70a6b236ca4d65c54e66cd1978abe3e8ccdea8ca0ffccda110b64f87ae",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-collision.png": "1635a36fa75ea37cf338964a0289b7a3d437f4eb48e56e41778060d44320366f",
+    "games/arcane-frontier/docs/evidence/neutral-grid/visual-review.md": "135e18cd9d06d3409bcee2c635f3c489c572031be059e6d757a32905a51352c5",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-environment.png": "6280c1df3696f0586c03c62326d704a09f09714b414433e0e21fa94c6614968f",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-walkability.png": "a491a2253da10382f5702cfc45db3c4108945854763f126c3298327b4daa171d",
+    "games/arcane-frontier/docs/evidence/neutral-grid/loop-structure.png": "ff0815a57b56890ce7ddf65f359890304bced1d54d4dea38cf2189c8a7ba3f7f",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-topology.png": "2293c58df74c29f32c2ae0dd5900aae3e48a9f4f56fa3747ceddb87587e941db",
+    "games/arcane-frontier/docs/evidence/neutral-grid/diagnostic-overview.png": "9427ed0bbb620dcd9fa8c901faff7ca4839b8d2994ee829e474fbfe6fb2bd1c4",
+    "games/arcane-frontier/docs/evidence/neutral-grid/branching-finalView.png": "7d2fed45a57dbd2dfb8679a12c0499a80139c61cff8c7c5084672b62956c7db0",
+    "games/arcane-frontier/docs/evidence/neutral-grid/spine-finalView.png": "bb9f1a926fc69b470dc88ca349b37c5745483c7c1a89062f489054e43f1a5264"
+  },
+  "rejectedCandidates": [
+    "Fractional-scale antialias hairlines",
+    "Enclosed single-cell corner voids despite passing walk flood fill"
+  ]
+}
