@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "date": "2026-09-07",
+  "worktree": "/home/codex/projects/games-factory-arcane-frontier-balance",
+  "branch": "codex/arcane-frontier-balance",
+  "sourceBaseCommit": "ee4f6bd552bd3793b069c1b9cbd0364097ccd273",
+  "scope": "Refinement research and canonical design; production Dart, manifests and platform files unchanged.",
+  "checks": [
+    {
+      "command": "./tool/gf test arcane-frontier",
+      "execution": "Kubernetes",
+      "observedExitCode": 0,
+      "runner": "games-factory-runner-pool-0 (isolated lease)",
+      "runId": "gf-20260907T111351Z-1111917-13360",
+      "sourceSnapshotSha256": "e3f8fd6418e00762e57c85f3735f11b35a31c0c8581c5b68f11f2a01e124b791",
+      "log": ".gf/evidence/arcane-frontier/sustain-refinement/test-final.log",
+      "logSha256": "8e66e9573a097ef383c18035fac8534dc35c515ee002bf3056864a5cd7b827ae",
+      "result": "All tests passed!"
+    },
+    {
+      "command": "./tool/gf analyze arcane-frontier",
+      "execution": "Kubernetes",
+      "observedExitCode": 0,
+      "runner": "games-factory-runner-pool-1 (isolated lease)",
+      "runId": "gf-20260907T111351Z-1111945-10904",
+      "sourceSnapshotSha256": "e3f8fd6418e00762e57c85f3735f11b35a31c0c8581c5b68f11f2a01e124b791",
+      "log": ".gf/evidence/arcane-frontier/sustain-refinement/analyze-final.log",
+      "logSha256": "4112c78646ae925a1bb96f691e5791c8b43692dfc1326fe5a1017f3725b3f7a2",
+      "result": "No issues found!"
+    }
+  ],
+  "counts": {
+    "passingTests": 215,
+    "independentlyAuthoredTests": 17,
+    "primaryCombatRows": 5184,
+    "fragileObjectiveControls": 216,
+    "expeditionChains": 6,
+    "extractedReports": 5
+  },
+  "testedSourceFileSha256": {
+    "games/arcane-frontier/tool/sustain_research/combat.dart": "59b49ddbd72436fde3c9690c5892616198c4c722dfac1fd921eaffa6528c8251",
+    "games/arcane-frontier/tool/sustain_research/progression.dart": "fb9b095c26608a0b49942f56482977fdb9ffd7b2ff98755dc425a634c3a6fa72",
+    "games/arcane-frontier/test/research/sustain_combat_test.dart": "c2504765c421c337a3f4864a614af87fbf8420f05c30b8a8492364d45562ebfe",
+    "games/arcane-frontier/test/research/sustain_independent_test.dart": "3a873784057b877dbffee42a4649f7bffaa751c51994ed2283b3959d70358d62",
+    "games/arcane-frontier/test/research/sustain_progression_test.dart": "f864d68edec0a2089bae04d02d6e6d151a283d109c866cf77a4be61b8ab175ad",
+    "games/arcane-frontier/docs/research/sustainable-combat/refinement-protocol.md": "5c62c84e27c3af43ee0d2e3cdf6fa3cd374b9a1573a5524e958c0232985a727d"
+  },
+  "orchestrationSourceSha256": {
+    "extract_refinement.py": "b100d7a08f0f2cc87dcb1c5f10304b4394c58cb6be044ea45fbb5d46f3fa070a",
+    "summarize_refinement.py": "72f7655f043aad6f6819c8dee7035796b67d112648a49426b6e9e4d16db30819"
+  },
+  "format": {
+    "command": "dart format --output=none --set-exit-if-changed on the five research Dart files",
+    "execution": "host formatting only",
+    "observedExitCode": 0,
+    "filesChanged": 0,
+    "log": ".gf/evidence/arcane-frontier/sustain-refinement/format-final.log",
+    "logSha256": "fcac7b5867209a91f13203599e42428e59870968a91c5ceb29d78aede29c37e5",
+    "note": "Expected unresolved host flutter_lints include warning; pinned remote dependency resolution and final analysis succeeded."
+  },
+  "initialAnalysis": {
+    "observedExitCode": 1,
+    "issues": "16 required brace-style diagnostics in combat.dart",
+    "log": ".gf/evidence/arcane-frontier/sustain-refinement/analyze-run-1.log",
+    "logSha256": "d44453b75617ccb41ae5ece5afee7f1d5d68be2f809bc14e9b8f70c6a243493c",
+    "correction": "Added exactly 16 brace pairs; no other non-whitespace tokens changed. Final five reports equal the first successful test run."
+  },
+  "initialTest": {
+    "observedExitCode": 0,
+    "passingTests": 215,
+    "log": ".gf/evidence/arcane-frontier/sustain-refinement/test-run-1.log",
+    "logSha256": "4ff1d7317ca6737b5426c4bbfb76adc32bcb80cd8c3d6ddec451a699e389ff26"
+  },
+  "knowledge": {
+    "status": "VALID_CURRENT",
+    "storageStatus": "VAULT_PRIMARY",
+    "noteId": "games-factory:arcane-frontier:sustainable-combat",
+    "activeLocator": "Work/GamesFactory/Games/arcane-frontier/magic/sustainable-combat.md",
+    "bodySha256": "c981e5f36a777c863e74956b8f5c9a168ffa6cc7f39f8ffdf4e67671d1ea1190",
+    "immutableProvenanceSha256": "f11d46f60c2abe676b6779c2b1c2188777278d147e5e3b1d0ddd8e5e369d232d",
+    "receipt": "refinement-knowledge.json",
+    "receiptSha256": "ca8c8c29bc1a4ffd0d7efff3dd714352d402a03439877a00d359b6b7f451d8fe",
+    "impact": "refinement-impact.json",
+    "parallelReferences": "Already-classified pointer updates from first-playable director; shared workflow journal untouched."
+  },
+  "evidenceSha256": {
+    "refinement-results/combat-results.json": "5f90b45f7e3131b000e9a66708de64f4aab9847eebf3661b82cc4353ca23d9da",
+    "refinement-results/extraction.json": "4c865b86b93a291e2dbc08a3e74f5315fad0d9dc5d4595b3f36eeb770a0047ab",
+    "refinement-results/independent-corridor.json": "a2499d2b925fea2673f945d32547877437494cf9cb8031f6fff3204af1c54108",
+    "refinement-results/independent-opening.json": "b2c8b31ea9f98f68fb24ed6a05c112b5fa02fc35844b5eaff39470a4c6b03283",
+    "refinement-results/independent-prehit.json": "30684413f14db20f655e977a0d8ed76544f8df4acc475d04e450ce4afc8a085a",
+    "refinement-results/progression-results.json": "9981d071552a1f8776c3c336976cdc0fc49c8e4bd893a36d24b8f39ab0151769",
+    "refinement-results/summary.json": "de0887831a6178758718fba1e71ec3c8a80c566bff7ecca6fcf1977a8d13ff87"
+  },
+  "reviews": {
+    "combat": "refinement-independent-review.json",
+    "progression": "refinement-progression-review.md",
+    "canonicalFinalCorrections": "refinement-impact.json independentFinalCorrections"
+  },
+  "skipped": [
+    {
+      "check": "Android/browser build and device exercise",
+      "reason": "No production/runtime/rendering/platform changes; this research is not a playable handoff."
+    },
+    {
+      "check": "Full release candidate check, signing, publishing",
+      "reason": "No release candidate or release authority in this task."
+    },
+    {
+      "check": "Human playtest and full M1/W2 integration",
+      "reason": "The new playable rules are not implemented. No fun, normal-play or campaign-balance claim is accepted."
+    }
+  ],
+  "result": "Bounded refinement investigation complete; target decisions follow causal/accounting evidence, general battle qualification rejected, actual game acceptance remains pending."
+}

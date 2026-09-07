@@ -1,0 +1,532 @@
+{
+  "evidenceLabel": "independent-read-only-interpretation-of-executed-reduced-instruments",
+  "reviewedDate": "2026-09-07",
+  "reviewer": "combat_audit independent Rule/Strategy reviewer",
+  "scope": "All three actual combat families, predeclared screens, fragile controls, chains and independently authored causal tests. No instrument changes or human evidence.",
+  "sourceHashes": {
+    "combat-results.json": "5f90b45f7e3131b000e9a66708de64f4aab9847eebf3661b82cc4353ca23d9da",
+    "independent-corridor.json": "a2499d2b925fea2673f945d32547877437494cf9cb8031f6fff3204af1c54108",
+    "independent-opening.json": "b2c8b31ea9f98f68fb24ed6a05c112b5fa02fc35844b5eaff39470a4c6b03283",
+    "independent-prehit.json": "30684413f14db20f655e977a0d8ed76544f8df4acc475d04e450ce4afc8a085a"
+  },
+  "counts": {
+    "mainTrials": 5184,
+    "fragileControls": 216,
+    "chains": 6
+  },
+  "decision": {
+    "nextPrototypePreference": "partial: 4 clean / 2 after actual HP loss; successful displacement, canceled action and death still grant zero",
+    "basis": "The independent corridor establishes recovery under unavoidable ordinary chip where binary cannot progress; the opening test preserves a concrete tempo incentive for clean recovery versus steady3.",
+    "confidenceBoundary": "A design preference supported by causal examples, not a general statistical superiority or campaign-balance result.",
+    "binary": "Do not retain all-or-nothing HP interruption as the default when robust depleted agency is the goal. The crafted failure need not be common or admissible in every campaign; its frequency was not measured.",
+    "steady": "Remains viable, and performs better in the crafted corridor. It removes the Focus-yield distinction between clean and damaged recovery, but HP loss, death, displacement and maintenance still matter.",
+    "generalBalanceClaim": "rejected: these instruments do not qualify sustained combat, later mastery, normal-play frequency, UI comprehension or fun"
+  },
+  "screenDisposition": {
+    "holdoutInformed75PercentEachFamily": "passes: all modes 32/32 in each family across four starting Focus values",
+    "focusZeroDropAtMost25pp": "passes: all modes/families 8/8 at Focus0 and 8/8 at Focus12; difference0pp",
+    "literalStallNonDominance": "passes within tested policies: Wait, Impulse/Channel and self-ward/Channel never match informed objective completion with no greater harm in two families",
+    "caveat": "Movement toward the objective is progress, not stalling. Its equality with informed play in melee/protected demonstrates weak evidence for broadly required planning; do not mislabel this as literal stall dominance.",
+    "challengingFamilyEvidence": "Cover distinguishes planning: informed32/32 versus movement12/32 and greedy25/32(binary/partial) or27/32(steady). This demonstrates route/avoidance planning in this model, not spell-combination mastery."
+  },
+  "findings": [
+    {
+      "id": "IR1",
+      "severity": "material-evidence-limit",
+      "finding": "Main informed play cannot identify damaged-recovery quality. Across all holdout families it casts zero spells, deals zero damage, and never Channels while harmed. Its six Channel attempts per mode occur only in cover and finish with unused Focus.",
+      "consequence": "Do not infer binary/partial/steady combat balance or equal effectiveness from identical informed success."
+    },
+    {
+      "id": "IR2",
+      "severity": "material-evidence-limit",
+      "finding": "All six chains complete six encounter objectives at4HP; zero encounter casts, damage or Channel attempts. Five safe corridors each use Cool and explicit recovery, with only HP/Focus carried between scenes.",
+      "consequence": "This proves bypass-and-utility continuity with authored safe recovery, not six sustained fights or expedition behavior under mixed pressure."
+    },
+    {
+      "id": "IR3",
+      "severity": "content-sensitivity",
+      "finding": "Every HP3 fragile control loses the objective atcycle4:108/108 rows, including all modes and starting Focus values. HP8 paired movement/greedy/informed controls all succeed.",
+      "consequence": "Changing urgency can create failure independent of Channel. No tested-policy rescue is established atHP3; neither a general unsolvability proof nor a recovery-rule failure follows from these policy rows."
+    },
+    {
+      "id": "IR4",
+      "severity": "causal-support",
+      "finding": "Independent armored corridor explores1093 binary states with no successful continuation within the forced6-cycle death horizon. Partial escapes and secures the actual objective in8cycles with2HP/1Focus; steady does so in7cycles with3HP/0Focus.",
+      "consequence": "Existence proof of binary resource denial and surviving alternatives; crafted geometry/armor is not a normal-frequency estimate."
+    },
+    {
+      "id": "IR5",
+      "severity": "causal-support",
+      "finding": "Independent opening test ends the2HP threat, not the level objective. Partial clean recovery kills in2cycles at6HP versus3cycles at3HP under chip/ranged pressure; steady kills in2cycles at6HP/5HP respectively. All four traces remain objective-unfinished.",
+      "consequence": "Partial retains a tested recovery-tempo reward for a clean opening. Steady still rewards avoiding HP harm; do not claim safety becomes irrelevant."
+    },
+    {
+      "id": "IR6",
+      "severity": "bounded-mechanics-proof",
+      "finding": "Independent tests establish pre-NPC HP accounting, received versus owned ward identity, reciprocal ward cleanup and exposed next-player opportunity, third-actor/environment harm, and displacement canceling before Channel.",
+      "consequence": "Ordering/ownership are executable in this reduced model; this does not validate production M1/W2 integration, perception, saved command identity or complete multiplayer/support balance."
+    }
+  ],
+  "holdoutSummary": [
+    {
+      "mode": "binary",
+      "family": "melee",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 0,
+          "meanHp": 0.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 8.25,
+          "casts": 24,
+          "damage": 48,
+          "channelAttempts": 224,
+          "damagedChannelAttempts": 168
+        }
+      }
+    },
+    {
+      "mode": "binary",
+      "family": "cover",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.8125,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 6,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 25,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 13.0,
+          "casts": 26,
+          "damage": 26,
+          "channelAttempts": 34,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 12,
+          "meanHp": 2.25,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 6.875,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 0,
+          "meanHp": 0.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.78125,
+          "casts": 32,
+          "damage": 64,
+          "channelAttempts": 165,
+          "damagedChannelAttempts": 101
+        }
+      }
+    },
+    {
+      "mode": "binary",
+      "family": "protected",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.25,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.375,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.375,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 0,
+          "meanHp": 0.75,
+          "meanObjectiveHp": 0.46875,
+          "meanCycles": 8.78125,
+          "casts": 32,
+          "damage": 64,
+          "channelAttempts": 196,
+          "damagedChannelAttempts": 132
+        }
+      }
+    },
+    {
+      "mode": "partial",
+      "family": "melee",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 24,
+          "meanHp": 1.5,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 13.0,
+          "casts": 88,
+          "damage": 172,
+          "channelAttempts": 160,
+          "damagedChannelAttempts": 80
+        }
+      }
+    },
+    {
+      "mode": "partial",
+      "family": "cover",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.8125,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 6,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 25,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 13.0,
+          "casts": 26,
+          "damage": 26,
+          "channelAttempts": 34,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 12,
+          "meanHp": 2.25,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 6.875,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 13,
+          "meanHp": 0.40625,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 10.375,
+          "casts": 74,
+          "damage": 148,
+          "channelAttempts": 136,
+          "damagedChannelAttempts": 59
+        }
+      }
+    },
+    {
+      "mode": "partial",
+      "family": "protected",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.25,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.375,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.375,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 0,
+          "meanHp": 1.875,
+          "meanObjectiveHp": 0.3125,
+          "meanCycles": 8.9375,
+          "casts": 88,
+          "damage": 152,
+          "channelAttempts": 140,
+          "damagedChannelAttempts": 64
+        }
+      }
+    },
+    {
+      "mode": "steady",
+      "family": "melee",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.0,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 24,
+          "meanHp": 1.125,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 13.5,
+          "casts": 88,
+          "damage": 172,
+          "channelAttempts": 176,
+          "damagedChannelAttempts": 92
+        }
+      }
+    },
+    {
+      "mode": "steady",
+      "family": "cover",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 7.8125,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 6,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 27,
+          "meanHp": 6.0,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 12.375,
+          "casts": 30,
+          "damage": 30,
+          "channelAttempts": 36,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 12,
+          "meanHp": 2.25,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 6.875,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 11,
+          "meanHp": 0.34375,
+          "meanObjectiveHp": 8.0,
+          "meanCycles": 10.28125,
+          "casts": 70,
+          "damage": 140,
+          "channelAttempts": 157,
+          "damagedChannelAttempts": 60
+        }
+      }
+    },
+    {
+      "mode": "steady",
+      "family": "protected",
+      "policies": {
+        "informed": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.25,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "greedy": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.375,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "movement": {
+          "n": 32,
+          "successes": 32,
+          "meanHp": 5.0,
+          "meanObjectiveHp": 5.0,
+          "meanCycles": 7.375,
+          "casts": 0,
+          "damage": 0,
+          "channelAttempts": 0,
+          "damagedChannelAttempts": 0
+        },
+        "recharge": {
+          "n": 32,
+          "successes": 0,
+          "meanHp": 2.0,
+          "meanObjectiveHp": 0.3125,
+          "meanCycles": 8.9375,
+          "casts": 88,
+          "damage": 152,
+          "channelAttempts": 154,
+          "damagedChannelAttempts": 60
+        }
+      }
+    }
+  ],
+  "notEstablished": [
+    "Human enjoyment or normal-play pacing",
+    "Mobile clarity of clean/damaged Channel",
+    "General superiority of partial over steady",
+    "Meaningful battle planning in every family",
+    "Production save and lifecycle integration",
+    "Reliable frequency of clean openings or unavoidable chip",
+    "Campaign-level XP/character growth from the combat model"
+  ],
+  "nextAcceptanceBoundary": "Use the selected rule in the real reducer with threatened recovery, a feasible protected objective and admitted alternative routes; retain movement/greedy baselines and measure actual recovery decisions. No extra research sweep is required to report the present bounded conclusion."
+}

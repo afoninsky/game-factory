@@ -1,0 +1,12 @@
+{
+  "evidenceLabel": "extracted-kubernetes-research-output",
+  "logSha256": "8e66e9573a097ef383c18035fac8534dc35c515ee002bf3056864a5cd7b827ae",
+  "reports": {
+    "combat-results.json": "5f90b45f7e3131b000e9a66708de64f4aab9847eebf3661b82cc4353ca23d9da",
+    "independent-corridor.json": "a2499d2b925fea2673f945d32547877437494cf9cb8031f6fff3204af1c54108",
+    "independent-opening.json": "b2c8b31ea9f98f68fb24ed6a05c112b5fa02fc35844b5eaff39470a4c6b03283",
+    "independent-prehit.json": "30684413f14db20f655e977a0d8ed76544f8df4acc475d04e450ce4afc8a085a",
+    "progression-results.json": "9981d071552a1f8776c3c336976cdc0fc49c8e4bd893a36d24b8f39ab0151769"
+  },
+  "note": "Extraction does not establish test success; bind runner exit separately."
+}

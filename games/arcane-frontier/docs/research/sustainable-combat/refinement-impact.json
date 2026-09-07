@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "date": "2026-09-07",
+  "noteId": "games-factory:arcane-frontier:sustainable-combat",
+  "classification": "core-mechanic",
+  "previousBodySha256": "bf8f6945bf1189c495bfdb74215cfabd84341ce70bc74d36c09ffc524867d62d",
+  "authority": "Owner accepts direction and explicitly requests refined Channel, XP and levels with independent tests; this is design refinement authority, not played-prototype or release acceptance.",
+  "scope": "Research instruments, technical evidence and canonical B1 successor target; historical product source and saves unchanged.",
+  "changedFacts": [
+    "Channel settles +4 if no actual HP loss, +2 after actual HP loss, zero after forced displacement/death; owned maintenance still ends and gain arrives after the environment.",
+    "NPC safe-opening preference remains; an explicitly bounded emergency Channel can use damaged recovery only when its known-survivable gain enables a concrete next goal action and no safer/useful ordinary action exists. Full selector integration remains unmodeled.",
+    "XP remains +1 unique understood law and +3 known verified completed problem, with immediate zero-XP discovery/world-progress feedback; terminal completion is historical, failed attempts and rumors do not qualify.",
+    "Thresholds become 0/3/7/12; current content budgets expose levels 1-3 only. Level 4 is a future threshold, not a promised reachable pilot reward.",
+    "Development choices become +1 maximum HP or +2 maximum Focus, each at most twice; 8 HP and 16 Focus are alternative caps, no level/respec refill.",
+    "Persist pinned world/content/rules and source-bound immutable award receipts; reject replay, schedule substitution and relabeled reward provenance.",
+    "Reject general battle-balance acceptance from the reduced sweep: no informed combat casts/damage, two bypass-trivial families, fragile-objective failures, and only safe-corridor utility chains.",
+    "Require rewarding causal feedback, content-supported milestones and actual battle/attribute/ally-defense fixtures before playable acceptance; no fake human satisfaction conclusion."
+  ],
+  "facetsForNextImplementation": [
+    "rules",
+    "balance-generation",
+    "controls",
+    "content-onboarding",
+    "platform-lifecycle-save",
+    "feedback-required",
+    "material-experience"
+  ],
+  "invalidatedClaims": [
+    "B1 binary interruption as the selected target",
+    "B1 thresholds 0/6/15/27 and +1 capacity as the selected target",
+    "Any claim that this reduced sweep proves sustained battles or rewarding normal gameplay"
+  ],
+  "existingProductEvidenceInvalidated": [],
+  "workflowMutation": "none: retain parallel environment-study journal; consume this impact at B1 implementation intake",
+  "referenceReconciliation": {
+    "classification": "balance-content/minor-mechanic references reconciled by the parallel first-playable director; no new decision manufactured here",
+    "sourceImpact": "/home/codex/projects/games-factory-arcane-frontier-first-playable/games/arcane-frontier/docs/implementation/first-playable-intake.md",
+    "sourceImpactSha256": "d5dabb70a1110b0cf95c898d5e45f1b431955795bba7fbdad86319ac3c4264aa",
+    "sourceDecision": "/home/codex/projects/games-factory-arcane-frontier-first-playable/games/arcane-frontier/docs/implementation/first-playable-decisions.json",
+    "reason": "Shared canonical notes advanced while this isolated research ran. Import only existing pointer sync-base changes after recording their already-classified provenance; do not edit peer notes or workflow.",
+    "pointers": [
+      {
+        "pointer": "games/arcane-frontier/docs/design/brief.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "6264ece7296b0ac39a30ed50bd544ad8f3cf31bb254f9fb5c482d5b3e78ae6a7",
+        "previousBase": "fca5e1248141fb826403dc6ec05731a2b6ce5ac202eed8390fef030c656defdd",
+        "currentBase": "1ca79bf65df774141c6ec0a27f1c5859986e0b89e293a3527138263338e8c722"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/continuation.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "7923c509a2ccd39bf6f88344603fc2fa77da7c4896fc727569813737f7558bea",
+        "previousBase": "4cf3696b53c5fdb2229f756e539c98a0c9d6f70e314f0ecb877eeabb4df5f0f6",
+        "currentBase": "ac9f7577977a329f58c8ce5a9c49416a7977c86cc7d93a5a0eeb1500893c2c67"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/magic-system.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "7d5225f6a450081f621a96e64e3c253f4086690a7751b02ca6a04783d3cd0470",
+        "previousBase": "1dd739b659b3dc9de64250a63ff660b3dc433e483552f7142f9261bb33198d04",
+        "currentBase": "1fc6fbffd5d11d3f21d3e929476ce1f27b0a51c62812feb55ab2bd05069da1ae"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/visual-direction.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "0f75230897c904470008d3bff0db1cf65a23d3d8f2bf4b0a31cbdd0d0c26052e",
+        "previousBase": "23697d026633fc211138c54c0670b6e07cfb9fa2f7685159028c1dd2115f3677",
+        "currentBase": "f5023e2ceb8ecd9e5c4cb75035b21f99e67e0e23bcd2bdb49a0cb5412aafc481"
+      }
+    ],
+    "additionalPointerUpdates": [
+      {
+        "pointer": "games/arcane-frontier/docs/design/continuation.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "74135d0a172fbb9f73ed8e309b2d4a6ed0f3082419facb85314bce277bd78cf3",
+        "previousBase": "ac9f7577977a329f58c8ce5a9c49416a7977c86cc7d93a5a0eeb1500893c2c67",
+        "currentBase": "e98b56e9b579694ca3034cc8a6ae97ac87704b3995498c84e9d45a9b02901792"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "428c5d5b82acedc4db4029d678b46eb0c1ef42d30bdc14f3817a4ec50f27a544",
+        "previousBase": "e5f737fcbeb1d6d6a74af8d1245b9f614ec6b6559d4f967d24684df47872b441",
+        "currentBase": "992b517ebf18b8296a0fa402098a927aed02260e7abb9e20e2b75a1398ed54a6"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/visual-direction.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "b61723658985840308a87f86796096eab71a458d1de7208e72809d2dde4ea0c7",
+        "previousBase": "f5023e2ceb8ecd9e5c4cb75035b21f99e67e0e23bcd2bdb49a0cb5412aafc481",
+        "currentBase": "2f0570a454bfa2623bbe102720b67be14a2b913e6b637608e789441629ae6bcc"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "03414724db9b1085eae78aa8c93e312b1cc9e68b04cc9fc5a13692d3a44b0e9f",
+        "previousBase": "9d6d5edfe04cbec88dc62532bb967c439ab6a44d064b8b234e0ce14f7af91f21",
+        "currentBase": "69ee9985c6132a7f52b99e41b3d9fe03497cd192e3698d79a17af786c2fb9d5f"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/world-story.md",
+        "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+        "sourcePointerSha256": "ebd757d7450171ccbf6b01b98f481be728dac778f58bc0888a782317b5ba1929",
+        "previousBase": "bf899e33c5c223a1b6712ee6acc503bbea756ed861a68b96fee37ce7ef795b11",
+        "currentBase": "8f1b631b9e1b410fcdb770be743f7221ba5687bd1d5a1eb0b1eafdfa6a7a031b"
+      }
+    ],
+    "updatedSourceImpactSha256": "f32f405e3ed4ed35120b250342632402cfb86d427de6041ba8f05ee6588efb6f",
+    "additionalClassification": "Parallel first-playable actor/body/perception/routine, opening and objective bindings; already classified balance-content/minor-mechanic by the director. No combat/XP numerical authority transferred."
+  },
+  "refinedBodySha256": "c981e5f36a777c863e74956b8f5c9a168ffa6cc7f39f8ffdf4e67671d1ea1190",
+  "independentFinalCorrections": [
+    "Automatic Channel stops on actual HP loss even when partial recovery succeeds.",
+    "Show actual capped recovery and distinguish suppression from interruption.",
+    "Define conservative emergency NPC risk bound without private intent knowledge or assumed ward protection.",
+    "Free qualifying reading events commit knowledge/XP without a paid danger cycle.",
+    "Label +4 throughput arithmetic as unharmed, not merely undisplaced."
+  ]
+}

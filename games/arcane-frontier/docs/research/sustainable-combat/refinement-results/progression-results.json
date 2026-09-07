@@ -1,0 +1,1321 @@
+{
+  "model": "isolated-sustainable-progression-v1",
+  "protocolBeforeResults": {
+    "hypotheses": [
+      "Earlier thresholds can offer two pilot advancements without new XP sources.",
+      "Seen feedback can be immediate without paying additional Seen XP.",
+      "Staged XP may change bar timing but cannot prove greater satisfaction.",
+      "+2 capacity should change more sustained casting breakpoints than +1."
+    ],
+    "acceptance": [
+      "Every exposed threshold fits the guaranteed semantic source budget.",
+      "Combat and noncombat semantic tapes receive equal XP.",
+      "Feedback occurs at the first qualifying event, including zero-XP Seen.",
+      "100-repeat farming, replay, version and world-import attempts add no XP.",
+      "Resource and injury witnesses remain distinct; no universal best build claim."
+    ],
+    "measurementUnits": "authored event exposures and paid turns, not human minutes"
+  },
+  "contentLedger": {
+    "id": "w2-two-sites-proposed-award-ledger-v1",
+    "laws": [
+      "force.landing",
+      "heat.body"
+    ],
+    "problems": [
+      "unfinished-atlas",
+      "whose-spring"
+    ],
+    "guaranteedLawCount": 1
+  },
+  "contentLimits": "Two W2 problems; one guaranteed Atlas contrast; second contrast conditional. No XP per new creature, cast, map tile or seed.",
+  "completionSemantics": "A problemResolved event with outcomeHolds=true records historically valid terminal completion at that committed boundary. W2 later reversals do not erase it. A later verified report can award its knowledge; a failed attempt alone cannot. This is not a live maintain-X objective or an invented replacement for a lost unresolved quest.",
+  "budgets": [
+    {
+      "schedule": {
+        "id": "b1-current",
+        "thresholds": [
+          0,
+          6,
+          15,
+          27
+        ],
+        "seenXp": 0,
+        "understoodXp": 1,
+        "problemXp": 3,
+        "version": 1
+      },
+      "guaranteedXp": 7,
+      "conditionalMaximumXp": 8,
+      "exposedLevelCap": 2,
+      "unexposedLevels": [
+        3,
+        4
+      ]
+    },
+    {
+      "schedule": {
+        "id": "earlier-milestones",
+        "thresholds": [
+          0,
+          3,
+          7,
+          12
+        ],
+        "seenXp": 0,
+        "understoodXp": 1,
+        "problemXp": 3,
+        "version": 1
+      },
+      "guaranteedXp": 7,
+      "conditionalMaximumXp": 8,
+      "exposedLevelCap": 3,
+      "unexposedLevels": [
+        4
+      ]
+    },
+    {
+      "schedule": {
+        "id": "staged-observation",
+        "thresholds": [
+          0,
+          4,
+          10,
+          18
+        ],
+        "seenXp": 1,
+        "understoodXp": 1,
+        "problemXp": 3,
+        "version": 1
+      },
+      "guaranteedXp": 8,
+      "conditionalMaximumXp": 10,
+      "exposedLevelCap": 2,
+      "unexposedLevels": [
+        3,
+        4
+      ]
+    }
+  ],
+  "tapes": [
+    {
+      "schedule": "b1-current",
+      "tape": "guaranteed-combat",
+      "assumptions": "Same semantic work and authored turns, differing solution label; one guaranteed Atlas contrast and both W2 problems. Turns are representative exposures, not measured player pacing.",
+      "finalXp": 7,
+      "level": 2,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 5,
+      "levelUpTurns": [
+        31
+      ],
+      "maxFeedbackGapTurns": 8,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 8,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 13,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring"
+          ],
+          "xpGained": 3,
+          "xp": 4,
+          "level": 1
+        },
+        {
+          "turn": 23,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 4,
+          "level": 1
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 7,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "b1-current",
+      "tape": "guaranteed-noncombat",
+      "assumptions": "Same semantic work and authored turns, differing solution label; one guaranteed Atlas contrast and both W2 problems. Turns are representative exposures, not measured player pacing.",
+      "finalXp": 7,
+      "level": 2,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 5,
+      "levelUpTurns": [
+        31
+      ],
+      "maxFeedbackGapTurns": 8,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 8,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 13,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring"
+          ],
+          "xpGained": 3,
+          "xp": 4,
+          "level": 1
+        },
+        {
+          "turn": 23,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 4,
+          "level": 1
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 7,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "b1-current",
+      "tape": "optional-second-contrast",
+      "assumptions": "Upper content envelope only: second contrast availability must be verified in an admitted pack; it never raises the guaranteed cap.",
+      "finalXp": 8,
+      "level": 2,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 5,
+      "levelUpTurns": [
+        31
+      ],
+      "maxFeedbackGapTurns": 13,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 10,
+          "kind": "seen",
+          "group": "heat.body",
+          "feedback": [
+            "seen:heat.body"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 12,
+          "kind": "understood",
+          "group": "heat.body",
+          "feedback": [
+            "understood:heat.body"
+          ],
+          "xpGained": 1,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring"
+          ],
+          "xpGained": 3,
+          "xp": 5,
+          "level": 1
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "applied:heat.body",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 8,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "b1-current",
+      "tape": "autonomous-late-evidence",
+      "assumptions": "An unseen valid outcome, rumor, verified report and duplicate report.",
+      "finalXp": 3,
+      "level": 1,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 11,
+      "firstXpTurn": 11,
+      "levelUpTurns": [],
+      "maxFeedbackGapTurns": 11,
+      "maxXpGapTurns": 11,
+      "trace": [
+        {
+          "turn": 4,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 7,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 11,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring"
+          ],
+          "xpGained": 3,
+          "xp": 3,
+          "level": 1
+        },
+        {
+          "turn": 15,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 3,
+          "level": 1
+        }
+      ]
+    },
+    {
+      "schedule": "earlier-milestones",
+      "tape": "guaranteed-combat",
+      "assumptions": "Same semantic work and authored turns, differing solution label; one guaranteed Atlas contrast and both W2 problems. Turns are representative exposures, not measured player pacing.",
+      "finalXp": 7,
+      "level": 3,
+      "exposedLevelCap": 3,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 5,
+      "levelUpTurns": [
+        18,
+        31
+      ],
+      "maxFeedbackGapTurns": 8,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 8,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 13,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 4,
+          "level": 2
+        },
+        {
+          "turn": 23,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 4,
+          "level": 2
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "level:3"
+          ],
+          "xpGained": 3,
+          "xp": 7,
+          "level": 3
+        }
+      ]
+    },
+    {
+      "schedule": "earlier-milestones",
+      "tape": "guaranteed-noncombat",
+      "assumptions": "Same semantic work and authored turns, differing solution label; one guaranteed Atlas contrast and both W2 problems. Turns are representative exposures, not measured player pacing.",
+      "finalXp": 7,
+      "level": 3,
+      "exposedLevelCap": 3,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 5,
+      "levelUpTurns": [
+        18,
+        31
+      ],
+      "maxFeedbackGapTurns": 8,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 8,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 13,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 4,
+          "level": 2
+        },
+        {
+          "turn": 23,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 4,
+          "level": 2
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "level:3"
+          ],
+          "xpGained": 3,
+          "xp": 7,
+          "level": 3
+        }
+      ]
+    },
+    {
+      "schedule": "earlier-milestones",
+      "tape": "optional-second-contrast",
+      "assumptions": "Upper content envelope only: second contrast availability must be verified in an admitted pack; it never raises the guaranteed cap.",
+      "finalXp": 8,
+      "level": 3,
+      "exposedLevelCap": 3,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 5,
+      "levelUpTurns": [
+        18,
+        31
+      ],
+      "maxFeedbackGapTurns": 13,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 10,
+          "kind": "seen",
+          "group": "heat.body",
+          "feedback": [
+            "seen:heat.body"
+          ],
+          "xpGained": 0,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 12,
+          "kind": "understood",
+          "group": "heat.body",
+          "feedback": [
+            "understood:heat.body"
+          ],
+          "xpGained": 1,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 5,
+          "level": 2
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "applied:heat.body",
+            "level:3"
+          ],
+          "xpGained": 3,
+          "xp": 8,
+          "level": 3
+        }
+      ]
+    },
+    {
+      "schedule": "earlier-milestones",
+      "tape": "autonomous-late-evidence",
+      "assumptions": "An unseen valid outcome, rumor, verified report and duplicate report.",
+      "finalXp": 3,
+      "level": 2,
+      "exposedLevelCap": 3,
+      "firstFeedbackTurn": 11,
+      "firstXpTurn": 11,
+      "levelUpTurns": [
+        11
+      ],
+      "maxFeedbackGapTurns": 11,
+      "maxXpGapTurns": 11,
+      "trace": [
+        {
+          "turn": 4,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 7,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 11,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 3,
+          "level": 2
+        },
+        {
+          "turn": 15,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 3,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "staged-observation",
+      "tape": "guaranteed-combat",
+      "assumptions": "Same semantic work and authored turns, differing solution label; one guaranteed Atlas contrast and both W2 problems. Turns are representative exposures, not measured player pacing.",
+      "finalXp": 8,
+      "level": 2,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 2,
+      "levelUpTurns": [
+        18
+      ],
+      "maxFeedbackGapTurns": 8,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 8,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 13,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 5,
+          "level": 2
+        },
+        {
+          "turn": 23,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 5,
+          "level": 2
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing"
+          ],
+          "xpGained": 3,
+          "xp": 8,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "staged-observation",
+      "tape": "guaranteed-noncombat",
+      "assumptions": "Same semantic work and authored turns, differing solution label; one guaranteed Atlas contrast and both W2 problems. Turns are representative exposures, not measured player pacing.",
+      "finalXp": 8,
+      "level": 2,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 2,
+      "levelUpTurns": [
+        18
+      ],
+      "maxFeedbackGapTurns": 8,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 8,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 13,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring",
+            "level:2"
+          ],
+          "xpGained": 3,
+          "xp": 5,
+          "level": 2
+        },
+        {
+          "turn": 23,
+          "kind": "noReward",
+          "group": "",
+          "feedback": [
+            "world-progress:no-new-research"
+          ],
+          "xpGained": 0,
+          "xp": 5,
+          "level": 2
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing"
+          ],
+          "xpGained": 3,
+          "xp": 8,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "staged-observation",
+      "tape": "optional-second-contrast",
+      "assumptions": "Upper content envelope only: second contrast availability must be verified in an admitted pack; it never raises the guaranteed cap.",
+      "finalXp": 10,
+      "level": 2,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 2,
+      "firstXpTurn": 2,
+      "levelUpTurns": [
+        12
+      ],
+      "maxFeedbackGapTurns": 13,
+      "maxXpGapTurns": 13,
+      "trace": [
+        {
+          "turn": 2,
+          "kind": "seen",
+          "group": "force.landing",
+          "feedback": [
+            "seen:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 1,
+          "level": 1
+        },
+        {
+          "turn": 5,
+          "kind": "understood",
+          "group": "force.landing",
+          "feedback": [
+            "understood:force.landing"
+          ],
+          "xpGained": 1,
+          "xp": 2,
+          "level": 1
+        },
+        {
+          "turn": 10,
+          "kind": "seen",
+          "group": "heat.body",
+          "feedback": [
+            "seen:heat.body"
+          ],
+          "xpGained": 1,
+          "xp": 3,
+          "level": 1
+        },
+        {
+          "turn": 12,
+          "kind": "understood",
+          "group": "heat.body",
+          "feedback": [
+            "understood:heat.body",
+            "level:2"
+          ],
+          "xpGained": 1,
+          "xp": 4,
+          "level": 2
+        },
+        {
+          "turn": 18,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring"
+          ],
+          "xpGained": 3,
+          "xp": 7,
+          "level": 2
+        },
+        {
+          "turn": 31,
+          "kind": "problemResolved",
+          "group": "unfinished-atlas",
+          "feedback": [
+            "resolved:unfinished-atlas",
+            "applied:force.landing",
+            "applied:heat.body"
+          ],
+          "xpGained": 3,
+          "xp": 10,
+          "level": 2
+        }
+      ]
+    },
+    {
+      "schedule": "staged-observation",
+      "tape": "autonomous-late-evidence",
+      "assumptions": "An unseen valid outcome, rumor, verified report and duplicate report.",
+      "finalXp": 3,
+      "level": 1,
+      "exposedLevelCap": 2,
+      "firstFeedbackTurn": 11,
+      "firstXpTurn": 11,
+      "levelUpTurns": [],
+      "maxFeedbackGapTurns": 11,
+      "maxXpGapTurns": 11,
+      "trace": [
+        {
+          "turn": 4,
+          "kind": "problemResolved",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 7,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 0,
+          "level": 1
+        },
+        {
+          "turn": 11,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [
+            "resolved:whose-spring"
+          ],
+          "xpGained": 3,
+          "xp": 3,
+          "level": 1
+        },
+        {
+          "turn": 15,
+          "kind": "problemEvidence",
+          "group": "whose-spring",
+          "feedback": [],
+          "xpGained": 0,
+          "xp": 3,
+          "level": 1
+        }
+      ]
+    }
+  ],
+  "ordinaryEncounterPayoff": {
+    "researchXpWithoutNewSemanticEvidenceOrProblem": 0,
+    "payoffs": [
+      "access",
+      "safety",
+      "actual world progress",
+      "immediate effect feedback"
+    ],
+    "optionalMastery": "An explicitly admitted distinct tactical problem may use one problem award group; count it in the content budget first. Renamed enemies and repeats do not create such groups."
+  },
+  "developmentWitnesses": {
+    "controlAndSearSequence": [
+      {
+        "capacity": 12,
+        "costs": [
+          6,
+          6,
+          1
+        ],
+        "deadline": 3,
+        "completed": 2,
+        "success": false,
+        "turns": 3,
+        "channels": 1,
+        "remainingFocus": 4
+      },
+      {
+        "capacity": 13,
+        "costs": [
+          6,
+          6,
+          1
+        ],
+        "deadline": 3,
+        "completed": 3,
+        "success": true,
+        "turns": 3,
+        "channels": 0,
+        "remainingFocus": 0
+      },
+      {
+        "capacity": 14,
+        "costs": [
+          6,
+          6,
+          1
+        ],
+        "deadline": 3,
+        "completed": 3,
+        "success": true,
+        "turns": 3,
+        "channels": 0,
+        "remainingFocus": 1
+      }
+    ],
+    "threeSlotCost2Sequence": [
+      {
+        "capacity": 12,
+        "costs": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "deadline": 7,
+        "completed": 6,
+        "success": false,
+        "turns": 7,
+        "channels": 1,
+        "remainingFocus": 4
+      },
+      {
+        "capacity": 13,
+        "costs": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "deadline": 7,
+        "completed": 6,
+        "success": false,
+        "turns": 7,
+        "channels": 1,
+        "remainingFocus": 5
+      },
+      {
+        "capacity": 14,
+        "costs": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "deadline": 7,
+        "completed": 7,
+        "success": true,
+        "turns": 7,
+        "channels": 0,
+        "remainingFocus": 0
+      }
+    ],
+    "ordinaryDamageSequence": [
+      {
+        "hp": 6,
+        "incoming": [
+          2,
+          2,
+          2
+        ],
+        "survivedOpportunities": 2,
+        "survived": false,
+        "remainingHp": 0
+      },
+      {
+        "hp": 7,
+        "incoming": [
+          2,
+          2,
+          2
+        ],
+        "survivedOpportunities": 3,
+        "survived": true,
+        "remainingHp": 1
+      },
+      {
+        "hp": 8,
+        "incoming": [
+          2,
+          2,
+          2
+        ],
+        "survivedOpportunities": 3,
+        "survived": true,
+        "remainingHp": 2
+      }
+    ],
+    "negativeCapacityWitness": [
+      {
+        "capacity": 12,
+        "costs": [
+          3,
+          3
+        ],
+        "deadline": 2,
+        "completed": 2,
+        "success": true,
+        "turns": 2,
+        "channels": 0,
+        "remainingFocus": 6
+      },
+      {
+        "capacity": 13,
+        "costs": [
+          3,
+          3
+        ],
+        "deadline": 2,
+        "completed": 2,
+        "success": true,
+        "turns": 2,
+        "channels": 0,
+        "remainingFocus": 7
+      },
+      {
+        "capacity": 14,
+        "costs": [
+          3,
+          3
+        ],
+        "deadline": 2,
+        "completed": 2,
+        "success": true,
+        "turns": 2,
+        "channels": 0,
+        "remainingFocus": 8
+      }
+    ],
+    "lessons": [
+      {
+        "lesson": "Draw Impulse Line",
+        "requiredEvidence": "interpreted Draw diagram plus relevant application",
+        "fixture": "weight at ray cell 2; plate at 1; caster at 0",
+        "ordinaryLanding": 3,
+        "drawLanding": 1,
+        "ordinarySolvesInOneAction": false,
+        "lessonSolvesInOneAction": true,
+        "focusCostBoth": 6,
+        "preparedSlotsBoth": 3,
+        "campaignAvailabilityProven": false,
+        "evidenceKind": "manual-law-trace-not-executed-world-fixture"
+      },
+      {
+        "lesson": "Gentle Sear Touch",
+        "requiredEvidence": "direct actor versus material collateral contrast",
+        "fixture": "melt adjacent nonfuel ice occupied by a 1-HP specimen; rescuer takes it before ordinary water exposure",
+        "ordinaryImmediateActorDamage": 2,
+        "gentleImmediateActorDamage": 0,
+        "bothMeltIce": true,
+        "focusCostBoth": 1,
+        "preparedSlotsBoth": 3,
+        "laterWaterExposureStillApplies": true,
+        "campaignAvailabilityProven": false,
+        "evidenceKind": "manual-law-trace-not-executed-world-fixture"
+      }
+    ],
+    "limits": "Resource/injury probes isolate arithmetic breakpoints. Lesson fixtures isolate unchanged effect semantics. Neither proves a full combat encounter, content availability, preferred build or fun."
+  }
+}

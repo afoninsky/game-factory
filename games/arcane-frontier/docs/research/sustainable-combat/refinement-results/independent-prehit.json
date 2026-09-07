@@ -1,0 +1,23 @@
+{
+  "binary": [
+    "act:0:contact",
+    "harm:1:1",
+    "act:1:channel",
+    "environment",
+    "recovery:1:0"
+  ],
+  "partial": [
+    "act:0:contact",
+    "harm:1:1",
+    "act:1:channel",
+    "environment",
+    "recovery:1:2"
+  ],
+  "steady": [
+    "act:0:contact",
+    "harm:1:1",
+    "act:1:channel",
+    "environment",
+    "recovery:1:3"
+  ]
+}
