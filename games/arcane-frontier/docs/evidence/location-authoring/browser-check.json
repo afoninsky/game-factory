@@ -1,0 +1,529 @@
+{
+  "renderer": "same-source Flutter; shared Buried Conservatory cell atlas and planner",
+  "families": [
+    "branching",
+    "loop",
+    "spine"
+  ],
+  "results": [
+    {
+      "family": "branching",
+      "name": "branching-structure",
+      "view": "structure",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&seed=41&view=structure#/conservatory-study",
+      "checks": {}
+    },
+    {
+      "family": "branching",
+      "name": "branching-environment",
+      "view": "environment",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&seed=41&view=environment#/conservatory-study",
+      "checks": {}
+    },
+    {
+      "family": "branching",
+      "name": "branching-finalView",
+      "view": "finalView",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=branching&seed=41&view=finalView#/conservatory-study",
+      "checks": {
+        "family": "branching",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 202,
+            "y": 757.4000244140625,
+            "width": 48,
+            "height": 48
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": 389.5999755859375,
+            "y": 837.7999877929688,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "floorInput": {
+          "walk": {
+            "cell": [
+              6,
+              19
+            ],
+            "point": [
+              226,
+              754.6000322614397
+            ],
+            "unit": 26.799992152622767
+          },
+          "blocked": {
+            "cell": [
+              3,
+              3
+            ],
+            "point": [
+              145.6000235421317,
+              325.80015781947543
+            ],
+            "unit": 26.799992152622767
+          },
+          "passed": true
+        },
+        "inspect": [
+          {
+            "id": "fixture-0",
+            "approach": [
+              6,
+              19
+            ],
+            "passed": true
+          },
+          {
+            "id": "fixture-1",
+            "approach": [
+              12,
+              23
+            ],
+            "passed": true
+          }
+        ],
+        "navigate": {
+          "exit": [
+            18,
+            25
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "family": "branching",
+      "name": "branching-phone",
+      "view": "finalView",
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=branching&seed=41&view=finalView#/conservatory-study",
+      "checks": {
+        "family": "branching",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 77.73912811279297,
+            "y": 536.0869750976562,
+            "width": 48,
+            "height": 48
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": 187.30435180664062,
+            "y": 583.04345703125,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "inspect": [
+          {
+            "id": "fixture-0",
+            "approach": [
+              6,
+              19
+            ],
+            "passed": true
+          },
+          {
+            "id": "fixture-1",
+            "approach": [
+              12,
+              23
+            ],
+            "passed": true
+          }
+        ],
+        "navigate": {
+          "exit": [
+            18,
+            25
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "family": "branching",
+      "name": "branching-phone-detail",
+      "view": "finalView",
+      "detail": true,
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=branching&seed=41&view=finalView&detail=1#/conservatory-study",
+      "checks": {
+        "family": "branching",
+        "seed": 41,
+        "fixtureTargets": []
+      }
+    },
+    {
+      "family": "loop",
+      "name": "loop-structure",
+      "view": "structure",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&seed=41&view=structure#/conservatory-study",
+      "checks": {}
+    },
+    {
+      "family": "loop",
+      "name": "loop-environment",
+      "view": "environment",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&seed=41&view=environment#/conservatory-study",
+      "checks": {}
+    },
+    {
+      "family": "loop",
+      "name": "loop-finalView",
+      "view": "finalView",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=loop&seed=41&view=finalView#/conservatory-study",
+      "checks": {
+        "family": "loop",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 94.80000305175781,
+            "y": 275,
+            "width": 48,
+            "height": 48
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": 577.2000122070312,
+            "y": 757.4000244140625,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "floorInput": {
+          "walk": {
+            "cell": [
+              3,
+              2
+            ],
+            "point": [
+              145.60000398423935,
+              299
+            ],
+            "unit": 26.800000932481552
+          },
+          "blocked": {
+            "cell": [
+              10,
+              27
+            ],
+            "point": [
+              333.20001051161023,
+              969.0000233120388
+            ],
+            "unit": 26.800000932481552
+          },
+          "passed": true
+        },
+        "inspect": [
+          {
+            "id": "fixture-0",
+            "approach": [
+              3,
+              2
+            ],
+            "passed": true
+          },
+          {
+            "id": "fixture-1",
+            "approach": [
+              20,
+              19
+            ],
+            "passed": true
+          }
+        ],
+        "navigate": {
+          "exit": [
+            4,
+            18
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "family": "loop",
+      "name": "loop-phone",
+      "view": "finalView",
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=loop&seed=41&view=finalView#/conservatory-study",
+      "checks": {
+        "family": "loop",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 15.1304349899292,
+            "y": 254.3478240966797,
+            "width": 48,
+            "height": 48.00001525878906
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": 296.86956787109375,
+            "y": 536.0869750976562,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "inspect": [
+          {
+            "id": "fixture-0",
+            "approach": [
+              3,
+              2
+            ],
+            "passed": true
+          },
+          {
+            "id": "fixture-1",
+            "approach": [
+              20,
+              19
+            ],
+            "passed": true
+          }
+        ],
+        "navigate": {
+          "exit": [
+            4,
+            18
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "family": "loop",
+      "name": "loop-phone-detail",
+      "view": "finalView",
+      "detail": true,
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=loop&seed=41&view=finalView&detail=1#/conservatory-study",
+      "checks": {
+        "family": "loop",
+        "seed": 41,
+        "fixtureTargets": []
+      }
+    },
+    {
+      "family": "spine",
+      "name": "spine-structure",
+      "view": "structure",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&seed=41&view=structure#/conservatory-study",
+      "checks": {}
+    },
+    {
+      "family": "spine",
+      "name": "spine-environment",
+      "view": "environment",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&seed=41&view=environment#/conservatory-study",
+      "checks": {}
+    },
+    {
+      "family": "spine",
+      "name": "spine-finalView",
+      "view": "finalView",
+      "width": 720,
+      "height": 1120,
+      "url": "http://192.168.1.110:48591/?family=spine&seed=41&view=finalView#/conservatory-study",
+      "checks": {
+        "family": "spine",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 496.79998779296875,
+            "y": 462.6000061035156,
+            "width": 48,
+            "height": 48
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": 202,
+            "y": 757.4000244140625,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "floorInput": {
+          "walk": {
+            "cell": [
+              17,
+              10
+            ],
+            "point": [
+              520.7999877929688,
+              513.4000063809482
+            ],
+            "unit": 26.80000027743253
+          },
+          "blocked": {
+            "cell": [
+              17,
+              23
+            ],
+            "point": [
+              520.7999877929688,
+              861.8000099875711
+            ],
+            "unit": 26.80000027743253
+          },
+          "passed": true
+        },
+        "inspect": [
+          {
+            "id": "fixture-0",
+            "approach": [
+              17,
+              10
+            ],
+            "passed": true
+          },
+          {
+            "id": "fixture-1",
+            "approach": [
+              6,
+              19
+            ],
+            "passed": true
+          }
+        ],
+        "navigate": {
+          "exit": [
+            18,
+            25
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "family": "spine",
+      "name": "spine-phone",
+      "view": "finalView",
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=spine&seed=41&view=finalView#/conservatory-study",
+      "checks": {
+        "family": "spine",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 249.9130401611328,
+            "y": 363.9130554199219,
+            "width": 47.99998474121094,
+            "height": 47.999969482421875
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": 77.73912811279297,
+            "y": 536.0869750976562,
+            "width": 48,
+            "height": 48
+          }
+        ],
+        "inspect": [
+          {
+            "id": "fixture-0",
+            "approach": [
+              17,
+              10
+            ],
+            "passed": true
+          },
+          {
+            "id": "fixture-1",
+            "approach": [
+              6,
+              19
+            ],
+            "passed": true
+          }
+        ],
+        "navigate": {
+          "exit": [
+            18,
+            25
+          ],
+          "passed": true
+        }
+      }
+    },
+    {
+      "family": "spine",
+      "name": "spine-phone-detail",
+      "view": "finalView",
+      "detail": true,
+      "width": 360,
+      "height": 800,
+      "url": "http://192.168.1.110:48591/?family=spine&seed=41&view=finalView&detail=1#/conservatory-study",
+      "checks": {
+        "family": "spine",
+        "seed": 41,
+        "fixtureTargets": [
+          {
+            "label": "Inspect fixture-0",
+            "role": "button",
+            "x": 328.1739196777344,
+            "y": 277.8260803222656,
+            "width": 31.8125,
+            "height": 48
+          },
+          {
+            "label": "Inspect fixture-1",
+            "role": "button",
+            "x": -9.122102255787468e-7,
+            "y": 622.1738891601562,
+            "width": 31.8125,
+            "height": 48
+          }
+        ]
+      }
+    }
+  ],
+  "runtimeErrors": []
+}

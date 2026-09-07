@@ -146,8 +146,9 @@ class ConservatoryPlantTile {
   };
 }
 
-/// One bounded art direction slice. The accepted grid remains authoritative;
-/// this plan supplies only one-cell decoration and reciprocal trellis ports.
+/// A reusable one-cell decorative plan over an authoritative generated grid.
+/// The accepted branching seed remains available through [golden], while new
+/// families use the same placement and endpoint rules through [generate].
 class ConservatoryLayers {
   ConservatoryLayers._(this.location, this.planting, this.protectedCells);
 
@@ -162,11 +163,14 @@ class ConservatoryLayers {
   Iterable<ConservatoryPlantTile> get floorPlanting =>
       planting.where((tile) => tile.kind == ConservatoryPlantKind.floorPlanter);
 
-  factory ConservatoryLayers.golden() {
-    final location = GridLocation.generate(
-      family: LocationFamily.branching,
-      seed: 41,
-    );
+  factory ConservatoryLayers.golden() =>
+      ConservatoryLayers.generate(family: LocationFamily.branching, seed: 41);
+
+  factory ConservatoryLayers.generate({
+    required LocationFamily family,
+    int seed = 41,
+  }) {
+    final location = GridLocation.generate(family: family, seed: seed);
     final protected = <Cell>{
       ...location.reserved,
       for (final fixture in location.fixtures) fixture.approach,
@@ -346,7 +350,7 @@ class ConservatoryLayers {
   }
 
   Map<String, Object> toJson() => {
-    'slice': 'buried-conservatory-branching-41',
+    'slice': 'buried-conservatory-${location.family.name}-${location.seed}',
     'family': location.family.name,
     'seed': location.seed,
     'planting': planting.map((tile) => tile.toJson()).toList(),

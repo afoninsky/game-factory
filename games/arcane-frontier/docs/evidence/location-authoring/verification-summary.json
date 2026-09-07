@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-09-07",
+  "checks": {
+    "gameCheck": {
+      "command": "./tool/gf check-game arcane-frontier",
+      "run": "gf-20260907T174730Z-1419304-5286",
+      "sourceSha256": "c000fe928da050a241d49760b97e520b75ceefa0b4ef54c0c7e101ecedd1d6f0",
+      "format": "64 files; 0 changes",
+      "analysis": "no issues",
+      "tests": "270 passed"
+    },
+    "browserCapture": {
+      "command": "node games/arcane-frontier/tool/capture_location_framework.mjs <preview-url> games/arcane-frontier/docs/evidence/location-authoring",
+      "cases": 15,
+      "runtimeErrors": 0
+    },
+    "independentVerification": {
+      "command": "python3 games/arcane-frontier/tool/verify_location_framework.py games/arcane-frontier/docs/evidence/location-authoring",
+      "result": "passed"
+    }
+  },
+  "artifacts": {
+    "webPreview": {
+      "run": "gf-20260907T175057Z-1424403-27323",
+      "productSourceSha256": "8d13013baa2174d1f7d9985ee502881f492d6f4e3fb3cc2d23229d46be0ffb93",
+      "archiveSha256": "84fdadc89f8db32bd03a8d756256cf0f8d52a0de7fc600c3d6f7979efede8903",
+      "artifactSha256": "733c135742be9ec3296de0ba22b72304aaeb99cd0040b645f5233d0b856fb51b",
+      "health": "verified"
+    },
+    "androidDebug": {
+      "run": "gf-20260907T180034Z-1430869-3368",
+      "archiveSha256": "532e9bdaca95b3051939f67a4dc001dc386d163de0018cba9cf68b2b6ee70893",
+      "artifactSha256": "b3a7abc068f492f50b8c785389baa5ba1141ef3de45bbd203747f275e3334956",
+      "result": "assembleDebug passed"
+    }
+  },
+  "scope": "Framework proof only; no production-flow replacement or release work"
+}

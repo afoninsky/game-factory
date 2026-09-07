@@ -8,6 +8,10 @@ captures. Current art decisions belong to the canonical Obsidian note located by
 [environment-assets.md](../design/environment-assets.md); this document describes
 the implementation and retained evidence, not a competing design brief.
 
+> Continuation: the subsequently authorized multi-family authoring capability is
+> documented in [reusable location authoring](location-authoring.md). This handoff
+> remains the immutable baseline and provenance record.
+
 The next objective recorded at this handoff is **apply the same Conservatory kit
 to loop and spine locations**. That work has **not started**. Restoration, archive
 cleanup and this handoff do not authorize implementing the next phase, another

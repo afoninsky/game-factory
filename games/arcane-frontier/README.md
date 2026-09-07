@@ -15,9 +15,10 @@ are not shipped gameplay.
 This personal noncommercial project has no Google Play publishing authorization.
 
 The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
-That handoff is the entry point for implementation, reusable assets, constraints,
-verification, historical experiments and the exact deferred next objective.
-`/#/conservatory-study` reproduces the accepted branching seed 41 slice;
+Use the [reusable authoring guide](docs/implementation/location-authoring.md) to
+create and verify branching, loop or spine locations from the same cell kit.
+`/#/conservatory-study` reproduces the accepted branching seed 41 slice and lets
+agents select the two additional proven families;
 `/#/art-study` exposes neutral branching/loop/spine diagnostics. These isolated
 routes do not replace training gameplay or load its saves. The rejected cutout
 route is retired; [the artwork index](art/README.md) distinguishes accepted,
