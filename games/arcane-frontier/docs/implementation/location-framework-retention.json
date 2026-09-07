@@ -4,9 +4,9 @@
   "date": "2026-09-07",
   "archiveRoot": ".gf/worktree-archives/arcane-frontier-art-20260907",
   "manifest": ".gf/worktree-archives/arcane-frontier-art-20260907/manifest.json",
-  "manifestSha256": "8f817756e98e8293f45eb3d0470a3befe75fec0c035f043a73b831951ee95ed8",
-  "files": 550,
-  "bytes": 2035643134,
+  "manifestSha256": "1d84857d5f87c8d82208a52b5082ab8772ae0a074b5644bb33f08fb9982438d9",
+  "files": 552,
+  "bytes": 2035645909,
   "verified": "Every retained file SHA-256 matched source before worktree removal.",
   "pathMapping": {
     "historicalWorktree": "/home/codex/projects/games-factory-arcane-frontier-art",
