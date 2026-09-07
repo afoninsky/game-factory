@@ -89,22 +89,38 @@ class _Yard extends Component {
     final paint = Paint();
     final outer = RRect.fromRectAndRadius(
       Rect.fromLTWH(0, 0, width, width),
-      const Radius.circular(28),
+      const Radius.circular(24),
     );
     paint.shader = ui.Gradient.linear(Offset.zero, Offset(0, width), [
-      const Color(0xffecddbd),
-      const Color(0xffddc79f),
+      const Color(0xff526e65),
+      const Color(0xff294b43),
     ]);
     canvas.drawRRect(outer, paint);
     paint.shader = null;
     canvas.drawRRect(
       outer.deflate(2),
       paint
-        ..color = const Color(0xfffaf3df)
+        ..color = const Color(0xaafff5dc)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 2.5,
     );
     paint.style = PaintingStyle.fill;
+    for (double y = 12; y < width - 12; y += 17) {
+      canvas.drawLine(
+        Offset(12, y),
+        Offset(width - 12, y),
+        paint
+          ..color = const Color(0x18401224)
+          ..strokeWidth = 7,
+      );
+      canvas.drawLine(
+        Offset(12, y - 2),
+        Offset(width - 12, y - 2),
+        paint
+          ..color = const Color(0x226f8c81)
+          ..strokeWidth = 1,
+      );
+    }
     for (var r = 0; r < s.puzzle.size; r++) {
       for (var c = 0; c < s.puzzle.size; c++) {
         final slot = Rect.fromLTWH(
@@ -114,21 +130,19 @@ class _Yard extends Component {
           cell - 6,
         );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(slot, const Radius.circular(13)),
-          paint..color = const Color(0x23705a36),
+          RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
+          paint
+            ..color = const Color(0x22fff8e8)
+            ..style = PaintingStyle.fill,
         );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            slot.shift(const Offset(0, 2)).deflate(1),
-            const Radius.circular(12),
-          ),
-          paint..color = const Color(0xffe8d8b8),
+          RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
+          paint
+            ..color = const Color(0x337f9a90)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1,
         );
-        canvas.drawCircle(
-          slot.center,
-          1.6,
-          paint..color = const Color(0xffc4b18b),
-        );
+        paint.style = PaintingStyle.fill;
       }
     }
     final pressed = board.pressedParcel;
@@ -267,135 +281,157 @@ class _Yard extends Component {
     bool pressed = false,
   }) {
     final color = DispatchTheme.parcel(p.destination), paint = Paint();
-    final radius = Radius.circular(rect.width * .15);
-    final front = RRect.fromRectAndRadius(rect, radius);
-    canvas.drawRRect(
-      front.shift(Offset(0, pressed ? 2 : 7)),
-      paint..color = const Color(0x30714e29),
+    final body = Rect.fromLTWH(
+      rect.left + rect.width * .08,
+      rect.top + rect.height * .13,
+      rect.width * .84,
+      rect.height * .72,
     );
+    final radius = Radius.circular(rect.width * .17);
+    final front = RRect.fromRectAndRadius(body, radius);
+    final handleWidth = rect.width * .3;
+    final handle = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        rect.center.dx - handleWidth / 2,
+        rect.top + rect.height * .025,
+        handleWidth,
+        rect.height * .19,
+      ),
+      Radius.circular(rect.width * .07),
+    );
+    canvas.drawRRect(
+      front.shift(Offset(0, pressed ? 2 : 6)),
+      paint..color = const Color(0x55201817),
+    );
+    canvas.drawRRect(
+      handle,
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(2, rect.width * .055),
+    );
+    paint.style = PaintingStyle.fill;
     canvas.drawRRect(
       front.shift(Offset(0, pressed ? 1 : 4)),
-      paint..color = Color.lerp(color, DispatchTheme.ink, .24)!,
+      paint..color = Color.lerp(color, DispatchTheme.ink, .3)!,
     );
     paint.shader = ui.Gradient.linear(
-      rect.topLeft,
-      rect.bottomRight,
+      body.topLeft,
+      body.bottomRight,
       [
-        Color.lerp(color, const Color(0xfffff7df), .22)!,
+        Color.lerp(color, const Color(0xfffff7df), .32)!,
         color,
-        Color.lerp(color, DispatchTheme.ink, .08)!,
+        Color.lerp(color, DispatchTheme.ink, .18)!,
       ],
-      [0, .55, 1],
+      [0, .48, 1],
     );
     canvas.drawRRect(front, paint);
     paint.shader = null;
     canvas.save();
     canvas.clipRRect(front);
-    final tape = Rect.fromLTWH(
-      rect.left + rect.width * .34,
-      rect.top,
-      rect.width * .17,
-      rect.height * .3,
+    final strap = Rect.fromLTWH(
+      body.left + body.width * .43,
+      body.top,
+      body.width * .14,
+      body.height,
     );
-    canvas.drawRect(tape, paint..color = const Color(0x77fff0ca));
-    canvas.drawLine(
-      Offset(rect.left + 3, rect.top + rect.height * .23),
-      Offset(rect.right - 3, rect.top + rect.height * .23),
+    canvas.drawRect(strap, paint..color = const Color(0x55fff1c5));
+    for (var i = 1; i <= 2; i++) {
+      final x = body.left + body.width * (i == 1 ? .19 : .81);
+      canvas.drawLine(
+        Offset(x, body.top + body.height * .15),
+        Offset(x, body.bottom - body.height * .15),
+        paint
+          ..color = const Color(0x2f294b43)
+          ..strokeWidth = math.max(1, rect.width * .018),
+      );
+    }
+    final arrowCenter = Offset(
+      body.left + body.width * .58,
+      body.top + body.height * .48,
+    );
+    canvas.drawCircle(
+      arrowCenter,
+      rect.width * .18,
+      paint..color = const Color(0xbffff8e9),
+    );
+    canvas.drawCircle(
+      arrowCenter,
+      rect.width * .18,
       paint
-        ..color = const Color(0x28825838)
+        ..color = const Color(0x55294b43)
+        ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
-    canvas.drawLine(
-      Offset(rect.left + 7, rect.top + 4),
-      Offset(rect.right - 7, rect.top + 4),
-      paint
-        ..color = const Color(0x66fffbe9)
-        ..strokeWidth = 1.5,
-    );
-    final stamp = Rect.fromLTWH(
-      rect.left + rect.width * .09,
-      rect.top + rect.height * .32,
-      rect.width * .39,
-      rect.height * .5,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        stamp.shift(const Offset(0, 1.5)),
-        const Radius.circular(5),
-      ),
-      paint..color = const Color(0x26603b28),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(stamp, const Radius.circular(5)),
-      paint..color = const Color(0xfffff5df),
-    );
-    _text(
-      canvas,
-      p.destination.label,
-      stamp.center - Offset(0, stamp.height * .05),
-      rect.width * .29,
-    );
-    final seal = Offset(stamp.center.dx, stamp.bottom - stamp.height * .13);
-    final sealRadius = rect.width * .026;
-    paint.color = DispatchTheme.ink;
-    if (p.destination == Destination.a) {
-      canvas.drawCircle(seal, sealRadius, paint);
-    } else {
-      final mark = Path();
-      final points = p.destination == Destination.b ? 4 : 8;
-      for (var i = 0; i < points; i++) {
-        final angle = -math.pi / 2 + i * math.pi * 2 / points;
-        final radius = points == 8 && i.isOdd
-            ? sealRadius * .42
-            : sealRadius * 1.3;
-        final x = seal.dx + math.cos(angle) * radius,
-            y = seal.dy + math.sin(angle) * radius;
-        if (i == 0) {
-          mark.moveTo(x, y);
-        } else {
-          mark.lineTo(x, y);
-        }
-      }
-      canvas.drawPath(mark..close(), paint);
-    }
-    final center = Offset(
-      rect.left + rect.width * .73,
-      rect.top + rect.height * .58,
-    );
+    paint.style = PaintingStyle.fill;
     canvas.save();
-    canvas.translate(center.dx, center.dy);
+    canvas.translate(arrowCenter.dx, arrowCenter.dy);
     canvas.rotate(switch (p.direction) {
       Direction.up => -math.pi / 2,
       Direction.down => math.pi / 2,
       Direction.left => math.pi,
       Direction.right => 0,
     });
-    final length = rect.width * .24, thick = rect.width * .075;
-    final path = Path()
-      ..moveTo(-length * .5, -thick * .5)
-      ..lineTo(length * .04, -thick * .5)
-      ..lineTo(length * .04, -thick * 1.4)
-      ..lineTo(length * .63, 0)
-      ..lineTo(length * .04, thick * 1.4)
-      ..lineTo(length * .04, thick * .5)
-      ..lineTo(-length * .5, thick * .5)
+    final length = rect.width * .25, thick = rect.width * .07;
+    final arrow = Path()
+      ..moveTo(-length * .48, -thick * .5)
+      ..lineTo(length * .05, -thick * .5)
+      ..lineTo(length * .05, -thick * 1.45)
+      ..lineTo(length * .58, 0)
+      ..lineTo(length * .05, thick * 1.45)
+      ..lineTo(length * .05, thick * .5)
+      ..lineTo(-length * .48, thick * .5)
       ..close();
-    canvas.drawPath(path, paint..color = DispatchTheme.ink);
+    canvas.drawPath(arrow, paint..color = DispatchTheme.ink);
     canvas.restore();
-    if (!clear) {
+    final tag = Rect.fromLTWH(
+      body.left + body.width * .05,
+      body.top + body.height * .42,
+      body.width * .27,
+      body.height * .38,
+    );
+    canvas.drawLine(
+      Offset(body.left + body.width * .2, body.top + body.height * .28),
+      Offset(tag.center.dx, tag.top),
+      paint
+        ..color = DispatchTheme.ink.withValues(alpha: .7)
+        ..strokeWidth = math.max(1, rect.width * .02),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(tag, Radius.circular(rect.width * .045)),
+      paint..color = const Color(0xfffff4db),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(tag, Radius.circular(rect.width * .045)),
+      paint
+        ..color = DispatchTheme.ink.withValues(alpha: .45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    paint.style = PaintingStyle.fill;
+    _text(canvas, p.destination.label, tag.center, rect.width * .2);
+    canvas.restore();
+    for (final x in [
+      body.left + body.width * .2,
+      body.right - body.width * .2,
+    ]) {
       canvas.drawCircle(
-        Offset(rect.right - 6, rect.bottom - 6),
-        1.6,
-        paint..color = DispatchTheme.ink.withValues(alpha: .45),
+        Offset(x, body.bottom + rect.height * .035),
+        rect.width * .045,
+        paint..color = DispatchTheme.ink,
+      );
+      canvas.drawCircle(
+        Offset(x, body.bottom + rect.height * .03),
+        rect.width * .018,
+        paint..color = const Color(0xffd9c9a8),
       );
     }
-    canvas.restore();
     canvas.drawRRect(
       front.deflate(.5),
       paint
-        ..color = clear ? const Color(0x66805639) : const Color(0x33805639)
+        ..color = clear ? const Color(0xaa294b43) : const Color(0x66294b43)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
+        ..strokeWidth = clear ? 1.6 : 1,
     );
   }
 

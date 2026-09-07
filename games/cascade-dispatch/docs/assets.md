@@ -6,7 +6,9 @@
   Prompt direction: three chunky coral, teal, and lavender parcels with cream
   arrow address labels, a cozy mailbox, scooter, and plant; premium matte clay
   and paper, warm cream background, no text, interface, faces, or brand marks.
-  No external reference image was supplied. Used unchanged as welcome artwork.
+  No external reference image was supplied. Previously used as welcome artwork;
+  retained as provenance but no longer displayed after the board-first luggage
+  revision replaced it with lightweight local Flutter graphics.
 - `assets/fonts/Nunito.ttf`: Nunito variable font from the
   [Google Fonts Nunito directory](https://github.com/google/fonts/tree/main/ofl/nunito).
   Licensed under SIL Open Font License 1.1, retained in `assets/fonts/OFL.txt`.

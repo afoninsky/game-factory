@@ -38,16 +38,53 @@ Future<DispatchSession> showGame(
   return session;
 }
 
+Future<Rect> expectAccessibleTarget(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  final rect = tester.getRect(finder);
+  expect(rect.width, greaterThanOrEqualTo(48));
+  expect(rect.height, greaterThanOrEqualTo(48));
+  final viewport = Offset.zero & tester.view.physicalSize;
+  expect(rect.overlaps(viewport), isTrue);
+  return rect;
+}
+
 void main() {
   testWidgets(
     'first launch teaches a delivery, hold and cascade using real moves',
     (tester) async {
       final s = await showGame(tester, firstLaunch: true);
       expect(find.byKey(const Key('start-playing')), findsOneWidget);
+      expect(find.text('Follow the suitcase arrow'), findsOneWidget);
+      expect(find.text('Match the ticket order'), findsOneWidget);
+      expect(find.text('Keep a holding slot open'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 350));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await tester.tap(find.byKey(const Key('start-playing')));
       await tester.pump(const Duration(milliseconds: 100));
+      final help = await expectAccessibleTarget(
+        tester,
+        find.byTooltip('How to play'),
+      );
+      final settings = await expectAccessibleTarget(
+        tester,
+        find.byTooltip('Settings'),
+      );
+      final skip = await expectAccessibleTarget(
+        tester,
+        find.byKey(const Key('skip-tips')),
+      );
+      final undo = await expectAccessibleTarget(
+        tester,
+        find.byKey(const Key('undo')),
+      );
+      final restart = await expectAccessibleTarget(
+        tester,
+        find.byKey(const Key('restart')),
+      );
+      expect(help.overlaps(settings), isFalse);
+      expect(undo.overlaps(restart), isFalse);
+      expect(skip.overlaps(undo), isFalse);
       expect(s.tutorialParcel, 0);
       await tester.tap(find.byKey(const Key('parcel-2')));
       expect(s.actions, isEmpty);
@@ -79,6 +116,8 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsNothing);
       final yard = tester.getRect(find.byKey(const Key('dispatch-yard')));
       final dock = tester.getRect(find.byKey(const Key('holding-dock')));
+      expect(yard.left, 0);
+      expect(yard.width, size.width);
       expect(yard.bottom, lessThanOrEqualTo(dock.top));
       expect(dock.bottom, lessThanOrEqualTo(size.height));
       expect(
@@ -125,7 +164,7 @@ void main() {
       await tester.tap(find.byKey(const Key('restart')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('A fresh start?'), findsOneWidget);
+      expect(find.text('Restart this shift?'), findsOneWidget);
       await tester.tap(find.text('Restart'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -161,7 +200,7 @@ void main() {
       await tester.pump();
       expect(s.state.delivered, 1);
       expect(find.bySemanticsLabel(RegExp('Delivery order:')), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Holding tray,')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Holding bay,')), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 350));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -173,14 +212,32 @@ void main() {
   testWidgets('compact and landscape layouts preserve accessible controls', (
     tester,
   ) async {
-    await showGame(tester, size: const Size(320, 568), scale: 2);
-    await tester.ensureVisible(find.byKey(const Key('restart')));
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await showGame(tester, size: const Size(740, 360));
-    await tester.ensureVisible(find.byKey(const Key('restart')));
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
+    for (final layout in [
+      (size: const Size(320, 568), scale: 2.0),
+      (size: const Size(740, 360), scale: 1.0),
+    ]) {
+      await showGame(tester, size: layout.size, scale: layout.scale);
+      final help = await expectAccessibleTarget(
+        tester,
+        find.byTooltip('How to play'),
+      );
+      final settings = await expectAccessibleTarget(
+        tester,
+        find.byTooltip('Settings'),
+      );
+      final undo = await expectAccessibleTarget(
+        tester,
+        find.byKey(const Key('undo')),
+      );
+      final restart = await expectAccessibleTarget(
+        tester,
+        find.byKey(const Key('restart')),
+      );
+      expect(help.overlaps(settings), isFalse);
+      expect(undo.overlaps(restart), isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
   testWidgets('large-text results preserve all recovery controls', (
     tester,
@@ -191,15 +248,17 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.byKey(const Key('dispatch-result')));
+    await expectAccessibleTarget(tester, find.byKey(const Key('undo')));
+    await expectAccessibleTarget(tester, find.byKey(const Key('restart')));
     expect(tester.takeException(), isNull);
     s.restart();
     for (final id in solve(s.puzzle)!) {
       s.remove(id);
     }
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.ensureVisible(find.byKey(const Key('restart')));
+    await expectAccessibleTarget(tester, find.byKey(const Key('restart')));
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.byKey(const Key('next-shift')));
+    await expectAccessibleTarget(tester, find.byKey(const Key('next-shift')));
     await tester.tap(find.byKey(const Key('next-shift')));
     await tester.pump();
     expect(s.shift, 1);

@@ -1,11 +1,14 @@
 # Cascade Dispatch
 
-A compact offline dispatch puzzle. Remove fixed parcels along clear cardinal
-arrow paths, fulfil the visible ticket in order, and avoid leaving three parcels
-waiting in the holding tray. Matching parcels dispatch automatically in one
+A compact offline luggage-routing puzzle. Move fixed suitcases along clear
+cardinal arrow lanes, fulfil the visible flight ticket in order, and avoid
+leaving three suitcases waiting in the holding bay. Matching bags dispatch in one
 atomic cascade. Undo, restart, help, and sound/music/haptic settings are free.
 
-The illustrated welcome leads into three skippable guided moves on the real board: delivery, holding, then a cascade. Returning players resume their saved shift directly. Later shifts use a versioned
+The first launch states the clear-lane, ticket-order, and three-slot jam rules,
+then leads into three skippable guided moves on the real board: delivery,
+holding, then a cascade. Returning players resume their saved shift directly.
+Later shifts use a versioned
 seeded generator, independently searched for a legal solution. Normal generated
 boards require temporary holding and screen out a trivial first-legal policy.
 Progress counts fulfilled deliveries and unique completed shifts; it does not
@@ -18,7 +21,7 @@ number of parcels.
 - `lib/game/dispatch_rules.dart`: deterministic rules, bounded generator, search.
 - `lib/game/dispatch_session.dart`: replayable action history, recovery, and
   serialized local saves. Android uses private preferences; web uses localStorage.
-- `lib/game/dispatch_board.dart`: original Flame parcel rendering and brief
+- `lib/game/dispatch_board.dart`: original Flame suitcase rendering and brief
   delivery/rejection feedback. Flutter widgets own semantic hit targets and UI.
 - Android and browser feedback use original local PCM effects and a quiet looping
   melody, with independent toggles and background suspension. Android uses view
@@ -27,7 +30,8 @@ number of parcels.
 - The game pauses decorative animation in the background and honours reduced
   motion. No clock controls the rules. Large text and narrow screens can scroll.
 
-The canonical brief, naming screen, and phone-polish direction are Obsidian notes
+The canonical brief, naming screen, phone-polish direction, and mobile-review
+feedback are Obsidian notes
 located by the pointers under `docs/design/`. The prototype identity is
 `com.polarthread.cascade_dispatch`, version 0.1.0+1. Its release contract stays
 inactive until an actual reviewed-device owner decision. No ads, purchases,
@@ -52,13 +56,16 @@ physical Android observations remain distinct from tests and player feedback.
 
 ## Assets
 
-Original folded parcel rendering, arrival/departure motion, directional press
-feedback, and bounded cascade confetti are drawn with Flame. The welcome uses
-original generated key art; typography is locally bundled Nunito. Nine local
+Original handled and wheeled suitcase rendering, arrival/departure motion,
+directional press feedback, and bounded cascade confetti are drawn with Flame.
+The three-rule welcome uses local Flutter graphics; typography is locally
+bundled Nunito. Nine local
 sound effects and a four-phrase music loop are reproducible from
 `tool/make_audio.py`. See `docs/assets.md` for provenance and licensing.
 
-The default portrait screen keeps the board and thumb controls together. Compact,
-landscape, and large-text layouts scroll without hiding recovery controls. Restart
-asks for confirmation only when it would discard an active shift. Settings and
-help are dismissible sheets; progress never depends on animation or sound.
+The default portrait screen is an edge-to-edge baggage scene: the order strip,
+guidance, holding slots, Undo, and Restart float over the full safe canvas while
+the board spans its width. Compact, landscape, and large-text layouts scroll
+without hiding recovery controls. Restart asks for confirmation only when it
+would discard an active shift. Settings and help are dismissible sheets;
+progress never depends on animation or sound.

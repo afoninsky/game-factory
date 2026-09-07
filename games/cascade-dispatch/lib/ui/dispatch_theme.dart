@@ -6,7 +6,7 @@ abstract final class DispatchTheme {
   static const paper = Color(0xfff8f3e8);
   static const ink = Color(0xff294b43);
   static const muted = Color(0xff56675c);
-  static const accent = Color(0xffb74b29);
+  static const accent = Color(0xffa84424);
   static const line = Color(0xffddd4bf);
   static const gold = Color(0xffefbe60);
   static Color parcel(Destination destination) => switch (destination) {

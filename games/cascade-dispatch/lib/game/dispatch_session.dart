@@ -47,7 +47,7 @@ class DispatchSession extends ChangeNotifier {
   bool active = true;
   bool disposed = false;
   String? storageNotice;
-  String message = 'Tap a parcel with a clear path in its arrow direction.';
+  String message = 'Tap a suitcase whose arrow lane is clear.';
   int revision = 0;
   int? lastParcel;
   String lastEvent = 'start';
@@ -184,7 +184,7 @@ class DispatchSession extends ChangeNotifier {
     if (after == null) {
       final p = puzzle.parcels[id];
       message =
-          'Parcel ${p.destination.label} is blocked ${p.direction.name}. Clear its path first.';
+          'Suitcase ${p.destination.label} is blocked ${p.direction.name}. Clear its lane first.';
       _changed('blocked', id, save: false);
       return;
     }
@@ -207,7 +207,7 @@ class DispatchSession extends ChangeNotifier {
       _changed('jam', id);
     } else if (deliveredNow > 0) {
       message = deliveredNow > 1
-          ? '$deliveredNow parcels dispatched in a cascade!'
+          ? '$deliveredNow suitcases dispatched in a cascade!'
           : 'Delivered. Next up: ${puzzle.orders[state.delivered].label}.';
       _changed(deliveredNow > 1 ? 'cascade' : 'deliver', id);
     } else {
@@ -218,8 +218,8 @@ class DispatchSession extends ChangeNotifier {
   }
 
   String _resultMessage() => status == DispatchStatus.cleared
-      ? 'Every parcel delivered. A tidy desk, a fresh start.'
-      : 'Three waiting parcels. Undo and make room for ${puzzle.orders[state.delivered].label}.';
+      ? 'Every suitcase made the flight. Ready for another shift.'
+      : 'Three waiting suitcases. Undo and make room for ${puzzle.orders[state.delivered].label}.';
 
   void undo() {
     if (!ready || !active || !canUndo) {
@@ -228,7 +228,7 @@ class DispatchSession extends ChangeNotifier {
     state = _history.removeLast();
     _actions.removeLast();
     undos++;
-    message = 'One step back. Try a different parcel.';
+    message = 'One step back. Try a different suitcase.';
     _changed('undo', null);
   }
 
@@ -240,7 +240,7 @@ class DispatchSession extends ChangeNotifier {
     _history.clear();
     _actions.clear();
     undos = 0;
-    message = 'Fresh desk. Same parcels, same delivery order.';
+    message = 'Fresh belt. Same suitcases, same flight order.';
     _changed('undo', null);
   }
 
