@@ -1,0 +1,10 @@
+{
+  "game": "program-pulse",
+  "goalId": "program-pulse-208585f47324a6b6",
+  "kind": "product-source-fingerprint",
+  "platform": "product",
+  "productSourceSha256": "8e8feed725c3082411e66d185708388b4393b236852ba950c3c7bd0c1f7a6d2a",
+  "requestSha256": "35b0477dd7c58aef2fc8be07c97d24f5b94190be78dcc5cf29b0d44c751399f5",
+  "schemaVersion": 1,
+  "webSourceSha256": "948c5a516cb20c5e1549e89925b011389bd6f1abdfe1ca4d9b4d1cc25f154fc3"
+}

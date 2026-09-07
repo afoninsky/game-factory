@@ -74,8 +74,10 @@ final class _OneFlipAheadScreenState extends State<OneFlipAheadScreen> {
         : OneFlipAheadSession(
             preferredDifficulty: preferences.difficulty,
             initialDifficulty: PulseDifficulty.tutorial,
+            mode: mode,
             initialSeed: 101,
           );
+    session.setMode(mode);
     _usedInjectedSession = injected != null;
     setState(() {
       _activeSession = session;
@@ -339,6 +341,7 @@ final class _TimedKitchen extends StatefulWidget {
 final class _TimedKitchenState extends State<_TimedKitchen>
     with WidgetsBindingObserver, TickerProviderStateMixin {
   late final OneFlipAheadGame _game;
+  late final KitchenMenuSequence _menus;
   late final AnimationController _serviceController;
   late final AnimationController _cueController;
   Timer? _phaseTimer;
@@ -354,6 +357,11 @@ final class _TimedKitchenState extends State<_TimedKitchen>
   OneFlipAheadCadence get _timing => OneFlipAheadCadence.forDifficulty(
     widget.session.level.difficulty,
     overrideCycle: widget.cycleInterval,
+    speedFactor:
+        _isStepMode ||
+            widget.session.level.difficulty == PulseDifficulty.tutorial
+        ? 1
+        : oneFlipAheadArcadeSpeedFactor(widget.session.arcadeDeliveries),
   );
 
   bool get _isStepMode => widget.preferences.mode == OneFlipAheadMode.step;
@@ -363,7 +371,8 @@ final class _TimedKitchenState extends State<_TimedKitchen>
   @override
   void initState() {
     super.initState();
-    _game = OneFlipAheadGame(session: widget.session);
+    _menus = KitchenMenuSequence(seed: widget.session.menuSeed);
+    _game = OneFlipAheadGame(session: widget.session, menus: _menus);
     _serviceController = AnimationController(vsync: this)
       ..addListener(() {
         _game.setServiceProgress(_serviceController.value);
@@ -782,6 +791,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
               label: oneFlipAheadBoardSemantics(
                 widget.session,
                 widget.preferences.mode,
+                menu: _menu,
               ),
               child: ExcludeSemantics(
                 child: GameWidget<OneFlipAheadGame>(
@@ -810,7 +820,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                           ),
                         ),
                       ),
-                    for (final switchId in widget.session.decisionSwitchIds)
+                    for (final switchId in widget.session.interactiveSwitchIds)
                       _TurntableTarget(
                         key: Key('turntable-$switchId'),
                         center: oneFlipAheadNodeOffset(
@@ -822,6 +832,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                         semanticLabel: oneFlipAheadTurntableSemantics(
                           widget.session,
                           switchId,
+                          menu: _menu,
                         ),
                         selected: widget.session.hasCommand(
                           switchId,
@@ -831,6 +842,9 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                         progress: _serviceController,
                         actionPulse: _cueController,
                         timed: !_isStepMode,
+                        urgent: widget.session.decisionSwitchIds.contains(
+                          switchId,
+                        ),
                         onTap: () => _rotate(switchId),
                         onSwipe: (velocity) => _swipe(switchId, velocity),
                       ),
@@ -906,7 +920,6 @@ final class _TimedKitchenState extends State<_TimedKitchen>
             Positioned.fill(
               child: _GameOverOverlay(
                 score: widget.session.score,
-                meals: widget.session.mealsDelivered,
                 mode: widget.preferences.mode,
                 difficulty: widget.session.preferredDifficulty,
                 topScores: _topScores.isEmpty
@@ -927,6 +940,12 @@ final class _TimedKitchenState extends State<_TimedKitchen>
       widget.session.level.difficulty == PulseDifficulty.tutorial &&
       widget.session.decisionSwitchIds.isNotEmpty &&
       !widget.session.hasPendingTurn;
+
+  KitchenMenu get _menu => _menus.forKitchen(
+    widget.session.level,
+    kitchenSerial: widget.session.kitchenSerial,
+    runSeed: widget.session.menuSeed,
+  );
 }
 
 final class _EfficiencyToast extends StatelessWidget {
@@ -1196,6 +1215,7 @@ final class _TurntableTarget extends StatelessWidget {
     required this.progress,
     required this.actionPulse,
     required this.timed,
+    required this.urgent,
     required this.onTap,
     required this.onSwipe,
     super.key,
@@ -1209,6 +1229,7 @@ final class _TurntableTarget extends StatelessWidget {
   final Animation<double> progress;
   final Animation<double> actionPulse;
   final bool timed;
+  final bool urgent;
   final VoidCallback onTap;
   final ValueChanged<double> onSwipe;
 
@@ -1235,7 +1256,7 @@ final class _TurntableTarget extends StatelessWidget {
             animation: Listenable.merge(<Listenable>[progress, actionPulse]),
             builder: (context, _) => Padding(
               padding: const EdgeInsets.all(3),
-              child: timed
+              child: timed && urgent
                   ? CircularProgressIndicator(
                       value: progress.value,
                       strokeWidth: selected ? 6 : 4,
@@ -1259,10 +1280,16 @@ final class _TurntableTarget extends StatelessWidget {
                         boxShadow: <BoxShadow>[
                           BoxShadow(
                             color: KitchenColors.mustard.withAlpha(
-                              (75 + actionPulse.value * 95).round(),
+                              urgent
+                                  ? (75 + actionPulse.value * 95).round()
+                                  : 45,
                             ),
-                            blurRadius: 10 + actionPulse.value * 12,
-                            spreadRadius: 1 + actionPulse.value * 3,
+                            blurRadius: urgent
+                                ? 10 + actionPulse.value * 12
+                                : 6,
+                            spreadRadius: urgent
+                                ? 1 + actionPulse.value * 3
+                                : 0,
                           ),
                         ],
                       ),
@@ -1542,7 +1569,6 @@ final class _PauseOverlay extends StatelessWidget {
 final class _GameOverOverlay extends StatelessWidget {
   const _GameOverOverlay({
     required this.score,
-    required this.meals,
     required this.mode,
     required this.difficulty,
     required this.topScores,
@@ -1551,7 +1577,6 @@ final class _GameOverOverlay extends StatelessWidget {
   });
 
   final int score;
-  final int meals;
   final OneFlipAheadMode mode;
   final PulseDifficulty difficulty;
   final List<int> topScores;
@@ -1597,7 +1622,7 @@ final class _GameOverOverlay extends StatelessWidget {
                               ?.copyWith(color: KitchenColors.mintDark),
                         ),
                         const SizedBox(height: 8),
-                        Text('$score points · $meals dishes'),
+                        Text('$score points'),
                         const SizedBox(height: 16),
                         Semantics(
                           label: 'Top scores: ${topScores.join(', ')}',
@@ -2088,8 +2113,9 @@ String oneFlipAheadModeDescription(OneFlipAheadMode mode) => switch (mode) {
 
 String oneFlipAheadBoardSemantics(
   OneFlipAheadSession session,
-  OneFlipAheadMode mode,
-) {
+  OneFlipAheadMode mode, {
+  KitchenMenu? menu,
+}) {
   final delivered = session.deliveredPulseIds.length;
   final total = session.level.puzzle.pulses.length;
   final waiting = oneFlipAheadQueuedPulseIds(session).length;
@@ -2101,12 +2127,15 @@ String oneFlipAheadBoardSemantics(
     return '${oneFlipAheadFailureTitle(failure.kind)}. '
         '${oneFlipAheadFailureDetail(failure.kind)}';
   }
-  final routes = _activeMealRouteSemantics(session);
-  if (session.decisionSwitchIds.isNotEmpty) {
+  final routes = _activeMealRouteSemantics(
+    session,
+    menu ?? KitchenMenu.forLevel(session.level),
+  );
+  if (session.interactiveSwitchIds.isNotEmpty) {
     if (mode == OneFlipAheadMode.step) {
       return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap or swipe every glowing turntable, then tap the open kitchen floor or ring the service bell.';
     }
-    return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap the glowing turntable or swipe it toward the matching table before the ring closes.';
+    return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap or swipe any turntable toward the matching table before the ring closes.';
   }
   if (mode == OneFlipAheadMode.step) {
     return '$delivered of $total meals delivered. $waiting waiting on the delivery conveyor. $routes Tap the open kitchen floor or ring the service bell to move every active dish one segment.';
@@ -2116,8 +2145,9 @@ String oneFlipAheadBoardSemantics(
 
 String oneFlipAheadTurntableSemantics(
   OneFlipAheadSession session,
-  String switchId,
-) {
+  String switchId, {
+  KitchenMenu? menu,
+}) {
   final node = session.level.puzzle.nodes[switchId];
   final state = session.displayedSwitchStates[switchId];
   if (node is! SwitchNode || state == null) {
@@ -2138,12 +2168,14 @@ String oneFlipAheadTurntableSemantics(
   }
   final meal = pulse == null
       ? ''
-      : ' It holds ${KitchenMenu.forLevel(session.level).dishFor(pulse.id).label}, which needs the ${_tablePositionLabel(session.level, pulse.targetExitId)}.';
+      : ' It holds ${(menu ?? KitchenMenu.forLevel(session.level)).dishFor(pulse.id).label}, which needs the ${_tablePositionLabel(session.level, pulse.targetExitId)}.';
   return 'Turntable $switchId points to the $direction route.$meal Tap to rotate, or swipe toward a table.';
 }
 
-String _activeMealRouteSemantics(OneFlipAheadSession session) {
-  final menu = KitchenMenu.forLevel(session.level);
+String _activeMealRouteSemantics(
+  OneFlipAheadSession session,
+  KitchenMenu menu,
+) {
   final active = session.level.puzzle.pulses
       .where((pulse) => session.activePulseIds.contains(pulse.id))
       .map(

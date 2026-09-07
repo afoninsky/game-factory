@@ -42,6 +42,16 @@ Delivery credit is unique per dish within a kitchen, including a beat that
 delivers one dish before another misses its deadline. Retrying that beat cannot
 award the same dish again; starting a new kitchen resets the credit identities.
 
+Arcade draws dishes from a deterministic run-scoped shuffled bag, avoiding
+within-kitchen duplicates and immediate repeats where possible. Every
+turntable can be prepared before its dish arrives, while Step keeps its
+just-in-time interaction. Incoming dishes travel down the order conveyor and
+into their source feeder. After each successful non-tutorial Arcade delivery,
+decision and movement cadence shorten by 0.5%, capped at 72% of their starting
+duration, without level announcements. Arcade awards 100 points per unique
+dish and a 200-point clean-kitchen bonus; its HUD and result screen expose only
+the total. Step scoring and cadence are unchanged.
+
 Menus keep equal control widths and readable text; short viewports and large
 text scroll menus and results without scaling down their touch targets. The
 board reserves the system inset and HUD area above its destination tables.
@@ -51,7 +61,8 @@ check. Pause and result overlays hide the obscured board from accessibility.
 The original music uses aligned sixteen-second 120 BPM stems with soft chord
 and brush textures. Each decoded mono stem is 705,600 bytes. Music continues
 across kitchen clears; settings and lifecycle still control it independently
-of effects. The approved store icon also supplies Android and web launcher art.
+of effects. The store, Android, and web launcher icon uses one large pizza from
+the game's food vocabulary on the established warm tiled kitchen background.
 
 ## Commands
 

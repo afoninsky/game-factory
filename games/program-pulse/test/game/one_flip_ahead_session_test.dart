@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:one_flip_ahead/game/one_flip_ahead_mode.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_puzzles.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_rules.dart';
 import 'package:one_flip_ahead/game/one_flip_ahead_session.dart';
@@ -66,6 +67,34 @@ void main() {
     expect(session.result?.optimalProgram, isTrue);
     expect(session.score, 225);
     expect(session.mealsDelivered, 2);
+  });
+
+  test('Arcade can prepare every turntable before a dish arrives', () {
+    final session = OneFlipAheadSession(
+      mode: OneFlipAheadMode.arcade,
+      initialSeed: 101,
+    );
+    addTearDown(session.dispose);
+
+    expect(session.decisionSwitchIds, isEmpty);
+    expect(session.interactiveSwitchIds, <String>{'A'});
+
+    session.toggleTurntable('A');
+
+    expect(session.hasCommand('A', 1), isTrue);
+    expect(session.displayedSwitchStates['A'], SwitchState.right);
+  });
+
+  test('Step keeps just-in-time turntable availability', () {
+    final session = OneFlipAheadSession(
+      mode: OneFlipAheadMode.step,
+      initialSeed: 101,
+    );
+    addTearDown(session.dispose);
+
+    expect(session.interactiveSwitchIds, isEmpty);
+    session.toggleTurntable('A');
+    expect(session.commands, isEmpty);
   });
 
   test('tutorial wrong route retries its beat without breaking a plate', () {
@@ -202,6 +231,63 @@ void main() {
       spammed.switchChangesThisKitchen,
       greaterThan(optimal.switchChangesThisKitchen),
     );
+  });
+
+  test(
+    'Arcade uses fixed delivery points and a silent clean-kitchen bonus',
+    () {
+      final session = OneFlipAheadSession(
+        mode: OneFlipAheadMode.arcade,
+        initialDifficulty: PulseDifficulty.easy,
+        preferredDifficulty: PulseDifficulty.easy,
+        initialSeed: 200,
+      );
+      addTearDown(session.dispose);
+
+      _completeCertifiedKitchen(session, spam: false);
+
+      expect(session.result?.succeeded, isTrue);
+      expect(session.mealsDelivered, 2);
+      expect(session.score, 400);
+      expect(session.lastEfficiencyBonus, 0);
+    },
+  );
+
+  test('a broken plate removes the Arcade clean-kitchen bonus', () {
+    final session = OneFlipAheadSession(
+      mode: OneFlipAheadMode.arcade,
+      initialDifficulty: PulseDifficulty.easy,
+      preferredDifficulty: PulseDifficulty.easy,
+      initialSeed: 200,
+    );
+    addTearDown(session.dispose);
+
+    while (session.result == null) {
+      _completeStep(session);
+    }
+    expect(session.result?.failure, isNotNull);
+    session.recoverFailure();
+
+    _completeCertifiedKitchen(session, spam: false);
+
+    expect(session.result?.succeeded, isTrue);
+    expect(session.score, 200);
+    expect(session.lastEfficiencyBonus, 0);
+  });
+
+  test('Step retains streak delivery points and efficiency bonus', () {
+    final session = OneFlipAheadSession(
+      mode: OneFlipAheadMode.step,
+      initialDifficulty: PulseDifficulty.easy,
+      preferredDifficulty: PulseDifficulty.easy,
+      initialSeed: 200,
+    );
+    addTearDown(session.dispose);
+
+    _completeCertifiedKitchen(session, spam: false);
+
+    expect(session.score, 425);
+    expect(session.lastEfficiencyBonus, 200);
   });
 }
 
