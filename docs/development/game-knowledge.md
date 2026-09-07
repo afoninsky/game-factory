@@ -11,6 +11,11 @@ editing. Each game has one folder:
 
 `Work/GamesFactory/Games/<slug>/`
 
+Notes may use nested lowercase kebab-case folders, for example
+`Work/GamesFactory/Games/<slug>/world/history.md`. Pointers retain the full
+vault-relative path. Traversal, empty path segments and symlinks are rejected;
+stable-ID uniqueness is checked across the entire game folder.
+
 The verifier uses `/home/codex/vaults/obsidian` on the current agent host. When
 the `obsidian-vault` discovery process finds the accessible vault at another
 canonical absolute path, set `GF_KNOWLEDGE_VAULT_ROOT` for the workflow and

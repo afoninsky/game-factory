@@ -243,4 +243,43 @@ if GF_EXECUTION_CONTEXT=kubernetes "$repo_root/tool/gf" \
   exit 1
 fi
 
+nested_body='# Nested world history'
+create_pointer nested-game world-history history.md world/history.md "$nested_body"
+create_note "$vault/Work/GamesFactory/Games/nested-game/world/history.md" \
+  nested-game world-history history.md "$nested_body"
+"${knowledge_env[@]}" "$repo_root/tool/gf" knowledge verify nested-game --json >"$output"
+jq -e '.status == "VALID_CURRENT" and
+  .documents[0].activeLocator == "Work/GamesFactory/Games/nested-game/world/history.md"' \
+  "$output" >/dev/null
+
+for unsafe_path in '../history.md' 'world/../../history.md' 'world//history.md' \
+  'world/./history.md' '/history.md' 'world/history.txt'; do
+  create_pointer nested-game world-history history.md "$unsafe_path" "$nested_body"
+  if "${knowledge_env[@]}" "$repo_root/tool/gf" knowledge verify nested-game --json >"$output"; then
+    echo "unsafe nested vault path accepted: $unsafe_path" >&2
+    exit 1
+  fi
+  jq -e 'any(.documents[0].issues[]; .code == "INVALID_VAULT_PATH")' "$output" >/dev/null
+done
+
+create_pointer nested-game world-history history.md world/history.md "$nested_body"
+create_note "$vault/Work/GamesFactory/Games/nested-game/other/history.md" \
+  nested-game world-history history.md "$nested_body"
+if "${knowledge_env[@]}" "$repo_root/tool/gf" knowledge verify nested-game --json >"$output"; then
+  echo 'duplicate ID across nested folders accepted' >&2
+  exit 1
+fi
+jq -e 'any(.documents[0].issues[]; .code == "DUPLICATE_VAULT_ID")' "$output" >/dev/null
+
+create_pointer linked-game world-history history.md world/history.md "$nested_body"
+mkdir -p "$vault/Work/GamesFactory/Games/linked-game"
+ln -s "$vault/Work/GamesFactory/Games/nested-game/world" \
+  "$vault/Work/GamesFactory/Games/linked-game/world"
+if "${knowledge_env[@]}" "$repo_root/tool/gf" knowledge verify linked-game --json >"$output"; then
+  echo 'symlinked nested vault folder accepted' >&2
+  exit 1
+fi
+jq -e '.status == "INVALID" and
+  ([.issues[], .documents[].issues[]] | any(.code | contains("UNSAFE")))' "$output" >/dev/null
+
 echo 'gf knowledge tests passed'

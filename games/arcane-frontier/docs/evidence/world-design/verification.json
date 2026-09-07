@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-09-07",
+  "task": "Arcane Frontier W1 world and inhabitants design/research",
+  "workflowGoal": "arcane-frontier-bd8275a3fa5bc390",
+  "baseCommit": "b6b8a1b",
+  "status": "requested-design-research-complete",
+  "evidenceKind": [
+    "primary-source-research",
+    "agent-authored-design",
+    "independent-agent-document-review",
+    "storage-tool-regression-tests"
+  ],
+  "documents": [
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-behavior-challenge",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior-and-challenge.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-behavior-challenge.md",
+      "bodySha256": "ce9087432cb2cf565596c205b3905d5f1cc213a8937f7fd712a7dc28c259ad40",
+      "provenanceSha256": "5f4a4d9117d50088e2ea2e54a1cc4e45a029ce13af2aab446e94f810698ceab4",
+      "pointerSha256": "ffb9943d6ba1a51704c875a49f55c2b75140a33d4e96f8b7293ecc64282577a6",
+      "wordCount": 1591
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-framework",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/creature-framework.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-framework.md",
+      "bodySha256": "988b6002717e48ee5d2c80596330774bcc10ba5ba97ba30687e525044706b7f3",
+      "provenanceSha256": "988b6002717e48ee5d2c80596330774bcc10ba5ba97ba30687e525044706b7f3",
+      "pointerSha256": "21edc287cd9e6ff3950583b356dede7102409796c97ba66c84924c8d036eeeee",
+      "wordCount": 1311
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-design-research",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/design-research.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-design-research.md",
+      "bodySha256": "84e3a71a6011914f4464c447d50e8f9f1c9831c0be729c8e1e9a14c59c1aaf0e",
+      "provenanceSha256": "84e3a71a6011914f4464c447d50e8f9f1c9831c0be729c8e1e9a14c59c1aaf0e",
+      "pointerSha256": "4304149a17c5f590420d6a2540d34191e2af5ec9ff8c186c7b4e16e3eede5420",
+      "wordCount": 833
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-factions",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/factions-and-society.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-factions.md",
+      "bodySha256": "cc9ec58af937df9139ec72be12934cc6710bdcebe6139bab157d72c8b7d3d0f2",
+      "provenanceSha256": "cc9ec58af937df9139ec72be12934cc6710bdcebe6139bab157d72c8b7d3d0f2",
+      "pointerSha256": "3a148f0f9ca5c4672a4996c84c7fb9c7cf14a0f2cd675809cb4ed4f80cf84724",
+      "wordCount": 1323
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-overview",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/index.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-overview.md",
+      "bodySha256": "159f587e630ce5826f3d1bec583c5dfc3f130595b9e031dbd60bf39af3cc31c5",
+      "provenanceSha256": "159f587e630ce5826f3d1bec583c5dfc3f130595b9e031dbd60bf39af3cc31c5",
+      "pointerSha256": "981c48277c502c17ba5db3f1fd0cdf37509cb4afe78c7ce19c365a1146285c6d",
+      "wordCount": 223
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-local-ai-research",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/local-ai-research.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-local-ai-research.md",
+      "bodySha256": "fd118d5f90e21176482f908d0d79cd1778f00ef605b01a54a9eabecabe80ffbc",
+      "provenanceSha256": "d65c38c786224de56043d3652b26e64877358e05fb25670564cf198db3ecde63",
+      "pointerSha256": "54a88f1b2f86cfdeca9ea9c50e9afa987e756090f3cc671e9eae165e0706d802",
+      "wordCount": 1564
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/inhabitans/starter-roster.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+      "bodySha256": "ffa35e45d843314975fef281ac389333b50f122eb12f06714f5723a868f3c1af",
+      "provenanceSha256": "dfd3cfca6929f33e8dd5bbe92daabb671a58395ec714616842dc6bd04c59b5a1",
+      "pointerSha256": "ed934644b0af519c237350a1f8e03f88f9d07196921e006f3e40061d20db4afa",
+      "wordCount": 2502
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-history-generation",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/world/history-and-generation.md",
+      "pointer": "games/arcane-frontier/docs/design/world-history-generation.md",
+      "bodySha256": "3d9860c6a1c480626da2f6cd29077cbd65c2207176b63192c2697e90eda5a313",
+      "provenanceSha256": "bc74264ccccb963e1df7ffdc909435e651c169da8615d11bee45ef8457231a04",
+      "pointerSha256": "bafd682e22b62897f62486c878fba20c6bc222954502b4d71db3c6d4b820c045",
+      "wordCount": 1506
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-overview",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/world/index.md",
+      "pointer": "games/arcane-frontier/docs/design/world-overview.md",
+      "bodySha256": "4a7e27ff08610e567e8ff2b24e2376b2cb6ce6e085e54b4daeff63094dc3edb0",
+      "provenanceSha256": "78c08f4f9836b18becad8ddb1a639db03d6d1175bede804b3c5a7454aa648b59",
+      "pointerSha256": "d1f7a365434367bc0d71b0f2fa44a4a8083f38b1d8a87cf1455aa2782113127d",
+      "wordCount": 712
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-quests-stories",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/world/quests-and-stories.md",
+      "pointer": "games/arcane-frontier/docs/design/world-quests-stories.md",
+      "bodySha256": "da4b067a9f28375abf078285190c7a248fee886995b9b10421e60c65cf7fc4ad",
+      "provenanceSha256": "da4b067a9f28375abf078285190c7a248fee886995b9b10421e60c65cf7fc4ad",
+      "pointerSha256": "26cef71542db2e66d0c03138f14a1e27284d116d894d6e8ca8e6210c44bfaa9c",
+      "wordCount": 1622
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-research",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/world/research.md",
+      "pointer": "games/arcane-frontier/docs/design/world-research.md",
+      "bodySha256": "1ad2b2199e3ec0b7f70197ae0c1ada4fb3129edc2613ee6c1544f99887efd1f1",
+      "provenanceSha256": "1ad2b2199e3ec0b7f70197ae0c1ada4fb3129edc2613ee6c1544f99887efd1f1",
+      "pointerSha256": "19830db732c8e2e555673abfb15e6f1175391461771f92b93cc62894409d88d9",
+      "wordCount": 1075
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-review-slice",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/world/review-and-next-slice.md",
+      "pointer": "games/arcane-frontier/docs/design/world-review-slice.md",
+      "bodySha256": "70ee2a6595acfa03751b8653c5de8a38fca34677eb917e48f0d8ce667a3cbff4",
+      "provenanceSha256": "70ee2a6595acfa03751b8653c5de8a38fca34677eb917e48f0d8ce667a3cbff4",
+      "pointerSha256": "c79b9f1b296f3bc36905a7c9cfcc7871463e27d8d512d5b20814eab71b92aab9",
+      "wordCount": 1085
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-story",
+      "vaultPath": "Work/GamesFactory/Games/arcane-frontier/world/world-story.md",
+      "pointer": "games/arcane-frontier/docs/design/world-story.md",
+      "bodySha256": "27d1c83fd4821354c9b6f7e9847df6cc7a84a8948465e59095fc38acf02c47c1",
+      "provenanceSha256": "27d1c83fd4821354c9b6f7e9847df6cc7a84a8948465e59095fc38acf02c47c1",
+      "pointerSha256": "8105d14424222f3225fac32b29b9e503cb2fd3a85dbd718eae6fc166ed47eb1f",
+      "wordCount": 1319
+    }
+  ],
+  "checks": {
+    "knowledgeBarrier": {
+      "status": "VALID_CURRENT",
+      "currentNotes": 31
+    },
+    "relativeLinks": {
+      "checked": 52,
+      "missing": 0
+    },
+    "bodyHashes": "passed",
+    "stableIds": "unique",
+    "lineEndings": "LF with final newline",
+    "toolRegression": {
+      "command": "bash tool/tests/gf-knowledge-test.sh",
+      "exitCode": 0,
+      "scope": "Existing knowledge cases plus nested folder acceptance, traversal/empty/non-Markdown rejection, duplicate IDs across subfolders and symlinked folder rejection"
+    },
+    "gitDiffCheck": "passed"
+  },
+  "independentReview": {
+    "reviewer": "/root/world_research",
+    "scope": "W1 notes versus canonical M1; causal history, traits, factions, persistence, model determinism and closure",
+    "findings": [
+      {
+        "issue": "Optional generated content pack missing from generation identity",
+        "resolution": "Include immutable contentPackHash in generation/replay identity; model-off parity holds for the same pack",
+        "status": "resolved"
+      },
+      {
+        "issue": "Root-patch wording could imply unpriced traversal ability",
+        "resolution": "Clarified as social permission from Rootbound caretakers",
+        "status": "resolved"
+      }
+    ],
+    "remainingMaterialFindings": []
+  },
+  "storageRepair": {
+    "nestedVaultFolders": "Minimal validator grammar extension; all containment/symlink/ID checks preserved",
+    "magicRelocation": "Repository locators now point to existing magic/ folder; original vault bodies retained",
+    "magicBodyHash": "751f566f2a64da6dfc8044ea3d55b86a2e54785cd2f2e7b04953ed977703efc7",
+    "magicDrift": "Classified as proposed core-mechanic input in workflow before advancing synchronization metadata"
+  },
+  "notPerformed": [
+    "gameplay implementation",
+    "world-generator execution",
+    "combat balance simulation",
+    "local model download or inference",
+    "Android/browser model benchmark",
+    "owner or target-player playtest",
+    "production dependency integration",
+    "release work",
+    "remote Git push"
+  ],
+  "authorization": "Design/research completed; no owner approval or gameplay/release authority manufactured"
+}

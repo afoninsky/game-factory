@@ -404,13 +404,15 @@ def validate_pointer(
     if (
         not vault_path
         or not vault_path.startswith(expected_vault_prefix)
-        or "/" in vault_path[len(expected_vault_prefix) :]
-        or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.md", vault_path[len(expected_vault_prefix) :])
+        or not re.fullmatch(
+            r"(?:[a-z0-9]+(?:-[a-z0-9]+)*/)*[a-z0-9]+(?:-[a-z0-9]+)*\.md",
+            vault_path[len(expected_vault_prefix) :],
+        )
     ):
         problems.append(
             issue(
                 "INVALID_VAULT_PATH",
-                f"vault_path must name one Markdown file in {expected_vault_prefix}",
+                f"vault_path must name a Markdown file under {expected_vault_prefix} using lowercase kebab-case paths",
                 pointer_locator,
             )
         )
