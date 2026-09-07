@@ -2,11 +2,10 @@
 
 Research dated 2026-09-07. This is an implementation seam and experiment report,
 not gameplay integration, a model-distribution decision or a change to M1.
-Canonical owner-facing direction remains in the game's vault notes, including
-the W2 "Build the Borrowed Spring" implementation contract. Its first-slice
-limits take precedence over the wider research vocabulary below. The existing
-prose-only AI note is useful historical input; W2 evaluates a broader optional
-profile without promoting generated text into world authority.
+The canonical [world rules](../../design/world-implementation-contract.md) and
+[inhabitant behavior](../../design/inhabitant-simulation-contract.md) take
+precedence over the wider research vocabulary below. The deterministic provider
+is the initial default; the tested local model is unqualified.
 
 ## Proposed authority split
 
@@ -83,7 +82,7 @@ gameplay commands alone while also allowing semantic AI changes would be false.
 
 High-level motive plans can influence a later encounter's purpose, peaceful
 activity or selection among existing compatible goals. Their tactical execution is
-the existing deterministic perception/utility/FSM layer. It receives neither
+the W2 deterministic selector over the actor's permitted knowledge view. It receives neither
 queued player input nor a future action stream. Once intent is published, the
 M1 player → stable surviving-enemy order → environment cycle remains immutable.
 Every eventual action rechecks legality and pays shared M1 costs. New observations
@@ -98,9 +97,11 @@ confidence and the actor's relation to the event. An actor who did not observe a
 event cannot acquire it because the narrator or another NPC knows it. Reported
 rumors remain marked as reports; inferred beliefs do not become canonical facts.
 
-Start an implementation experiment with at most eight recent observations,
-four durable relationship facts and four goal-relevant older records per actor,
-selected with deterministic ordering and explicit retention caps. A lossy prose
+For an experimental prompt projection, select at most eight recent observations,
+four durable relationship facts and four goal-relevant older records per actor
+in deterministic order. This limits prompt extraction, not canonical storage:
+W2 retains eight episodic memories, up to 64 durable facts and 32 relationship/
+report causes per actor. Omitted prompt records remain in that storage. A lossy prose
 summary is a retrieval aid, never evidence that overwrites the source facts.
 Relationships, obligations and relevant unresolved events outrank incidental
 repeated observations. Deduplicate by event ID; no reward or lore growth from
@@ -118,6 +119,56 @@ world biographies fit or remain coherent. A later device test should establish
 the smallest working envelope, not equate weight bytes with peak RAM. No online
 weight training, unbounded reflection loop or always-running resident model is
 required for this proposal.
+
+## Unachieved model and device acceptance limits
+
+Qualify each exact model/runtime artifact before enabling its optional profile:
+
+- All guarded adversarial invariant cases pass; no invented canonical fact.
+- At least 90% useful legal raw choices on 100 held-out structured cases and
+  at least 60% preference in 40 blinded paired story/motive cases against the
+  deterministic provider. Guarded fallback success alone cannot qualify a model.
+- No blocked turn or lost input, published intention or save; cancellation within
+  250 ms and p95 complete optional output within 5 seconds.
+- Peak-memory admission reserves the measured base game plus 30% headroom under
+  the tested device budget. Disable the profile on devices that fail admission.
+
+Record exact devices/artifacts, download and installed bytes, cold load,
+first-token and complete-output p50/p95, fallback rate, peak process/GPU memory,
+frame responsiveness and battery/thermal change over a repeated 20-minute session.
+Include the configured Pixel, a lower-memory Android device, desktop and Android
+browsers, and a browser without usable WebGPU. Exercise clean-cache/offline,
+eviction, suspension and save/reload. Emulator results do not establish phone
+thermal behavior. The 44-call CPU pilot meets none of these qualification claims.
+
+## Optional packaging and failure contract
+
+Investigate a native llama.cpp/GGUF adapter for Android and a WebLLM worker with
+an MLC export for browser use. These are evaluation routes, not installed
+production dependencies or a selected shipping runtime. Android and browser may
+share upstream weights but require different binaries. Record upstream revision,
+tokenizer/chat template, conversion commit, quantization, runtime build, source/
+license notices and artifact checksums. A different export/runtime needs its own
+compatibility test; do not promise universal model support or equal generated
+text across devices. Accepted saved inputs provide replay independence.
+
+A qualified profile starts off. Before download, show verified package bytes,
+storage needs, source/license and the online setup/offline inference distinction.
+Use pinned data assets; provide progress, cancel, retry and delete. Check the
+checksum before atomic activation; keep partial downloads separate and preserve
+the previous active version until replacement succeeds. Never automatically
+redownload on a metered connection. No cloud account or service is required.
+
+Browser offline setup must cache app/runtime as well as weights. Quota, eviction
+and denied persistent storage remain normal fallback paths. Missing WebGPU,
+failed allocation, corrupt cache, cancellation, background suspension and thermal
+or battery pressure select deterministic output immediately. Cancel when the
+request's context closes, release idle model memory and suspend optional work
+under pressure. Neither a spinner nor a failed cache may block a promised game
+action. Deleting a model retains accepted world/plan bytes and ordinary play.
+
+These are retained implementation acceptance defaults, not achieved benchmarks.
+Recheck upstream runtime support and model terms when selecting an artifact.
 
 ## Evidence that motivates the contract
 

@@ -1,0 +1,571 @@
+{
+  "schemaVersion": 1,
+  "kind": "arcane-frontier-knowledge-consolidation",
+  "status": "complete",
+  "recordedAt": "2026-09-07T09:04:22.868175+00:00",
+  "workflowId": "arcane-frontier-f4c0a2d9fb354d2c",
+  "scope": "Owner-requested consolidation of all Arcane Frontier canonical notes, with active repository retrieval repair. Documentation only.",
+  "sourceBaselineCommit": "f23484c77784c620ebf7cffb528798f2b9cc3dd9",
+  "canonicalRoot": "Work/GamesFactory/Games/arcane-frontier",
+  "outcome": {
+    "notesBefore": 33,
+    "notesAfter": 8,
+    "retiredNotesAndPointers": 25,
+    "bodyWordsBefore": 62667,
+    "bodyWordsAfter": 13240,
+    "reductionPercent": 78.87
+  },
+  "authority": {
+    "ownerRequestedMovesAndDeletions": true,
+    "gameplayApprovalCreated": false,
+    "releaseAuthorityCreated": false,
+    "remotePublicationOrPush": false,
+    "sourceRulesOrSavesChanged": false
+  },
+  "organization": {
+    "index.md": "task-specific reading router and product intent",
+    "development/status.md": "delivered baseline, next implementation and retained measured limitations",
+    "presentation/interface.md": "accepted visual/input/accessibility/lifecycle requirements",
+    "magic/rules.md": "M1 laws and explicit later vocabulary",
+    "world/setting.md": "authored history, faction interests and story meaning",
+    "world/rules.md": "W2 generation, world transactions, quests and persistence",
+    "inhabitans/behavior.md": "perception, memory, permission, decisions and challenge",
+    "inhabitans/roster.md": "authored bodies, stats, capabilities and history traits"
+  },
+  "retirementPolicy": "No active archive or redirect notes. Preserve stable IDs and immutable source provenance for retained notes; retire the other IDs and their pointers. Raw dated experiments and immutable historical receipts remain in the repository, outside the current design reading path.",
+  "historicalReferencePolicy": "Historical reports remain byte-for-byte evidence of their named source/version. Their old note hashes are not approvals of the rewritten bodies. Retired links listed in validation are historical references, intentionally not current locators; use this migration map and the recovery snapshot when auditing their exact prior context. Do not use obsolete handoffs as current instructions.",
+  "recovery": {
+    "path": ".gf/knowledge-maintenance/20260907-consolidation/before.tar.gz",
+    "sha256": "41c8eccad3da9528749e46eaa02937829d9d5907e009a7cc58fe077fe4b7de76",
+    "storage": "ignored local recovery only; outside active vault and not committed"
+  },
+  "migration": [
+    {
+      "path": "brief.md",
+      "noteId": "games-factory:arcane-frontier:design-brief",
+      "repositoryPointer": "games/arcane-frontier/docs/design/brief.md",
+      "bodySha256": "17a50e769e7bb8b170f22547178c7b52d97635eabeaeebc3e6fb652a2458e56f",
+      "sourceSha256": "80ca2c7bd0cf7bd0bd3c868113c3e9cd3c410caf535003088709a3cbc2508835",
+      "bytes": 9206,
+      "words": 1156,
+      "action": "consolidated-and-moved",
+      "currentPath": "index.md",
+      "currentBodySha256": "fca5e1248141fb826403dc6ec05731a2b6ce5ac202eed8390fef030c656defdd",
+      "currentWords": 596
+    },
+    {
+      "path": "conservatory-release.md",
+      "noteId": "games-factory:arcane-frontier:conservatory-release",
+      "repositoryPointer": "games/arcane-frontier/docs/design/conservatory-release.md",
+      "bodySha256": "e152cbdd27a81ab8f6d6ef032f21308a6291a54a9d8abad3347c6b9d66601564",
+      "sourceSha256": "e152cbdd27a81ab8f6d6ef032f21308a6291a54a9d8abad3347c6b9d66601564",
+      "bytes": 3104,
+      "words": 331,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "continuation.md",
+      "noteId": "games-factory:arcane-frontier:continuation",
+      "repositoryPointer": "games/arcane-frontier/docs/design/continuation.md",
+      "bodySha256": "c0a2f2c92636d9801b2911ebb3e64f73e72284ae3781f6b9a065201f9eccc8f6",
+      "sourceSha256": "c0a2f2c92636d9801b2911ebb3e64f73e72284ae3781f6b9a065201f9eccc8f6",
+      "bytes": 8346,
+      "words": 1013,
+      "action": "consolidated-and-moved",
+      "currentPath": "development/status.md",
+      "currentBodySha256": "4cf3696b53c5fdb2229f756e539c98a0c9d6f70e314f0ecb877eeabb4df5f0f6",
+      "currentWords": 709
+    },
+    {
+      "path": "design-proposal.md",
+      "noteId": "games-factory:arcane-frontier:design-proposal",
+      "repositoryPointer": "games/arcane-frontier/docs/design/design-proposal.md",
+      "bodySha256": "d607e7f7302e5be4f2ed21136bafad4c5b6ada1fd1c90b89f63deaf10fcb97aa",
+      "sourceSha256": "1865ba63e8e0cfc75fb42be6fdf813ba8f78faa8f8fa857d9a040608eddc1c68",
+      "bytes": 29906,
+      "words": 4325,
+      "action": "retired",
+      "absorbedBy": [
+        "index.md",
+        "presentation/interface.md",
+        "magic/rules.md",
+        "world/rules.md"
+      ]
+    },
+    {
+      "path": "inhabitans/behavior-and-challenge.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-behavior-challenge",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-behavior-challenge.md",
+      "bodySha256": "5de4bf175773c35f520de77e4ce2a9bc8f58f738246f8be9a4e0a1f550e1b437",
+      "sourceSha256": "5f4a4d9117d50088e2ea2e54a1cc4e45a029ce13af2aab446e94f810698ceab4",
+      "bytes": 11020,
+      "words": 1564,
+      "action": "retired",
+      "absorbedBy": [
+        "inhabitans/behavior.md"
+      ]
+    },
+    {
+      "path": "inhabitans/creature-framework.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-framework",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-framework.md",
+      "bodySha256": "35ec18cf353fd8a4caf9a55c0e13e835098ee064a3573e23791bd30c0993cdd4",
+      "sourceSha256": "988b6002717e48ee5d2c80596330774bcc10ba5ba97ba30687e525044706b7f3",
+      "bytes": 9421,
+      "words": 1299,
+      "action": "retired",
+      "absorbedBy": [
+        "inhabitans/behavior.md",
+        "inhabitans/roster.md"
+      ]
+    },
+    {
+      "path": "inhabitans/design-research.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-design-research",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-design-research.md",
+      "bodySha256": "18d04047dd59c32c0d4da4940f892dec42d92427d3e298ac494f246c4dc3af57",
+      "sourceSha256": "84e3a71a6011914f4464c447d50e8f9f1c9831c0be729c8e1e9a14c59c1aaf0e",
+      "bytes": 7452,
+      "words": 884,
+      "action": "retired",
+      "absorbedBy": [
+        "inhabitans/behavior.md"
+      ]
+    },
+    {
+      "path": "inhabitans/factions-and-society.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-factions",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-factions.md",
+      "bodySha256": "a921897781756e6798600fd2fe8478342c6e2c2e80fbf7f51ee99e9d1ad8de9e",
+      "sourceSha256": "cc9ec58af937df9139ec72be12934cc6710bdcebe6139bab157d72c8b7d3d0f2",
+      "bytes": 9339,
+      "words": 1355,
+      "action": "retired",
+      "absorbedBy": [
+        "world/setting.md",
+        "inhabitans/behavior.md"
+      ]
+    },
+    {
+      "path": "inhabitans/index.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-overview",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-overview.md",
+      "bodySha256": "563aea304bb444e53b09bfca04d685131884b9807b4d5628f558b21d615fe6e3",
+      "sourceSha256": "159f587e630ce5826f3d1bec583c5dfc3f130595b9e031dbd60bf39af3cc31c5",
+      "bytes": 2428,
+      "words": 247,
+      "action": "retired",
+      "absorbedBy": [
+        "index.md"
+      ]
+    },
+    {
+      "path": "inhabitans/local-ai-research.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-local-ai-research",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-local-ai-research.md",
+      "bodySha256": "cac0f3d7fcd586b223f63e468f4021f908e6d4d37e2318d44d10af115dcdb375",
+      "sourceSha256": "d65c38c786224de56043d3652b26e64877358e05fb25670564cf198db3ecde63",
+      "bytes": 13276,
+      "words": 1650,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md",
+        "world/rules.md"
+      ]
+    },
+    {
+      "path": "inhabitans/simulation-contract.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-simulation-contract",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+      "bodySha256": "ef594a3effa2eed056356d8a430606108c9babf1f4f9c99e66106c10a1bfedc8",
+      "sourceSha256": "ef594a3effa2eed056356d8a430606108c9babf1f4f9c99e66106c10a1bfedc8",
+      "bytes": 13037,
+      "words": 1822,
+      "action": "consolidated-and-moved",
+      "currentPath": "inhabitans/behavior.md",
+      "currentBodySha256": "e5f737fcbeb1d6d6a74af8d1245b9f614ec6b6559d4f967d24684df47872b441",
+      "currentWords": 1794
+    },
+    {
+      "path": "inhabitans/starter-roster.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+      "repositoryPointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+      "bodySha256": "933f07a09393c6701e0c38d660667ae04134a2fce2c0a25d0efa83f958c6c61d",
+      "sourceSha256": "dfd3cfca6929f33e8dd5bbe92daabb671a58395ec714616842dc6bd04c59b5a1",
+      "bytes": 17051,
+      "words": 2527,
+      "action": "consolidated-and-moved",
+      "currentPath": "inhabitans/roster.md",
+      "currentBodySha256": "956d906d791f96f7bed7cc8c47de98ab1f02e75ed82833ce8b5490d85238dffd",
+      "currentWords": 2108
+    },
+    {
+      "path": "magic/magic-system-findings.md",
+      "noteId": "games-factory:arcane-frontier:magic-system-findings",
+      "repositoryPointer": "games/arcane-frontier/docs/design/magic-system-findings.md",
+      "bodySha256": "c3c3cafdea0916f65218e8069e70e6047b353f6e9bf3b859a2341e61e6183eba",
+      "sourceSha256": "5ca07bedb3d7376a13158c3954583708999abe70e212a11a584a7758b63f9eaf",
+      "bytes": 11650,
+      "words": 1622,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "magic/magic-system-research.md",
+      "noteId": "games-factory:arcane-frontier:magic-system-research",
+      "repositoryPointer": "games/arcane-frontier/docs/design/magic-system-research.md",
+      "bodySha256": "71b721f618987606206ec3a02898751a14116fe6b1068b6c7b6e3161357355ea",
+      "sourceSha256": "71b721f618987606206ec3a02898751a14116fe6b1068b6c7b6e3161357355ea",
+      "bytes": 15950,
+      "words": 2135,
+      "action": "retired",
+      "absorbedBy": [
+        "magic/rules.md"
+      ]
+    },
+    {
+      "path": "magic/magic-system.md",
+      "noteId": "games-factory:arcane-frontier:magic-system",
+      "repositoryPointer": "games/arcane-frontier/docs/design/magic-system.md",
+      "bodySha256": "751f566f2a64da6dfc8044ea3d55b86a2e54785cd2f2e7b04953ed977703efc7",
+      "sourceSha256": "3c80732eefe45e0ae517b478d9f552659c3de793511fca4d6423d5394fb9fefa",
+      "bytes": 38958,
+      "words": 5685,
+      "action": "consolidated-and-moved",
+      "currentPath": "magic/rules.md",
+      "currentBodySha256": "1dd739b659b3dc9de64250a63ff660b3dc433e483552f7142f9261bb33198d04",
+      "currentWords": 3284
+    },
+    {
+      "path": "mechanics-test-stand.md",
+      "noteId": "games-factory:arcane-frontier:mechanics-test-stand",
+      "repositoryPointer": "games/arcane-frontier/docs/design/mechanics-test-stand.md",
+      "bodySha256": "5e491a2e5a8d2f77d2bff2f54159f6929d80aa27724549462b45db8a0c0378c0",
+      "sourceSha256": "5e491a2e5a8d2f77d2bff2f54159f6929d80aa27724549462b45db8a0c0378c0",
+      "bytes": 16733,
+      "words": 2406,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md",
+        "presentation/interface.md"
+      ]
+    },
+    {
+      "path": "mobile-exploration.md",
+      "noteId": "games-factory:arcane-frontier:mobile-exploration",
+      "repositoryPointer": "games/arcane-frontier/docs/design/mobile-exploration.md",
+      "bodySha256": "0dcce198375748fe908800641011934b5b956d8020c547634ba83f0eeb02eaf5",
+      "sourceSha256": "414d0473e56fc225e063e4ecb0937d77549ca4241c54725415f6be50c54642a9",
+      "bytes": 16650,
+      "words": 2375,
+      "action": "retired",
+      "absorbedBy": [
+        "index.md",
+        "presentation/interface.md"
+      ]
+    },
+    {
+      "path": "mobile-interface-concepts.md",
+      "noteId": "games-factory:arcane-frontier:mobile-interface-concepts",
+      "repositoryPointer": "games/arcane-frontier/docs/design/mobile-interface-concepts.md",
+      "bodySha256": "afb00896fad5738e30adcece50cee598e23e54a5bce3628d5a010e9ab94c0718",
+      "sourceSha256": "508e7f55081a5cd17b7eac40fd993e772e88f36917a908e8f33c6d39528e4836",
+      "bytes": 24417,
+      "words": 3364,
+      "action": "retired",
+      "absorbedBy": [
+        "presentation/interface.md",
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "presentation-and-timing.md",
+      "noteId": "games-factory:arcane-frontier:presentation-and-timing",
+      "repositoryPointer": "games/arcane-frontier/docs/design/presentation-and-timing.md",
+      "bodySha256": "f246449c921f9112d1e56a33470c102f70304d9a2ae0289b25da381c23028d03",
+      "sourceSha256": "692506cd5d0eade85fbf72a533ed96ec37988924157612b4a9dbe5622b2c9f81",
+      "bytes": 13673,
+      "words": 1862,
+      "action": "retired",
+      "absorbedBy": [
+        "presentation/interface.md",
+        "magic/rules.md",
+        "world/rules.md"
+      ]
+    },
+    {
+      "path": "rendering-and-controllers.md",
+      "noteId": "games-factory:arcane-frontier:rendering-and-controllers",
+      "repositoryPointer": "games/arcane-frontier/docs/design/rendering-and-controllers.md",
+      "bodySha256": "e2af11699a2c06183098498d068d7a9900dd64710e0e38b43da5c08ba59cc7b5",
+      "sourceSha256": "d106035f5ba682cf4618c747a16b5d13d38776baf8a9c98d81aa6cc469aad1f4",
+      "bytes": 18721,
+      "words": 2609,
+      "action": "retired",
+      "absorbedBy": [
+        "presentation/interface.md",
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "research.md",
+      "noteId": "games-factory:arcane-frontier:design-research",
+      "repositoryPointer": "games/arcane-frontier/docs/design/research.md",
+      "bodySha256": "d8766cbfcfca56fdb76a3d02be74141a548247a543ae04a7b64fa32748438414",
+      "sourceSha256": "a251e477532c92af7cb33301efdbb72a27cbfd84b608454ab47dcc2fe6aafb01",
+      "bytes": 16695,
+      "words": 2086,
+      "action": "retired",
+      "absorbedBy": [
+        "index.md"
+      ]
+    },
+    {
+      "path": "seeded-expedition.md",
+      "noteId": "games-factory:arcane-frontier:seeded-expedition",
+      "repositoryPointer": "games/arcane-frontier/docs/design/seeded-expedition.md",
+      "bodySha256": "78fce1b2a55d416c2121811532a37b5ac5049fc945419151f2c1c89d14be45fc",
+      "sourceSha256": "04eb73886f31c0a49b425a092437d3bd0e915162a9b0148f2b1a7b2d98a789c7",
+      "bytes": 29032,
+      "words": 4191,
+      "action": "retired",
+      "absorbedBy": [
+        "world/rules.md",
+        "inhabitans/behavior.md"
+      ]
+    },
+    {
+      "path": "training-annex-release.md",
+      "noteId": "games-factory:arcane-frontier:training-annex-release",
+      "repositoryPointer": "games/arcane-frontier/docs/design/training-annex-release.md",
+      "bodySha256": "a8d2713c8972c60cea404a89e3d05570edcec222affe1478544a70c5dcabaf2f",
+      "sourceSha256": "a8d2713c8972c60cea404a89e3d05570edcec222affe1478544a70c5dcabaf2f",
+      "bytes": 2589,
+      "words": 268,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "training-release.md",
+      "noteId": "games-factory:arcane-frontier:training-release",
+      "repositoryPointer": "games/arcane-frontier/docs/design/training-release.md",
+      "bodySha256": "d64b5563a1222c2479a461e7e8c344063b740449f13208f450d8ebc6f85142a4",
+      "sourceSha256": "d64b5563a1222c2479a461e7e8c344063b740449f13208f450d8ebc6f85142a4",
+      "bytes": 6356,
+      "words": 820,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "visual-direction.md",
+      "noteId": "games-factory:arcane-frontier:visual-direction",
+      "repositoryPointer": "games/arcane-frontier/docs/design/visual-direction.md",
+      "bodySha256": "fe54d60a47e93f88351ac508d08ea948b6cdaa5e177f0883d3b67be7d7d8c087",
+      "sourceSha256": "c4f10cb1d0c46b83c00a679315b478007fca827f1e0a99ac26852a5ba397fc47",
+      "bytes": 11293,
+      "words": 1492,
+      "action": "consolidated-and-moved",
+      "currentPath": "presentation/interface.md",
+      "currentBodySha256": "23697d026633fc211138c54c0670b6e07cfb9fa2f7685159028c1dd2115f3677",
+      "currentWords": 1133
+    },
+    {
+      "path": "web-prototype-contract.md",
+      "noteId": "games-factory:arcane-frontier:web-prototype-contract",
+      "repositoryPointer": "games/arcane-frontier/docs/design/web-prototype-contract.md",
+      "bodySha256": "d85dd6b5b70b672de98e387bbb74bd0d279d8b710c4f0e4d4ad68960481ff2e3",
+      "sourceSha256": "5185306a3e2f61d07320299e3cc57d0fa6ccd0b90f56ff9f2d4d559c32eb0580",
+      "bytes": 26209,
+      "words": 3675,
+      "action": "retired",
+      "absorbedBy": [
+        "index.md",
+        "presentation/interface.md"
+      ]
+    },
+    {
+      "path": "world/history-and-generation.md",
+      "noteId": "games-factory:arcane-frontier:world-history-generation",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-history-generation.md",
+      "bodySha256": "779b50c01e8fc8faaf708cb4f9e6e917735b397fc67983bfda4055aa044e772e",
+      "sourceSha256": "bc74264ccccb963e1df7ffdc909435e651c169da8615d11bee45ef8457231a04",
+      "bytes": 10500,
+      "words": 1456,
+      "action": "retired",
+      "absorbedBy": [
+        "world/rules.md"
+      ]
+    },
+    {
+      "path": "world/implementation-contract.md",
+      "noteId": "games-factory:arcane-frontier:world-implementation-contract",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+      "bodySha256": "6cc23b00a33f215231eed1f7b479c7591200ff47ea510203c8c1b6810b9d0531",
+      "sourceSha256": "c2c39f2270b0f324915b4a6ccca4ebe0857bce3db0014f7bd014a608ea6bcfec",
+      "bytes": 18318,
+      "words": 2549,
+      "action": "consolidated-and-moved",
+      "currentPath": "world/rules.md",
+      "currentBodySha256": "9d6d5edfe04cbec88dc62532bb967c439ab6a44d064b8b234e0ce14f7af91f21",
+      "currentWords": 2522
+    },
+    {
+      "path": "world/index.md",
+      "noteId": "games-factory:arcane-frontier:world-overview",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-overview.md",
+      "bodySha256": "5371b34f6755cf136f632152062bc3a72fc5ee04bf0f3ebe64e576d3f027500a",
+      "sourceSha256": "78c08f4f9836b18becad8ddb1a639db03d6d1175bede804b3c5a7454aa648b59",
+      "bytes": 5947,
+      "words": 743,
+      "action": "retired",
+      "absorbedBy": [
+        "index.md"
+      ]
+    },
+    {
+      "path": "world/quests-and-stories.md",
+      "noteId": "games-factory:arcane-frontier:world-quests-stories",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-quests-stories.md",
+      "bodySha256": "cde3e1d4838ed1df884cd05fecac3ab69cc1c396b9ff75fc185fad52b1ca1c04",
+      "sourceSha256": "da4b067a9f28375abf078285190c7a248fee886995b9b10421e60c65cf7fc4ad",
+      "bytes": 11524,
+      "words": 1644,
+      "action": "retired",
+      "absorbedBy": [
+        "world/setting.md",
+        "world/rules.md"
+      ]
+    },
+    {
+      "path": "world/research.md",
+      "noteId": "games-factory:arcane-frontier:world-research",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-research.md",
+      "bodySha256": "871d37223b8d5b808d6d96f127b602cebdb185655f8b79a112654ca1f3d245f3",
+      "sourceSha256": "1ad2b2199e3ec0b7f70197ae0c1ada4fb3129edc2613ee6c1544f99887efd1f1",
+      "bytes": 10040,
+      "words": 1252,
+      "action": "retired",
+      "absorbedBy": [
+        "world/rules.md"
+      ]
+    },
+    {
+      "path": "world/review-and-next-slice.md",
+      "noteId": "games-factory:arcane-frontier:world-review-slice",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-review-slice.md",
+      "bodySha256": "0e474ffe709cbe0b8a5d7d9c964db1a63c10d69766adf42e84adbf5e393cdac6",
+      "sourceSha256": "70ee2a6595acfa03751b8653c5de8a38fca34677eb917e48f0d8ce667a3cbff4",
+      "bytes": 7295,
+      "words": 932,
+      "action": "retired",
+      "absorbedBy": [
+        "development/status.md"
+      ]
+    },
+    {
+      "path": "world/world-story.md",
+      "noteId": "games-factory:arcane-frontier:world-story",
+      "repositoryPointer": "games/arcane-frontier/docs/design/world-story.md",
+      "bodySha256": "2cb4f0e6f4173e11635e3a2873b1b9ded7cc07d2335616108ef1bc26802c4783",
+      "sourceSha256": "27d1c83fd4821354c9b6f7e9847df6cc7a84a8948465e59095fc38acf02c47c1",
+      "bytes": 8958,
+      "words": 1328,
+      "action": "consolidated-and-moved",
+      "currentPath": "world/setting.md",
+      "currentBodySha256": "bf899e33c5c223a1b6712ee6acc503bbea756ed861a68b96fee37ce7ef795b11",
+      "currentWords": 1094
+    }
+  ],
+  "validation": {
+    "status": "PASS",
+    "canonicalNotes": 8,
+    "uniqueRetainedIds": 8,
+    "retiredNotesAndPointers": 25,
+    "canonicalAndActiveGuideLinksChecked": 91,
+    "missingActiveLinks": [],
+    "sourceProvenancePreserved": true,
+    "productionSourceChanged": false,
+    "historicalEvidenceChanged": false,
+    "historicalRetiredLinks": [
+      {
+        "document": "games/arcane-frontier/docs/implementation/field-atlas-handoff.md",
+        "retiredLocator": "../design/web-prototype-contract.md"
+      },
+      {
+        "document": "games/arcane-frontier/docs/implementation/seeded-expedition-handoff.md",
+        "retiredLocator": "../design/mechanics-test-stand.md"
+      },
+      {
+        "document": "games/arcane-frontier/docs/implementation/seeded-expedition-handoff.md",
+        "retiredLocator": "../design/seeded-expedition.md"
+      },
+      {
+        "document": "games/arcane-frontier/docs/evidence/training-annex/verification.md",
+        "retiredLocator": "../../design/training-release.md"
+      },
+      {
+        "document": "games/arcane-frontier/docs/evidence/mobile-interface-study/README.md",
+        "retiredLocator": "../../design/mobile-interface-concepts.md"
+      },
+      {
+        "document": "games/arcane-frontier/docs/evidence/p02/verification.md",
+        "retiredLocator": "../../design/web-prototype-contract.md"
+      },
+      {
+        "document": "games/arcane-frontier/docs/evidence/p03/verification.md",
+        "retiredLocator": "../../design/mobile-exploration.md"
+      }
+    ],
+    "beforeWords": 62667,
+    "afterWords": 13240,
+    "checkedGuideFiles": [
+      "games/arcane-frontier/README.md",
+      "games/arcane-frontier/docs/implementation/continuation.md",
+      "games/arcane-frontier/docs/research/magic-system/README.md",
+      "games/arcane-frontier/docs/research/magic-system/implementation-handoff.md",
+      "games/arcane-frontier/docs/research/world-w2/implementation-handoff.md",
+      "games/arcane-frontier/docs/research/world-w2/ai-implementation-contract.md"
+    ],
+    "knowledgeStatus": "VALID_CURRENT",
+    "knowledgeIssues": [],
+    "gitDiffCheck": "PASS",
+    "gameTests": "Not rerun: no source, tests, schemas, fixtures or runtime configuration changed. Prior test counts remain dated evidence only.",
+    "networkAndRemoteSync": "Private build URLs, external citations, hosting and remote vault sync were not requalified."
+  },
+  "independentReview": [
+    {
+      "area": "legacy decisions, status, presentation and active retrieval",
+      "reviewer": "docs_legacy_audit",
+      "result": "PASS; 41 local links independently checked; no unique accepted requirement lost."
+    },
+    {
+      "area": "M1, exact effects and roster properties",
+      "reviewer": "docs_magic_audit",
+      "result": "PASS after restoring effect domains, expiry ordering, zero damage floor, reed fuel and gardener speech. No remaining compression discrepancy found."
+    },
+    {
+      "area": "world, inhabitants and optional AI boundaries",
+      "reviewer": "docs_world_audit",
+      "result": "Reviewed; two preservation findings resolved by explicit initial-generation failure/commit rules and new-inhabitant admission including initial resistance cap. Remaining W2 and AI requirements aligned; root checked both repairs."
+    }
+  ],
+  "conflictsResolved": [
+    "Current ordered cycle versus old simultaneous proposal prose; historical implemented studies remain separately versioned.",
+    "M1 spell costs, magical displacement and explicit player Recover versus superseded physical Push/resource refill rules.",
+    "Selected Conservatory interface versus unselected UI alternatives; mechanically required threat/Impulse/trap cues remain visible.",
+    "Pinned six-person faction memberships versus general history variation; later affiliations remain explicit extensions.",
+    "Local finite water and frozen offsite state versus implied cross-site flooding, migration and automatic recovery.",
+    "W2 quest states, lexicographic selector and memory bounds versus older competing framework variants.",
+    "Explicit creature hands, speech, fuel, mass and traversal capabilities versus unsupported narrative implications.",
+    "Optional validated AI inputs and measured unqualified model versus implied production integration; prompt projection is distinct from canonical memory."
+  ]
+}

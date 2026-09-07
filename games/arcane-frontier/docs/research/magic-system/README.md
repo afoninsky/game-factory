@@ -1,6 +1,6 @@
 # Magic M1 evidence
 
-Owner-facing report: [design pointer](../../design/magic-system.md), [source comparison pointer](../../design/magic-system-research.md), [findings pointer](../../design/magic-system-findings.md). The pointers locate the sole editable bodies in Obsidian. This directory contains technical evidence, not a duplicate design document.
+Current owner-facing [magic rules](../../design/magic-system.md) and [development status](../../design/continuation.md) locate the sole editable bodies in Obsidian. This directory retains the dated M1 experiment evidence; its protocol and review reports are historical inputs, not competing current rules.
 
 - [Protocol](protocol.md): baseline, questions, policy/seed limits and execution boundary.
 - [Pricing results](pricing-results.json): exhaustive 540-case additive-versus-exposure counterexample.
@@ -21,7 +21,7 @@ From the bound game worktree:
 ./tool/gf analyze arcane-frontier
 ```
 
-These route to Kubernetes. The public `test` command has no file selector; it includes 145 existing game tests plus 12 research tests. The research model is plain Dart under `games/arcane-frontier/tool/magic_research/`; the isolated tests are under `test/research/`. Output marker lines `PRICING_REPORT`, `MAGIC_REPORT` and `ARCHIVE_REPORT` contain complete JSON. `extract_results.py` extracts them from a retained log without running a model on the NAS.
+These route to Kubernetes. The public `test` command has no file selector. The recorded M1 batch included 145 existing game tests plus 12 research tests; later additions change the current suite count. The research model is plain Dart under `games/arcane-frontier/tool/magic_research/`; the isolated tests are under `test/research/`. Output marker lines `PRICING_REPORT`, `MAGIC_REPORT` and `ARCHIVE_REPORT` contain complete JSON. `extract_results.py` extracts them from a retained log without running a model on the NAS.
 
 The model does not implement the full proposal. In particular, it lacks eight-direction corners, full field/DoT families, cross-caster wards, charge-entry events, generated quests, production saves and player behaviour. Cardinal arena results never establish parity with the live Flutter/Flame game. Separate focused tests exercise causal discovery keys and a data-only material extension. The existing product test pass establishes that the research-only additions did not fail those baseline tests; it does not qualify new magic in the product.
 

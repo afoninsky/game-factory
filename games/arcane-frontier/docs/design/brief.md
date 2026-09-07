@@ -3,12 +3,11 @@ type: games-factory-note-pointer
 status: active
 game: arcane-frontier
 gf_note_id: "games-factory:arcane-frontier:design-brief"
-vault_path: "Work/GamesFactory/Games/arcane-frontier/brief.md"
+vault_path: "Work/GamesFactory/Games/arcane-frontier/index.md"
 gf_source_content_sha256: "80ca2c7bd0cf7bd0bd3c868113c3e9cd3c410caf535003088709a3cbc2508835"
-gf_sync_base_sha256: "17a50e769e7bb8b170f22547178c7b52d97635eabeaeebc3e6fb652a2458e56f"
+gf_sync_base_sha256: "fca5e1248141fb826403dc6ec05731a2b6ce5ac202eed8390fef030c656defdd"
 ---
 
-# Arcane Frontier brief locator
+# Arcane Frontier locator
 
-The owner-reviewable document is maintained at `Work/GamesFactory/Games/arcane-frontier/brief.md`.
-Use the Games Factory knowledge workflow to read or update that canonical note.
+Canonical note: `Work/GamesFactory/Games/arcane-frontier/index.md`.
