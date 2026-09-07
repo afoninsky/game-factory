@@ -53,6 +53,21 @@ final class OneFlipAheadGame extends FlameGame {
     _serviceProgress = progress.clamp(0, 1);
   }
 
+  Offset queuedDishPosition(
+    PulseDefinition pulse,
+    Size viewport, {
+    required int laneIndex,
+    required int laneCount,
+  }) => oneFlipAheadQueuedDishPosition(
+    session,
+    pulse,
+    viewport,
+    serviceProgress: _movementActive || _returnActive ? 0 : _serviceProgress,
+    topInset: safeTopInset,
+    laneIndex: laneIndex,
+    laneCount: laneCount,
+  );
+
   @override
   Color backgroundColor() => KitchenColors.tile;
 
@@ -281,12 +296,9 @@ final class OneFlipAheadGame extends FlameGame {
     }
     for (final pulse in queued) {
       final lane = grouped[pulse.launchBeat]!;
-      final center = oneFlipAheadQueuedDishPosition(
-        session,
+      final center = queuedDishPosition(
         pulse,
         Size(size.x, size.y),
-        serviceProgress: _serviceProgress,
-        topInset: safeTopInset,
         laneIndex: lane.indexOf(pulse),
         laneCount: lane.length,
       );

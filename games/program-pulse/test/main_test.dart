@@ -162,6 +162,42 @@ void main() {
     expect(duringMovement, beforeMovement);
   });
 
+  test('a later dish stays on the belt across movement boundaries', () {
+    final session = OneFlipAheadSession(initialSeed: 101);
+    final game = OneFlipAheadGame(session: session)..safeTopInset = 24;
+    addTearDown(session.dispose);
+    const size = Size(353, 792);
+    final laterPulse = session.level.puzzle.pulses.singleWhere(
+      (pulse) => pulse.launchBeat == 2,
+    );
+    game.setServiceProgress(1);
+    final beforeMovement = game.queuedDishPosition(
+      laterPulse,
+      size,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+
+    expect(session.startStep(), isTrue);
+    game.beginMovement(duration: const Duration(seconds: 1));
+    final duringMovement = game.queuedDishPosition(
+      laterPulse,
+      size,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+    game.beginFailureReturn(duration: const Duration(seconds: 1));
+    final duringReturn = game.queuedDishPosition(
+      laterPulse,
+      size,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+
+    expect(duringMovement, beforeMovement);
+    expect(duringReturn, beforeMovement);
+  });
+
   test('trash sits below the left delivery conveyor', () {
     const size = Size(353, 792);
     final mouth = oneFlipAheadTrashMouth(size);
