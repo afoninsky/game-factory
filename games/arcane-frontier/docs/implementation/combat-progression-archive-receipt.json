@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-worktree-retirement",
+  "date": "2026-09-07",
+  "game": "arcane-frontier",
+  "ownerRequest": "Write outcomes organically into proper documents, commit changes into main and remove the worktree.",
+  "git": {
+    "primaryBranch": "main",
+    "integration": "fast-forward",
+    "integrationCommit": "48d653ae9e4ac0e033dc55bb89d7f5c3eeb7ee6c",
+    "researchCommit": "e8f1cbdb381a0d3da0ce6112422dc6a0ee449f7d",
+    "retiredWorktree": "/home/codex/projects/games-factory-arcane-frontier-balance",
+    "worktreeRemoved": true,
+    "mergedBranch": "codex/arcane-frontier-balance",
+    "mergedBranchRemoved": true,
+    "remotePushPerformed": false
+  },
+  "archive": {
+    "root": ".gf/worktree-archives/arcane-frontier-balance-20260907",
+    "manifest": ".gf/worktree-archives/arcane-frontier-balance-20260907/manifest.json",
+    "manifestSha256": "afb8b687812063b00d17a8066624a47792dccf751a68332c5d509984c5cff542",
+    "files": 17,
+    "bytes": 16138752,
+    "verification": "Every archived file matched its original SHA-256 before worktree removal.",
+    "pathMapping": "Historical balance-worktree .gf/<relative-path> is retained at archive root gf/<relative-path>. Research source/results are tracked on main.",
+    "unresolvedConflicts": []
+  },
+  "verification": {
+    "currentKnowledgeStatus": "VALID_CURRENT",
+    "canonicalDocumentsConsolidated": 10,
+    "documentationReceipt": "../research/sustainable-combat/consolidation-verification.json",
+    "existingTestsPassed": 215,
+    "independentTests": 17,
+    "existingAnalysis": "No issues found",
+    "repeatedGameplayChecks": false,
+    "reason": "Documentation consolidation only; all tested research source hashes unchanged.",
+    "productionGameplayChanged": false
+  },
+  "workflow": "Concurrent environment-study journal and other worktrees preserved; no release/preview lifecycle transition performed."
+}
