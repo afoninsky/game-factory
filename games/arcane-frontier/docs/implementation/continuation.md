@@ -6,10 +6,12 @@ This document owns technical navigation; high-level bodies live only in Obsidian
 
 ## Current work and evidence
 
-Conservatory **0.1.4+5** is the documented private product. The owner selected its
-interface and ordered cycle on 2026-09-06; [verification](../evidence/conservatory-ordered/verification.md)
-and [delivery identities](../evidence/conservatory-ordered/delivery.json) retain
-that proof. No current M1/W2 campaign or local-model runtime is implemented.
+First Expedition **0.2.0+6** is the current private implementation. It retains
+Conservatory 0.1.4 training and its storage unchanged while adding an independent
+campaign ruleset and `arcane-frontier-campaign-save-v1` envelope. See the
+[implementation guide](first-expedition.md),
+[verification](../evidence/first-expedition/verification.md) and
+[independent review](../evidence/first-expedition/independent-review.md).
 
 The W2 research baseline is commit `f23484c`; B1 refinement evidence is commit
 `e8f1cbd`. Use the current repository and `./tool/gf workflow status
@@ -39,14 +41,20 @@ uses the [AI adapter contract](../research/world-w2/ai-implementation-contract.m
 | `lib/ui/lab_screen.dart`, `atlas_theme.dart` | Semantic controls, previews, responsive/hinge layout and presentation tokens. |
 | `lib/session.dart`, `lib/platform/` | Serialized saves before acknowledgement, ambiguous-write reconciliation, lifecycle and exclusive browser ownership. No duplicate action after failure. |
 
+The campaign uses web key `arcane_frontier.campaign.v1`, browser writer lock
+`arcane_frontier.campaign.writer.v1` and Android `campaign-v1.json`. Its manifest
+binds rules, content, generator, history, transform and world identity. Begin
+does not read or convert a training/study save. Unsupported or corrupt campaign
+bytes remain intact until the player explicitly confirms replacement.
+
 Ordered training uses `arcane_frontier.training.v2`, its own writer lock and
 Android `training-v2.json`; schema 3 binds `ordered-v1` and saved enemy order.
 Legacy training-v1 bytes remain intact and have no implicit native import route.
 Historical studies use web `arcane_frontier.p0.3.v1` / lock
 `arcane_frontier.p0.3.writer` and Android `laboratory-p03-v1.json`; older validated
 imports apply only when the current slot/file is absent. Preserve corrupt data,
-unsupported-version recovery and explicit unsaved practice. W2 needs a new ruleset
-and storage envelope, not a reinterpretation of these slots. Source/tests own
+unsupported-version recovery and explicit unsaved practice. The campaign is a
+new ruleset/storage boundary, not a reinterpretation of these slots. Source/tests own
 exact legacy behavior; consult them only when touching that version.
 
 ## Assets and retained diagnostics

@@ -1,4 +1,5 @@
 import 'package:arcane_frontier/platform/save_store_native.dart';
+import 'package:arcane_frontier/platform/campaign_save_store_native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,6 +8,7 @@ void main() {
   const studyChannel = 'arcane_frontier/save';
   const oldTrainingChannel = 'arcane_frontier/training-save';
   const orderedChannel = 'arcane_frontier/training-save-v2';
+  const campaignChannel = 'arcane_frontier/campaign-save-v1';
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final slots = <String, String?>{};
@@ -20,6 +22,7 @@ void main() {
         oldTrainingChannel:
             'original simultaneous annex bytes and observations',
         orderedChannel: null,
+        campaignChannel: null,
       });
     accessed.clear();
     for (final name in slots.keys) {
@@ -67,6 +70,22 @@ void main() {
         'original simultaneous annex bytes and observations',
       );
       expect(accessed, everyElement(studyChannel));
+    },
+  );
+
+  test(
+    'campaign slot cannot alter any historical study or training save',
+    () async {
+      const store = CampaignSaveStore();
+      final historical = Map<String, String?>.of(slots)
+        ..remove(campaignChannel);
+      expect(await store.read(), isNull);
+      await store.write('campaign envelope');
+      expect(await store.read(), 'campaign envelope');
+      for (final entry in historical.entries) {
+        expect(slots[entry.key], entry.value);
+      }
+      expect(accessed, everyElement(campaignChannel));
     },
   );
 }

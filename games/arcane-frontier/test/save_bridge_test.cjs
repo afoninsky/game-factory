@@ -83,10 +83,32 @@ test('corrupt ordered slot is read verbatim without importing old training', asy
   tab.window.trainingV2Bridge.release();
 });
 
+test('campaign save has independent bytes and exclusive writer ownership', async () => {
+  const first = browser();
+  const second = browser(first.shared);
+  first.shared.storage.set('arcane_frontier.training.v2', 'ordered-annex');
+  assert.equal(await first.window.campaignBridge.acquire(), 'ready');
+  assert.equal(first.window.campaignBridge.read(), null);
+  first.window.campaignBridge.write('first-expedition');
+  assert.equal(first.shared.storage.get('arcane_frontier.training.v2'), 'ordered-annex');
+  assert.equal(await second.window.campaignBridge.acquire(), 'elsewhere');
+  assert.throws(() => second.window.campaignBridge.write('duplicate'), /ownership/);
+  first.window.campaignBridge.release();
+  await new Promise(setImmediate);
+  assert.equal(await second.window.campaignBridge.acquire(), 'ready');
+  assert.equal(second.window.campaignBridge.read(), 'first-expedition');
+  second.window.campaignBridge.release();
+});
+
 test('unsupported locks fail closed without altering any save', async () => {
   const tab = browser();
   delete tab.navigator.locks;
-  for (const bridge of [tab.window.atlasBridge, tab.window.trainingBridge, tab.window.trainingV2Bridge]) {
+  for (const bridge of [
+    tab.window.atlasBridge,
+    tab.window.trainingBridge,
+    tab.window.trainingV2Bridge,
+    tab.window.campaignBridge,
+  ]) {
     assert.equal(await bridge.acquire(), 'unsupported');
     assert.throws(() => bridge.read(), /ownership/);
     assert.throws(() => bridge.write('bad'), /ownership/);

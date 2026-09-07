@@ -1,7 +1,7 @@
 name: arcane_frontier
-description: "Arcane Frontier Games Factory debug prototype."
+description: "Arcane Frontier first persistent expedition."
 publish_to: 'none'
-version: 0.1.4+5
+version: 0.2.0+6
 
 environment:
   sdk: ^3.13.2

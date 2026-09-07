@@ -35,6 +35,7 @@
   }
   window.trainingBridge = saveBridge('arcane_frontier.training.v1', 'arcane_frontier.training.writer');
   window.trainingV2Bridge = saveBridge('arcane_frontier.training.v2', 'arcane_frontier.training.v2.writer');
+  window.campaignBridge = saveBridge('arcane_frontier.campaign.v1', 'arcane_frontier.campaign.writer');
   window.atlasBridge = {
     ...saveBridge('arcane_frontier.p0.3.v1', 'arcane_frontier.p0.3.writer'),
     legacy() { return localStorage.getItem('arcane_frontier.p0.2.v1') ?? localStorage.getItem('arcane_frontier.p0.v1'); },

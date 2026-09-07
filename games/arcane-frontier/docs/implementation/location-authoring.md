@@ -76,6 +76,25 @@ not create `LabState`, actors, objectives, saves or a renderer, so this seam is
 connected for later game construction without selecting an unapproved production
 replacement.
 
+The first expedition is the first production consumer of this seam. Its
+`CampaignPack` binds roles to reachable semantic anchors, never pixels:
+
+```dart
+final manifest = CampaignGenerator.generate(seed);
+final pack = CampaignPack(manifest);
+final court = pack.locations[CampaignSiteId.serviceCourt]!;
+if (pack.diagnostics.isNotEmpty) throw StateError(pack.diagnostics.join('\n'));
+```
+
+The refuge uses branching geometry, the glasshouse loop geometry and the court
+spine geometry. `BoundPoint` assigns inhabitants, material units, records,
+mechanisms and the movable weight only after construction. Every point must be
+unique, on the authoritative walk set and reachable from entry. Dynamic blockers
+(closed gate, timber, weight and the living specimen) are then layered by the
+campaign reducer without changing the structural masks. Horizontal transforms
+convert display/input coordinates at this boundary; authoritative saved cells
+remain in authored coordinates.
+
 ## Structural and visual admission rules
 
 - Every planned graph edge must be the exact reconstructed inter-module
@@ -122,6 +141,6 @@ golden compatibility is a claim.
 
 New module shapes, macro dimensions, elevations, door widths, closed doors,
 cross-system fittings, multi-cell decoration or another biome require new typed
-contracts and distinguishing tests. Physical-device performance, gameplay
-population, persistence/combat integration and production renderer replacement
-remain outside this authoring proof.
+contracts and distinguishing tests. Campaign population, persistence, combat
+integration and mobile rendering are now demonstrated by First Expedition; they
+do not broaden the generator beyond its three admitted topology families.

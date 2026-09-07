@@ -6,13 +6,16 @@ Obsidian notes. Read only the subject contracts needed for the task. The
 [technical continuation](docs/implementation/continuation.md) locates source,
 save boundaries and implementation evidence.
 
-The latest documented private product is **Conservatory 0.1.4+5**: six connected
-training areas, the selected Conservatory Instrument interface and ordered
-training cycles. [Delivery evidence](docs/evidence/conservatory-ordered/verification.md)
-binds the source and device/browser checks. M1 magic and the W2 persistent world
-with B1 combat/progression are specified next rulesets; their research instruments
-are not shipped gameplay.
+The current private product line is **First Expedition 0.2.0+6**. It adds one
+separately saved persistent campaign: a field refuge, the Buried Glasshouse and
+the Breached Service Court; six persistent inhabitants; research, preparation,
+material consequences, combat, return, development and defeat recovery. The
+fixed owner-review world uses inherited-debt/identity while the bounded
+three-history/two-transform catalogue is admitted and tested. Historical
+Conservatory training and its saves remain separately available.
 This personal noncommercial project has no Google Play publishing authorization.
+The 0.2.0 evidence and owner test instructions are in
+[first-expedition evidence](docs/evidence/first-expedition/verification.md).
 
 The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
 Use the [reusable authoring guide](docs/implementation/location-authoring.md) to
