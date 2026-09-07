@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "wildlife-note-integration-verification",
+  "status": "pass",
+  "recordedAt": "2026-09-07T10:06:00.543006+00:00",
+  "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+  "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/roster.md",
+  "bodySha256": "b4a045c543acaf8164700edf0fa0b41da89c44f650aa203c8a74fdf6e7e62362",
+  "insertedSectionSha256": "6f8ca5accc4eaa812d3948577af5a7c573c2ed89a0523f6216875ef3c6493492",
+  "originalBodyPreserved": true,
+  "canonicalLinksValid": 3,
+  "profiles": 20,
+  "newProfiles": 18,
+  "existingProfilesExtended": 2,
+  "habitatGroups": 6,
+  "statTableAndKitAffordability": "pass",
+  "unchangedRuleInputs": "pass",
+  "independentReview": "independent-review.json",
+  "evidenceType": "agent-review",
+  "skippedChecks": {
+    "gameTestsBuildsAndRuntime": "Document-only catalogue; no game source or runtime behavior changed. Balance and encounter solvability remain untested."
+  }
+}

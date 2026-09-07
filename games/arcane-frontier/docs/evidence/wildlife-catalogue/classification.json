@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "kind": "knowledge-change-classification",
+  "game": "arcane-frontier",
+  "recordedAt": "2026-09-07T09:58:54.752337+00:00",
+  "classification": "balance-content",
+  "facets": [
+    "balance-generation",
+    "content-onboarding"
+  ],
+  "scope": "Owner-requested document-only wildlife catalogue: world analysis, generation, independent rule validation, then inhabitants note update.",
+  "successCriteria": [
+    "Varied laboratory-escape wildlife grounded in existing habitat and magic rules",
+    "Finite explicit recipes and capabilities; generally animal cognition",
+    "Each profile has ecology, visible signature and drawback/duty, telegraph, noncombat approach and tactical counterplay",
+    "Independent world/rules review and verified canonical note identity, links and hashes"
+  ],
+  "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+  "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/roster.md",
+  "oldBodySha256": "956d906d791f96f7bed7cc8c47de98ab1f02e75ed82833ce8b5490d85238dffd",
+  "changedFacts": [
+    "Expanded wildlife catalogue and common-opponent design role",
+    "Laboratory lineages, habitat adaptations, finite magical kits and simple behavior for later content"
+  ],
+  "invalidatedConclusions": [
+    "Prior roster-only catalogue review does not cover the new wildlife entries"
+  ],
+  "productProofImpact": "No source change: existing product proofs remain bounded to their original source and do not qualify this unimplemented catalogue.",
+  "preserved": [
+    "W2 initial six actors and three-per-site limit",
+    "Global magic, behavior and world rules",
+    "Product source, builds, release identity, audience and authority"
+  ],
+  "workflowScope": {
+    "observedActiveGoalId": "arcane-frontier-59417ef636f40e01",
+    "relationship": "Unrelated active terrain/art task; its request, target and evidence remain unchanged. CLI has no document-only outcome; this scoped classification receipt records knowledge impact without claiming a playable conclusion."
+  },
+  "authority": {
+    "ownerRequestedDocumentUpdate": true,
+    "gameplayImplementationApproved": false,
+    "releaseAuthorityCreated": false,
+    "playerEvidenceCreated": false
+  },
+  "worldAnalysis": {
+    "producer": "/root/world_analysis",
+    "evidenceType": "agent-review",
+    "sourceHeadings": {
+      "world/setting.md": [
+        "What happened here",
+        "Places and recognizable traces"
+      ],
+      "world/rules.md": [
+        "Concrete first world",
+        "Commands, clocks and consequences"
+      ],
+      "magic/rules.md": [
+        "Preparation and casting",
+        "Focus, maintenance and pricing",
+        "Inhabitants and extension limits"
+      ],
+      "inhabitans/behavior.md": [
+        "Permission and escalation",
+        "Bodies and ordinary work"
+      ],
+      "inhabitans/roster.md": [
+        "Admit a new inhabitant",
+        "Creature profiles"
+      ]
+    },
+    "findings": [
+      "Ancient escaped mortal species represented by present descendants",
+      "Six existing place identities used as habitat groupings, not a new biome simulator",
+      "Main recurring opponents remains compatible with territorial warning and low animal cognition",
+      "Later catalogue must preserve first-slice population, material and finite-Focus boundaries"
+    ]
+  },
+  "newBodySha256": "b4a045c543acaf8164700edf0fa0b41da89c44f650aa203c8a74fdf6e7e62362",
+  "draftSha256": "6f8ca5accc4eaa812d3948577af5a7c573c2ed89a0523f6216875ef3c6493492",
+  "appliedAt": "2026-09-07T10:05:12.487273+00:00",
+  "scopeCompleted": "Canonical roster extended; no product or lifecycle conclusion created."
+}

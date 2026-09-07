@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent-wildlife-design-consistency-review",
+  "reviewer": "wildlife_validation",
+  "reviewedAt": "2026-09-07T10:04:50.462931+00:00",
+  "status": "pass",
+  "reviewedDraft": {
+    "path": ".gf/wildlife-draft.md",
+    "sha256": "6f8ca5accc4eaa812d3948577af5a7c573c2ed89a0523f6216875ef3c6493492"
+  },
+  "scope": {
+    "profiles": 20,
+    "newProfiles": 18,
+    "establishedProfiles": 2,
+    "habitatGroups": 6,
+    "implementationChange": false,
+    "claim": "Authored later-catalogue design is consistent with inspected world, magic and inhabitant rules."
+  },
+  "sourceInputs": [
+    {
+      "path": "Work/GamesFactory/Games/arcane-frontier/world/setting.md",
+      "sha256": "bcfac318ac0d58233464e6bf17ef74c3a96f3ccd3714546238934abff05e4dd0"
+    },
+    {
+      "path": "Work/GamesFactory/Games/arcane-frontier/world/rules.md",
+      "sha256": "604a24a2a03f609a8a4e8e5bef57ca716eaea07f3c775ece716f612f46d35316"
+    },
+    {
+      "path": "Work/GamesFactory/Games/arcane-frontier/magic/rules.md",
+      "sha256": "3c56e59891a1c33303986c2f78e2c6199ec519958d3ea5e63039faa2eb8f2957"
+    },
+    {
+      "path": "Work/GamesFactory/Games/arcane-frontier/inhabitans/roster.md",
+      "sha256": "f6c609f1a24ad99c7381d77d318a39d6ef78ca6af7f3a08eaeba4a12c935ae36"
+    },
+    {
+      "path": "Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior.md",
+      "sha256": "6e4423b9c87a8bee1d837177f8c64d2de3d5d21dd59e3422973959770dbbad6e"
+    },
+    {
+      "path": "Work/GamesFactory/Games/arcane-frontier/development/status.md",
+      "sha256": "4a90ade2963b60cb209e71dc935dde9155a95f0155bb35f3aaa370c108b9bc65"
+    }
+  ],
+  "checks": [
+    {
+      "check": "trace-backed laboratory escape and descendant provenance; magic predates research",
+      "status": "pass"
+    },
+    {
+      "check": "ecological placement uses established habitat identities; no implied terrain powers",
+      "status": "pass"
+    },
+    {
+      "check": "rank-I fixed kits, at most three recipes, legal delivery/inscription pairings and exact Focus costs",
+      "status": "pass"
+    },
+    {
+      "check": "finite Focus and paid healing; one maintained instance; no recharge, free material or hidden damage",
+      "status": "pass"
+    },
+    {
+      "check": "living body susceptibility, declared mass/perception, one compatible signature with drawback or duty",
+      "status": "pass"
+    },
+    {
+      "check": "low-cognition bonds and observed threats preserve warning grace, perception and collateral rules",
+      "status": "pass"
+    },
+    {
+      "check": "visible intention and Inspect cues; declared zero-Focus action; authored bypass and tactical response",
+      "status": "pass"
+    },
+    {
+      "check": "recurring ordinary opponents remain later content; initial six, three actors/site and frozen populations preserved",
+      "status": "pass"
+    },
+    {
+      "check": "existing Ember moth and Marsh familiar values, identity and behavior preserved",
+      "status": "pass"
+    }
+  ],
+  "findings": [
+    {
+      "id": "wildlife-draw-touch",
+      "severity": "blocking",
+      "status": "corrected",
+      "finding": "Draw Impulse Touch cannot pull an adjacent target into the occupied caster origin.",
+      "resolution": "Latchjaw crab now uses Draw Impulse Bolt (3), with target at least two ray cells away and a legal nearer landing."
+    },
+    {
+      "id": "wildlife-social-signature",
+      "severity": "clarification",
+      "status": "corrected",
+      "finding": "The hare's handler tolerance did not state the required social duty.",
+      "resolution": "Inspection-band duty names a known dependent and observed-danger guarding without a damage modifier or political allegiance."
+    },
+    {
+      "id": "wildlife-shroud-field-lifetime",
+      "severity": "clarification",
+      "status": "corrected",
+      "finding": "Pulse wording could obscure the Field delivery's fixed mask lifetime.",
+      "resolution": "The bat's paid Shroud Field stays at saved cells for three subsequent environment phases."
+    },
+    {
+      "id": "wildlife-healing-scope",
+      "severity": "clarification",
+      "status": "corrected",
+      "finding": "Initial prose appeared to restrict healing to profiles' own listed Mend casts.",
+      "resolution": "Healing requires any admitted paid Mend cast; automatic regeneration remains excluded. This correction was requested by the parent reviewer."
+    }
+  ],
+  "unresolvedFindings": [],
+  "limits": [
+    "Documentation review only; no gameplay source, executable profile definitions or live encounter fixtures were changed or tested.",
+    "Exact recipe pricing and qualitative counterplay were checked against M1/W2 prose; encounter solvability, balance, readability and fun are not proven.",
+    "Each complete kit and encounter requires later admission and implementation evidence; larger populations need a separate encounter budget."
+  ]
+}

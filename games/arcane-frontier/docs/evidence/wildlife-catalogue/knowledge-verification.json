@@ -1,0 +1,163 @@
+{
+  "current": true,
+  "documents": [
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/index.md",
+      "bodySha256": "fca5e1248141fb826403dc6ec05731a2b6ce5ac202eed8390fef030c656defdd",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "fca5e1248141fb826403dc6ec05731a2b6ce5ac202eed8390fef030c656defdd",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/index.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:design-brief",
+      "pointer": "games/arcane-frontier/docs/design/brief.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "fca5e1248141fb826403dc6ec05731a2b6ce5ac202eed8390fef030c656defdd"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/development/status.md",
+      "bodySha256": "4cf3696b53c5fdb2229f756e539c98a0c9d6f70e314f0ecb877eeabb4df5f0f6",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "4cf3696b53c5fdb2229f756e539c98a0c9d6f70e314f0ecb877eeabb4df5f0f6",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/development/status.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:continuation",
+      "pointer": "games/arcane-frontier/docs/design/continuation.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "4cf3696b53c5fdb2229f756e539c98a0c9d6f70e314f0ecb877eeabb4df5f0f6"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior.md",
+      "bodySha256": "e5f737fcbeb1d6d6a74af8d1245b9f614ec6b6559d4f967d24684df47872b441",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "e5f737fcbeb1d6d6a74af8d1245b9f614ec6b6559d4f967d24684df47872b441",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:inhabitant-simulation-contract",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "e5f737fcbeb1d6d6a74af8d1245b9f614ec6b6559d4f967d24684df47872b441"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/roster.md",
+      "bodySha256": "b4a045c543acaf8164700edf0fa0b41da89c44f650aa203c8a74fdf6e7e62362",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "b4a045c543acaf8164700edf0fa0b41da89c44f650aa203c8a74fdf6e7e62362",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/roster.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "b4a045c543acaf8164700edf0fa0b41da89c44f650aa203c8a74fdf6e7e62362"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/magic/rules.md",
+      "bodySha256": "1dd739b659b3dc9de64250a63ff660b3dc433e483552f7142f9261bb33198d04",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "1dd739b659b3dc9de64250a63ff660b3dc433e483552f7142f9261bb33198d04",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/magic/rules.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:magic-system",
+      "pointer": "games/arcane-frontier/docs/design/magic-system.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "1dd739b659b3dc9de64250a63ff660b3dc433e483552f7142f9261bb33198d04"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/presentation/interface.md",
+      "bodySha256": "23697d026633fc211138c54c0670b6e07cfb9fa2f7685159028c1dd2115f3677",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "23697d026633fc211138c54c0670b6e07cfb9fa2f7685159028c1dd2115f3677",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/presentation/interface.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:visual-direction",
+      "pointer": "games/arcane-frontier/docs/design/visual-direction.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "23697d026633fc211138c54c0670b6e07cfb9fa2f7685159028c1dd2115f3677"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/rules.md",
+      "bodySha256": "9d6d5edfe04cbec88dc62532bb967c439ab6a44d064b8b234e0ce14f7af91f21",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "9d6d5edfe04cbec88dc62532bb967c439ab6a44d064b8b234e0ce14f7af91f21",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/world/rules.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:world-implementation-contract",
+      "pointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "9d6d5edfe04cbec88dc62532bb967c439ab6a44d064b8b234e0ce14f7af91f21"
+    },
+    {
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/setting.md",
+      "bodySha256": "bf899e33c5c223a1b6712ee6acc503bbea756ed861a68b96fee37ce7ef795b11",
+      "changedSources": [],
+      "copies": {
+        "vault": {
+          "bodySha256": "bf899e33c5c223a1b6712ee6acc503bbea756ed861a68b96fee37ce7ef795b11",
+          "locator": "Work/GamesFactory/Games/arcane-frontier/world/setting.md",
+          "matchesSyncBase": true
+        }
+      },
+      "current": true,
+      "issues": [],
+      "noteId": "games-factory:arcane-frontier:world-story",
+      "pointer": "games/arcane-frontier/docs/design/world-story.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY",
+      "syncBaseSha256": "bf899e33c5c223a1b6712ee6acc503bbea756ed861a68b96fee37ce7ef795b11"
+    }
+  ],
+  "game": "arcane-frontier",
+  "issues": [],
+  "schemaVersion": 1,
+  "status": "VALID_CURRENT",
+  "valid": true,
+  "vaultAvailable": true
+}
