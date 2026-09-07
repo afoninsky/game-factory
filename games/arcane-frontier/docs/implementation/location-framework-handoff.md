@@ -170,6 +170,8 @@ resolves old artifact paths into main's
 is stopped during worktree cleanup; its recorded URL is historical, not a promise
 of a live service. Source and accepted visual evidence remain usable without that
 archive or preview.
+The [retirement receipt](location-framework-retirement.json) records the completed
+fast-forward to main, verified archive and removal of only the art worktree/branch.
 
 The accepted check had **222 passing tests** and clean analysis. Neutral tests
 cover 150 generated layouts and full-section seams at integer/fractional scales.

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "kind": "local-worktree-retirement",
+  "date": "2026-09-07",
+  "game": "arcane-frontier",
+  "git": {
+    "primaryBranch": "main",
+    "integration": "fast-forward",
+    "frameworkCommit": "65a38a6",
+    "integrationCommit": "2e09428dafc4cc9f6156f11bb7698f16ed3967fd",
+    "retiredWorktree": "/home/codex/projects/games-factory-arcane-frontier-art",
+    "worktreeRemoved": true,
+    "mergedBranch": "codex/arcane-frontier-concept-art",
+    "mergedBranchRemoved": true,
+    "temporaryIntegrationStashDropped": "1d046595050fbe1d79051005de0260ef99d14571",
+    "otherWorktreesPreserved": true,
+    "remotePushPerformed": false
+  },
+  "archive": {
+    "record": "location-framework-retention.json",
+    "manifest": ".gf/worktree-archives/arcane-frontier-art-20260907/manifest.json",
+    "manifestSha256": "1d84857d5f87c8d82208a52b5082ab8772ae0a074b5644bb33f08fb9982438d9",
+    "files": 552,
+    "bytes": 2035645909,
+    "verification": "All source and archive file hashes rechecked immediately before removal."
+  },
+  "verification": {
+    "record": "../evidence/buried-conservatory/handoff-verification.json",
+    "independentReview": "../evidence/buried-conservatory/handoff-review.json",
+    "mainAcceptedBaseline": {
+      "receiptSha256": "8b3775e15342105374016cdd9504146a333c6bf28ba0248c7710c0659b311092",
+      "acceptedFilesChecked": 19,
+      "sourceAssetsChecked": 4,
+      "retainedKitCopiesChecked": 2,
+      "linkedReceiptsChecked": 2,
+      "exactAcceptedArt": true
+    },
+    "mainKnowledgeStatus": "VALID_CURRENT",
+    "mainKnowledgeDocuments": 13,
+    "analysis": "clean",
+    "testsPassed": 265,
+    "allSevenGoldenViewsPixelIdentical": true,
+    "androidDebugCompile": "passed",
+    "physicalDeviceRuntimeTested": false
+  },
+  "preview": "Task-owned preview stopped after capture and before worktree removal.",
+  "nextObjective": "Apply the same Conservatory kit to loop and spine, preserving branching acceptance; no new biome or gameplay integration.",
+  "nextPhaseStarted": false,
+  "releaseWorkPerformed": false
+}
