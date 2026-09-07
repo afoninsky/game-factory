@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "date": "2026-09-07",
+  "evidenceLabel": "agent-reviewed-proposal",
+  "noteId": "games-factory:arcane-frontier:sustainable-combat",
+  "finalBodySha256": "bf8f6945bf1189c495bfdb74215cfabd84341ce70bc74d36c09ffc524867d62d",
+  "initialReviewedBodySha256": "f11d46f60c2abe676b6779c2b1c2188777278d147e5e3b1d0ddd8e5e369d232d",
+  "targetedReviewedBodySha256": "4d42431fda26693ffc25336de0306a57db02db6f13cb412e2b498b71f04a88ef",
+  "reviews": [
+    {
+      "reviewer": "/root/combat_audit",
+      "role": "production audit and independent Rule Breaker",
+      "result": "proposal corrections confirmed",
+      "closedFindings": [
+        "Passive recovery wording now permits another actor's paid Channel during player Wait/move/departure.",
+        "Reciprocal wards and player-plus-ally recovery belong to the initial admitted roster checks.",
+        "Interruption uses events across the full cycle, including pre-NPC-opportunity HP loss.",
+        "The NPC ward release timeline includes its following unprotected player opportunity."
+      ]
+    },
+    {
+      "reviewer": "/root/resource_research",
+      "role": "primary-source resource research and independent Strategy Breaker",
+      "result": "PASS-for-proposal",
+      "closedFindings": [
+        "Alternating Impulse/Channel is an explicit adversarial policy and manual trace.",
+        "NPC-resolved problems require player-known qualifying outcome evidence for XP.",
+        "Initial mutual wards and third-actor pressure cannot be deferred to later content."
+      ]
+    },
+    {
+      "reviewer": "/root/progression_research",
+      "role": "progression, encounter tiers and owner-question coverage",
+      "result": "targeted findings corrected; final two exact wording fixes applied and verified by parent",
+      "closedFindings": [
+        "Initial support recovery combinations are included.",
+        "Known-risk and useful-action predicates make recovery selection deterministic.",
+        "Persisted award groups, fixed granted amounts and provenance prevent revision farming.",
+        "Capacity and Vitality require distinct useful breakpoint witnesses.",
+        "Useful ward recipients include eligible self, ally and dependent.",
+        "Recipe tie-breaking consistently uses goal/progress, Focus cost, authored recipe order and stable action ID."
+      ],
+      "retractedFinding": "An alleged infinite NPC self-ward loop was withdrawn after tracing the next unprotected player opportunity. It is not treated as an open defect."
+    }
+  ],
+  "remainingEvidence": [
+    "Real-reducer resource, actor-order, replay and save tests",
+    "Same-seed paired policy and chained-expedition experiments",
+    "Initial mutual-support and control/recovery pressure cases",
+    "Characteristic choice breakpoints and XP content budget",
+    "Human comprehension, recovery pacing, voluntary replay and mobile presentation"
+  ],
+  "balanceProven": false,
+  "implemented": false,
+  "ownerApproved": false,
+  "openProposalBlockers": []
+}

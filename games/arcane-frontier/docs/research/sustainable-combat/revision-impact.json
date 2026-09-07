@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "date": "2026-09-07",
+  "noteId": "games-factory:arcane-frontier:sustainable-combat",
+  "reviewedInitialBodySha256": "f11d46f60c2abe676b6779c2b1c2188777278d147e5e3b1d0ddd8e5e369d232d",
+  "classificationIfSelected": "core-mechanic",
+  "currentMutationScope": "proposed design and technical research evidence only",
+  "changedFacts": [
+    "Distinguish passive recovery prohibition from another actor's executed Channel during a paid Wait, movement or departure cycle.",
+    "Admit reciprocal wards and player-plus-ally recovery fixtures into the initial B1 verification scope because admitted starting actors already have both Aegis and Channel.",
+    "Add exact alternating Impulse/Channel policy and manual trace; treat its zero-progress breathing room as valid but unproven against objectives and multiple threats.",
+    "Require a true completed world predicate plus player-known qualifying outcome evidence before granting problem XP; unseen NPC completion changes the world only, witnessed learning can pay once.",
+    "Add NPC self-ward timing trace showing its unprotected window on the following player action, and event-based interruption versus net-state comparison.",
+    "Persist fixed awarded XP amounts/provenance; require capacity and Vitality breakpoint fixtures before treating the development-point choice as meaningful.",
+    "Define deterministic Channel eligibility and placement within the existing inhabitant selector, replacing subjective reasonable-opening language with public-state predicates."
+  ],
+  "facetsIfImplemented": ["rules", "balance-generation", "controls", "content-onboarding", "platform-lifecycle-save", "material-experience"],
+  "productEvidenceInvalidatedNow": [],
+  "ownerDecisionRecorded": false,
+  "workflowMutation": "none: active shared goal belongs to the concurrent environment asset study",
+  "reason": "Record review-driven semantic changes before advancing the new proposal's synchronization base; established M1/W2 contracts and product bytes are unchanged."
+}

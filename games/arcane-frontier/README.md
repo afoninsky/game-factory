@@ -18,6 +18,7 @@ This personal noncommercial project has no Google Play publishing authorization.
 | Task | Canonical direction | Technical input |
 | --- | --- | --- |
 | Magic and effects | [Magic rules](docs/design/magic-system.md) | [M1 integration seam](docs/research/magic-system/implementation-handoff.md) |
+| Proposed combat sustainability and character growth | [B1 proposal](docs/design/sustainable-combat.md) | [Current-system audit](docs/research/sustainable-combat/current-audit.md), [investigation scope](docs/research/sustainable-combat/protocol.md) |
 | World generation, quests and persistence | [World rules](docs/design/world-implementation-contract.md) | [W2 handoff and fixtures](docs/research/world-w2/implementation-handoff.md) |
 | Setting and story content | [Setting](docs/design/world-story.md) | W2 history bindings via the handoff |
 | Inhabitant decisions and content | [Behavior](docs/design/inhabitant-simulation-contract.md), [roster](docs/design/inhabitant-starter-roster.md) | W2 actor/knowledge and content-admission seams |

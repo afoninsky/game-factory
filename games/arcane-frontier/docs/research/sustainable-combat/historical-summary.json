@@ -1,0 +1,93 @@
+{
+  "evidenceLabel": "inspected-historical-simulation-output",
+  "newSimulationRun": false,
+  "source": "games/arcane-frontier/docs/research/magic-system/policy-results.json",
+  "sourceSha256": "4c3221a98709c4940db4eda55dc5b20ee4d0b10e189d0686a220a54209c5b9c2",
+  "model": "magic-m1-2026-09-06",
+  "seeds": "10000..10063",
+  "horizon": 20,
+  "trialCount": 1728,
+  "selectedSummaries": [
+    {
+      "kit": "sear/impulse/aegis",
+      "policy": "adaptive2",
+      "runs": 64,
+      "victories": 51,
+      "unwonZeroFocus": 11,
+      "minHp": 4,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/impulse/aegis",
+      "policy": "move-only",
+      "runs": 64,
+      "victories": 6,
+      "unwonZeroFocus": 0,
+      "minHp": 6,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/impulse/aegis",
+      "policy": "repeat:sear",
+      "runs": 64,
+      "victories": 55,
+      "unwonZeroFocus": 0,
+      "minHp": 0,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/sigil/burst",
+      "policy": "adaptive2",
+      "runs": 64,
+      "victories": 47,
+      "unwonZeroFocus": 8,
+      "minHp": 3,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/sigil/burst",
+      "policy": "move-only",
+      "runs": 64,
+      "victories": 6,
+      "unwonZeroFocus": 0,
+      "minHp": 6,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/sigil/burst",
+      "policy": "repeat:sear",
+      "runs": 64,
+      "victories": 55,
+      "unwonZeroFocus": 0,
+      "minHp": 0,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/smoulder/cool",
+      "policy": "adaptive2",
+      "runs": 64,
+      "victories": 52,
+      "unwonZeroFocus": 0,
+      "minHp": 1,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/smoulder/cool",
+      "policy": "move-only",
+      "runs": 64,
+      "victories": 6,
+      "unwonZeroFocus": 0,
+      "minHp": 6,
+      "maxHp": 6
+    },
+    {
+      "kit": "sear/smoulder/cool",
+      "policy": "repeat:sear",
+      "runs": 64,
+      "victories": 55,
+      "unwonZeroFocus": 0,
+      "minHp": 0,
+      "maxHp": 6
+    }
+  ]
+}
