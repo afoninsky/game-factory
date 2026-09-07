@@ -1,0 +1,57 @@
+[
+  {
+    "path": "bootstrap.log",
+    "bytes": 5442,
+    "sha256": "0a21c8d848e5301363936813649dabad4f80a257fbfdece5d2eb1f4b7f41eb0e"
+  },
+  {
+    "path": "cleanup.log",
+    "bytes": 80,
+    "sha256": "ee42a26b54e62318f61ad00a2efd1bf3a954b0336cbbf3aed101f3e347ef5ecb"
+  },
+  {
+    "path": "experiment.log",
+    "bytes": 4338,
+    "sha256": "78c025d99db1c4941ca521b17428d35de193fd6853b0492adbdf2255b4f4bea6"
+  },
+  {
+    "path": "job-name.txt",
+    "bytes": 31,
+    "sha256": "902e66418804555a3765455aa7059ae33a0e5a1d248a70891b20cf5a37a6ede0"
+  },
+  {
+    "path": "job.json",
+    "bytes": 3613,
+    "sha256": "c4584ff201fea3bb4ee8eabc95d0e7e3868748d09118f3c043f6e1fb816c4ac3"
+  },
+  {
+    "path": "pod.json",
+    "bytes": 9622,
+    "sha256": "a21a7e94e528d4fce33912dd2d03d0a2257f21f137b0a469906c5e285582b7f6"
+  },
+  {
+    "path": "raw.jsonl",
+    "bytes": 134506,
+    "sha256": "f3f418434834cea09593f2badeb8bf9c6a70af7a334a02ca28ceacd5497b49d9"
+  },
+  {
+    "path": "scenarios.json",
+    "bytes": 70327,
+    "sha256": "51d9c395ace38a21c6eabf4a0a56b10cff2554691156cb41f18773b6e98a7198"
+  },
+  {
+    "path": "server.log",
+    "bytes": 27054,
+    "sha256": "eaa865804aa2be621da00d365bd244391a470886a723a5531e459b571e9f739e"
+  },
+  {
+    "path": "source-hashes.json",
+    "bytes": 263,
+    "sha256": "066ee08815681cb020a3d2cd6661782723d8f75cd9a14a373fc1a665088b3908"
+  },
+  {
+    "path": "summary.json",
+    "bytes": 3937,
+    "sha256": "19a6eabd3b8c8a92873f3856fac5eae9793c47fc8921dc18280b4c09a93385ac"
+  }
+]

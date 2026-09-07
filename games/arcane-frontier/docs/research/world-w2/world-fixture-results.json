@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "actorCount": 3,
+      "allAuthoredRoutesClear": true,
+      "mirrorInvolution": true,
+      "reachableDryCells": 72,
+      "recordOrValveContacts": [
+        "valve",
+        "allocation-record",
+        "calibration",
+        "nursery-marker",
+        "hearth-marker"
+      ],
+      "site": "glasshouse",
+      "transform": "identity"
+    },
+    {
+      "actorCount": 3,
+      "allAuthoredRoutesClear": true,
+      "mirrorInvolution": true,
+      "reachableDryCells": 72,
+      "recordOrValveContacts": [
+        "valve",
+        "allocation-record",
+        "calibration",
+        "nursery-marker",
+        "hearth-marker"
+      ],
+      "site": "glasshouse",
+      "transform": "mirror-horizontal"
+    },
+    {
+      "actorCount": 3,
+      "allAuthoredRoutesClear": true,
+      "mirrorInvolution": true,
+      "reachableDryCells": 71,
+      "recordOrValveContacts": [
+        "contrast-note",
+        "court-history",
+        "handler-marker"
+      ],
+      "site": "service-court",
+      "transform": "identity"
+    },
+    {
+      "actorCount": 3,
+      "allAuthoredRoutesClear": true,
+      "mirrorInvolution": true,
+      "reachableDryCells": 71,
+      "recordOrValveContacts": [
+        "contrast-note",
+        "court-history",
+        "handler-marker"
+      ],
+      "site": "service-court",
+      "transform": "mirror-horizontal"
+    }
+  ],
+  "definedIds": 27,
+  "evidence": "authored-static-layout-and-cardinal-access",
+  "fixtureVersion": "w2-slice-v1",
+  "historyFamilies": 3,
+  "limitations": [
+    "Initial frozen actor positions only; no combat or pursuit proof.",
+    "Dry access is cardinal flood fill with every possible basin slot blocked.",
+    "Mirroring checks all coordinate pairs and grid; no renderer or published intent fixture."
+  ]
+}

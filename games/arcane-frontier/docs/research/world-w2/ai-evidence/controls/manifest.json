@@ -1,0 +1,52 @@
+[
+  {
+    "path": "bootstrap.log",
+    "bytes": 5600,
+    "sha256": "dafdfe561f61b481ee8f7b80ae0712576b7ae923db376f0e901caedb168e881a"
+  },
+  {
+    "path": "cleanup.log",
+    "bytes": 80,
+    "sha256": "2ff9aa0a58e996ff3599d95227f5858e418e1a20d580e83bcbc10aaf33e1e641"
+  },
+  {
+    "path": "controls-raw.json",
+    "bytes": 8044,
+    "sha256": "1232be454f87bcb679f229b03a75c0366d128877397c1a3171805c415187e89c"
+  },
+  {
+    "path": "controls-summary.json",
+    "bytes": 210,
+    "sha256": "704c067de7a21404e796cb08de97e709c5f1335dfe8e3f05d4c9f96af2eabe70"
+  },
+  {
+    "path": "experiment.log",
+    "bytes": 170,
+    "sha256": "63f88c5cb674e5d3e9e0c3c36b14042dc2dac470227933271815794596e63296"
+  },
+  {
+    "path": "job-name.txt",
+    "bytes": 31,
+    "sha256": "1fe66d3a46a67d5de1368a9e70713b0d35337d4dcc9e8b5b359d16ccc25532e2"
+  },
+  {
+    "path": "job.json",
+    "bytes": 3515,
+    "sha256": "30f92fc970c204df60b4ebf0b4329755980a847db8c96cbe4aeda3c0527ce071"
+  },
+  {
+    "path": "pod.json",
+    "bytes": 9496,
+    "sha256": "bcbb5676b1f88410925bba2330ada4c9065ae2be664a7d8c0f8d57693d4f705b"
+  },
+  {
+    "path": "server.log",
+    "bytes": 4470,
+    "sha256": "06b354dbf67553086e6c16aeeafd21e5885133097f99d2dd12003773bb3e3ae4"
+  },
+  {
+    "path": "source-hashes.json",
+    "bytes": 393,
+    "sha256": "3864211d72e87fdd75a8c4ca79c1ad9ab7a1ed86b92ed26d2da922b22c599847"
+  }
+]

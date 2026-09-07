@@ -1,0 +1,828 @@
+{
+  "traces": [
+    {
+      "actions": [
+        "move:valve:",
+        "route:leftOnly:",
+        "complete:restore:"
+      ],
+      "finalState": {
+        "actions": [
+          "move:valve:",
+          "route:leftOnly:",
+          "complete:restore:"
+        ],
+        "actors": {
+          "bran": {
+            "alive": true,
+            "faction": "hearth",
+            "focus": 2,
+            "id": "bran",
+            "site": "hearth",
+            "species": "ceramic-sentinel",
+            "traits": {
+              "mercenary": {
+                "eventId": "h7",
+                "id": "mercenary"
+              }
+            }
+          },
+          "iri": {
+            "alive": true,
+            "faction": "rootbound",
+            "focus": 2,
+            "id": "iri",
+            "site": "nursery",
+            "species": "human",
+            "traits": {
+              "patient": {
+                "eventId": "h6",
+                "id": "patient"
+              }
+            }
+          },
+          "sile": {
+            "alive": true,
+            "faction": "custodians",
+            "focus": 2,
+            "id": "sile",
+            "site": "valve",
+            "species": "ash-bark-warden",
+            "traits": {
+              "waterwise": {
+                "eventId": "h5",
+                "id": "waterwise"
+              }
+            }
+          }
+        },
+        "appliedProposals": {
+          "p0": "{\"baseRevision\":0,\"id\":\"p0\",\"intent\":\"restore\",\"label\":\"Water for the nursery\",\"objectId\":\"valve\",\"problemId\":\"supply-dispute:0\",\"sourceEventIds\":[\"h8\"],\"speakerId\":\"iri\",\"traitGrants\":[]}"
+        },
+        "completion": "restore",
+        "completionKeys": [
+          "supply-dispute:0:resolved"
+        ],
+        "facts": [
+          {
+            "id": "f0",
+            "kind": "allocation",
+            "site": "nursery",
+            "value": "0",
+            "witnesses": [
+              "iri"
+            ]
+          },
+          {
+            "id": "f1",
+            "kind": "allocation",
+            "site": "hearth",
+            "value": "2",
+            "witnesses": [
+              "bran"
+            ]
+          },
+          {
+            "id": "f2",
+            "kind": "valve_routed",
+            "site": "valve",
+            "value": "leftOnly",
+            "witnesses": [
+              "player",
+              "sile"
+            ]
+          },
+          {
+            "id": "f3",
+            "kind": "allocation",
+            "site": "nursery",
+            "value": "2",
+            "witnesses": [
+              "iri"
+            ]
+          },
+          {
+            "id": "f4",
+            "kind": "allocation",
+            "site": "hearth",
+            "value": "0",
+            "witnesses": [
+              "bran"
+            ]
+          }
+        ],
+        "family": 0,
+        "focus": 3,
+        "frozenSlots": [],
+        "historicalMode": "leftOnly",
+        "history": [
+          {
+            "id": "h0",
+            "kind": "spring_found",
+            "parents": [],
+            "subject": "source"
+          },
+          {
+            "id": "h1",
+            "kind": "channel_built",
+            "parents": [
+              "h0"
+            ],
+            "subject": "valve"
+          },
+          {
+            "id": "h2",
+            "kind": "split_destroyed",
+            "parents": [
+              "h1"
+            ],
+            "subject": "valve"
+          },
+          {
+            "id": "h3",
+            "kind": "treaty_absent",
+            "parents": [
+              "h1"
+            ],
+            "subject": "hearth:rootbound"
+          },
+          {
+            "id": "h4",
+            "kind": "oath_kept",
+            "parents": [
+              "h3"
+            ],
+            "subject": "hearth:rootbound"
+          },
+          {
+            "id": "h5",
+            "kind": "water_training",
+            "parents": [
+              "h2"
+            ],
+            "subject": "sile"
+          },
+          {
+            "id": "h6",
+            "kind": "temper_patient",
+            "parents": [
+              "h4"
+            ],
+            "subject": "iri"
+          },
+          {
+            "id": "h7",
+            "kind": "paid_contract",
+            "parents": [
+              "h3"
+            ],
+            "subject": "bran"
+          },
+          {
+            "id": "h8",
+            "kind": "nursery_dry",
+            "parents": [
+              "h2",
+              "h4"
+            ],
+            "subject": "nursery"
+          }
+        ],
+        "memories": {
+          "bran:f1": {
+            "factId": "f1",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "bran",
+            "sourceActor": "bran"
+          },
+          "bran:f4": {
+            "factId": "f4",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "bran",
+            "sourceActor": "bran"
+          },
+          "iri:f0": {
+            "factId": "f0",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "iri",
+            "sourceActor": "iri"
+          },
+          "iri:f3": {
+            "factId": "f3",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "iri",
+            "sourceActor": "iri"
+          },
+          "player:f2": {
+            "factId": "f2",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "player",
+            "sourceActor": "player"
+          },
+          "sile:f2": {
+            "factId": "f2",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "sile",
+            "sourceActor": "sile"
+          }
+        },
+        "mode": "leftOnly",
+        "opportunity": "restore",
+        "phase": "resolved",
+        "playerSite": "valve",
+        "relations": {
+          "custodians:hearth": "neutral",
+          "custodians:rootbound": "neutral",
+          "hearth:rootbound": "neutral"
+        },
+        "revision": 4,
+        "reward": 1,
+        "seed": 0,
+        "slotOccupants": {},
+        "splitKnown": false,
+        "startingMode": "rightOnly",
+        "valveAlive": true,
+        "version": "world-w2-2026-09-07-v1"
+      },
+      "outcome": "restore",
+      "proposal": {
+        "baseRevision": 0,
+        "id": "p0",
+        "intent": "restore",
+        "label": "Water for the nursery",
+        "objectId": "valve",
+        "problemId": "supply-dispute:0",
+        "sourceEventIds": [
+          "h8"
+        ],
+        "speakerId": "iri",
+        "traitGrants": []
+      },
+      "seed": 0
+    },
+    {
+      "actions": [
+        "move:valve:",
+        "inspect:valve:",
+        "route:split:",
+        "complete:concord:"
+      ],
+      "finalState": {
+        "actions": [
+          "move:valve:",
+          "inspect:valve:",
+          "route:split:",
+          "complete:concord:"
+        ],
+        "actors": {
+          "bran": {
+            "alive": true,
+            "faction": "hearth",
+            "focus": 2,
+            "id": "bran",
+            "site": "hearth",
+            "species": "ceramic-sentinel",
+            "traits": {
+              "mercenary": {
+                "eventId": "h7",
+                "id": "mercenary"
+              }
+            }
+          },
+          "iri": {
+            "alive": true,
+            "faction": "rootbound",
+            "focus": 2,
+            "id": "iri",
+            "site": "nursery",
+            "species": "human",
+            "traits": {
+              "patient": {
+                "eventId": "h6",
+                "id": "patient"
+              }
+            }
+          },
+          "sile": {
+            "alive": true,
+            "faction": "custodians",
+            "focus": 2,
+            "id": "sile",
+            "site": "valve",
+            "species": "ash-bark-warden",
+            "traits": {
+              "waterwise": {
+                "eventId": "h5",
+                "id": "waterwise"
+              }
+            }
+          }
+        },
+        "appliedProposals": {
+          "p0": "{\"baseRevision\":0,\"id\":\"p0\",\"intent\":\"restore\",\"label\":\"Water for the nursery\",\"objectId\":\"valve\",\"problemId\":\"supply-dispute:1\",\"sourceEventIds\":[\"h8\"],\"speakerId\":\"iri\",\"traitGrants\":[]}"
+        },
+        "completion": "concord",
+        "completionKeys": [
+          "supply-dispute:1:resolved"
+        ],
+        "facts": [
+          {
+            "id": "f0",
+            "kind": "allocation",
+            "site": "nursery",
+            "value": "0",
+            "witnesses": [
+              "iri"
+            ]
+          },
+          {
+            "id": "f1",
+            "kind": "allocation",
+            "site": "hearth",
+            "value": "2",
+            "witnesses": [
+              "bran"
+            ]
+          },
+          {
+            "id": "f2",
+            "kind": "inscription",
+            "site": "valve",
+            "value": "split_capability",
+            "witnesses": [
+              "player",
+              "sile"
+            ]
+          },
+          {
+            "id": "f3",
+            "kind": "valve_routed",
+            "site": "valve",
+            "value": "split",
+            "witnesses": [
+              "player",
+              "sile"
+            ]
+          },
+          {
+            "id": "f4",
+            "kind": "allocation",
+            "site": "nursery",
+            "value": "1",
+            "witnesses": [
+              "iri"
+            ]
+          },
+          {
+            "id": "f5",
+            "kind": "allocation",
+            "site": "hearth",
+            "value": "1",
+            "witnesses": [
+              "bran"
+            ]
+          }
+        ],
+        "family": 1,
+        "focus": 3,
+        "frozenSlots": [],
+        "historicalMode": "leftOnly",
+        "history": [
+          {
+            "id": "h0",
+            "kind": "spring_found",
+            "parents": [],
+            "subject": "source"
+          },
+          {
+            "id": "h1",
+            "kind": "channel_built",
+            "parents": [
+              "h0"
+            ],
+            "subject": "valve"
+          },
+          {
+            "id": "h2",
+            "kind": "split_preserved",
+            "parents": [
+              "h1"
+            ],
+            "subject": "valve"
+          },
+          {
+            "id": "h3",
+            "kind": "treaty_absent",
+            "parents": [
+              "h1"
+            ],
+            "subject": "hearth:rootbound"
+          },
+          {
+            "id": "h4",
+            "kind": "oath_kept",
+            "parents": [
+              "h3"
+            ],
+            "subject": "hearth:rootbound"
+          },
+          {
+            "id": "h5",
+            "kind": "water_training",
+            "parents": [
+              "h2"
+            ],
+            "subject": "sile"
+          },
+          {
+            "id": "h6",
+            "kind": "temper_patient",
+            "parents": [
+              "h4"
+            ],
+            "subject": "iri"
+          },
+          {
+            "id": "h7",
+            "kind": "paid_contract",
+            "parents": [
+              "h3"
+            ],
+            "subject": "bran"
+          },
+          {
+            "id": "h8",
+            "kind": "nursery_dry",
+            "parents": [
+              "h2",
+              "h4"
+            ],
+            "subject": "nursery"
+          }
+        ],
+        "memories": {
+          "bran:f1": {
+            "factId": "f1",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "bran",
+            "sourceActor": "bran"
+          },
+          "bran:f5": {
+            "factId": "f5",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "bran",
+            "sourceActor": "bran"
+          },
+          "iri:f0": {
+            "factId": "f0",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "iri",
+            "sourceActor": "iri"
+          },
+          "iri:f4": {
+            "factId": "f4",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "iri",
+            "sourceActor": "iri"
+          },
+          "player:f2": {
+            "factId": "f2",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "player",
+            "sourceActor": "player"
+          },
+          "player:f3": {
+            "factId": "f3",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "player",
+            "sourceActor": "player"
+          },
+          "sile:f2": {
+            "factId": "f2",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "sile",
+            "sourceActor": "sile"
+          },
+          "sile:f3": {
+            "factId": "f3",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "sile",
+            "sourceActor": "sile"
+          }
+        },
+        "mode": "split",
+        "opportunity": "restore",
+        "phase": "resolved",
+        "playerSite": "valve",
+        "relations": {
+          "custodians:hearth": "neutral",
+          "custodians:rootbound": "neutral",
+          "hearth:rootbound": "neutral"
+        },
+        "revision": 5,
+        "reward": 1,
+        "seed": 1,
+        "slotOccupants": {},
+        "splitKnown": true,
+        "startingMode": "rightOnly",
+        "valveAlive": true,
+        "version": "world-w2-2026-09-07-v1"
+      },
+      "outcome": "concord",
+      "proposal": {
+        "baseRevision": 0,
+        "id": "p0",
+        "intent": "restore",
+        "label": "Water for the nursery",
+        "objectId": "valve",
+        "problemId": "supply-dispute:1",
+        "sourceEventIds": [
+          "h8"
+        ],
+        "speakerId": "iri",
+        "traitGrants": []
+      },
+      "seed": 1
+    },
+    {
+      "actions": [
+        "move:valve:",
+        "route:rightOnly:",
+        "complete:restore:"
+      ],
+      "finalState": {
+        "actions": [
+          "move:valve:",
+          "route:rightOnly:",
+          "complete:restore:"
+        ],
+        "actors": {
+          "bran": {
+            "alive": true,
+            "faction": "hearth",
+            "focus": 2,
+            "id": "bran",
+            "site": "hearth",
+            "species": "ceramic-sentinel",
+            "traits": {
+              "oathbound": {
+                "eventId": "h7",
+                "id": "oathbound"
+              }
+            }
+          },
+          "iri": {
+            "alive": true,
+            "faction": "rootbound",
+            "focus": 2,
+            "id": "iri",
+            "site": "nursery",
+            "species": "human",
+            "traits": {
+              "volatile": {
+                "eventId": "h6",
+                "id": "volatile"
+              }
+            }
+          },
+          "sile": {
+            "alive": true,
+            "faction": "custodians",
+            "focus": 2,
+            "id": "sile",
+            "site": "valve",
+            "species": "ash-bark-warden",
+            "traits": {
+              "waterwise": {
+                "eventId": "h5",
+                "id": "waterwise"
+              }
+            }
+          }
+        },
+        "appliedProposals": {
+          "p0": "{\"baseRevision\":0,\"id\":\"p0\",\"intent\":\"restore\",\"label\":\"Water for the nursery\",\"objectId\":\"valve\",\"problemId\":\"supply-dispute:6\",\"sourceEventIds\":[\"h8\"],\"speakerId\":\"iri\",\"traitGrants\":[]}"
+        },
+        "completion": "restore",
+        "completionKeys": [
+          "supply-dispute:6:resolved"
+        ],
+        "facts": [
+          {
+            "id": "f0",
+            "kind": "allocation",
+            "site": "nursery",
+            "value": "2",
+            "witnesses": [
+              "iri"
+            ]
+          },
+          {
+            "id": "f1",
+            "kind": "allocation",
+            "site": "hearth",
+            "value": "0",
+            "witnesses": [
+              "bran"
+            ]
+          },
+          {
+            "id": "f2",
+            "kind": "valve_routed",
+            "site": "valve",
+            "value": "rightOnly",
+            "witnesses": [
+              "player",
+              "sile"
+            ]
+          },
+          {
+            "id": "f3",
+            "kind": "allocation",
+            "site": "nursery",
+            "value": "0",
+            "witnesses": [
+              "iri"
+            ]
+          },
+          {
+            "id": "f4",
+            "kind": "allocation",
+            "site": "hearth",
+            "value": "2",
+            "witnesses": [
+              "bran"
+            ]
+          }
+        ],
+        "family": 6,
+        "focus": 3,
+        "frozenSlots": [],
+        "historicalMode": "rightOnly",
+        "history": [
+          {
+            "id": "h0",
+            "kind": "spring_found",
+            "parents": [],
+            "subject": "source"
+          },
+          {
+            "id": "h1",
+            "kind": "channel_built",
+            "parents": [
+              "h0"
+            ],
+            "subject": "valve"
+          },
+          {
+            "id": "h2",
+            "kind": "split_destroyed",
+            "parents": [
+              "h1"
+            ],
+            "subject": "valve"
+          },
+          {
+            "id": "h3",
+            "kind": "treaty_signed",
+            "parents": [
+              "h1"
+            ],
+            "subject": "hearth:rootbound"
+          },
+          {
+            "id": "h4",
+            "kind": "oath_broken",
+            "parents": [
+              "h3"
+            ],
+            "subject": "hearth:rootbound"
+          },
+          {
+            "id": "h5",
+            "kind": "water_training",
+            "parents": [
+              "h2"
+            ],
+            "subject": "sile"
+          },
+          {
+            "id": "h6",
+            "kind": "temper_volatile",
+            "parents": [
+              "h4"
+            ],
+            "subject": "iri"
+          },
+          {
+            "id": "h7",
+            "kind": "loyal_oath",
+            "parents": [
+              "h3"
+            ],
+            "subject": "bran"
+          },
+          {
+            "id": "h8",
+            "kind": "hearth_dry",
+            "parents": [
+              "h2",
+              "h4"
+            ],
+            "subject": "hearth"
+          }
+        ],
+        "memories": {
+          "bran:f1": {
+            "factId": "f1",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "bran",
+            "sourceActor": "bran"
+          },
+          "bran:f4": {
+            "factId": "f4",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "bran",
+            "sourceActor": "bran"
+          },
+          "iri:f0": {
+            "factId": "f0",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "iri",
+            "sourceActor": "iri"
+          },
+          "iri:f3": {
+            "factId": "f3",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "iri",
+            "sourceActor": "iri"
+          },
+          "player:f2": {
+            "factId": "f2",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "player",
+            "sourceActor": "player"
+          },
+          "sile:f2": {
+            "factId": "f2",
+            "kind": "seen",
+            "parentKey": null,
+            "rootWitness": "sile",
+            "sourceActor": "sile"
+          }
+        },
+        "mode": "rightOnly",
+        "opportunity": "restore",
+        "phase": "resolved",
+        "playerSite": "valve",
+        "relations": {
+          "custodians:hearth": "neutral",
+          "custodians:rootbound": "neutral",
+          "hearth:rootbound": "hostile"
+        },
+        "revision": 4,
+        "reward": 1,
+        "seed": 6,
+        "slotOccupants": {},
+        "splitKnown": false,
+        "startingMode": "leftOnly",
+        "valveAlive": true,
+        "version": "world-w2-2026-09-07-v1"
+      },
+      "outcome": "restore",
+      "proposal": {
+        "baseRevision": 0,
+        "id": "p0",
+        "intent": "restore",
+        "label": "Water for the nursery",
+        "objectId": "valve",
+        "problemId": "supply-dispute:6",
+        "sourceEventIds": [
+          "h8"
+        ],
+        "speakerId": "iri",
+        "traitGrants": []
+      },
+      "seed": 6
+    }
+  ]
+}

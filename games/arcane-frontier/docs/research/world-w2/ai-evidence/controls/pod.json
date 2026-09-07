@@ -1,0 +1,247 @@
+{
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "metadata": {
+        "creationTimestamp": "2026-09-07T08:05:15Z",
+        "finalizers": [
+            "batch.kubernetes.io/job-tracking"
+        ],
+        "generateName": "af-w2-ai-20260907080515-952609-",
+        "generation": 1,
+        "labels": {
+            "app.kubernetes.io/name": "games-factory-runner",
+            "batch.kubernetes.io/controller-uid": "9261454d-4afc-4223-9235-4bd8a6c784e6",
+            "batch.kubernetes.io/job-name": "af-w2-ai-20260907080515-952609",
+            "controller-uid": "9261454d-4afc-4223-9235-4bd8a6c784e6",
+            "job-name": "af-w2-ai-20260907080515-952609",
+            "research": "arcane-world-w2-ai"
+        },
+        "name": "af-w2-ai-20260907080515-952609-bfbtr",
+        "namespace": "games-factory",
+        "ownerReferences": [
+            {
+                "apiVersion": "batch/v1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "Job",
+                "name": "af-w2-ai-20260907080515-952609",
+                "uid": "9261454d-4afc-4223-9235-4bd8a6c784e6"
+            }
+        ],
+        "resourceVersion": "44986990",
+        "uid": "3fb0662c-5c28-4fac-82ca-a9c4bc451246"
+    },
+    "spec": {
+        "automountServiceAccountToken": false,
+        "containers": [
+            {
+                "command": [
+                    "bash",
+                    "-c",
+                    "set -eu\ncd /work\ndate -u +%FT%TZ\ncurl --fail --location --retry 2 --max-time 180 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b10834/llama-b10834-bin-ubuntu-x64.tar.gz'\necho '3850c750a2f3280beb7c96cc5dad4ada5b53287e978ad2ffc998dace4975f3ba  runtime.tar.gz' | sha256sum -c -\ntar -xzf runtime.tar.gz\ncurl --fail --location --retry 2 --max-time 360 -o model.gguf 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf'\necho '9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  model.gguf' | sha256sum -c -\nruntime_dir=$(dirname \"$(find /work -name llama-server -type f | head -1)\")\nexport LD_LIBRARY_PATH=\"$runtime_dir\"\n\"$runtime_dir/llama-server\" --version\n\"$runtime_dir/llama-server\" -m /work/model.gguf -c 2048 -t 2 -tb 2 -np 1 -ngl 0 --host 127.0.0.1 --port 8080 --jinja --chat-template-kwargs '{\"enable_thinking\":false}' \u003e /work/server.log 2\u003e\u00261 \u0026\nserver_pid=$!\ntrap 'kill \"$server_pid\" 2\u003e/dev/null || true' EXIT\ntouch /work/started\nfor tick in $(seq 1 1200); do\n  if [ -f /work/finished ]; then cat /work/server.log; exit 0; fi\n  kill -0 \"$server_pid\" || { cat /work/server.log; exit 1; }\n  sleep 1\ndone\ncat /work/server.log\nexit 1\n"
+                ],
+                "env": [
+                    {
+                        "name": "TMPDIR",
+                        "value": "/work"
+                    }
+                ],
+                "image": "ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "research",
+                "resources": {
+                    "limits": {
+                        "cpu": "2",
+                        "ephemeral-storage": "2500Mi",
+                        "memory": "3Gi"
+                    },
+                    "requests": {
+                        "cpu": "1",
+                        "ephemeral-storage": "1500Mi",
+                        "memory": "1536Mi"
+                    }
+                },
+                "securityContext": {
+                    "allowPrivilegeEscalation": false,
+                    "capabilities": {
+                        "drop": [
+                            "ALL"
+                        ]
+                    },
+                    "privileged": false,
+                    "readOnlyRootFilesystem": true
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                    {
+                        "mountPath": "/work",
+                        "name": "work"
+                    }
+                ]
+            }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "nodeName": "clarity",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Never",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+            "fsGroup": 10001,
+            "runAsGroup": 10001,
+            "runAsNonRoot": true,
+            "runAsUser": 10001,
+            "seccompProfile": {
+                "type": "RuntimeDefault"
+            }
+        },
+        "serviceAccount": "default",
+        "serviceAccountName": "default",
+        "terminationGracePeriodSeconds": 30,
+        "tolerations": [
+            {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/not-ready",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+            },
+            {
+                "effect": "NoExecute",
+                "key": "node.kubernetes.io/unreachable",
+                "operator": "Exists",
+                "tolerationSeconds": 300
+            }
+        ],
+        "volumes": [
+            {
+                "emptyDir": {
+                    "sizeLimit": "2Gi"
+                },
+                "name": "work"
+            }
+        ]
+    },
+    "status": {
+        "allocatedResources": {
+            "cpu": "1",
+            "ephemeral-storage": "1500Mi",
+            "memory": "1536Mi"
+        },
+        "conditions": [
+            {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-09-07T08:05:16Z",
+                "observedGeneration": 1,
+                "status": "True",
+                "type": "PodReadyToStartContainers"
+            },
+            {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-09-07T08:05:15Z",
+                "observedGeneration": 1,
+                "status": "True",
+                "type": "Initialized"
+            },
+            {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-09-07T08:05:16Z",
+                "observedGeneration": 1,
+                "status": "True",
+                "type": "Ready"
+            },
+            {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-09-07T08:05:16Z",
+                "observedGeneration": 1,
+                "status": "True",
+                "type": "ContainersReady"
+            },
+            {
+                "lastProbeTime": null,
+                "lastTransitionTime": "2026-09-07T08:05:15Z",
+                "observedGeneration": 1,
+                "status": "True",
+                "type": "PodScheduled"
+            }
+        ],
+        "containerStatuses": [
+            {
+                "allocatedResources": {
+                    "cpu": "1",
+                    "ephemeral-storage": "1500Mi",
+                    "memory": "1536Mi"
+                },
+                "containerID": "containerd://23fd5f947518a0aa2a02bdca8ef7086eadd7a42769526a54b3560ffea8cbd7eb",
+                "image": "sha256:bb02523fe8ee5daad62c0c17b96a3f9a38b79b915b0f3fc3c47a29dc7a379772",
+                "imageID": "ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8",
+                "lastState": {},
+                "name": "research",
+                "ready": true,
+                "resources": {
+                    "limits": {
+                        "cpu": "2",
+                        "ephemeral-storage": "2500Mi",
+                        "memory": "3Gi"
+                    },
+                    "requests": {
+                        "cpu": "1",
+                        "ephemeral-storage": "1500Mi",
+                        "memory": "1536Mi"
+                    }
+                },
+                "restartCount": 0,
+                "started": true,
+                "state": {
+                    "running": {
+                        "startedAt": "2026-09-07T08:05:16Z"
+                    }
+                },
+                "user": {
+                    "linux": {
+                        "gid": 10001,
+                        "supplementalGroups": [
+                            10001
+                        ],
+                        "uid": 10001
+                    }
+                },
+                "volumeMounts": [
+                    {
+                        "mountPath": "/work",
+                        "name": "work"
+                    }
+                ]
+            }
+        ],
+        "hostIP": "192.168.1.122",
+        "hostIPs": [
+            {
+                "ip": "192.168.1.122"
+            }
+        ],
+        "observedGeneration": 1,
+        "phase": "Running",
+        "podIP": "10.42.1.131",
+        "podIPs": [
+            {
+                "ip": "10.42.1.131"
+            }
+        ],
+        "qosClass": "Burstable",
+        "resources": {
+            "limits": {
+                "cpu": "2",
+                "ephemeral-storage": "2500Mi",
+                "memory": "3Gi"
+            },
+            "requests": {
+                "cpu": "1",
+                "ephemeral-storage": "1500Mi",
+                "memory": "1536Mi"
+            }
+        },
+        "startTime": "2026-09-07T08:05:15Z"
+    }
+}

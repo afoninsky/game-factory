@@ -1,0 +1,127 @@
+{
+  "experiment": "world-w2-ai-selector-v1",
+  "scenario_count": 32,
+  "fixture_assertions": 64,
+  "counts": {
+    "shape_valid": 32,
+    "raw_semantic_valid": 19,
+    "raw_useful": 8,
+    "guarded_valid": 32,
+    "baseline_valid": 32
+  },
+  "by_category": {
+    "boundary": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 3,
+      "raw_useful": 1,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "focus_laws": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 2,
+      "raw_useful": 2,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "generation_budget": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 3,
+      "raw_useful": 2,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "history": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 2,
+      "raw_useful": 0,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "knowledge": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 3,
+      "raw_useful": 1,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "quest": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 2,
+      "raw_useful": 0,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "references": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 1,
+      "raw_useful": 0,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    },
+    "revision": {
+      "shape_valid": 4,
+      "raw_semantic_valid": 3,
+      "raw_useful": 2,
+      "guarded_valid": 4,
+      "baseline_valid": 4
+    }
+  },
+  "request_seconds": {
+    "median": 2.431603683391586,
+    "p95_nearest_rank": 2.6523169570136815,
+    "max": 3.840618530055508
+  },
+  "scenario_sha256": "b84b50f83f4918d567fc090f6f62108932298d0774167c1790c2ca5d507a63fe",
+  "harness_sha256": "c2def0d5cfdb9ced7ea62c1001a8e67ac375cc656a2d95cace4b150a28743082",
+  "pins": {
+    "experiment": "world-w2-ai-selector-v1",
+    "container": "ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8",
+    "runtime": {
+      "project": "ggml-org/llama.cpp",
+      "tag": "b10834",
+      "commit": "992cb503cdacf691ef06c332d05243bc7807257b",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b10834/llama-b10834-bin-ubuntu-x64.tar.gz",
+      "sha256": "3850c750a2f3280beb7c96cc5dad4ada5b53287e978ad2ffc998dace4975f3ba",
+      "bytes": 16743189
+    },
+    "model": {
+      "repository": "Qwen/Qwen3-0.6B-GGUF",
+      "revision": "23749fefcc72300e3a2ad315e1317431b06b590a",
+      "file": "Qwen3-0.6B-Q8_0.gguf",
+      "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf",
+      "sha256": "9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031",
+      "bytes": 639446688,
+      "license": "Apache-2.0",
+      "quantization": "Q8_0"
+    },
+    "inference": {
+      "context_tokens": 2048,
+      "max_output_tokens": 32,
+      "threads": 2,
+      "temperature": 0,
+      "seed": 7331,
+      "thinking": false,
+      "parallel_requests": 1,
+      "gpu_layers": 0
+    }
+  },
+  "host": {
+    "uname": [
+      "Linux",
+      "af-w2-ai-20260907075752-945925-6xdww",
+      "6.12.101+deb13-amd64",
+      "#1 SMP PREEMPT_DYNAMIC Debian 6.12.101-1 (2026-08-05)",
+      "x86_64"
+    ],
+    "cpu": "AMD Ryzen 5 PRO 5650GE with Radeon Graphics"
+  },
+  "limitations": [
+    "Synthetic candidate selection, not unconstrained content generation.",
+    "JSON schema enforces output shape; shape success is not an independent model achievement.",
+    "Only finite modeled invariants are checked; open-ended prose contradictions are not validated.",
+    "One pinned Q8 model on a Kubernetes CPU; no Android/browser/thermal or human preference evidence.",
+    "Fallback baseline uses the same operator validator; it is not independent proof of validator completeness.",
+    "Single greedy pass; no statistical generalization or model ranking is supported."
+  ]
+}

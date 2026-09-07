@@ -5,7 +5,7 @@ game: arcane-frontier
 gf_note_id: "games-factory:arcane-frontier:inhabitant-overview"
 vault_path: "Work/GamesFactory/Games/arcane-frontier/inhabitans/index.md"
 gf_source_content_sha256: "159f587e630ce5826f3d1bec583c5dfc3f130595b9e031dbd60bf39af3cc31c5"
-gf_sync_base_sha256: "159f587e630ce5826f3d1bec583c5dfc3f130595b9e031dbd60bf39af3cc31c5"
+gf_sync_base_sha256: "563aea304bb444e53b09bfca04d685131884b9807b4d5628f558b21d615fe6e3"
 ---
 
 # inhabitant-overview locator

@@ -1,0 +1,12 @@
+{
+  "allAtomic": true,
+  "cases": 14,
+  "reasons": {
+    "causal_source": 2,
+    "oversize": 1,
+    "schema": 8,
+    "trait_schema": 1,
+    "unattainable_intent": 1,
+    "wrong_problem": 1
+  }
+}

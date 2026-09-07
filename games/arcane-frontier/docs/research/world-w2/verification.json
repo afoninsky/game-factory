@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "task": "W2 implementation-ready design and bounded research",
+  "date": "2026-09-07",
+  "sourceBaseCommit": "a377acfea73e1247c22e61d443eaf265ce8f5032",
+  "workflowGoalId": "arcane-frontier-81688831d6ba9e76",
+  "successCriteriaBodySha256": "6cc23b00a33f215231eed1f7b479c7591200ff47ea510203c8c1b6810b9d0531",
+  "verdict": "Design implementation can begin; no production gameplay or release approval manufactured",
+  "knowledgeStatus": "VALID_CURRENT",
+  "allCanonicalNotesVerified": 33,
+  "worldAndInhabitantNotes": [
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-behavior-challenge",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior-and-challenge.md",
+      "bodySha256": "5de4bf175773c35f520de77e4ce2a9bc8f58f738246f8be9a4e0a1f550e1b437",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-behavior-challenge.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-design-research",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/design-research.md",
+      "bodySha256": "18d04047dd59c32c0d4da4940f892dec42d92427d3e298ac494f246c4dc3af57",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-design-research.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-factions",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/factions-and-society.md",
+      "bodySha256": "a921897781756e6798600fd2fe8478342c6e2c2e80fbf7f51ee99e9d1ad8de9e",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-factions.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-framework",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/creature-framework.md",
+      "bodySha256": "35ec18cf353fd8a4caf9a55c0e13e835098ee064a3573e23791bd30c0993cdd4",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-framework.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-local-ai-research",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/local-ai-research.md",
+      "bodySha256": "cac0f3d7fcd586b223f63e468f4021f908e6d4d37e2318d44d10af115dcdb375",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-local-ai-research.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-overview",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/index.md",
+      "bodySha256": "563aea304bb444e53b09bfca04d685131884b9807b4d5628f558b21d615fe6e3",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-overview.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-simulation-contract",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/simulation-contract.md",
+      "bodySha256": "ef594a3effa2eed056356d8a430606108c9babf1f4f9c99e66106c10a1bfedc8",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/starter-roster.md",
+      "bodySha256": "933f07a09393c6701e0c38d660667ae04134a2fce2c0a25d0efa83f958c6c61d",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-history-generation",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/history-and-generation.md",
+      "bodySha256": "779b50c01e8fc8faaf708cb4f9e6e917735b397fc67983bfda4055aa044e772e",
+      "pointer": "games/arcane-frontier/docs/design/world-history-generation.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-implementation-contract",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/implementation-contract.md",
+      "bodySha256": "6cc23b00a33f215231eed1f7b479c7591200ff47ea510203c8c1b6810b9d0531",
+      "pointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-overview",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/index.md",
+      "bodySha256": "5371b34f6755cf136f632152062bc3a72fc5ee04bf0f3ebe64e576d3f027500a",
+      "pointer": "games/arcane-frontier/docs/design/world-overview.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-quests-stories",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/quests-and-stories.md",
+      "bodySha256": "cde3e1d4838ed1df884cd05fecac3ab69cc1c396b9ff75fc185fad52b1ca1c04",
+      "pointer": "games/arcane-frontier/docs/design/world-quests-stories.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-research",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/research.md",
+      "bodySha256": "871d37223b8d5b808d6d96f127b602cebdb185655f8b79a112654ca1f3d245f3",
+      "pointer": "games/arcane-frontier/docs/design/world-research.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-review-slice",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/review-and-next-slice.md",
+      "bodySha256": "0e474ffe709cbe0b8a5d7d9c964db1a63c10d69766adf42e84adbf5e393cdac6",
+      "pointer": "games/arcane-frontier/docs/design/world-review-slice.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    },
+    {
+      "noteId": "games-factory:arcane-frontier:world-story",
+      "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/world-story.md",
+      "bodySha256": "2cb4f0e6f4173e11635e3a2873b1b9ded7cc07d2335616108ef1bc26802c4783",
+      "pointer": "games/arcane-frontier/docs/design/world-story.md",
+      "status": "CURRENT",
+      "storageStatus": "VAULT_PRIMARY"
+    }
+  ],
+  "classifiedNoteChanges": [
+    {
+      "noteId": "world-implementation-contract",
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/implementation-contract.md",
+      "bodySha256": "c2c39f2270b0f324915b4a6ccca4ebe0857bce3db0014f7bd014a608ea6bcfec",
+      "change": "created"
+    },
+    {
+      "noteId": "inhabitant-simulation-contract",
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/simulation-contract.md",
+      "bodySha256": "ef594a3effa2eed056356d8a430606108c9babf1f4f9c99e66106c10a1bfedc8",
+      "change": "created"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/index.md",
+      "pointer": "games/arcane-frontier/docs/design/world-overview.md",
+      "oldBodySha256": "4a7e27ff08610e567e8ff2b24e2376b2cb6ce6e085e54b4daeff63094dc3edb0",
+      "bodySha256": "5371b34f6755cf136f632152062bc3a72fc5ee04bf0f3ebe64e576d3f027500a",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/index.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-overview.md",
+      "oldBodySha256": "159f587e630ce5826f3d1bec583c5dfc3f130595b9e031dbd60bf39af3cc31c5",
+      "bodySha256": "563aea304bb444e53b09bfca04d685131884b9807b4d5628f558b21d615fe6e3",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/review-and-next-slice.md",
+      "pointer": "games/arcane-frontier/docs/design/world-review-slice.md",
+      "oldBodySha256": "70ee2a6595acfa03751b8653c5de8a38fca34677eb917e48f0d8ce667a3cbff4",
+      "bodySha256": "53ce329ac953862636844d22af93d545207afba4b6d2bb61fa1b77bf2d015c86",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/world-story.md",
+      "pointer": "games/arcane-frontier/docs/design/world-story.md",
+      "oldBodySha256": "27d1c83fd4821354c9b6f7e9847df6cc7a84a8948465e59095fc38acf02c47c1",
+      "bodySha256": "2cb4f0e6f4173e11635e3a2873b1b9ded7cc07d2335616108ef1bc26802c4783",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/quests-and-stories.md",
+      "pointer": "games/arcane-frontier/docs/design/world-quests-stories.md",
+      "oldBodySha256": "da4b067a9f28375abf078285190c7a248fee886995b9b10421e60c65cf7fc4ad",
+      "bodySha256": "cde3e1d4838ed1df884cd05fecac3ab69cc1c396b9ff75fc185fad52b1ca1c04",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/history-and-generation.md",
+      "pointer": "games/arcane-frontier/docs/design/world-history-generation.md",
+      "oldBodySha256": "3d9860c6a1c480626da2f6cd29077cbd65c2207176b63192c2697e90eda5a313",
+      "bodySha256": "779b50c01e8fc8faaf708cb4f9e6e917735b397fc67983bfda4055aa044e772e",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/creature-framework.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-framework.md",
+      "oldBodySha256": "988b6002717e48ee5d2c80596330774bcc10ba5ba97ba30687e525044706b7f3",
+      "bodySha256": "35ec18cf353fd8a4caf9a55c0e13e835098ee064a3573e23791bd30c0993cdd4",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/factions-and-society.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-factions.md",
+      "oldBodySha256": "cc9ec58af937df9139ec72be12934cc6710bdcebe6139bab157d72c8b7d3d0f2",
+      "bodySha256": "a921897781756e6798600fd2fe8478342c6e2c2e80fbf7f51ee99e9d1ad8de9e",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior-and-challenge.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-behavior-challenge.md",
+      "oldBodySha256": "ce9087432cb2cf565596c205b3905d5f1cc213a8937f7fd712a7dc28c259ad40",
+      "bodySha256": "5de4bf175773c35f520de77e4ce2a9bc8f58f738246f8be9a4e0a1f550e1b437",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/starter-roster.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+      "oldBodySha256": "ffa35e45d843314975fef281ac389333b50f122eb12f06714f5723a868f3c1af",
+      "bodySha256": "ee117f0e06d8e0545ef0bfd54f2990cdf46fd648ed978c9bab842431dc89f4cd",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/local-ai-research.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-local-ai-research.md",
+      "oldBodySha256": "fd118d5f90e21176482f908d0d79cd1778f00ef605b01a54a9eabecabe80ffbc",
+      "bodySha256": "cac0f3d7fcd586b223f63e468f4021f908e6d4d37e2318d44d10af115dcdb375",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/research.md",
+      "pointer": "games/arcane-frontier/docs/design/world-research.md",
+      "oldBodySha256": "1ad2b2199e3ec0b7f70197ae0c1ada4fb3129edc2613ee6c1544f99887efd1f1",
+      "bodySha256": "871d37223b8d5b808d6d96f127b602cebdb185655f8b79a112654ca1f3d245f3",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/design-research.md",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-design-research.md",
+      "oldBodySha256": "84e3a71a6011914f4464c447d50e8f9f1c9831c0be729c8e1e9a14c59c1aaf0e",
+      "bodySha256": "18d04047dd59c32c0d4da4940f892dec42d92427d3e298ac494f246c4dc3af57",
+      "change": "W2 classified core-mechanic reconciliation"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/inhabitans/starter-roster.md",
+      "oldBodySha256": "ee117f0e06d8e0545ef0bfd54f2990cdf46fd648ed978c9bab842431dc89f4cd",
+      "bodySha256": "933f07a09393c6701e0c38d660667ae04134a2fce2c0a25d0efa83f958c6c61d",
+      "change": "align Root-patch access direction and warden ordinary capabilities"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/implementation-contract.md",
+      "oldBodySha256": "c2c39f2270b0f324915b4a6ccca4ebe0857bce3db0014f7bd014a608ea6bcfec",
+      "bodySha256": "6cc23b00a33f215231eed1f7b479c7591200ff47ea510203c8c1b6810b9d0531",
+      "change": "review closure: departure resolves maintained owner/target separation before unload"
+    },
+    {
+      "path": "/home/codex/vaults/obsidian/Work/GamesFactory/Games/arcane-frontier/world/review-and-next-slice.md",
+      "oldBodySha256": "53ce329ac953862636844d22af93d545207afba4b6d2bb61fa1b77bf2d015c86",
+      "bodySha256": "0e474ffe709cbe0b8a5d7d9c964db1a63c10d69766adf42e84adbf5e393cdac6",
+      "change": "record independent design-readiness verdict with actual evidence scope"
+    }
+  ],
+  "worldEvidence": "games/arcane-frontier/docs/research/world-w2/world-verification.json",
+  "independentReview": "games/arcane-frontier/docs/research/world-w2/final-review.md",
+  "aiHistoricalArtifactsChecksumVerified": 31,
+  "validation": {
+    "gameTests": 172,
+    "newWorldResearchTests": 15,
+    "analysis": "Kubernetes passed; one braces lint fixed after test run, tracked by world receipt",
+    "knowledge": "VALID_CURRENT: 33 notes",
+    "metadata": "112 local targets checked before final review; 3 history DAGs and all signature sources checked; reviewer independently checked date endpoints/vectors",
+    "diffCheck": "passed",
+    "productionFilesChanged": false
+  },
+  "evidenceLimits": [
+    "World instrument: reduced eight-family waypoint model, not full M1/W2 ordered world",
+    "Static layouts are not dynamic combat escape proofs",
+    "History bindings and SHA vectors structurally checked, not production-generated",
+    "AI: exact untuned Qwen3-0.6B Q8_0 CPU pipeline; not Android/browser/battery or free-biography proof",
+    "No player enjoyment, combat balance, retention, shipped runtime or release authority"
+  ],
+  "files": {
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/bootstrap.log": "dafdfe561f61b481ee8f7b80ae0712576b7ae923db376f0e901caedb168e881a",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/cleanup.log": "2ff9aa0a58e996ff3599d95227f5858e418e1a20d580e83bcbc10aaf33e1e641",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/controls-raw.json": "1232be454f87bcb679f229b03a75c0366d128877397c1a3171805c415187e89c",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/controls-summary.json": "704c067de7a21404e796cb08de97e709c5f1335dfe8e3f05d4c9f96af2eabe70",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/experiment.log": "63f88c5cb674e5d3e9e0c3c36b14042dc2dac470227933271815794596e63296",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/job-name.txt": "1fe66d3a46a67d5de1368a9e70713b0d35337d4dcc9e8b5b359d16ccc25532e2",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/job.json": "30f92fc970c204df60b4ebf0b4329755980a847db8c96cbe4aeda3c0527ce071",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/manifest.json": "10e1970ce9e07cd06516f9c976511d95b16c99cb1e8dd4616a27818ed5695dfd",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/pod.json": "bcbb5676b1f88410925bba2330ada4c9065ae2be664a7d8c0f8d57693d4f705b",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/server.log": "06b354dbf67553086e6c16aeeafd21e5885133097f99d2dd12003773bb3e3ae4",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/controls/source-hashes.json": "3864211d72e87fdd75a8c4ca79c1ad9ab7a1ed86b92ed26d2da922b22c599847",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/bootstrap.log": "0a21c8d848e5301363936813649dabad4f80a257fbfdece5d2eb1f4b7f41eb0e",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/cleanup.log": "ee42a26b54e62318f61ad00a2efd1bf3a954b0336cbbf3aed101f3e347ef5ecb",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/experiment.log": "78c025d99db1c4941ca521b17428d35de193fd6853b0492adbdf2255b4f4bea6",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/job-name.txt": "902e66418804555a3765455aa7059ae33a0e5a1d248a70891b20cf5a37a6ede0",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/job.json": "c4584ff201fea3bb4ee8eabc95d0e7e3868748d09118f3c043f6e1fb816c4ac3",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/manifest.json": "816bec4906ac9385e216d90ccb0802f063e64bef251bfff2aa85641a8953e23e",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/pod.json": "a21a7e94e528d4fce33912dd2d03d0a2257f21f137b0a469906c5e285582b7f6",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/raw.jsonl": "f3f418434834cea09593f2badeb8bf9c6a70af7a334a02ca28ceacd5497b49d9",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/scenarios.json": "51d9c395ace38a21c6eabf4a0a56b10cff2554691156cb41f18773b6e98a7198",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/server.log": "eaa865804aa2be621da00d365bd244391a470886a723a5531e459b571e9f739e",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/source-hashes.json": "066ee08815681cb020a3d2cd6661782723d8f75cd9a14a373fc1a665088b3908",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/selection/summary.json": "19a6eabd3b8c8a92873f3856fac5eae9793c47fc8921dc18280b4c09a93385ac",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/bootstrap.log": "5dcac150d7786014b4ed99c63f44b6f45e0552d58ec8cb23206e265bdbd10cd1",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/cleanup.log": "9318dac64a503890da9b1f1b803dc85cc2aa0c73fe9e992e792bb1d6af84a1d0",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/experiment.log": "006c4ea477e0f8d83112256e152646efd6f9cdd8796307427a3854cd7e588513",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/job-name.txt": "224a8fd3afb429a8a6ea911472979f0b34c76b4d1acf60be4c32a5ea173c0f65",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/job.json": "a131a20f5d66a8bb73496e095f9d6a51a23f4f082539c7d263c47a9844571ba0",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/manifest.json": "99943a463de03f0d969c1fa24e547be8d7af41217303bc1b28865c8dbf51ac8f",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/pod.json": "ede21e7fcd57118140c2ff8f89bf9caa9482d260523ea00530372b1ae2ffa066",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/server.log": "c48a67fda7997cf315c1d274ed052444efbe2c5ea93338b28546abbe3c28e435",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/source-hashes.json": "e55fdbd1f5e531fdbac385bc10e57546fa20b7bb4d125bad103bc250b7184537",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/tuple-raw.jsonl": "9421c4d6499948186c0cf1aaeaaef56095e3f781ad8526141b13b9c5776378c4",
+    "games/arcane-frontier/docs/research/world-w2/ai-evidence/tuples/tuple-summary.json": "ac73638f83880677c55ce6d099a127a24fd8cf4c7d523005bfe199e2482e5433",
+    "games/arcane-frontier/docs/research/world-w2/ai-experiment-results.md": "2b6aa6bf6f23b26e16b34488245586f11c6ba0f01389222f85e7d76590be24da",
+    "games/arcane-frontier/docs/research/world-w2/ai-implementation-contract.md": "0bd098248b4aeac6386ae165767795c3e691375c778224d3906f90bbb7f38411",
+    "games/arcane-frontier/docs/research/world-w2/design-audit.md": "043d440f3da32e56acb24104dd5ff07bfc413114edca9cc7a7ca6acf9947f2a1",
+    "games/arcane-frontier/docs/research/world-w2/final-review.md": "59da3c4d98edd70a9ab3d281c4c0961456a3f9d75fbb38d0a2ad551f864085da",
+    "games/arcane-frontier/docs/research/world-w2/history-bindings.json": "2b0046579f435a2fac78d370f41ef8c8180b0e5db6cb8c18767b420e89eca9ef",
+    "games/arcane-frontier/docs/research/world-w2/implementation-handoff.md": "299561961b0f8f41c62c12bcba0a0c9ff726e198f9735b9e2d92f1ea072c1be8",
+    "games/arcane-frontier/docs/research/world-w2/seed-vectors.json": "874a0188c55d6ca2a8b672ec408dc4eb31e1ce58adfff2262b86e8b7435ed2f1",
+    "games/arcane-frontier/docs/research/world-w2/slice-fixtures.json": "b13ab04b7f5d74238dc9b39f9c36d7b36f75b7e84e71cbc6769251a9990e2049",
+    "games/arcane-frontier/docs/research/world-w2/world-extract.py": "4d242108a2ec2337bc21fd8ed403b79d7e1b1d15f9d4918194f32213e44d2fcb",
+    "games/arcane-frontier/docs/research/world-w2/world-findings.md": "f211dbb9a9d12af2811c2d641db0c117e580258f732b118ca0bbfeda38e2eaa8",
+    "games/arcane-frontier/docs/research/world-w2/world-fixture-results.json": "bf702e47e1763e20d078587c06da9505cdca4e652852f78d2b4489f990465a58",
+    "games/arcane-frontier/docs/research/world-w2/world-golden-traces.json": "6896dcade65905b6ebe1d5805f5edb1a7b25f0fa437b4caed842ade2a542c2d8",
+    "games/arcane-frontier/docs/research/world-w2/world-malformed-results.json": "cd3815cb1d8b755c79ae15c587a6c14812def2b999a76ccd8255b191b45840ef",
+    "games/arcane-frontier/docs/research/world-w2/world-policy-results.json": "4ad30e24e198dc17d4d9d36690b6961afcc5c1b07fee6ed04f9aaff94f058287",
+    "games/arcane-frontier/docs/research/world-w2/world-protocol.md": "0a2b67c7d4d384ed054fb0cf60ede60ddf22a6b29eb440e1e7bf95155525571c",
+    "games/arcane-frontier/docs/research/world-w2/world-results.json": "5727b0e57b7dc4bc7d69e7b87c0038808d0b370f978c65d4d1ba854585b9bd17",
+    "games/arcane-frontier/docs/research/world-w2/world-verification.json": "53a2a95980e64adc7e4345b1c8b78a54950754e3830ba2b13106b12423af85f2"
+  }
+}

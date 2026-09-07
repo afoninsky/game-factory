@@ -1,0 +1,81 @@
+{
+  "status": "independent-byte-reference-not-Dart-or-browser-execution",
+  "algorithm": "af-world-sha256-counter-v1",
+  "identity": {
+    "worldSeedHex": "000000000000002a",
+    "generatorVersion": "af-world-sha256-counter-v1",
+    "contentVersion": "w2-slice-v1",
+    "rulesetVersion": "m1-w2-v1",
+    "contentPackHash": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "vectors": [
+    {
+      "streamLabel": "history",
+      "siteId": "",
+      "block": 0,
+      "exactUtf8Input": "af-world-sha256-counter-v1\n[{\"contentPackHash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"contentVersion\":\"w2-slice-v1\",\"generatorVersion\":\"af-world-sha256-counter-v1\",\"rulesetVersion\":\"m1-w2-v1\",\"worldSeedHex\":\"000000000000002a\"},\"history\",\"\",0]",
+      "sha256": "5f5e3ad802c88ab892454d005c608e0508c765382b826a21ee9d5b52fabf5d32",
+      "bigEndianWords": [
+        1600010968,
+        46697144,
+        2454015232,
+        1549831685,
+        147285304,
+        729967137,
+        4003289938,
+        4206845234
+      ]
+    },
+    {
+      "streamLabel": "layout",
+      "siteId": "glasshouse",
+      "block": 0,
+      "exactUtf8Input": "af-world-sha256-counter-v1\n[{\"contentPackHash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"contentVersion\":\"w2-slice-v1\",\"generatorVersion\":\"af-world-sha256-counter-v1\",\"rulesetVersion\":\"m1-w2-v1\",\"worldSeedHex\":\"000000000000002a\"},\"layout\",\"glasshouse\",0]",
+      "sha256": "314e1da6352b1fd633f48dc1b58b68bc5154f8ceb66b7cd6ab3c156fbafa7d9b",
+      "bigEndianWords": [
+        827202982,
+        892018646,
+        871665089,
+        3045812412,
+        1364523214,
+        3060497622,
+        2872841583,
+        3136978331
+      ]
+    },
+    {
+      "streamLabel": "layout",
+      "siteId": "service-court",
+      "block": 0,
+      "exactUtf8Input": "af-world-sha256-counter-v1\n[{\"contentPackHash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"contentVersion\":\"w2-slice-v1\",\"generatorVersion\":\"af-world-sha256-counter-v1\",\"rulesetVersion\":\"m1-w2-v1\",\"worldSeedHex\":\"000000000000002a\"},\"layout\",\"service-court\",0]",
+      "sha256": "7f799a7c5f66f9d2c09c718db9e8f1c8e925eb6af53b21a7f82c98a8cc0bc549",
+      "bigEndianWords": [
+        2138675836,
+        1600584146,
+        3231478157,
+        3119051208,
+        3911576426,
+        4114293159,
+        4163672232,
+        3423323465
+      ]
+    },
+    {
+      "streamLabel": "history",
+      "siteId": "",
+      "block": 1,
+      "exactUtf8Input": "af-world-sha256-counter-v1\n[{\"contentPackHash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"contentVersion\":\"w2-slice-v1\",\"generatorVersion\":\"af-world-sha256-counter-v1\",\"rulesetVersion\":\"m1-w2-v1\",\"worldSeedHex\":\"000000000000002a\"},\"history\",\"\",1]",
+      "sha256": "b0b2d3d7c9ed0c978013dd34cfcea40570a71d82ab69f0164ceb309b40e9d08a",
+      "bigEndianWords": [
+        2964509655,
+        3387755671,
+        2148785460,
+        3486426117,
+        1890000258,
+        2875846678,
+        1290481819,
+        1089065098
+      ]
+    }
+  ]
+}

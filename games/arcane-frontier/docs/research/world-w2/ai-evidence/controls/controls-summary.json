@@ -1,0 +1,11 @@
+{
+  "experiment": "selector-grammar-controls-v1",
+  "count": 4,
+  "exact_matches": 4,
+  "outputs": [
+    "{\"candidate\": 0}",
+    "{\"candidate\": 1}",
+    "{\"candidate\": 2}",
+    "{\"candidate\": 3}"
+  ]
+}

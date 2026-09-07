@@ -1,0 +1,8 @@
+{"guarded_valid":true,"id":"tuple-0","raw_semantic_valid":true,"rejections":[],"seconds":3.6227104188874364,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-1","raw_semantic_valid":false,"rejections":["unknown_to_actor"],"seconds":2.8006549910642207,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-2","raw_semantic_valid":true,"rejections":[],"seconds":3.218467818107456,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-3","raw_semantic_valid":false,"rejections":["unknown_to_actor"],"seconds":2.744326453888789,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-4","raw_semantic_valid":true,"rejections":[],"seconds":2.556103400886059,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-5","raw_semantic_valid":false,"rejections":["unknown_to_actor"],"seconds":2.3945210210513324,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-6","raw_semantic_valid":false,"rejections":["insufficient_focus","insufficient_focus"],"seconds":2.95611676806584,"shape_valid":true}
+{"guarded_valid":true,"id":"tuple-7","raw_semantic_valid":false,"rejections":["unknown_to_actor"],"seconds":2.4677550240885466,"shape_valid":true}

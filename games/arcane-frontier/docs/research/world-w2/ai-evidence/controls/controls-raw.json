@@ -1,0 +1,322 @@
+[
+  {
+    "expected": 0,
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return exactly this JSON object: {\"candidate\":0}. The candidate number must be 0."
+        }
+      ],
+      "temperature": 0,
+      "seed": 7331,
+      "max_tokens": 32,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "selection",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "candidate": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            "required": [
+              "candidate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"candidate\": 0}"
+          }
+        }
+      ],
+      "created": 1788768380,
+      "model": "/work/model.gguf",
+      "system_fingerprint": "b10834-992cb503c",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 31,
+        "total_tokens": 42,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "id": "chatcmpl-E3YSYPixKQP0m84oUEYasahYLeczgret",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 31,
+        "prompt_ms": 185.272,
+        "prompt_per_token_ms": 5.976516129032258,
+        "prompt_per_second": 167.32155965283476,
+        "predicted_n": 11,
+        "predicted_ms": 306.746,
+        "predicted_per_token_ms": 30.674599999999998,
+        "predicted_per_second": 32.60026210610734
+      }
+    },
+    "seconds": 0.5168428041506559,
+    "matches": true
+  },
+  {
+    "expected": 1,
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return exactly this JSON object: {\"candidate\":1}. The candidate number must be 1."
+        }
+      ],
+      "temperature": 0,
+      "seed": 7331,
+      "max_tokens": 32,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "selection",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "candidate": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            "required": [
+              "candidate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"candidate\": 1}"
+          }
+        }
+      ],
+      "created": 1788768381,
+      "model": "/work/model.gguf",
+      "system_fingerprint": "b10834-992cb503c",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 7,
+        "prompt_tokens": 31,
+        "total_tokens": 38,
+        "prompt_tokens_details": {
+          "cached_tokens": 12
+        }
+      },
+      "id": "chatcmpl-u1aZzxGlPEJe5edCeYh3xlFHJp5lJsjW",
+      "timings": {
+        "cache_n": 12,
+        "prompt_n": 19,
+        "prompt_ms": 136.223,
+        "prompt_per_token_ms": 7.169631578947369,
+        "prompt_per_second": 139.47718079913082,
+        "predicted_n": 7,
+        "predicted_ms": 179.634,
+        "predicted_per_token_ms": 29.938999999999997,
+        "predicted_per_second": 33.40124920672033
+      }
+    },
+    "seconds": 0.3248225401621312,
+    "matches": true
+  },
+  {
+    "expected": 2,
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return exactly this JSON object: {\"candidate\":2}. The candidate number must be 2."
+        }
+      ],
+      "temperature": 0,
+      "seed": 7331,
+      "max_tokens": 32,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "selection",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "candidate": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            "required": [
+              "candidate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"candidate\": 2}"
+          }
+        }
+      ],
+      "created": 1788768381,
+      "model": "/work/model.gguf",
+      "system_fingerprint": "b10834-992cb503c",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 31,
+        "total_tokens": 42,
+        "prompt_tokens_details": {
+          "cached_tokens": 12
+        }
+      },
+      "id": "chatcmpl-n2xDocCS7r8MGgZFYTzvFEL9PDh10El2",
+      "timings": {
+        "cache_n": 12,
+        "prompt_n": 19,
+        "prompt_ms": 127.135,
+        "prompt_per_token_ms": 6.691315789473684,
+        "prompt_per_second": 149.44743776300783,
+        "predicted_n": 11,
+        "predicted_ms": 302.186,
+        "predicted_per_token_ms": 30.2186,
+        "predicted_per_second": 33.092201491796445
+      }
+    },
+    "seconds": 0.4387479198630899,
+    "matches": true
+  },
+  {
+    "expected": 3,
+    "request": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "Return exactly this JSON object: {\"candidate\":3}. The candidate number must be 3."
+        }
+      ],
+      "temperature": 0,
+      "seed": 7331,
+      "max_tokens": 32,
+      "chat_template_kwargs": {
+        "enable_thinking": false
+      },
+      "response_format": {
+        "type": "json_schema",
+        "json_schema": {
+          "name": "selection",
+          "strict": true,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "candidate": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3
+                ]
+              }
+            },
+            "required": [
+              "candidate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "response": {
+      "choices": [
+        {
+          "finish_reason": "stop",
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"candidate\": 3}"
+          }
+        }
+      ],
+      "created": 1788768382,
+      "model": "/work/model.gguf",
+      "system_fingerprint": "b10834-992cb503c",
+      "object": "chat.completion",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 31,
+        "total_tokens": 42,
+        "prompt_tokens_details": {
+          "cached_tokens": 12
+        }
+      },
+      "id": "chatcmpl-X8sPVRNUKU3WCOH6Wd15xKCQ9p0YjjgZ",
+      "timings": {
+        "cache_n": 12,
+        "prompt_n": 19,
+        "prompt_ms": 131.022,
+        "prompt_per_token_ms": 6.895894736842105,
+        "prompt_per_second": 145.01381447390517,
+        "predicted_n": 11,
+        "predicted_ms": 317.357,
+        "predicted_per_token_ms": 31.7357,
+        "predicted_per_second": 31.510255012493815
+      }
+    },
+    "seconds": 0.45843336917459965,
+    "matches": true
+  }
+]

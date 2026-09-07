@@ -1,0 +1,75 @@
+{
+  "scope": "W2 bounded reference-model and authored-layout evidence; no production/build/release qualification",
+  "test": {
+    "command": "./tool/gf test arcane-frontier",
+    "executionHost": "Kubernetes",
+    "runId": "gf-20260907T081056Z-956679-16350",
+    "pod": "games-factory-runner-pool-0",
+    "runnerSourceSha256": "aa53f4ac13a6aa6d01100a71ba2b9862590b91cfc22170075fd54699d8ae61b5",
+    "allGameTestsPassed": 172,
+    "newWorldResearchTests": 15,
+    "exitCode": 0,
+    "elapsedTestReporterSeconds": 25,
+    "logPath": "/tmp/af-w2/runner-test.log",
+    "retainedRunnerLog": ".gf/runs/gf-20260907T081056Z-956679-16350.log",
+    "logSha256": "84c3b9259f7448125b1b01dcea298d2ccb96e640912a662cb4decd3deb7b2ca2"
+  },
+  "analysis": {
+    "status": "passed",
+    "initialRun": {
+      "command": "./tool/gf analyze arcane-frontier",
+      "executionHost": "Kubernetes",
+      "runId": "gf-20260907T081213Z-957652-28094",
+      "runnerSourceSha256": "ca58f0f11e390d959eb3d7c3e59da5aadb4283af0cfb34c8d9d4beee258f4748",
+      "exitCode": 1,
+      "finding": "world_fixture_test.dart:55 curly_braces_in_flow_control_structures",
+      "logPath": "/tmp/af-w2/runner-analyze.log",
+      "logSha256": "0478bc02d9a196b271566c60d8132032b19ed37da3c8ae1c8e195fba80bf10e3"
+    },
+    "finalRun": {
+      "command": "./tool/gf analyze arcane-frontier",
+      "executionHost": "Kubernetes",
+      "runId": "gf-20260907T081541Z-959659-28483",
+      "pod": "games-factory-runner-pool-0",
+      "runnerSourceSha256": "9a6b680409673347c999c8599180fbc9552743596504c8545304e0331fde6c79",
+      "exitCode": 0,
+      "issues": 0,
+      "logPath": "/tmp/af-w2/runner-analyze-final.log",
+      "retainedRunnerLog": ".gf/runs/gf-20260907T081541Z-959659-28483.log",
+      "logSha256": "d23f9efea6eb0285ca22d0a0a6a64aefd66462dd620b215ce8d8d8a238a4d0f2"
+    }
+  },
+  "files": {
+    "games/arcane-frontier/tool/world_research/model.dart": "43451c34e9df2d0aad5f397d3e3b859bca5ad4554d2e4e036837cc1bae0e70ef",
+    "games/arcane-frontier/tool/world_research/experiment.dart": "46cfd46fbff329e7265081fbf2ecaa44e6e6ecfe51471495090abdd3283c6e60",
+    "games/arcane-frontier/test/research/world_system_test.dart": "55d1ca46bff413f08a3081a5bb2ff7ed24b819005006c1672a9c15a15e3c32ed",
+    "games/arcane-frontier/test/research/world_fixture_test.dart": "d76f8ab197e1ac02c5d03e140b6bcabc2dd521582494bf20638f576037385ab3",
+    "games/arcane-frontier/docs/research/world-w2/slice-fixtures.json": "b13ab04b7f5d74238dc9b39f9c36d7b36f75b7e84e71cbc6769251a9990e2049",
+    "games/arcane-frontier/docs/research/world-w2/world-results.json": "5727b0e57b7dc4bc7d69e7b87c0038808d0b370f978c65d4d1ba854585b9bd17",
+    "games/arcane-frontier/docs/research/world-w2/world-policy-results.json": "4ad30e24e198dc17d4d9d36690b6961afcc5c1b07fee6ed04f9aaff94f058287",
+    "games/arcane-frontier/docs/research/world-w2/world-malformed-results.json": "cd3815cb1d8b755c79ae15c587a6c14812def2b999a76ccd8255b191b45840ef",
+    "games/arcane-frontier/docs/research/world-w2/world-fixture-results.json": "bf702e47e1763e20d078587c06da9505cdca4e652852f78d2b4489f990465a58",
+    "games/arcane-frontier/docs/research/world-w2/world-golden-traces.json": "6896dcade65905b6ebe1d5805f5edb1a7b25f0fa437b4caed842ade2a542c2d8"
+  },
+  "checksNotRun": [
+    "production gameplay integration",
+    "Android/web builds",
+    "runtime/device review",
+    "Play/signing",
+    "human playtest"
+  ],
+  "hostOnlyOperations": [
+    "dart format",
+    "runner orchestration",
+    "JSON extraction and report summarization"
+  ],
+  "postTestEdits": [
+    {
+      "path": "games/arcane-frontier/test/research/world_fixture_test.dart",
+      "change": "Added required braces around one existing continue statement; no behavior change.",
+      "testBoundSha256": "d76f8ab197e1ac02c5d03e140b6bcabc2dd521582494bf20638f576037385ab3",
+      "currentSha256": "2129cb7046cccbf10801abefe474668a578e09262930a9300051181a515fbdc6",
+      "testRerun": "Not required for style-only braces; Kubernetes analysis rerun passed with zero issues."
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "af-w2-ai-20260907075752-945925",
+    "namespace": "games-factory",
+    "labels": {
+      "research": "arcane-world-w2-ai"
+    }
+  },
+  "spec": {
+    "backoffLimit": 0,
+    "activeDeadlineSeconds": 1800,
+    "ttlSecondsAfterFinished": 300,
+    "template": {
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/name": "games-factory-runner",
+          "research": "arcane-world-w2-ai"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 10001,
+          "runAsGroup": 10001,
+          "fsGroup": 10001,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "research",
+            "image": "ghcr.io/cirruslabs/flutter@sha256:0a9de3b70b5b7b921a346eb2793e363dc22280849a4fd690d9dde99ce1c2b1b8",
+            "command": [
+              "bash",
+              "-c",
+              "set -eu\ncd /work\ndate -u +%FT%TZ\ncurl --fail --location --retry 2 --max-time 180 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b10834/llama-b10834-bin-ubuntu-x64.tar.gz'\necho '3850c750a2f3280beb7c96cc5dad4ada5b53287e978ad2ffc998dace4975f3ba  runtime.tar.gz' | sha256sum -c -\ntar -xzf runtime.tar.gz\ncurl --fail --location --retry 2 --max-time 360 -o model.gguf 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf'\necho '9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031  model.gguf' | sha256sum -c -\nruntime_dir=$(dirname \"$(find /work -name llama-server -type f | head -1)\")\nexport LD_LIBRARY_PATH=\"$runtime_dir\"\n\"$runtime_dir/llama-server\" --version\n\"$runtime_dir/llama-server\" -m /work/model.gguf -c 2048 -t 2 -tb 2 -np 1 -ngl 0 --host 127.0.0.1 --port 8080 --jinja --chat-template-kwargs '{\"enable_thinking\":false}' > /work/server.log 2>&1 &\nserver_pid=$!\ntrap 'kill \"$server_pid\" 2>/dev/null || true' EXIT\ntouch /work/started\nfor tick in $(seq 1 1200); do\n  if [ -f /work/finished ]; then cat /work/server.log; exit 0; fi\n  kill -0 \"$server_pid\" || { cat /work/server.log; exit 1; }\n  sleep 1\ndone\ncat /work/server.log\nexit 1\n"
+            ],
+            "env": [
+              {
+                "name": "HOME",
+                "value": "/work"
+              },
+              {
+                "name": "TMPDIR",
+                "value": "/work"
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "1",
+                "memory": "1536Mi",
+                "ephemeral-storage": "1500Mi"
+              },
+              "limits": {
+                "cpu": "2",
+                "memory": "3Gi",
+                "ephemeral-storage": "2500Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "privileged": false,
+              "readOnlyRootFilesystem": true,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "work",
+                "mountPath": "/work"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "work",
+            "emptyDir": {
+              "sizeLimit": "2Gi"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

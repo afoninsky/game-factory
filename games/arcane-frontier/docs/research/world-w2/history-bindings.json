@@ -1,0 +1,991 @@
+{
+  "schemaVersion": 1,
+  "status": "authored-semantic-bindings-for-implementation; not-runtime-generated",
+  "eventCountPerFamily": 11,
+  "historicalParticipantIds": [
+    "historic-founders",
+    "historic-builders",
+    "historic-stewards"
+  ],
+  "dateRule": "Only 0, 40 and worldAge-minus-positive-integer expressions shown here are admitted data; parse explicitly, never eval. Origins older than present memory are learned from records.",
+  "families": [
+    {
+      "familyId": "rescue-closure",
+      "worldAgeRange": [
+        900,
+        1800
+      ],
+      "events": [
+        {
+          "id": "founding",
+          "year": "0",
+          "parents": [],
+          "kind": "institution_origin",
+          "participants": [
+            "historic-founders"
+          ],
+          "facts": [
+            "conservatory-founded",
+            "three-inherited-interests"
+          ],
+          "traceObjectIds": [
+            "allocation-record"
+          ]
+        },
+        {
+          "id": "channels",
+          "year": "40",
+          "parents": [
+            "founding"
+          ],
+          "kind": "engineering_record",
+          "participants": [
+            "historic-builders"
+          ],
+          "facts": [
+            "historical-allocation"
+          ],
+          "traceObjectIds": [
+            "allocation-record"
+          ],
+          "binding": {
+            "mode": "leftOnly"
+          }
+        },
+        {
+          "id": "severance",
+          "year": "worldAge-240",
+          "parents": [
+            "channels"
+          ],
+          "kind": "network_separation",
+          "participants": [
+            "historic-stewards"
+          ],
+          "facts": [
+            "regional-network-severed",
+            "two-local-sites-remain"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ]
+        },
+        {
+          "id": "old-bodies",
+          "year": "worldAge-120",
+          "parents": [
+            "severance"
+          ],
+          "kind": "body_origin",
+          "participants": [
+            "custodian-sentinel",
+            "rootbound-sentinel",
+            "warden"
+          ],
+          "facts": [
+            "two-ceramic-bodies",
+            "warden-living-wood"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ]
+        },
+        {
+          "id": "orchard-burn",
+          "year": "worldAge-25",
+          "parents": [
+            "old-bodies"
+          ],
+          "kind": "fire-aftermath",
+          "participants": [
+            "warden",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "warden-cauterized-bark",
+            "guardians-needed-repair"
+          ],
+          "traceObjectIds": [
+            "nursery-marker"
+          ]
+        },
+        {
+          "id": "living-register",
+          "year": "worldAge-18",
+          "parents": [
+            "severance"
+          ],
+          "kind": "origin_record",
+          "participants": [
+            "mera",
+            "sile",
+            "porter"
+          ],
+          "facts": [
+            "living-generation-recorded",
+            "porter-inherited-famine-callus"
+          ],
+          "traceObjectIds": [
+            "handler-marker"
+          ],
+          "birthOffsets": {
+            "mera": -35,
+            "sile": -33,
+            "porter": -18
+          }
+        },
+        {
+          "id": "custodian-repair",
+          "year": "worldAge-12",
+          "parents": [
+            "orchard-burn"
+          ],
+          "kind": "compatible-signature",
+          "participants": [
+            "custodian-sentinel"
+          ],
+          "facts": [
+            "custodian-signature-source"
+          ],
+          "traceObjectIds": [
+            "contrast-note"
+          ],
+          "binding": {
+            "signature": "kiln-repair"
+          }
+        },
+        {
+          "id": "rootbound-repair",
+          "year": "worldAge-11",
+          "parents": [
+            "orchard-burn"
+          ],
+          "kind": "compatible-signature",
+          "participants": [
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "rootbound-signature-source"
+          ],
+          "traceObjectIds": [
+            "contrast-note"
+          ],
+          "binding": {
+            "signature": "root-patch"
+          }
+        },
+        {
+          "id": "diversion",
+          "year": "worldAge-10",
+          "parents": [
+            "channels",
+            "living-register"
+          ],
+          "kind": "allocation-change",
+          "participants": [
+            "sile",
+            "mera"
+          ],
+          "facts": [
+            "starting-allocation",
+            "sharing-hardware-state",
+            "mera-archive-fire-and-wrap",
+            "sile-crush-injury-and-shell"
+          ],
+          "traceObjectIds": [
+            "allocation-record",
+            "calibration"
+          ],
+          "binding": {
+            "mode": "rightOnly",
+            "splitHardware": true,
+            "reason": "rescue-closure"
+          }
+        },
+        {
+          "id": "relations",
+          "year": "worldAge-9",
+          "parents": [
+            "diversion",
+            "custodian-repair"
+          ],
+          "kind": "treaty-record",
+          "participants": [
+            "mera",
+            "sile",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "initial-treaties",
+            "mera-inherited-access-stance"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ],
+          "binding": {
+            "relations": {
+              "custodians:hearth": "allied",
+              "custodians:rootbound": "neutral",
+              "hearth:rootbound": "neutral"
+            },
+            "meraDisposition": "cautious"
+          }
+        },
+        {
+          "id": "present-duties",
+          "year": "worldAge-1",
+          "parents": [
+            "relations",
+            "rootbound-repair",
+            "living-register"
+          ],
+          "kind": "duty-assignment",
+          "participants": [
+            "mera",
+            "sile",
+            "porter",
+            "warden",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "current-duties",
+            "nursery-use",
+            "hearth-use",
+            "porter-handler-bond"
+          ],
+          "traceObjectIds": [
+            "nursery-marker",
+            "hearth-marker",
+            "handler-marker"
+          ]
+        }
+      ],
+      "knownAtStart": {
+        "mera": [
+          "channels",
+          "diversion",
+          "relations",
+          "present-duties"
+        ],
+        "sile": [
+          "diversion",
+          "relations",
+          "present-duties"
+        ],
+        "custodian-sentinel": [
+          "custodian-repair",
+          "relations",
+          "present-duties"
+        ],
+        "rootbound-sentinel": [
+          "rootbound-repair",
+          "relations",
+          "present-duties"
+        ],
+        "warden": [
+          "orchard-burn",
+          "present-duties"
+        ],
+        "porter": [
+          "present-duties"
+        ]
+      },
+      "knowledgeMeaning": "Own participated events are direct memories; older/nonparticipated entries are delivered ceramic records. Porter receives only handler/cargo recognition, never treaty text. Player begins with no local record evidence; RecordTrace supplies it.",
+      "recordClaims": {
+        "allocation-record": [
+          "channels",
+          "diversion"
+        ],
+        "calibration": [
+          "diversion"
+        ],
+        "court-history": [
+          "founding",
+          "severance",
+          "old-bodies",
+          "relations"
+        ],
+        "contrast-note": [
+          "custodian-repair",
+          "rootbound-repair"
+        ],
+        "nursery-marker": [
+          "orchard-burn",
+          "present-duties"
+        ],
+        "hearth-marker": [
+          "diversion",
+          "present-duties"
+        ],
+        "handler-marker": [
+          "living-register",
+          "present-duties"
+        ]
+      },
+      "signatureSources": {
+        "mera": "diversion",
+        "sile": "diversion",
+        "porter": "living-register",
+        "warden": "orchard-burn",
+        "custodian-sentinel": "custodian-repair",
+        "rootbound-sentinel": "rootbound-repair"
+      }
+    },
+    {
+      "familyId": "broken-sharing",
+      "worldAgeRange": [
+        900,
+        1800
+      ],
+      "events": [
+        {
+          "id": "founding",
+          "year": "0",
+          "parents": [],
+          "kind": "institution_origin",
+          "participants": [
+            "historic-founders"
+          ],
+          "facts": [
+            "conservatory-founded",
+            "three-inherited-interests"
+          ],
+          "traceObjectIds": [
+            "allocation-record"
+          ]
+        },
+        {
+          "id": "channels",
+          "year": "40",
+          "parents": [
+            "founding"
+          ],
+          "kind": "engineering_record",
+          "participants": [
+            "historic-builders"
+          ],
+          "facts": [
+            "historical-allocation"
+          ],
+          "traceObjectIds": [
+            "allocation-record"
+          ],
+          "binding": {
+            "mode": "rightOnly"
+          }
+        },
+        {
+          "id": "severance",
+          "year": "worldAge-240",
+          "parents": [
+            "channels"
+          ],
+          "kind": "network_separation",
+          "participants": [
+            "historic-stewards"
+          ],
+          "facts": [
+            "regional-network-severed",
+            "two-local-sites-remain"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ]
+        },
+        {
+          "id": "old-bodies",
+          "year": "worldAge-120",
+          "parents": [
+            "severance"
+          ],
+          "kind": "body_origin",
+          "participants": [
+            "custodian-sentinel",
+            "rootbound-sentinel",
+            "warden"
+          ],
+          "facts": [
+            "two-ceramic-bodies",
+            "warden-living-wood"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ]
+        },
+        {
+          "id": "orchard-burn",
+          "year": "worldAge-25",
+          "parents": [
+            "old-bodies"
+          ],
+          "kind": "fire-aftermath",
+          "participants": [
+            "warden",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "warden-cauterized-bark",
+            "guardians-needed-repair"
+          ],
+          "traceObjectIds": [
+            "nursery-marker"
+          ]
+        },
+        {
+          "id": "living-register",
+          "year": "worldAge-18",
+          "parents": [
+            "severance"
+          ],
+          "kind": "origin_record",
+          "participants": [
+            "mera",
+            "sile",
+            "porter"
+          ],
+          "facts": [
+            "living-generation-recorded",
+            "porter-inherited-famine-callus"
+          ],
+          "traceObjectIds": [
+            "handler-marker"
+          ],
+          "birthOffsets": {
+            "mera": -35,
+            "sile": -33,
+            "porter": -18
+          }
+        },
+        {
+          "id": "custodian-repair",
+          "year": "worldAge-12",
+          "parents": [
+            "orchard-burn"
+          ],
+          "kind": "compatible-signature",
+          "participants": [
+            "custodian-sentinel"
+          ],
+          "facts": [
+            "custodian-signature-source"
+          ],
+          "traceObjectIds": [
+            "contrast-note"
+          ],
+          "binding": {
+            "signature": "root-patch"
+          }
+        },
+        {
+          "id": "rootbound-repair",
+          "year": "worldAge-11",
+          "parents": [
+            "orchard-burn"
+          ],
+          "kind": "compatible-signature",
+          "participants": [
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "rootbound-signature-source"
+          ],
+          "traceObjectIds": [
+            "contrast-note"
+          ],
+          "binding": {
+            "signature": "kiln-repair"
+          }
+        },
+        {
+          "id": "diversion",
+          "year": "worldAge-10",
+          "parents": [
+            "channels",
+            "living-register"
+          ],
+          "kind": "allocation-change",
+          "participants": [
+            "sile",
+            "mera"
+          ],
+          "facts": [
+            "starting-allocation",
+            "sharing-hardware-state",
+            "mera-archive-fire-and-wrap",
+            "sile-crush-injury-and-shell"
+          ],
+          "traceObjectIds": [
+            "allocation-record",
+            "calibration"
+          ],
+          "binding": {
+            "mode": "leftOnly",
+            "splitHardware": false,
+            "reason": "broken-sharing"
+          }
+        },
+        {
+          "id": "relations",
+          "year": "worldAge-9",
+          "parents": [
+            "diversion",
+            "custodian-repair"
+          ],
+          "kind": "treaty-record",
+          "participants": [
+            "mera",
+            "sile",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "initial-treaties",
+            "mera-inherited-access-stance"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ],
+          "binding": {
+            "relations": {
+              "custodians:hearth": "neutral",
+              "custodians:rootbound": "neutral",
+              "hearth:rootbound": "hostile"
+            },
+            "meraDisposition": "welcoming"
+          }
+        },
+        {
+          "id": "present-duties",
+          "year": "worldAge-1",
+          "parents": [
+            "relations",
+            "rootbound-repair",
+            "living-register"
+          ],
+          "kind": "duty-assignment",
+          "participants": [
+            "mera",
+            "sile",
+            "porter",
+            "warden",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "current-duties",
+            "nursery-use",
+            "hearth-use",
+            "porter-handler-bond"
+          ],
+          "traceObjectIds": [
+            "nursery-marker",
+            "hearth-marker",
+            "handler-marker"
+          ]
+        }
+      ],
+      "knownAtStart": {
+        "mera": [
+          "channels",
+          "diversion",
+          "relations",
+          "present-duties"
+        ],
+        "sile": [
+          "diversion",
+          "relations",
+          "present-duties"
+        ],
+        "custodian-sentinel": [
+          "custodian-repair",
+          "relations",
+          "present-duties"
+        ],
+        "rootbound-sentinel": [
+          "rootbound-repair",
+          "relations",
+          "present-duties"
+        ],
+        "warden": [
+          "orchard-burn",
+          "present-duties"
+        ],
+        "porter": [
+          "present-duties"
+        ]
+      },
+      "knowledgeMeaning": "Own participated events are direct memories; older/nonparticipated entries are delivered ceramic records. Porter receives only handler/cargo recognition, never treaty text. Player begins with no local record evidence; RecordTrace supplies it.",
+      "recordClaims": {
+        "allocation-record": [
+          "channels",
+          "diversion"
+        ],
+        "calibration": [
+          "diversion"
+        ],
+        "court-history": [
+          "founding",
+          "severance",
+          "old-bodies",
+          "relations"
+        ],
+        "contrast-note": [
+          "custodian-repair",
+          "rootbound-repair"
+        ],
+        "nursery-marker": [
+          "orchard-burn",
+          "present-duties"
+        ],
+        "hearth-marker": [
+          "diversion",
+          "present-duties"
+        ],
+        "handler-marker": [
+          "living-register",
+          "present-duties"
+        ]
+      },
+      "signatureSources": {
+        "mera": "diversion",
+        "sile": "diversion",
+        "porter": "living-register",
+        "warden": "orchard-burn",
+        "custodian-sentinel": "custodian-repair",
+        "rootbound-sentinel": "rootbound-repair"
+      }
+    },
+    {
+      "familyId": "inherited-debt",
+      "worldAgeRange": [
+        900,
+        1800
+      ],
+      "events": [
+        {
+          "id": "founding",
+          "year": "0",
+          "parents": [],
+          "kind": "institution_origin",
+          "participants": [
+            "historic-founders"
+          ],
+          "facts": [
+            "conservatory-founded",
+            "three-inherited-interests"
+          ],
+          "traceObjectIds": [
+            "allocation-record"
+          ]
+        },
+        {
+          "id": "channels",
+          "year": "40",
+          "parents": [
+            "founding"
+          ],
+          "kind": "engineering_record",
+          "participants": [
+            "historic-builders"
+          ],
+          "facts": [
+            "historical-allocation"
+          ],
+          "traceObjectIds": [
+            "allocation-record"
+          ],
+          "binding": {
+            "mode": "leftOnly"
+          }
+        },
+        {
+          "id": "severance",
+          "year": "worldAge-240",
+          "parents": [
+            "channels"
+          ],
+          "kind": "network_separation",
+          "participants": [
+            "historic-stewards"
+          ],
+          "facts": [
+            "regional-network-severed",
+            "two-local-sites-remain"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ]
+        },
+        {
+          "id": "old-bodies",
+          "year": "worldAge-120",
+          "parents": [
+            "severance"
+          ],
+          "kind": "body_origin",
+          "participants": [
+            "custodian-sentinel",
+            "rootbound-sentinel",
+            "warden"
+          ],
+          "facts": [
+            "two-ceramic-bodies",
+            "warden-living-wood"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ]
+        },
+        {
+          "id": "orchard-burn",
+          "year": "worldAge-25",
+          "parents": [
+            "old-bodies"
+          ],
+          "kind": "fire-aftermath",
+          "participants": [
+            "warden",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "warden-cauterized-bark",
+            "guardians-needed-repair"
+          ],
+          "traceObjectIds": [
+            "nursery-marker"
+          ]
+        },
+        {
+          "id": "living-register",
+          "year": "worldAge-18",
+          "parents": [
+            "severance"
+          ],
+          "kind": "origin_record",
+          "participants": [
+            "mera",
+            "sile",
+            "porter"
+          ],
+          "facts": [
+            "living-generation-recorded",
+            "porter-inherited-famine-callus"
+          ],
+          "traceObjectIds": [
+            "handler-marker"
+          ],
+          "birthOffsets": {
+            "mera": -35,
+            "sile": -33,
+            "porter": -18
+          }
+        },
+        {
+          "id": "custodian-repair",
+          "year": "worldAge-12",
+          "parents": [
+            "orchard-burn",
+            "living-register"
+          ],
+          "kind": "dependent-rescue",
+          "participants": [
+            "custodian-sentinel",
+            "porter"
+          ],
+          "facts": [
+            "custodian-signature-source",
+            "custodian-rescued-porter"
+          ],
+          "traceObjectIds": [
+            "contrast-note"
+          ],
+          "binding": {
+            "signature": "rescue-duty"
+          }
+        },
+        {
+          "id": "rootbound-repair",
+          "year": "worldAge-11",
+          "parents": [
+            "orchard-burn"
+          ],
+          "kind": "compatible-signature",
+          "participants": [
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "rootbound-signature-source"
+          ],
+          "traceObjectIds": [
+            "contrast-note"
+          ],
+          "binding": {
+            "signature": "root-patch"
+          }
+        },
+        {
+          "id": "diversion",
+          "year": "worldAge-10",
+          "parents": [
+            "channels",
+            "living-register"
+          ],
+          "kind": "allocation-change",
+          "participants": [
+            "sile",
+            "mera"
+          ],
+          "facts": [
+            "starting-allocation",
+            "sharing-hardware-state",
+            "mera-archive-fire-and-wrap",
+            "sile-crush-injury-and-shell"
+          ],
+          "traceObjectIds": [
+            "allocation-record",
+            "calibration"
+          ],
+          "binding": {
+            "mode": "rightOnly",
+            "splitHardware": true,
+            "reason": "inherited-debt"
+          }
+        },
+        {
+          "id": "relations",
+          "year": "worldAge-9",
+          "parents": [
+            "diversion",
+            "custodian-repair"
+          ],
+          "kind": "treaty-record",
+          "participants": [
+            "mera",
+            "sile",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "initial-treaties",
+            "mera-inherited-access-stance"
+          ],
+          "traceObjectIds": [
+            "court-history"
+          ],
+          "binding": {
+            "relations": {
+              "custodians:hearth": "allied",
+              "custodians:rootbound": "neutral",
+              "hearth:rootbound": "neutral"
+            },
+            "meraDisposition": "excluding"
+          }
+        },
+        {
+          "id": "present-duties",
+          "year": "worldAge-1",
+          "parents": [
+            "relations",
+            "rootbound-repair",
+            "living-register"
+          ],
+          "kind": "duty-assignment",
+          "participants": [
+            "mera",
+            "sile",
+            "porter",
+            "warden",
+            "custodian-sentinel",
+            "rootbound-sentinel"
+          ],
+          "facts": [
+            "current-duties",
+            "nursery-use",
+            "hearth-use",
+            "porter-handler-bond"
+          ],
+          "traceObjectIds": [
+            "nursery-marker",
+            "hearth-marker",
+            "handler-marker"
+          ]
+        }
+      ],
+      "knownAtStart": {
+        "mera": [
+          "channels",
+          "diversion",
+          "relations",
+          "present-duties"
+        ],
+        "sile": [
+          "diversion",
+          "relations",
+          "present-duties"
+        ],
+        "custodian-sentinel": [
+          "custodian-repair",
+          "relations",
+          "present-duties"
+        ],
+        "rootbound-sentinel": [
+          "rootbound-repair",
+          "relations",
+          "present-duties"
+        ],
+        "warden": [
+          "orchard-burn",
+          "present-duties"
+        ],
+        "porter": [
+          "present-duties"
+        ]
+      },
+      "knowledgeMeaning": "Own participated events are direct memories; older/nonparticipated entries are delivered ceramic records. Porter receives only handler/cargo recognition, never treaty text. Player begins with no local record evidence; RecordTrace supplies it.",
+      "recordClaims": {
+        "allocation-record": [
+          "channels",
+          "diversion"
+        ],
+        "calibration": [
+          "diversion"
+        ],
+        "court-history": [
+          "founding",
+          "severance",
+          "old-bodies",
+          "relations"
+        ],
+        "contrast-note": [
+          "custodian-repair",
+          "rootbound-repair"
+        ],
+        "nursery-marker": [
+          "orchard-burn",
+          "present-duties"
+        ],
+        "hearth-marker": [
+          "diversion",
+          "present-duties"
+        ],
+        "handler-marker": [
+          "living-register",
+          "present-duties"
+        ]
+      },
+      "signatureSources": {
+        "mera": "diversion",
+        "sile": "diversion",
+        "porter": "living-register",
+        "warden": "orchard-burn",
+        "custodian-sentinel": "custodian-repair",
+        "rootbound-sentinel": "rootbound-repair"
+      }
+    }
+  ]
+}
