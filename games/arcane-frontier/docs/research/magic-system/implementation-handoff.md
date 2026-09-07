@@ -1,11 +1,11 @@
 # Magic M1 implementation seam
 
-Status: technical proposal only. The canonical rule bodies live behind `../../design/magic-system.md`; do not duplicate or silently amend them here. Starting product commit is `bd58224`, Conservatory 0.1.4+5 with ordered training and preserved historical simultaneous studies.
+Status: implementation pending. The canonical rule bodies live behind `../../design/magic-system.md`; [B1 integration](../../implementation/combat-progression.md) adds the accepted recovery/progression contract. Starting product commit is `bd58224`, Conservatory 0.1.4+5 with ordered training and preserved historical simultaneous studies.
 
 ## Boundaries
 
 - `Spell` in `lib/game/laboratory.dart` currently contains only `Magic × Form`; `Spell.all` and `content_catalog.dart` populate the lectern automatically. Avoid creating a separate UI-owned spell list.
-- `ordered_cycle.dart` and historical resolution have hand-coded Heat/Cold/Force branches. Keep old ruleset dispatch intact. Introduce a new ruleset only after the proposed magic contract is selected; no old save should be reinterpreted by new prices or lifetimes.
+- `ordered_cycle.dart` and historical resolution have hand-coded Heat/Cold/Force branches. Keep old ruleset dispatch intact. Implement the selected M1/B1 world laws in a new ruleset; no old save should be reinterpreted by new prices or lifetimes.
 - `ordered_cycle.dart` currently moves charges by final-position assignment. Entry-trigger traps require per-cell movement events, with death/displacement/Rime canceling the original remaining segments before any endpoint write.
 - Production deterministic rules remain plain Dart. The isolated research `tool/magic_research/model.dart` intentionally uses a reduced arena and spell branches; it is an instrument and must not be transplanted as the new production rules engine.
 
@@ -31,4 +31,4 @@ Implement effect instances/geometry/compiler in a new practice ruleset, then Sea
 
 Required distinguishing tests before integration acceptance: current six-spell historical behavior and saves; shared preview/resolution geometry including diagonal solid corners; charge entry traces; paid missed casts for both factions; stable actor order; once-per-cycle environment timing; DoT refresh response window; cross-caster Aegis/Sever identity; consumed-before-payload traps; fuel/thermal aggregation; bounded recipient count; monotonic command/event dedupe; knowledge migration; no-Focus exit and two valid world-objective approaches. Include actual browser/mobile status readouts and save restoration when the playable slice exists.
 
-No current proposal receipt or simulation result is gameplay approval, player feedback, release authority or proof of a full campaign.
+Design selection and simulation results are not played-prototype acceptance, player feedback, release authority or proof of a full campaign.

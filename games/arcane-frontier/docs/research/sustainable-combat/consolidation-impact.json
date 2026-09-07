@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-09-07",
+  "game": "arcane-frontier",
+  "authority": "Owner explicitly requests organic document integration, commit into main and removal of the balance worktree. No remote push or unrelated worktree removal requested.",
+  "classification": "core-mechanic documentation consolidation of the already-selected B1 target",
+  "changes": [
+    "Replace obsolete finite-only recovery, direct capacity milestones and no-XP UI clauses in the documents that own those subjects.",
+    "Make B1 an active contract instead of a proposal; update navigation, implementation status and current integration seams.",
+    "Keep historical research sources/results immutable and clearly scoped; preserve negative evidence and unimplemented/player-unknown limitations.",
+    "Archive balance-worktree evidence before removal and integrate the verified branch into main."
+  ],
+  "affectedFacets": [
+    "rules",
+    "balance-generation",
+    "controls",
+    "content-onboarding",
+    "platform-lifecycle-save",
+    "feedback-required"
+  ],
+  "productionSourceChanges": false,
+  "existingProductEvidenceInvalidated": [],
+  "workflowMutation": "none: shared journal remains assigned to parallel environment work",
+  "referenceReconciliation": {
+    "sourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+    "impactPath": "games/arcane-frontier/docs/implementation/first-playable-intake.md",
+    "impactSha256": "1820244fd1220f1746625ab14e842307b1936610717c9b0f2ef0210b356c4c63",
+    "meaning": "Consume the director's already-classified B1 join before removing obsolete underlying clauses. Preserve all other first-playable edits.",
+    "pointers": [
+      {
+        "pointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+        "oldBase": "992b517ebf18b8296a0fa402098a927aed02260e7abb9e20e2b75a1398ed54a6",
+        "newBase": "e31fe3b9b62f971a83099eed82f086aa7a98f60e57aee75a9f98e7964bc3a417",
+        "peerPointerSha256": "ddc57c4695bb0eaf7eb40ab270f4a2e627b54609738ba186ead32abab24abbbd"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/magic-system.md",
+        "oldBase": "1fc6fbffd5d11d3f21d3e929476ce1f27b0a51c62812feb55ab2bd05069da1ae",
+        "newBase": "1305f39d7003a2599b5385602de764cd756134179dce1d7c4e376b2bbb2ff4df",
+        "peerPointerSha256": "ff53b6507a24f70bb848d72f8b7dc42e4f2111db364a09cceec5dd00ffe815be"
+      },
+      {
+        "pointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+        "oldBase": "69ee9985c6132a7f52b99e41b3d9fe03497cd192e3698d79a17af786c2fb9d5f",
+        "newBase": "f4f27a017cdb1cf0f925826280e284883335cd234def815a219baa8a6c5210eb",
+        "peerPointerSha256": "b1fb6904f9b1f23ad6e0012fd302434e4a5053757c7ac7ef6881c9e13d66cd12"
+      }
+    ]
+  },
+  "documents": [
+    {
+      "locator": "magic/sustainable-combat.md",
+      "noteId": "games-factory:arcane-frontier:sustainable-combat",
+      "pointer": "games/arcane-frontier/docs/design/sustainable-combat.md",
+      "previousBodySha256": "c981e5f36a777c863e74956b8f5c9a168ffa6cc7f39f8ffdf4e67671d1ea1190",
+      "bodySha256": "ba33bee8a388a2f3ad980ebd502d43e5bf98934903b9b36c7125955c9fc93fe5"
+    },
+    {
+      "locator": "magic/rules.md",
+      "noteId": "games-factory:arcane-frontier:magic-system",
+      "pointer": "games/arcane-frontier/docs/design/magic-system.md",
+      "previousBodySha256": "1305f39d7003a2599b5385602de764cd756134179dce1d7c4e376b2bbb2ff4df",
+      "bodySha256": "2c3d0142f1f97d807af5e787004249d84a92ef276079adb396994671eeaa9260"
+    },
+    {
+      "locator": "world/rules.md",
+      "noteId": "games-factory:arcane-frontier:world-implementation-contract",
+      "pointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+      "previousBodySha256": "f4f27a017cdb1cf0f925826280e284883335cd234def815a219baa8a6c5210eb",
+      "bodySha256": "0681c3e6d405e2f818b2751ab1727d0ee9498a547ba0408dda326df2d33d64d7"
+    },
+    {
+      "locator": "inhabitans/behavior.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-simulation-contract",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+      "previousBodySha256": "e31fe3b9b62f971a83099eed82f086aa7a98f60e57aee75a9f98e7964bc3a417",
+      "bodySha256": "0218f22353df9305b69045dd278cf683e62cffe97e48b4b0daf317be7694d3d3"
+    },
+    {
+      "locator": "inhabitans/roster.md",
+      "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+      "pointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+      "previousBodySha256": "b4a045c543acaf8164700edf0fa0b41da89c44f650aa203c8a74fdf6e7e62362",
+      "bodySha256": "57e108726fd5ead6df8c65078ed5d9596edae4b06185169e9254049af6915b61"
+    },
+    {
+      "locator": "index.md",
+      "noteId": "games-factory:arcane-frontier:design-brief",
+      "pointer": "games/arcane-frontier/docs/design/brief.md",
+      "previousBodySha256": "1ca79bf65df774141c6ec0a27f1c5859986e0b89e293a3527138263338e8c722",
+      "bodySha256": "843fceec2864560248605be1accac322ad61dc25725e91d4e6ec30f59afe33f4"
+    },
+    {
+      "locator": "development/status.md",
+      "noteId": "games-factory:arcane-frontier:continuation",
+      "pointer": "games/arcane-frontier/docs/design/continuation.md",
+      "previousBodySha256": "e98b56e9b579694ca3034cc8a6ae97ac87704b3995498c84e9d45a9b02901792",
+      "bodySha256": "913933c6a69a2b49b5f9abe9abf2ed168ccd8cb5b57c2b952387e10ca438d17e"
+    },
+    {
+      "locator": "presentation/interface.md",
+      "noteId": "games-factory:arcane-frontier:visual-direction",
+      "pointer": "games/arcane-frontier/docs/design/visual-direction.md",
+      "previousBodySha256": "2f0570a454bfa2623bbe102720b67be14a2b913e6b637608e789441629ae6bcc",
+      "bodySha256": "cae0d494a9f1594acd22813a989e81e35016e1230e19f7dcf9e9e2c7ec440b08"
+    },
+    {
+      "locator": "development/first-playable.md",
+      "noteId": "games-factory:arcane-frontier:first-playable",
+      "pointer": "games/arcane-frontier/docs/design/first-playable.md",
+      "previousBodySha256": "9ac0b1f6c93d3dafcdf691acb81e92367338c7202bdf18653781bd144e86d469",
+      "bodySha256": "ef7c8a017fa9f3bf5f6b90efcb9e30f83bfebcd9fce3c760b37b7145818a077c",
+      "pointerSourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+      "pointerSourceSha256": "a3c3bf744a413abe10df265f32cbe5cee8af1bb8f2b46b7f368a7071d4ab8ed4"
+    },
+    {
+      "locator": "world/first-playable-bindings.md",
+      "noteId": "games-factory:arcane-frontier:first-playable-bindings",
+      "pointer": "games/arcane-frontier/docs/design/first-playable-bindings.md",
+      "previousBodySha256": "6b67cdb3d7657304748f8393fe973268fe1499ad24f594d4983a2ea6bbd0dd93",
+      "bodySha256": "98a25a7020a93bbe8800a58ef79d18962db09646a4bb82de77950cd94918f0cd",
+      "pointerSourceWorktree": "/home/codex/projects/games-factory-arcane-frontier-first-playable",
+      "pointerSourceSha256": "1fbb2b6d445382ec7584760fdd7baab2aa9d55016e26f106dc3aa9f086e06452"
+    }
+  ],
+  "clarifications": [
+    "The six starting profiles explicitly admit the already-permitted B1 Channel technique; later wildlife does not inherit it automatically.",
+    "First-world interpretation keeps paid RecordTrace; free browsing is not a research event. Future admitted free reward transactions must not add a danger cycle."
+  ],
+  "independentReview": {
+    "reviewer": "combat_audit",
+    "scope": "Read-only cross-contract review of eight primary notes; parent also reconciled two first-playable references.",
+    "findings": [
+      {
+        "finding": "Legacy M1 observation tuple still labeled reward identity.",
+        "resolution": "Distinguish observation/evidence identity from B1 stable law/problem award group."
+      },
+      {
+        "finding": "B1 still requested an already-completed W2 Wait clause replacement.",
+        "resolution": "Removed stale integration instruction."
+      }
+    ],
+    "otherFindings": "No remaining Channel transaction contradiction, broad balance claim or approval contradiction identified."
+  }
+}

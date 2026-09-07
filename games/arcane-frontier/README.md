@@ -10,7 +10,8 @@ The latest documented private product is **Conservatory 0.1.4+5**: six connected
 training areas, the selected Conservatory Instrument interface and ordered
 training cycles. [Delivery evidence](docs/evidence/conservatory-ordered/verification.md)
 binds the source and device/browser checks. M1 magic and the W2 persistent world
-are specified next rulesets; their research instruments are not shipped gameplay.
+with B1 combat/progression are specified next rulesets; their research instruments
+are not shipped gameplay.
 This personal noncommercial project has no Google Play publishing authorization.
 
 ## Work by subject
@@ -18,7 +19,7 @@ This personal noncommercial project has no Google Play publishing authorization.
 | Task | Canonical direction | Technical input |
 | --- | --- | --- |
 | Magic and effects | [Magic rules](docs/design/magic-system.md) | [M1 integration seam](docs/research/magic-system/implementation-handoff.md) |
-| Selected combat/progression direction; playable qualification pending | [B1 target](docs/design/sustainable-combat.md) | [Executed refinement findings](docs/research/sustainable-combat/refinement-findings.md), [current-system audit](docs/research/sustainable-combat/current-audit.md) |
+| Combat, recovery and character progression | [B1 contract](docs/design/sustainable-combat.md) | [Implementation seam](docs/implementation/combat-progression.md), [executed findings](docs/research/sustainable-combat/refinement-findings.md) |
 | World generation, quests and persistence | [World rules](docs/design/world-implementation-contract.md) | [W2 handoff and fixtures](docs/research/world-w2/implementation-handoff.md) |
 | Setting and story content | [Setting](docs/design/world-story.md) | W2 history bindings via the handoff |
 | Inhabitant decisions and content | [Behavior](docs/design/inhabitant-simulation-contract.md), [roster](docs/design/inhabitant-starter-roster.md) | W2 actor/knowledge and content-admission seams |

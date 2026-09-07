@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "date": "2026-09-07",
+  "scope": "Organic integration of accepted B1 rules across ten canonical documents plus current technical handoffs; no production or research Dart changes.",
+  "knowledge": {
+    "status": "VALID_CURRENT",
+    "receipt": "consolidation-knowledge.json",
+    "sha256": "3b1e299c9546f0c5e636958686bde97f36e4e7da6f7aeadfaac8afdfe3519ecc"
+  },
+  "checks": {
+    "canonicalHashes": "passed",
+    "localCanonicalLinks": "passed",
+    "currentTechnicalLinks": "passed",
+    "whitespace": "passed",
+    "testedSourceUnchanged": "All files bound by refinement-verification.json retain their tested SHA-256."
+  },
+  "reusedVerification": {
+    "receipt": "refinement-verification.json",
+    "testsPassed": 215,
+    "independentTests": 17,
+    "analysis": "No issues found",
+    "reasonNoRerun": "Only Markdown, pointer and receipt integration changed since the successful pinned Kubernetes checks."
+  },
+  "independentReview": "consolidation-impact.json independentReview",
+  "evidenceArchive": {
+    "root": ".gf/worktree-archives/arcane-frontier-balance-20260907",
+    "manifestSha256": "afb8b687812063b00d17a8066624a47792dccf751a68332c5d509984c5cff542",
+    "files": 17,
+    "bytes": 16138752
+  },
+  "remaining": "Playable implementation, real battle/character qualification and human experience remain unproved; no release action."
+}
