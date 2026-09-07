@@ -66,17 +66,100 @@ void main() {
     }
   });
 
+  test('Arcade cadence accelerates in imperceptible bounded increments', () {
+    expect(oneFlipAheadArcadeSpeedFactor(0), 1);
+    expect(
+      oneFlipAheadArcadeSpeedFactor(2),
+      lessThan(oneFlipAheadArcadeSpeedFactor(1)),
+    );
+    expect(oneFlipAheadArcadeSpeedFactor(1000), .72);
+
+    final accelerated = OneFlipAheadCadence.forDifficulty(
+      PulseDifficulty.easy,
+      speedFactor: oneFlipAheadArcadeSpeedFactor(1),
+    );
+    expect(accelerated.decision, const Duration(milliseconds: 3980));
+    expect(accelerated.movement, const Duration(milliseconds: 995));
+  });
+
   test('delivery conveyor contains only meals waiting to launch', () {
     final session = OneFlipAheadSession(initialSeed: 101);
     addTearDown(session.dispose);
 
-    expect(oneFlipAheadQueuedPulseIds(session), <String>['circle-2']);
+    expect(oneFlipAheadQueuedPulseIds(session), <String>[
+      'circle-2',
+      'triangle-1',
+    ]);
     expect(session.startStep(), isTrue);
     session.completeStep();
     expect(oneFlipAheadQueuedPulseIds(session), <String>['circle-2']);
     expect(session.startStep(), isTrue);
     session.completeStep();
     expect(oneFlipAheadQueuedPulseIds(session), isEmpty);
+  });
+
+  test('a due dish travels from the top belt into its source feeder', () {
+    final session = OneFlipAheadSession(initialSeed: 101);
+    addTearDown(session.dispose);
+    const size = Size(353, 792);
+    final pulse = session.level.puzzle.pulses.first;
+
+    final start = oneFlipAheadQueuedDishPosition(
+      session,
+      pulse,
+      size,
+      serviceProgress: 0,
+      topInset: 24,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+    final end = oneFlipAheadQueuedDishPosition(
+      session,
+      pulse,
+      size,
+      serviceProgress: 1,
+      topInset: 24,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+    final source = oneFlipAheadNodeOffset(
+      session.level.nodePositions[pulse.sourceId]!,
+      size,
+      topInset: 24,
+    );
+
+    expect(start.dy, lessThan(end.dy));
+    expect(end.dx, closeTo(source.dx, .001));
+    expect(end.dy, closeTo(source.dy - 31, .001));
+  });
+
+  test('a queued dish stays at its feeder when movement begins', () {
+    final session = OneFlipAheadSession(initialSeed: 101);
+    addTearDown(session.dispose);
+    const size = Size(353, 792);
+    final pulse = session.level.puzzle.pulses.first;
+    final beforeMovement = oneFlipAheadQueuedDishPosition(
+      session,
+      pulse,
+      size,
+      serviceProgress: 1,
+      topInset: 24,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+
+    expect(session.startStep(), isTrue);
+    final duringMovement = oneFlipAheadQueuedDishPosition(
+      session,
+      pulse,
+      size,
+      serviceProgress: 1,
+      topInset: 24,
+      laneIndex: 0,
+      laneCount: 1,
+    );
+
+    expect(duringMovement, beforeMovement);
   });
 
   test('trash sits below the left delivery conveyor', () {
@@ -312,6 +395,7 @@ void main() {
     expect(find.byKey(const Key('one-flip-ahead-board')), findsOneWidget);
     expect(find.byKey(const Key('service-beat')), findsOneWidget);
     expect(find.byKey(const Key('advance-button')), findsNothing);
+    expect(find.byKey(const Key('turntable-A')), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 70));
     expect(session.visibleBeat, 1);
@@ -333,7 +417,7 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 110));
     expect(session.result?.succeeded, isTrue);
-    expect(session.score, 225);
+    expect(session.score, 200);
     expect(
       platform.events,
       containsAll(<KitchenFeedbackEvent>[
@@ -374,6 +458,7 @@ void main() {
     await _startGame(tester, OneFlipAheadMode.step);
 
     expect(find.byKey(const Key('service-bell')), findsOneWidget);
+    expect(find.byKey(const Key('turntable-A')), findsNothing);
     expect(find.byKey(const Key('service-beat')), findsNothing);
     expect(
       find.bySemanticsLabel(RegExp('Service bell. Tap to move every active')),
@@ -648,6 +733,7 @@ void main() {
     final session = OneFlipAheadSession(
       initialDifficulty: PulseDifficulty.easy,
       preferredDifficulty: PulseDifficulty.easy,
+      mode: OneFlipAheadMode.arcade,
       initialSeed: 200,
     );
     _reduceToOnePlate(session);
@@ -673,6 +759,7 @@ void main() {
     expect(platform.recordedScoreScopes, <String>['arcade:easy']);
     expect(find.bySemanticsLabel(RegExp('Top scores:')), findsOneWidget);
     expect(find.text('ARCADE · EASY'), findsOneWidget);
+    expect(find.textContaining('points ·'), findsNothing);
     expect(find.byKey(const Key('again-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -684,6 +771,7 @@ void main() {
     final session = OneFlipAheadSession(
       initialDifficulty: PulseDifficulty.easy,
       preferredDifficulty: PulseDifficulty.easy,
+      mode: OneFlipAheadMode.step,
       initialSeed: 200,
     );
     _reduceToOnePlate(session);

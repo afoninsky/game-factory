@@ -16,6 +16,7 @@ final class OneFlipAheadCadence {
   static OneFlipAheadCadence forDifficulty(
     PulseDifficulty difficulty, {
     Duration? overrideCycle,
+    double speedFactor = 1,
   }) {
     if (overrideCycle case final cycle?) {
       final total = math.max(20, cycle.inMilliseconds);
@@ -25,7 +26,7 @@ final class OneFlipAheadCadence {
         movement: Duration(milliseconds: movement),
       );
     }
-    return switch (difficulty) {
+    final cadence = switch (difficulty) {
       PulseDifficulty.tutorial => const OneFlipAheadCadence(
         decision: Duration(seconds: 6),
         movement: Duration(seconds: 1),
@@ -43,5 +44,19 @@ final class OneFlipAheadCadence {
         movement: Duration(seconds: 1),
       ),
     };
+    final boundedFactor = speedFactor.clamp(.72, 1).toDouble();
+    return OneFlipAheadCadence(
+      decision: _scaled(cadence.decision, boundedFactor),
+      movement: _scaled(cadence.movement, boundedFactor),
+    );
   }
 }
+
+double oneFlipAheadArcadeSpeedFactor(int deliveredDishes) {
+  if (deliveredDishes <= 0) return 1;
+  return math.max(.72, math.pow(.995, deliveredDishes).toDouble());
+}
+
+Duration _scaled(Duration duration, double factor) => Duration(
+  microseconds: math.max(1, (duration.inMicroseconds * factor).round()),
+);

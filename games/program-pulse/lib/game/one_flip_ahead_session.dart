@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'one_flip_ahead_mode.dart';
 import 'one_flip_ahead_puzzles.dart';
 import 'one_flip_ahead_rules.dart';
 
@@ -43,10 +44,15 @@ final class OneFlipAheadSession extends ChangeNotifier {
     OneFlipAheadNow? now,
     PulseDifficulty initialDifficulty = PulseDifficulty.tutorial,
     PulseDifficulty preferredDifficulty = PulseDifficulty.easy,
+    this._mode = OneFlipAheadMode.step,
     int? initialSeed,
+    int? initialMenuSeed,
   }) : _seedSource = seedSource ?? IncrementingSeedSource(),
        _puzzleFactory = puzzleFactory,
        _now = now ?? DateTime.now,
+       _menuSeed =
+           initialMenuSeed ??
+           (now ?? DateTime.now)().microsecondsSinceEpoch & 0x7FFFFFFF,
        _preferredDifficulty = _playableDifficulty(preferredDifficulty),
        _level = puzzleFactory.generate(initialDifficulty, initialSeed ?? 101),
        _platesRemaining = _plateCount(preferredDifficulty) {
@@ -71,7 +77,10 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int _visibleBeat = 0;
   bool _isPlaying = false;
   bool _isPlaybackPaused = false;
+  OneFlipAheadMode _mode;
   PulseDifficulty _preferredDifficulty;
+  int _menuSeed;
+  int _kitchenSerial = 0;
   int _platesRemaining;
   int _score = 0;
   int _streak = 0;
@@ -81,6 +90,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int _stepsThisKitchen = 0;
   int _switchChangesThisKitchen = 0;
   int _lastEfficiencyBonus = 0;
+  int _arcadeDeliveries = 0;
+  bool _plateBrokenThisKitchen = false;
   late int _minimumSteps;
 
   OneFlipAheadLevel get level => _level;
@@ -93,7 +104,10 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int get nextBeat => _visibleBeat + 1;
   bool get isPlaying => _isPlaying;
   bool get isPlaybackPaused => _isPlaybackPaused;
+  OneFlipAheadMode get mode => _mode;
   PulseDifficulty get preferredDifficulty => _preferredDifficulty;
+  int get menuSeed => _menuSeed;
+  int get kitchenSerial => _kitchenSerial;
   int get platesRemaining => _platesRemaining;
   int get maximumPlates => _plateCount(_preferredDifficulty);
   int get score => _score;
@@ -104,6 +118,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
   int get stepsThisKitchen => _stepsThisKitchen;
   int get switchChangesThisKitchen => _switchChangesThisKitchen;
   int get lastEfficiencyBonus => _lastEfficiencyBonus;
+  int get arcadeDeliveries => _arcadeDeliveries;
   bool get isGameOver => _platesRemaining == 0;
   bool get canAdvance =>
       !_isPlaying &&
@@ -111,7 +126,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
       !isGameOver &&
       _result == null &&
       nextBeat <= _level.puzzle.horizon;
-  bool get canRotate => canAdvance && decisionSwitchIds.isNotEmpty;
+  bool get canRotate => canAdvance && interactiveSwitchIds.isNotEmpty;
 
   BeatSnapshot? get visibleSnapshot {
     if (_visibleBeat == 0) return null;
@@ -122,12 +137,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
       visibleSnapshot?.deliveredPulseIds ?? const <String>{};
 
   Set<String> get activePulseIds {
-    if (_visibleBeat == 0) {
-      return _level.puzzle.pulses
-          .where((pulse) => pulse.launchBeat == 1)
-          .map((pulse) => pulse.id)
-          .toSet();
-    }
+    if (_visibleBeat == 0) return const <String>{};
     return visibleSnapshot?.pulsePositions.keys.toSet() ?? const <String>{};
   }
 
@@ -149,6 +159,12 @@ final class OneFlipAheadSession extends ChangeNotifier {
         .toSet();
   }
 
+  Set<String> get interactiveSwitchIds => switch (_mode) {
+    OneFlipAheadMode.arcade =>
+      _level.puzzle.switches.map((node) => node.id).toSet(),
+    OneFlipAheadMode.step => decisionSwitchIds,
+  };
+
   Map<String, SwitchState> get displayedSwitchStates {
     final states = <String, SwitchState>{
       for (final node in _level.puzzle.switches)
@@ -167,7 +183,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
       _commands.any((command) => command.beat == nextBeat);
 
   void toggleTurntable(String switchId) {
-    if (!canRotate || !decisionSwitchIds.contains(switchId)) return;
+    if (!canRotate || !interactiveSwitchIds.contains(switchId)) return;
     final command = FlipCommand(switchId: switchId, beat: nextBeat);
     if (_commands.remove(command)) {
       _record('turn_removed', <String, Object?>{
@@ -188,7 +204,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
   }
 
   void setTurntableState(String switchId, SwitchState state) {
-    if (!canRotate || !decisionSwitchIds.contains(switchId)) return;
+    if (!canRotate || !interactiveSwitchIds.contains(switchId)) return;
     if (displayedSwitchStates[switchId] != state) {
       toggleTurntable(switchId);
     }
@@ -224,9 +240,13 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _creditedPulseIds.addAll(newlyDelivered);
     if (_lastDeliveryCount > 0) {
       for (var index = 0; index < _lastDeliveryCount; index += 1) {
-        _score += 100 + _streak * 25;
+        _score += _mode == OneFlipAheadMode.arcade ? 100 : 100 + _streak * 25;
         _streak += 1;
         _mealsDelivered += 1;
+        if (_mode == OneFlipAheadMode.arcade &&
+            _level.difficulty != PulseDifficulty.tutorial) {
+          _arcadeDeliveries += 1;
+        }
       }
       _record('meals_delivered', <String, Object?>{
         'count': _lastDeliveryCount,
@@ -248,6 +268,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
           'reason': failure.kind.name,
         });
       } else {
+        _plateBrokenThisKitchen = true;
         _platesRemaining = (_platesRemaining - 1)
             .clamp(0, maximumPlates)
             .toInt();
@@ -259,8 +280,12 @@ final class OneFlipAheadSession extends ChangeNotifier {
     } else if (_result?.succeeded ?? false) {
       if (_level.difficulty != PulseDifficulty.tutorial) {
         _kitchensCleared += 1;
-        _lastEfficiencyBonus = _calculateEfficiencyBonus();
-        _score += _lastEfficiencyBonus;
+        if (_mode == OneFlipAheadMode.arcade) {
+          if (!_plateBrokenThisKitchen) _score += 200;
+        } else {
+          _lastEfficiencyBonus = _calculateEfficiencyBonus();
+          _score += _lastEfficiencyBonus;
+        }
       }
       _record('kitchen_completed', <String, Object?>{
         'commands': _result!.commandsUsed,
@@ -318,6 +343,12 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _load(_preferredDifficulty, _seedSource.nextSeed());
   }
 
+  void setMode(OneFlipAheadMode mode) {
+    if (_isPlaying || _isPlaybackPaused || _visibleBeat != 0) return;
+    _mode = mode;
+    notifyListeners();
+  }
+
   void nextNetwork() {
     if (_isPlaying || _isPlaybackPaused) return;
     final difficulty = switch (_level.difficulty) {
@@ -331,6 +362,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
 
   void restartShift({bool includeTutorial = false}) {
     _resetShift();
+    _menuSeed = (_menuSeed * 1103515245 + 12345) & 0x7FFFFFFF;
+    _kitchenSerial = -1;
     _load(
       includeTutorial ? PulseDifficulty.tutorial : _preferredDifficulty,
       includeTutorial ? 101 : _seedSource.nextSeed(),
@@ -342,6 +375,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
   }
 
   void _load(PulseDifficulty difficulty, int seed) {
+    _kitchenSerial += 1;
     _level = _puzzleFactory.generate(difficulty, seed);
     _minimumSteps = _certifiedMinimumSteps();
     _commands.clear();
@@ -356,6 +390,7 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _stepsThisKitchen = 0;
     _switchChangesThisKitchen = 0;
     _lastEfficiencyBonus = 0;
+    _plateBrokenThisKitchen = false;
     _roundStartedAt = _now();
     _recordLoaded();
     notifyListeners();
@@ -367,6 +402,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
       'seed': _level.seed,
       'requestedSeed': _level.requestedSeed,
       'usedFallback': _level.usedFallback,
+      'menuSeed': _menuSeed,
+      'kitchenSerial': _kitchenSerial,
     });
   }
 
@@ -387,6 +424,8 @@ final class OneFlipAheadSession extends ChangeNotifier {
     _stepsThisKitchen = 0;
     _switchChangesThisKitchen = 0;
     _lastEfficiencyBonus = 0;
+    _arcadeDeliveries = 0;
+    _plateBrokenThisKitchen = false;
   }
 
   int _certifiedMinimumSteps() =>

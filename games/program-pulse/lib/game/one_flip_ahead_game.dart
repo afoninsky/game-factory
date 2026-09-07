@@ -19,9 +19,11 @@ Offset oneFlipAheadTrashMouth(Size size) {
 
 /// The visual kitchen. Rules and timing remain owned by [OneFlipAheadSession].
 final class OneFlipAheadGame extends FlameGame {
-  OneFlipAheadGame({required this.session});
+  OneFlipAheadGame({required this.session, KitchenMenuSequence? menus})
+    : menus = menus ?? KitchenMenuSequence(seed: session.menuSeed);
 
   final OneFlipAheadSession session;
+  final KitchenMenuSequence menus;
   double safeTopInset = 0;
   final Map<String, ui.Image> _foodSheets = <String, ui.Image>{};
   final Map<String, _TurnAnimation> _turnAnimations =
@@ -139,7 +141,11 @@ final class OneFlipAheadGame extends FlameGame {
       safeTopInset,
     );
     final snapshot = session.visibleSnapshot;
-    final menu = KitchenMenu.forLevel(level);
+    final menu = menus.forKitchen(
+      level,
+      kitchenSerial: session.kitchenSerial,
+      runSeed: session.menuSeed,
+    );
     final states = session.displayedSwitchStates;
     final movingEdges = <String>{
       for (final move in snapshot?.moves ?? const <PulseMove>[])
@@ -147,8 +153,9 @@ final class OneFlipAheadGame extends FlameGame {
     };
 
     _drawKitchenBackground(canvas);
-    _drawOrderQueue(canvas, menu);
+    _drawOrderQueue(canvas);
     _drawTrashBin(canvas);
+    _drawInfeedConveyors(canvas, layout, level);
     for (final node in level.puzzle.nodes.values) {
       for (final target in _outgoing(node)) {
         final selected =
@@ -178,6 +185,7 @@ final class OneFlipAheadGame extends FlameGame {
         failed: node.id == failedNode,
       );
     }
+    _drawQueuedMeals(canvas, menu);
     _drawMeals(canvas, layout, level, menu, snapshot);
     if (snapshot?.failure?.kind == PulseFailureKind.deadline) {
       _drawDeadlineFailure(canvas);
@@ -204,7 +212,7 @@ final class OneFlipAheadGame extends FlameGame {
     }
   }
 
-  void _drawOrderQueue(Canvas canvas, KitchenMenu menu) {
+  void _drawOrderQueue(Canvas canvas) {
     final queueWidth = oneFlipAheadQueueWidth(Size(size.x, size.y));
     final left = 7 * _scale;
     final top = 92 * _scale;
@@ -242,20 +250,53 @@ final class OneFlipAheadGame extends FlameGame {
           roller,
         );
     }
+  }
 
-    final queuedIds = oneFlipAheadQueuedPulseIds(session);
-    final available = bottom - top;
-    for (var index = 0; index < queuedIds.length; index += 1) {
-      final center = Offset(
-        (left + queueWidth - 7 * _scale) / 2,
-        top + available * (index + 1) / (queuedIds.length + 1),
+  void _drawInfeedConveyors(
+    Canvas canvas,
+    _KitchenLayout layout,
+    OneFlipAheadLevel level,
+  ) {
+    final queueEdge = oneFlipAheadQueueWidth(Size(size.x, size.y)) - 7 * _scale;
+    for (final source in level.puzzle.nodes.values.whereType<SourceNode>()) {
+      final feeder = layout.point(source.id);
+      _drawConveyor(
+        canvas,
+        Offset(queueEdge, feeder.dy),
+        feeder,
+        selected: false,
+        moving: oneFlipAheadQueuedPulses(session)
+            .any((pulse) => pulse.sourceId == source.id),
       );
+    }
+  }
+
+  void _drawQueuedMeals(Canvas canvas, KitchenMenu menu) {
+    final queued = oneFlipAheadQueuedPulses(session);
+    final grouped = <int, List<PulseDefinition>>{};
+    for (final pulse in queued) {
+      grouped
+          .putIfAbsent(pulse.launchBeat, () => <PulseDefinition>[])
+          .add(pulse);
+    }
+    for (final pulse in queued) {
+      final lane = grouped[pulse.launchBeat]!;
+      final center = oneFlipAheadQueuedDishPosition(
+        session,
+        pulse,
+        Size(size.x, size.y),
+        serviceProgress: _serviceProgress,
+        topInset: safeTopInset,
+        laneIndex: lane.indexOf(pulse),
+        laneCount: lane.length,
+      );
+      final extent = (lane.length > 1 ? 34 : 42) * _scale;
       canvas.drawCircle(
         center.translate(0, 3 * _scale),
-        23 * _scale,
+        extent * .52,
         Paint()..color = KitchenColors.woodDark.withAlpha(95),
       );
-      _drawDish(canvas, menu.dishFor(queuedIds[index]), center, 44 * _scale);
+      _drawDish(canvas, menu.dishFor(pulse.id), center, extent);
     }
   }
 
@@ -712,12 +753,7 @@ final class OneFlipAheadGame extends FlameGame {
       return;
     }
 
-    final positions =
-        snapshot?.pulsePositions ??
-        <String, String>{
-          for (final pulse in level.puzzle.pulses)
-            if (pulse.launchBeat == 1) pulse.id: pulse.sourceId,
-        };
+    final positions = snapshot?.pulsePositions ?? const <String, String>{};
     final grouped = <String, List<String>>{};
     for (final entry in positions.entries) {
       grouped.putIfAbsent(entry.value, () => <String>[]).add(entry.key);
@@ -862,6 +898,12 @@ Offset oneFlipAheadNodeOffset(
 }
 
 List<String> oneFlipAheadQueuedPulseIds(OneFlipAheadSession session) {
+  return List<String>.unmodifiable(
+    oneFlipAheadQueuedPulses(session).map((pulse) => pulse.id),
+  );
+}
+
+List<PulseDefinition> oneFlipAheadQueuedPulses(OneFlipAheadSession session) {
   final active = session.activePulseIds;
   final delivered = session.deliveredPulseIds;
   final queued =
@@ -875,7 +917,47 @@ List<String> oneFlipAheadQueuedPulseIds(OneFlipAheadSession session) {
           final launchOrder = b.launchBeat.compareTo(a.launchBeat);
           return launchOrder != 0 ? launchOrder : a.id.compareTo(b.id);
         });
-  return List<String>.unmodifiable(queued.map((pulse) => pulse.id));
+  return List<PulseDefinition>.unmodifiable(queued);
+}
+
+Offset oneFlipAheadQueuedDishPosition(
+  OneFlipAheadSession session,
+  PulseDefinition pulse,
+  Size size, {
+  required double serviceProgress,
+  required double topInset,
+  required int laneIndex,
+  required int laneCount,
+}) {
+  final scale = math.min(size.width / 353, size.height / 620).clamp(.76, 1.12);
+  final beltLeft = 7 * scale;
+  final beltRight = oneFlipAheadQueueWidth(size) - 7 * scale;
+  final beltCenter = (beltLeft + beltRight) / 2;
+  final laneOffset = laneCount <= 1
+      ? 0.0
+      : (laneIndex - (laneCount - 1) / 2) * 18 * scale;
+  final start = Offset(beltCenter + laneOffset, 92 * scale + 24 * scale);
+  final source = oneFlipAheadNodeOffset(
+    session.level.nodePositions[pulse.sourceId]!,
+    size,
+    topInset: topInset,
+  ).translate(0, -31 * scale);
+  final lifetimeProgress =
+      ((session.visibleBeat + serviceProgress.clamp(0, 1)) / pulse.launchBeat)
+          .clamp(0, 1)
+          .toDouble();
+  const beltShare = .82;
+  if (lifetimeProgress <= beltShare) {
+    return Offset(
+      start.dx,
+      ui.lerpDouble(start.dy, source.dy, lifetimeProgress / beltShare)!,
+    );
+  }
+  return Offset.lerp(
+    Offset(start.dx, source.dy),
+    source,
+    (lifetimeProgress - beltShare) / (1 - beltShare),
+  )!;
 }
 
 double _angleTo(Offset from, Offset to) =>
