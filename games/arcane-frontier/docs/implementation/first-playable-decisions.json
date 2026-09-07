@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "kind": "first-playable-design-clarification",
+  "game": "arcane-frontier",
+  "date": "2026-09-07",
+  "evidenceClass": "owner-stated-design-preference",
+  "decisions": [
+    {
+      "id": "w2-preview-then-cast",
+      "scope": "New W2 world spell targeting; historical training unchanged",
+      "question": "For the new W2 world, how should spell targeting work on a phone? The existing notes promise both immediate casting on a target tap and a chance to review target-specific collateral before committing.",
+      "answer": "Preview then Cast (recommended): select a spell, tap a target to review cost and consequences, then press Cast.",
+      "disposition": "selected"
+    },
+    {
+      "id": "open-playtest-runbook-target",
+      "scope": "Requested future execution runbook; no publication performed",
+      "question": "For the runbook, does “open testing” mean a shareable Android APK/browser playtest, or Google Play’s public open-testing track?",
+      "answer": "Shareable APK + browser playtest (recommended)",
+      "disposition": "selected"
+    }
+  ],
+  "limits": [
+    "This records the exact interaction choice, not observed play.",
+    "It is not a Games Factory workflow transition or release authorization.",
+    "Combat/resource/XP calibration and level visual selection remain separately owned."
+  ]
+}

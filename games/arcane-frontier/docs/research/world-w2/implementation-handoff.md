@@ -20,6 +20,19 @@ Current `inhabitants.dart` hardcodes sight 5 and uses an older line helper; it i
 
 ## Serialization and domain types
 
+For first playable A, apply the [current bounded handoff](../../implementation/first-playable.md)
+and [world interaction](../../design/world-interaction.md) specialization to this
+baseline. Extend the `WorldCommand` allowlist below with B1 `contact`, `channel`
+and refuge `allocateDevelopment`, plus the admitted free `prepareKit` and
+`dismissMaintained` mutations. Allocation, kit preparation, dismissal and the
+existing `retire` (Record chronicle) are zero-cycle durable transactions;
+`channel` batching is separately validated and
+saved ordinary cycles. Target/evidence variants use the interaction contract's
+registered bindings. B1 recovery/selector/award precedence and the unified
+post-environment order come from the current subject contracts. Preserve old
+research fixtures/receipts and historical save meanings; extend the versioned
+production model, not those original input bytes.
+
 Use stable lowercase ASCII domain IDs; generated individual IDs include world-local origin ordinal, never display name or memory address. Coordinates are integer `[x,y]`. Prohibit arbitrary callbacks, expression strings, floating point utility weights and timestamps in deterministic state. Timestamps may occur only in diagnostic metadata.
 
 The envelope contains `schemaVersion`, `rulesetVersion`, `generatorVersion`, `contentVersion`, `worldSeedHex`, `contentPackHash`, exact `acceptedPack`, `manifest`, `worldRevision`, `lastCommandId`, `activeSiteId`, `sites`, `actorOrder`, `player`, `history`, `story`, `planningInputs`, `consumedRequestIds`, `events` and `nextEventOrdinal`. A digest alone is insufficient to reload generated content. Hash and retain accepted pack bytes in the save/export; no network fetch is needed to resume.

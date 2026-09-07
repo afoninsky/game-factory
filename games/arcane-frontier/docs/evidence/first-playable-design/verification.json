@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "kind": "first-playable-design-verification",
+  "date": "2026-09-07",
+  "game": "arcane-frontier",
+  "disposition": "READY_FOR_FIRST_PLAYABLE_A_IMPLEMENTATION",
+  "scope": "Documentation and static authored-fixture consistency. No production reducer, runtime, battle-balance or human qualification.",
+  "source": {
+    "documentationBase": "c6891ca46b43e7e083f108084cc041ffb7ea4924",
+    "branch": "codex/arcane-frontier-first-playable",
+    "completedExternalCombatMain": "f5f55c66e7c6f882cae7479e542dd2a1b9dd374c",
+    "sourceConsolidation": "Future runbook task 1; this documentation branch binds current contracts without merging main."
+  },
+  "knowledge": {
+    "command": "./tool/gf knowledge verify arcane-frontier --json",
+    "status": "VALID_CURRENT",
+    "currentNotes": 14,
+    "issues": [],
+    "notes": [
+      {
+        "noteId": "games-factory:arcane-frontier:design-brief",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/index.md",
+        "pointer": "games/arcane-frontier/docs/design/brief.md",
+        "bodySha256": "843fceec2864560248605be1accac322ad61dc25725e91d4e6ec30f59afe33f4"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:continuation",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/development/status.md",
+        "pointer": "games/arcane-frontier/docs/design/continuation.md",
+        "bodySha256": "913933c6a69a2b49b5f9abe9abf2ed168ccd8cb5b57c2b952387e10ca438d17e"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:environment-assets",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/presentation/environment-assets.md",
+        "pointer": "games/arcane-frontier/docs/design/environment-assets.md",
+        "bodySha256": "be721069c5d7162af62119c5d45c76af928cd9a73028134ebe17642af676df6c"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:first-playable-bindings",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/first-playable-bindings.md",
+        "pointer": "games/arcane-frontier/docs/design/first-playable-bindings.md",
+        "bodySha256": "98a25a7020a93bbe8800a58ef79d18962db09646a4bb82de77950cd94918f0cd"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:first-playable-validation",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/development/first-playable-validation.md",
+        "pointer": "games/arcane-frontier/docs/design/first-playable-validation.md",
+        "bodySha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:first-playable",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/development/first-playable.md",
+        "pointer": "games/arcane-frontier/docs/design/first-playable.md",
+        "bodySha256": "ef7c8a017fa9f3bf5f6b90efcb9e30f83bfebcd9fce3c760b37b7145818a077c"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:inhabitant-simulation-contract",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/behavior.md",
+        "pointer": "games/arcane-frontier/docs/design/inhabitant-simulation-contract.md",
+        "bodySha256": "0218f22353df9305b69045dd278cf683e62cffe97e48b4b0daf317be7694d3d3"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:inhabitant-starter-roster",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/inhabitans/roster.md",
+        "pointer": "games/arcane-frontier/docs/design/inhabitant-starter-roster.md",
+        "bodySha256": "57e108726fd5ead6df8c65078ed5d9596edae4b06185169e9254049af6915b61"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:magic-system",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/magic/rules.md",
+        "pointer": "games/arcane-frontier/docs/design/magic-system.md",
+        "bodySha256": "2c3d0142f1f97d807af5e787004249d84a92ef276079adb396994671eeaa9260"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:sustainable-combat",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/magic/sustainable-combat.md",
+        "pointer": "games/arcane-frontier/docs/design/sustainable-combat.md",
+        "bodySha256": "ba33bee8a388a2f3ad980ebd502d43e5bf98934903b9b36c7125955c9fc93fe5"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:visual-direction",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/presentation/interface.md",
+        "pointer": "games/arcane-frontier/docs/design/visual-direction.md",
+        "bodySha256": "cae0d494a9f1594acd22813a989e81e35016e1230e19f7dcf9e9e2c7ec440b08"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:world-implementation-contract",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/rules.md",
+        "pointer": "games/arcane-frontier/docs/design/world-implementation-contract.md",
+        "bodySha256": "0681c3e6d405e2f818b2751ab1727d0ee9498a547ba0408dda326df2d33d64d7"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:world-interaction",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/presentation/world-interaction.md",
+        "pointer": "games/arcane-frontier/docs/design/world-interaction.md",
+        "bodySha256": "8ca3fe8e628a3cb666aa76d891fa9bae9605b4bf1535f4e8bcc183b6d521a911"
+      },
+      {
+        "noteId": "games-factory:arcane-frontier:world-story",
+        "activeLocator": "Work/GamesFactory/Games/arcane-frontier/world/setting.md",
+        "pointer": "games/arcane-frontier/docs/design/world-story.md",
+        "bodySha256": "8f1b631b9e1b410fcdb770be743f7221ba5687bd1d5a1eb0b1eafdfa6a7a031b"
+      }
+    ]
+  },
+  "localFileLinks": {
+    "documentsChecked": 38,
+    "markdownFileLinks": 159,
+    "wikiFileLinks": 0,
+    "missing": [],
+    "scope": "Changed/new repository Markdown, the M1 technical seam and all 14 canonical notes; file existence only, not external URLs or heading anchors."
+  },
+  "staticFixtureChecks": {
+    "path": "static-fixture-checks.json",
+    "passed": 12,
+    "failed": 0,
+    "unchangedOriginalFixtures": {
+      "games/arcane-frontier/docs/research/world-w2/slice-fixtures.json": "b13ab04b7f5d74238dc9b39f9c36d7b36f75b7e84e71cbc6769251a9990e2049",
+      "games/arcane-frontier/docs/research/world-w2/history-bindings.json": "2b0046579f435a2fac78d370f41ef8c8180b0e5db6cb8c18767b420e89eca9ef",
+      "games/arcane-frontier/docs/research/world-w2/seed-vectors.json": "874a0188c55d6ca2a8b672ec408dc4eb31e1ce58adfff2262b86e8b7435ed2f1"
+    }
+  },
+  "independentReview": {
+    "readiness": "CLOSED",
+    "normalization": "CLOSED",
+    "runbook": "CLOSED; 14 tasks, dependencies, APK/browser target and post-A world-flow seam reviewed by open_test_runbook agent",
+    "receipts": {
+      "independent-review.md": "93e52240657b25ef94b6d457be29757454d5c7a981c91b6f911aba973883d2ce",
+      "normalization-review.md": "bc850c1b576ddc99a1c0fd8e9b59213852deb34c7c675787e275492761db779a"
+    }
+  },
+  "gitDiffCheck": "PASS",
+  "gameplaySourceChanged": false,
+  "originalFixtureBytesChanged": false,
+  "notRun": [
+    "Flutter analysis/tests",
+    "production reducer scenarios",
+    "browser/Android builds or playthroughs",
+    "human learning/retention playtest"
+  ],
+  "remainingExternalInput": "Separate visual task selects final biome treatment; changed terrain/occupancy/sight requires qualification."
+}

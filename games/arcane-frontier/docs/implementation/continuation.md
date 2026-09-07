@@ -11,15 +11,17 @@ interface and ordered cycle on 2026-09-06; [verification](../evidence/conservato
 and [delivery identities](../evidence/conservatory-ordered/delivery.json) retain
 that proof. No current M1/W2 campaign or local-model runtime is implemented.
 
-The W2 research baseline is commit `f23484c`. Its bound checkout at document
-consolidation is `/home/codex/projects/games-factory-arcane-world`, branch
-`codex/arcane-frontier-world`. Inspect live Git/worktree and
-`./tool/gf workflow status arcane-frontier --json` before resuming; do not assume
-main contains this research or recreate a retired checkout from an old report.
-The documentation task creates no gameplay approval or release authority.
+The W2 research baseline is commit `f23484c`; B1 refinement evidence is commit
+`e8f1cbd`, integrated into main with `48d653a` and `f5f55c6`. Use the current
+repository and `./tool/gf workflow status arcane-frontier --json` before choosing
+an implementation worktree. Retired checkout paths in historical receipts are
+provenance, not resume instructions. Design selection does not imply
+played-prototype acceptance or release authority.
 
-The [W2 implementation handoff](../research/world-w2/implementation-handoff.md)
-is the next source/fixture contract. It orders M1 resolver work, new world state,
+The [first-playable handoff](first-playable.md) is the next implementation entry
+and owns the read order and first feedback stopping point. It uses the
+[W2 implementation handoff](../research/world-w2/implementation-handoff.md)
+as its source/fixture seam. That seam orders M1 resolver work, new world state,
 content admission, decisions, story evaluation, persistence and presentation.
 The [M1 integration seam](../research/magic-system/implementation-handoff.md)
 and [M1 evidence index](../research/magic-system/README.md) retain its dependency

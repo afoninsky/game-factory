@@ -13,6 +13,13 @@ binds the source and device/browser checks. M1 magic and the W2 persistent world
 are specified next rulesets; their research instruments are not shipped gameplay.
 This personal noncommercial project has no Google Play publishing authorization.
 
+For the next game implementation, start with the [first-playable handoff](docs/implementation/first-playable.md).
+It binds the fixed first expedition, starting kit/discovery, interaction flows,
+actor/material defaults and the feedback checkpoint before generator expansion.
+B1 combat/progression is bound to the completed outcome; biome selection remains
+an explicitly tracked dependency. The [open-playtest runbook](docs/implementation/open-test-runbook.md)
+orders the subsequent implementation, review and APK/browser delivery tasks.
+
 ## Work by subject
 
 | Task | Canonical direction | Technical input |
