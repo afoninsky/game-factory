@@ -147,6 +147,26 @@ void main() {
   });
 
   test(
+    'movement blocks the current cell instead of applying an empty step',
+    () {
+      final command = CampaignCommand(
+        id: 'ccurrent-cell',
+        expectedRevision: state.revision,
+        kind: 'move',
+        target: state.player,
+      );
+
+      final preview = CampaignRules.preview(state, command, pack);
+      expect(preview.valid, isFalse);
+      expect(preview.detail, contains('already at'));
+
+      final result = CampaignRules.apply(state, command, pack);
+      expect(result.accepted, isFalse);
+      expect(result.state.encode(), state.encode());
+    },
+  );
+
+  test(
     'combat requires changing approach and intentions cause consequences',
     () {
       expect(

@@ -580,6 +580,9 @@ abstract final class CampaignRules {
             'That cell has no safe route from the current position.',
           );
         }
+        if (route.length == 1) {
+          return invalid('The explorer is already at that cell.');
+        }
         return CampaignPreview(
           valid: true,
           title: 'Move one step',
