@@ -157,6 +157,7 @@ export ADB_VENDOR_KEYS=/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
   -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
+  -feature -Vulkan \
   -cores 2 -memory 3072 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
