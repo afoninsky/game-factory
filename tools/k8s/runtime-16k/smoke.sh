@@ -108,6 +108,16 @@ while IFS=$'\t' read -r path expected; do
     fail "cached runtime checksum failed: $path"
 done < <(jq -r '.installedFiles[] | [.path, .sha256] | @tsv' "$contract")
 
+# QEMU memory-maps the emulator and guest images throughout a smoke run. Keep
+# the checksum-pinned shared cache as the source of truth, but execute from
+# node-local storage so a network-backed RWX volume cannot invalidate those
+# mappings while the guest is running.
+local_sdk=/runtime-local/sdk
+rm -rf -- /runtime-local/*
+mkdir -p "$local_sdk"
+cp -a --sparse=always -- "$cache_sdk/." "$local_sdk/"
+cache_sdk="$local_sdk"
+
 write_runtime_avd() {
   local system_image="$1" avd_dir="$avd_root/gf16k.avd"
   [[ -d "$system_image" && "$system_image" == "$cache_sdk/system-images/"* ]] ||
