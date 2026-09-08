@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../../../../schemas/play-app-bootstrap-evidence.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-app-bootstrap-observation",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+  "package": "com.polarthread.cascade_dispatch",
+  "appName": "Cascade Dispatch",
+  "commercialModel": "free",
+  "playDeveloperId": "8373220965977847401",
+  "playAppId": "4975885660875840656",
+  "appStatus": "draft",
+  "appSigning": {
+    "status": "active",
+    "classicalCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76"
+  },
+  "observedAt": "2026-09-08T13:39:14Z",
+  "source": "agent_operated_console",
+  "reference": "Agent created the approved Draft Play app, then verified its exact identity and active quantum-ready Play App Signing in the authenticated local Console.",
+  "capture": {
+    "kind": "sanitized_dom",
+    "path": ".gf/releases/cascade-dispatch/1/evidence/play-bootstrap/captures/11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd.json",
+    "sha256": "11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd",
+    "redacted": true
+  }
+}

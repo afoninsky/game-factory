@@ -8,6 +8,9 @@ publishing_eligible: true
 # packet and the inactive release contract; never create Play state before then.
 android_application_id: com.polarthread.cascade_dispatch
 play_app_name: Cascade Dispatch
+play_console_app_id: "4975885660875840656"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: 13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 

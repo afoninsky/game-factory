@@ -83,7 +83,34 @@
       "sha256": "c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba"
     }
   },
-  "external": {},
+  "external": {
+    "appStatus": "draft",
+    "lastVerified": "2026-09-08",
+    "playAppId": "4975885660875840656",
+    "playAppSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/cascade-dispatch/1/evidence/play-bootstrap/captures/11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd.json",
+        "redacted": true,
+        "sha256": "11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd"
+      },
+      "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+      "evidence": "games/cascade-dispatch/docs/releases/0.1.0/evidence/play-bootstrap/a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308.json",
+      "evidenceSha256": "a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308",
+      "observedAt": "2026-09-08T13:39:14Z",
+      "playAppId": "4975885660875840656",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Agent created the approved Draft Play app, then verified its exact identity and active quantum-ready Play App Signing in the authenticated local Console.",
+      "source": "agent_operated_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401"
+  },
   "externalWait": null,
   "game": "cascade-dispatch",
   "humanAssist": [],
