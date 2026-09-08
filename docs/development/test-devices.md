@@ -8,13 +8,11 @@ debugging and is configured as an always-on, agent-managed target in
 `config/test-devices.yaml`. ADB private keys remain host-local and ignored by
 Git; they never enter Kubernetes.
 
-Owner-facing prototype handoffs use the **Honor V5 (HONOR MBH-N49)** review
-profile. It is an on-demand, agent-managed Wireless Debugging target: the owner
-may need to enable Wireless Debugging, but the agent owns discovery, identity
-verification, installation, launch, technical smoke, and retained review
-evidence. `device install` and `device smoke` use the Pixel; `device review` and
-all `device handoff` operations use the HONOR. A repository without a separate
-review profile falls back to its default device for compatibility.
+Owner-facing prototype handoffs use the **Pixel 7a (Google lynx)** review
+profile selected by the owner. The agent owns discovery, identity verification,
+installation, launch, technical smoke, and retained review evidence. `device
+install`, `device smoke`, `device review`, and all `device handoff` operations
+currently use the Pixel.
 
 The endpoint is a discovery hint and may rotate when Wireless debugging restarts.
 The CLI uses the retained identity, attempts mDNS and the configured endpoint,
