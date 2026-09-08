@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 release_tool="$repo_root/tool/gf-release"
+browser_tool="$repo_root/tool/gf-browser"
 
 usage() {
   cat <<'USAGE'
@@ -155,7 +156,7 @@ fi
   usage >&2
   exit 2
 }
-for command_name in git jq realpath stat; do
+for command_name in curl git jq realpath stat; do
   command -v "$command_name" >/dev/null 2>&1 || {
     printf 'error: %s is required\n' "$command_name" >&2
     exit 1
@@ -223,6 +224,36 @@ if [[ -n "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]]
     "The worktree is not clean; delivery requires one immutable source." \
     "$state" "$version_code" "" \
     "Commit or move the existing changes, then rerun the same command."
+fi
+
+play_app_id="$(jq -r '.external.playAppId // empty' "$state_file")"
+if [[ -z "$play_app_id" && -x "$browser_tool" ]]; then
+  browser_info="$("$browser_tool" start 2>/dev/null)" ||
+    fail_result BLOCKED \
+      "The persistent Play browser could not be started or verified." \
+      "$state" "$version_code" "" \
+      "Repair ./tool/gf browser start, then rerun the same delivery command."
+  control_url="$(jq -r '.controlUrl // empty' <<<"$browser_info")"
+  viewer_url="$(jq -r '.viewerUrl // empty' <<<"$browser_info")"
+  [[ "$control_url" =~ ^http://127\.0\.0\.1:[0-9]+$ &&
+    "$viewer_url" =~ ^http://127\.0\.0\.1:[0-9]+/ ]] ||
+    fail_result BLOCKED \
+      "The persistent Play browser returned unsafe or malformed endpoints." \
+      "$state" "$version_code"
+  browser_pages="$(curl -fsS --max-time 5 "$control_url/json/list")" ||
+    fail_result BLOCKED \
+      "The persistent Play browser could not report its open pages." \
+      "$state" "$version_code"
+  if jq -e '
+      any(.[]?; .type == "page" and
+        (.url | startswith("https://accounts.google.com/")) and
+        (.url | contains("play.google.com")))
+    ' >/dev/null 2>&1 <<<"$browser_pages"; then
+    fail_result HUMAN_ASSIST \
+      "Google Play Console authentication is required; no Play mutation has occurred." \
+      "$state" "$version_code" "" \
+      "Open $viewer_url, complete sign-in/MFA only, then rerun the same delivery command."
+  fi
 fi
 
 delivery_root="$repo_root/.gf/deliveries/$game/$version"
