@@ -47,7 +47,11 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
   Offset? pointerStart;
   CampaignState get state => widget.session.state!;
   CampaignPack get pack => widget.session.pack!;
-  bool get locked => modal || widget.session.busy || widget.session.suspended;
+  bool get locked =>
+      game.diagnosticEnvironment ||
+      modal ||
+      widget.session.busy ||
+      widget.session.suspended;
 
   @override
   void initState() {
@@ -220,6 +224,19 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
       ..command = staged
       ..inspected = inspected
       ..reducedMotion = widget.preferences.reducedMotion;
+    // Owner-requested environment isolation; normal production UI is unchanged.
+    if (game.diagnosticEnvironment) {
+      return Scaffold(
+        body: Semantics(
+          label:
+              game.assetError ??
+              (game.assetsReady
+                  ? 'Glasshouse environment diagnostic ready'
+                  : 'Loading Glasshouse environment'),
+          child: GameWidget(game: game),
+        ),
+      );
+    }
     final scaled = MediaQuery.textScalerOf(context).scale(16) > 22;
     final short = MediaQuery.sizeOf(context).height < 550;
     return Focus(

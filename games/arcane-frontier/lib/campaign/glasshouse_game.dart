@@ -6,11 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../game/laboratory.dart' show Cell, Direction;
-import '../location_framework/conservatory_renderer.dart';
-import '../location_framework/conservatory_tiles.dart';
 import 'campaign_content.dart';
 import 'campaign_model.dart';
 import 'campaign_session.dart';
+import 'glasshouse_environment.dart';
 
 /// Camera coordinates never enter the campaign save or perception rules.
 class GlasshouseCamera {
@@ -47,8 +46,15 @@ class GlasshouseGame extends FlameGame {
   final CampaignSession session;
   final view = GlasshouseCamera();
   final Map<String, ui.Image> _art = {};
-  ConservatoryTileKit? _kit;
-  ui.Picture? _ground;
+  GlasshouseEnvironment? _environment;
+  final environmentStage =
+      switch (Uri.base.queryParameters['glasshouse-stage']) {
+        'base' => GlasshouseEnvironmentStage.base,
+        'architecture' => GlasshouseEnvironmentStage.architecture,
+        _ => GlasshouseEnvironmentStage.complete,
+      };
+  bool get diagnosticEnvironment =>
+      environmentStage != GlasshouseEnvironmentStage.complete;
   CampaignState? _previous, _current;
   CampaignPreview? preview;
   CampaignCommand? command;
@@ -86,11 +92,6 @@ class GlasshouseGame extends FlameGame {
 
   Future<void> loadArt() async {
     try {
-      _kit ??= await ConservatoryTileKit.load();
-      if (_released) {
-        _kit?.atlas.dispose();
-        return;
-      }
       for (final name in [
         'researcher_north_motion',
         'researcher_south_motion',
@@ -103,9 +104,11 @@ class GlasshouseGame extends FlameGame {
         'glasshouse_basin',
         'glasshouse_record',
         'entrance',
-        'ground',
-        'glasshouse_roof',
-        'wall',
+        'glasshouse_floor_continuous',
+        'glasshouse_wall_continuous',
+        'glasshouse_canopy_continuous',
+        'seamless_study/ivy',
+        'seamless_study/fern',
         'specimen',
         'fuel',
         'spent',
@@ -122,21 +125,8 @@ class GlasshouseGame extends FlameGame {
         _art[name] = image;
       }
       final layers = session.pack!.locations[CampaignSiteId.glasshouse]!.layers;
-      final painter = ConservatoryPainter(
-        layers: layers,
-        kit: _kit!,
-        view: ConservatoryView.finalView,
-        groundOnly: true,
-        gameplayGround: _art['ground'],
-        gameplayWall: _art['wall'],
-      );
-      final recorder = ui.PictureRecorder();
-      painter.paint(
-        Canvas(recorder),
-        Size(layers.location.columns * 32, layers.location.rows * 32),
-      );
-      _ground?.dispose();
-      _ground = recorder.endRecording();
+      _environment?.dispose();
+      _environment = GlasshouseEnvironment(layers, _art);
       assetError = null;
       assetsReady = true;
     } catch (_) {
@@ -220,66 +210,11 @@ class GlasshouseGame extends FlameGame {
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
     canvas.scale(view.cellSize / 32);
-    canvas.drawPicture(_ground!);
-    final painter = ConservatoryPainter(
-      layers: location.layers,
-      kit: _kit!,
-      view: ConservatoryView.finalView,
-      groundOnly: true,
-      gameplayGround: _art['ground'],
-      gameplayWall: _art['wall'],
-    );
-    // Knowledge masking covers architecture as well as props. Panning never
-    // exposes unseen cells or a remembered actor as a current target.
-    final left = view.worldAt(Offset.zero).dx.floor() - 1;
-    final top = view.worldAt(Offset.zero).dy.floor() - 1;
-    final right =
-        view.worldAt(Offset(view.size.width, view.size.height)).dx.ceil() + 1;
-    final bottom =
-        view.worldAt(Offset(view.size.width, view.size.height)).dy.ceil() + 1;
-    for (var y = top; y <= bottom; y++) {
-      for (var x = left; x <= right; x++) {
-        final c = Cell(x, y);
-        if (visible.contains(c)) continue;
-        final r = Rect.fromLTWH(x * 32, y * 32, 32.1, 32.1);
-        if (seen.contains(c)) {
-          canvas.drawRect(r, Paint()..color = const Color(0x88283e35));
-        } else {
-          // Opaque overhead glazing carries no hidden terrain or actor data.
-          // Its eight-cell material repeat stays anchored while the camera pans.
-          final roof = _art['glasshouse_roof']!;
-          final sx = roof.width / 8, sy = roof.height / 8;
-          canvas.drawImageRect(
-            roof,
-            Rect.fromLTWH((x % 8) * sx, (y % 8) * sy, sx, sy),
-            r,
-            Paint()..filterQuality = FilterQuality.medium,
-          );
-          canvas.drawRect(r, Paint()..color = const Color(0x80283e35));
-        }
-      }
-    }
-    for (final cell in visible) {
-      final r = Rect.fromLTWH(cell.x * 32, cell.y * 32, 32, 32);
-      for (final direction in Direction.cardinals) {
-        if (visible.contains(cell.toward(direction))) continue;
-        final (from, to) = switch (direction) {
-          Direction.north => (r.topCenter, r.bottomCenter),
-          Direction.south => (r.bottomCenter, r.topCenter),
-          Direction.west => (r.centerLeft, r.centerRight),
-          _ => (r.centerRight, r.centerLeft),
-        };
-        canvas.drawRect(
-          r,
-          Paint()
-            ..shader = ui.Gradient.linear(
-              from,
-              to,
-              [const Color(0xff283e35), const Color(0x00283e35)],
-              [0, .85],
-            ),
-        );
-      }
+    _environment!.updateKnowledge(visible, seen);
+    _environment!.paint(canvas, environmentStage);
+    if (diagnosticEnvironment) {
+      canvas.restore();
+      return;
     }
     if (inspected != null && visible.contains(inspected)) {
       _cue(canvas, inspected!, const Color(0xffe7cf99), dashed: true);
@@ -348,7 +283,7 @@ class GlasshouseGame extends FlameGame {
           _elapsed < 1 && !reducedMotion,
         );
       }
-      painter.paintForegroundRow(canvas, y, known: visible.union(seen));
+      _environment!.paintForeground(canvas, y);
     }
     if (state.sigilSite == state.site &&
         state.sigilCell != null &&
@@ -569,8 +504,7 @@ class GlasshouseGame extends FlameGame {
     _released = true;
     onReady = null;
     session.removeListener(_changed);
-    _ground?.dispose();
-    _kit?.atlas.dispose();
+    _environment?.dispose();
     for (final image in _art.values) {
       image.dispose();
     }

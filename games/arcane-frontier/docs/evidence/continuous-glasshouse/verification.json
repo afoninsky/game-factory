@@ -1,0 +1,113 @@
+{
+  "classification": "defect-presentation",
+  "scope": "Buried Glasshouse continuous environment compositor; one production exploration view in three diagnostic stages",
+  "ownerDispositionOnPreviousEnvironment": "ITERATE",
+  "ownerAcceptanceOfThisRevision": "PENDING",
+  "criteriaNote": "games-factory:arcane-frontier:continuous-glasshouse-environment",
+  "criteriaSha256": "dd2623d5237d9a739275ed9e5f83ff6d50c9b1ee3c871b4377522a2d0f857ebd",
+  "invalidatedFacets": [
+    "presentation-assets",
+    "material-experience",
+    "feedback-required"
+  ],
+  "supersededEnvironmentEvidence": [
+    "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/independent-review.json",
+    "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/verification.json"
+  ],
+  "preservedEvidence": "Campaign rules, topology, collision, quests, persistence, actor scale, camera and normal HUD remain accepted inputs. Prior environmental visual judgments do not apply to this revision.",
+  "reviewBoundary": "The current owner request replaces the prior five-state presentation review with only A/B/C at one production state. No propagation, installation, release or visual acceptance is recorded.",
+  "productSourceSha256": "4ba2b7f10c3338aac3ac7fb8ab198a124acfe86fa339574c28b2262a645280c5",
+  "sourceArchiveSha256": "f4b161b25c7e1110f9d534d74ae3d7a915acd70500561e7630b5766dfdd87d72",
+  "webArtifactSha256": "55863924e708f16334ce0cf106fb4f6e7a53ff1d839a3351faf377737fe760f6",
+  "previewUrl": "http://192.168.1.110:48591/",
+  "captures": [
+    {
+      "file": "A-base-materials.png",
+      "sha256": "d8134a5377b688e6509039a66e738f00c2c8f178d9bd3b719a6381944bd9bab0",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "B-connected-architecture.png",
+      "sha256": "d2b00600c9f4ea74b7a84a4e5913a12e35f2d11d78865926a1d7404749c8da40",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "file": "C-production.png",
+      "sha256": "bad2333c219347de88caaa9466e9a83cc0ec747ff12b8e40f99d5585379a5c48",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "state": {
+    "source": "Existing reducer-reached exploration save, loaded with production Continue",
+    "revision": 12,
+    "player": [
+      19,
+      14
+    ],
+    "cameraZoom": 1,
+    "logicalPixelsPerCell": 48,
+    "anchor": [
+      195,
+      362
+    ],
+    "savedBytesUnchangedAcrossCaptures": true,
+    "runtimeErrors": []
+  },
+  "checks": {
+    "format": "passed",
+    "analysis": {
+      "result": "passed",
+      "run": "gf-20260908T081727Z-3977487-26518"
+    },
+    "tests": {
+      "result": "passed",
+      "count": 317,
+      "run": "gf-20260908T082000Z-3981427-16595",
+      "distinguishing": "Production floor/wall masks partition authored cells; holes/corners and interrupted/continuous wall runs; existing camera and reducer tests"
+    },
+    "androidDebugCompile": {
+      "result": "passed",
+      "run": "gf-20260908T082101Z-3985492-4877",
+      "artifact": ".gf/artifacts/arcane-frontier/f4b161b25c7e1110f9d534d74ae3d7a915acd70500561e7630b5766dfdd87d72/android/app-debug.apk",
+      "sha256": "be68feef5fbb8835be6b5dd56f91d64bf519fc7462aed0e875d03dc95f0dc208",
+      "installed": false
+    }
+  },
+  "preservedSourceSha256": {
+    "games/arcane-frontier/lib/campaign/campaign_model.dart": "8dfd0ddff0c4c115d75fec5980f4200b4b5ebd60fdb240b0eeb0c02cd3b2311a",
+    "games/arcane-frontier/lib/campaign/campaign_content.dart": "4ffeeb5ece1246548be66e50a5fd2de145a2239141ae9ae22c3a07669066c472",
+    "games/arcane-frontier/lib/campaign/campaign_session.dart": "09622458fc44b990e66086443c383152e238e5f69810750fddca8b24357ee815",
+    "games/arcane-frontier/lib/location_framework/grid_location.dart": "728f83c233f983cb0687fecf9005121398f3e74dab80ed7b5bddc6f06d2056ae",
+    "games/arcane-frontier/lib/location_framework/conservatory_layers.dart": "748779a92cccbcfe1b026ecaffde9f42c338db963bb2109f611cd597891679d3",
+    "games/arcane-frontier/lib/location_framework/conservatory_renderer.dart": "1783f7327aef14509a7e9704efbc0823e0958372a9dc6b529c6b20fe18f9db96",
+    "games/arcane-frontier/lib/ui/campaign_screen.dart": "d4808fe5bfa5a1385d46f27dc6a5daf8688490737830ca9fc18481a2c50e9fc1",
+    "games/arcane-frontier/lib/platform/campaign_save_store.dart": "8e102ac1cc585b7af446d1289e487633d444f39051f0581fc5daab9012a50c52"
+  },
+  "cameraClassSha256": "2f53c8f02dcd17f9858b8b8a1fd08857d50a634ef4837c15b6383fe765062d75",
+  "independentTechnicalReview": {
+    "reviewer": "/root/slice_review",
+    "result": "No additional concrete preservation/lifecycle/visibility findings",
+    "fixedFindings": [
+      "Filter raised architecture by known supporting cells before drawing",
+      "Lock all gameplay input in A/B diagnostics"
+    ],
+    "visualAcceptanceVerdict": null
+  },
+  "renderingObservations": [
+    "Materials are sampled in world coordinates over connected region paths with explicit even-odd holes.",
+    "Contact shading follows a cached continuous wall contour.",
+    "Knowledge uses one inward feathered union contour, clipped exactly; raised geometry and foliage also require known supports.",
+    "Macro light, wear, stains and cracks span multiple cells; existing ivy/fern cutouts overlap authored planting supports.",
+    "Roof lattice and independent cell material/shadow/visibility stamps are absent from this Glasshouse rendering path."
+  ],
+  "limits": [
+    "Only the three requested browser captures were retained for this revision.",
+    "Android compile is technical compatibility evidence, not device or owner acceptance.",
+    "Appeal and the illustrated-scene acceptance criteria await owner review."
+  ],
+  "webSourceSha256": "2f83fa0d9b6a02999146386ab5ffb8f92de872065bdc40646f519211c8e725e2",
+  "workflowStatus": "FEEDBACK_REQUESTED"
+}

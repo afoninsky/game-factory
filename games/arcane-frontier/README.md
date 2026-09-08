@@ -23,6 +23,8 @@ before reusing the historical presentation review.
 The representative Glasshouse slice has a [bounded contract](docs/design/glasshouse-gameplay-slice.md)
 [production presentation seam](docs/implementation/glasshouse-gameplay-slice.md) and
 [owner-review record](docs/design/glasshouse-slice-review.md).
+Current environment criteria are in [continuous Glasshouse feedback](docs/design/continuous-glasshouse-environment.md).
+The [A/B/C production captures and technical record](docs/evidence/continuous-glasshouse/verification.json) await owner review.
 
 The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
 Use the [reusable authoring guide](docs/implementation/location-authoring.md) to
