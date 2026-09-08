@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../schemas/play-store.schema.json",
+  "schemaVersion": 2,
+  "details": {
+    "defaultLanguage": "en-US"
+  },
+  "listings": [
+    {
+      "language": "en-US",
+      "title": "Cascade Dispatch",
+      "shortDescription": "Route every suitcase in order without jamming the holding bay.",
+      "fullDescription": "Run a busy baggage desk where every suitcase has a direction and every flight has a delivery order. Move bags along clear lanes, keep space in the holding bay, and set up satisfying cascades that dispatch matching luggage together.\n\nEach shift is a compact planning puzzle with a known solution. Use Undo to rethink a move, restart without penalty, and learn at your own pace with an optional guided first shift. Later shifts are generated from reproducible puzzles that reward careful routing instead of frantic tapping.\n\nFinish shifts, improve your use of the holding bay, and keep dispatching fresh layouts. Sound, music, haptics, help, Undo, and Restart are always available.\n\nCascade Dispatch works offline. It has no ads, accounts, purchases, analytics, or required network connection. Progress and settings stay on your device.",
+      "video": null
+    }
+  ],
+  "assets": {
+    "icon": "store-assets/icon.png",
+    "featureGraphic": "store-assets/feature-graphic.png",
+    "phoneScreenshots": [
+      "store-assets/ready.png",
+      "store-assets/holding.png",
+      "store-assets/cascade.png"
+    ]
+  },
+  "dataSafetyCsv": "publishing/play/data-safety.csv",
+  "dataSafetyDeclaration": "publishing/play/data-safety-declaration.json",
+  "contentRatingQuestionnaire": null,
+  "privacyPolicyUrl": "https://afoninsky.github.io/game-factory/privacy/",
+  "contentRatingResult": null
+}
