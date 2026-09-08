@@ -20,6 +20,16 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - serenity
       restartPolicy: Never
       serviceAccountName: games-factory-runtime-16k
       terminationGracePeriodSeconds: 5

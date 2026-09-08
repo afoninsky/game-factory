@@ -300,13 +300,15 @@ require_runtime_contract() {
     grep -Fq 'automountServiceAccountToken: false' "$k8s_root/$manifest" ||
       fail "$manifest permits a Kubernetes service-account token"
   done
+  for manifest in probe-job.yaml bootstrap-job.yaml smoke-job.yaml; do
+    grep -Fq 'preferredDuringSchedulingIgnoredDuringExecution:' \
+      "$k8s_root/$manifest" &&
+    grep -Fq -- "- $kvm_preferred_node" "$k8s_root/$manifest" ||
+      fail "$manifest does not prefer the configured KVM worker"
+  done
   for manifest in probe-job.yaml smoke-job.yaml; do
     grep -Fq 'games-factory.openai.com/kvm: "true"' "$k8s_root/$manifest" ||
       fail "$manifest does not use the committed KVM node policy"
-    grep -Fq 'preferredDuringSchedulingIgnoredDuringExecution:' \
-      "$k8s_root/$manifest" &&
-      grep -Fq -- "- $kvm_preferred_node" "$k8s_root/$manifest" ||
-      fail "$manifest does not prefer the configured KVM worker"
     ! grep -Eq 'tolerations:|games-factory\.openai\.com/kvm-runtime' \
       "$k8s_root/$manifest" ||
       fail "$manifest contains a KVM worker taint toleration"
