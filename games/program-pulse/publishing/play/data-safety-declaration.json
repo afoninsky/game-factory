@@ -2,8 +2,8 @@
   "$schema": "../../../../schemas/play-data-safety-declaration.schema.json",
   "schemaVersion": 1,
   "package": "com.polarthread.one_flip_ahead",
-  "versionName": "0.1.2",
-  "versionCode": 3,
+  "versionName": "0.1.3",
+  "versionCode": 4,
   "capabilityProfile": "local_only_no_sdk",
   "dataPractices": {
     "collectsOrSharesRequiredUserData": false,
