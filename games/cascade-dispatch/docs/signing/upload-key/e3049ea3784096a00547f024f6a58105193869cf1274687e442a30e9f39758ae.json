@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../schemas/upload-key-receipt.schema.json",
+  "alias": "cascade-dispatch-upload",
+  "certificateExpires": "Jan 24 13:44:46 2054 GMT",
+  "certificateSha256": "CF:40:D4:F9:E1:AB:77:47:7E:C5:F7:DE:11:FC:A8:50:82:4E:9E:51:F0:53:29:5D:7B:C7:E7:44:04:EC:A0:15",
+  "game": "cascade-dispatch",
+  "itemId": "puo4mnvpwtf72fi5drnkzp7iem",
+  "itemTitle": "Cascade Dispatch Android upload signing",
+  "kind": "games-factory-android-upload-key-identity",
+  "package": "com.polarthread.cascade_dispatch",
+  "playAppId": "4975885660875840656",
+  "references": {
+    "alias": "op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/key-alias",
+    "certificate": "op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/upload-certificate",
+    "keyPassword": "op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/key-password",
+    "keystore": "op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/upload-keystore",
+    "storePassword": "op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/store-password"
+  },
+  "schemaVersion": 1,
+  "vaultId": "p2bt3cgkno237i5dmxbshuziiy",
+  "verification": {
+    "binaryAttachmentsReadable": true,
+    "credentialMaterialPersistedOnHost": false,
+    "itemIdentityMatched": true,
+    "keystorePrivateKeyReadable": true,
+    "kubernetesAccessed": false,
+    "publicCertificateMatched": true
+  }
+}
