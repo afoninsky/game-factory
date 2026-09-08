@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+browser_tool="$repo_root/tool/gf-browser"
+request="${GF_DELIVERY_REQUEST:-}"
+
+fail() {
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console app ensure <game>
+  GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console app-signing ensure <game>
+  GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console declarations ensure <game>
+  GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console record \
+    <app|app-signing|declarations> <game> --evidence <absolute-json>
+
+Provides the durable evidence seam for agent-operated Play Console actions.
+When a Console-only action is still incomplete, `ensure` starts the persistent
+browser and reports an agent action; authentication/MFA remains the only owner
+assistance boundary.
+USAGE
+}
+
+validate_request() {
+  local game="$1" artifact
+  [[ "$request" == "$repo_root/.gf/deliveries/"*"/request.json" &&
+    -f "$request" && ! -L "$request" &&
+    "$(realpath -e -- "$request" 2>/dev/null)" == "$request" ]] ||
+    fail "a canonical GF_DELIVERY_REQUEST is required"
+  jq -e --arg game "$game" '
+    .schemaVersion==1 and .kind=="games-factory-play-delivery-request" and
+    .game==$game and .requestedTrack=="closed" and .track=="alpha" and
+    .releaseStatus=="completed" and
+    .prohibitions.production==true and .prohibitions.priceChange==true and
+    .prohibitions.audienceExpansion==true and .prohibitions.packageChange==true and
+    .prohibitions.capabilityChange==true and .prohibitions.permissionChange==true
+  ' "$request" >/dev/null || fail "invalid or out-of-contract delivery request"
+  artifact="$(jq -r .artifact "$request")"
+  [[ -f "$artifact" && ! -L "$artifact" &&
+    "$(sha256sum "$artifact" | awk '{print $1}')" ==
+      "$(jq -r .artifactSha256 "$request")" ]] ||
+    fail "delivery artifact changed before the Console operation"
+}
+
+evidence_root() {
+  printf '%s/console\n' "$(dirname "$request")"
+}
+
+latest_evidence() {
+  local role="$1" root candidate=''
+  root="$(evidence_root)"
+  [[ -d "$root" && ! -L "$root" ]] || return 1
+  while IFS= read -r path; do candidate="$path"; done < <(
+    find "$root" -maxdepth 1 -type f -name "$role-*.json" -print | sort
+  )
+  [[ -n "$candidate" ]] || return 1
+  printf '%s\n' "$candidate"
+}
+
+evidence_matches() {
+  local role="$1" path="$2"
+  jq -e --arg role "$role" --arg game "$(jq -r .game "$request")" \
+    --arg package "$(jq -r .package "$request")" \
+    --arg version "$(jq -r .versionName "$request")" \
+    --argjson versionCode "$(jq -r .versionCode "$request")" \
+    --arg sha "$(jq -r .artifactSha256 "$request")" \
+    --arg track "$(jq -r .track "$request")" '
+      .schemaVersion==1 and .kind=="games-factory-agent-play-console-observation" and
+      .role==$role and .complete==true and .game==$game and .package==$package and
+      .versionName==$version and .versionCode==$versionCode and
+      .artifactSha256==$sha and .track==$track and
+      (.playAppId|type=="string" and test("^[0-9]+$")) and
+      (.observedAt|type=="string" and test("Z$")) and
+      .productionMutated==false
+    ' "$path" >/dev/null
+}
+
+existing_evidence() {
+  local role="$1" path
+  path="$(latest_evidence "$role" 2>/dev/null || true)"
+  [[ -n "$path" ]] || return 1
+  evidence_matches "$role" "$path" || fail "retained $role Console evidence conflicts with the delivery"
+  jq --arg evidence "${path#"$repo_root/"}" '. + {evidence:$evidence}' "$path"
+}
+
+open_agent_browser() {
+  local action="$1" access
+  [[ -x "$browser_tool" ]] || fail "agent Console browser adapter is unavailable"
+  "$browser_tool" start >/dev/null || fail "agent Console browser could not start"
+  access="$("$browser_tool" access --json)" || fail "agent Console browser access is unavailable"
+  if jq -e '.healthy==true and .loopbackOnly==true' <<<"$access" >/dev/null; then
+    fail "AGENT_ACTION_REQUIRED: $action in the authenticated persistent Play Console; the agent must operate the form and record sanitized readback before retrying delivery"
+  fi
+  fail "agent Console browser health could not be verified"
+}
+
+ensure_app() {
+  local game="$1" play_app_id evidence
+  validate_request "$game"
+  play_app_id="$(jq -r '.playAppId // empty' "$request")"
+  if [[ "$play_app_id" =~ ^[0-9]+$ ]]; then
+    jq -n --arg playAppId "$play_app_id" --arg package "$(jq -r .package "$request")" \
+      '{complete:true,created:false,alreadyExists:true,playAppId:$playAppId,package:$package}'
+    return
+  fi
+  evidence="$(existing_evidence app 2>/dev/null || true)"
+  if [[ -n "$evidence" ]]; then printf '%s\n' "$evidence"; return; fi
+  open_agent_browser "create the approved free app and verify its numeric app ID"
+}
+
+ensure_app_signing() {
+  local game="$1" state status certificate evidence
+  validate_request "$game"
+  state="$(jq -r .releaseContract "$request")"
+  status="$(jq -r '.external.playAppSigningStatus // empty' "$state")"
+  certificate="$(jq -r '.external.playAppSigningCertificateSha256 // empty' "$state")"
+  if [[ "$status" == active && "${certificate//:/}" =~ ^[0-9A-Fa-f]{64}$ ]]; then
+    jq -n --arg status "$status" --arg certificateSha256 "$certificate" \
+      '{status:$status,certificateSha256:$certificateSha256,alreadyActive:true}'
+    return
+  fi
+  evidence="$(existing_evidence app-signing 2>/dev/null || true)"
+  if [[ -n "$evidence" ]]; then
+    jq '{status:"active",certificateSha256,complete,evidence}' <<<"$evidence"
+    return
+  fi
+  open_agent_browser "enroll or verify Play App Signing without changing the upload key"
+}
+
+ensure_declarations() {
+  local game="$1" evidence
+  validate_request "$game"
+  evidence="$(existing_evidence declarations 2>/dev/null || true)"
+  if [[ -n "$evidence" ]]; then printf '%s\n' "$evidence"; return; fi
+  open_agent_browser "complete the contract-bound category, tags, content rating, audience, ads, app-access, privacy, and first-publication forms"
+}
+
+record_evidence() {
+  local role="$1" game="$2" source="$3" root normalized hash destination
+  validate_request "$game"
+  [[ "$role" == app || "$role" == app-signing || "$role" == declarations ]] ||
+    fail "unsupported Console evidence role: $role"
+  [[ "$source" == /* && -f "$source" && ! -L "$source" &&
+    "$(realpath -e -- "$source" 2>/dev/null)" == "$source" ]] ||
+    fail "Console evidence must be an absolute canonical nonsymlink JSON file"
+  evidence_matches "$role" "$source" || fail "Console evidence does not match the delivery request"
+  normalized="$(jq -cS . "$source")"
+  hash="$(printf '%s' "$normalized" | sha256sum | awk '{print $1}')"
+  root="$(evidence_root)"
+  mkdir -p -- "$root"
+  chmod 0700 "$root"
+  destination="$root/$role-$hash.json"
+  if [[ ! -e "$destination" ]]; then
+    printf '%s\n' "$normalized" >"$destination"
+    chmod 0600 "$destination"
+  fi
+  jq -n --arg role "$role" --arg evidence "${destination#"$repo_root/"}" \
+    --arg sha256 "$hash" '{recorded:true,role:$role,evidence:$evidence,sha256:$sha256}'
+}
+
+case "${1:-} ${2:-}" in
+  "app ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_app "$3" ;;
+  "app-signing ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_app_signing "$3" ;;
+  "declarations ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_declarations "$3" ;;
+  "record app"|"record app-signing"|"record declarations")
+    [[ $# == 5 && "$4" == --evidence ]] || { usage >&2; exit 2; }
+    record_evidence "$2" "$3" "$5"
+    ;;
+  *) usage >&2; exit 2 ;;
+esac

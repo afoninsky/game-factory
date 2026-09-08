@@ -4,182 +4,272 @@ set -euo pipefail
 test_root="$(mktemp -d /tmp/gf-deliver-test.XXXXXXXX)"
 trap 'rm -rf -- "$test_root"' EXIT
 repo="$test_root/repo"
-mkdir -p "$repo/tool" "$repo/games/test-game/docs/releases/1.2.3"
+mkdir -p "$repo/tool" "$repo/config" \
+  "$repo/games/test-game/docs/releases/1.2.3" \
+  "$repo/.gf/artifacts/test-game/source/android-bundle"
 cp "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/gf-deliver" \
   "$repo/tool/gf-deliver"
 chmod 0755 "$repo/tool/gf-deliver"
 
-cat >"$repo/.gitignore" <<'EOF'
-.gf/
-advance-called
-mode
+cat >"$repo/config/release-automation.json" <<'EOF'
+{"publisherProfile":{"closedTrack":"alpha","testerGroup":"testers@example.invalid"}}
 EOF
 cat >"$repo/games/test-game/pubspec.yaml" <<'EOF'
 name: test_game
 version: 1.2.3+7
 EOF
+cat >"$repo/games/test-game/game.yaml" <<'EOF'
+id: test-game
+publishing_eligible: true
+android_application_id: com.example.test_game
+capability_profile: local_only_no_sdk
+android_upload_certificate_sha256: AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA
+play_app_signing_status: active
+EOF
 cat >"$repo/games/test-game/docs/releases/1.2.3/release-state.json" <<'EOF'
 {
-  "schemaVersion": 2,
-  "game": "test-game",
-  "versionName": "1.2.3",
-  "versionCode": 7,
-  "state": "MVP_FROZEN",
-  "automationContract": {
-    "testerGroup": "testers@example.invalid"
+  "schemaVersion":2,"game":"test-game","versionName":"1.2.3","versionCode":7,
+  "state":"MVP_FROZEN",
+  "automationContract":{
+    "active":true,
+    "allowedActions":["create_play_app_with_approved_identity","update_play_listing",
+      "submit_evidence_derived_test_declarations","assign_configured_tester_group",
+      "start_closed_test"],
+    "allowedTracks":["alpha"],"capabilityProfile":"local_only_no_sdk",
+    "package":"com.example.test_game",
+    "productProfile":{"commercialModel":"free","targetAgeGroups":["18_plus"]},
+    "prohibitedActions":["publish_production","enable_paid_service",
+      "change_free_or_paid_posture","change_package_identity",
+      "expand_audience_or_markets","add_sdk_data_or_permission_scope"],
+    "testerGroup":"testers@example.invalid"
   },
-  "external": {
-    "consoleReadiness": {
-      "status": "complete"
-    }
-  }
+  "external":{"playAppSigningStatus":"active",
+    "playAppSigningCertificateSha256":"BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB:BB"}
 }
 EOF
-cat >"$repo/tool/gf-release" <<'EOF'
+
+artifact="$repo/.gf/artifacts/test-game/source/android-bundle/app-release.aab"
+printf 'immutable-signed-aab\n' >"$artifact"
+artifact_sha="$(sha256sum "$artifact" | awk '{print $1}')"
+relative_artifact="${artifact#"$repo/"}"
+printf '%s  %s\n' "$artifact_sha" "$relative_artifact" >"$artifact.sha256"
+contract_sha="$(jq -cS .automationContract \
+  "$repo/games/test-game/docs/releases/1.2.3/release-state.json" | sha256sum | awk '{print $1}')"
+signing_receipt="$repo/.gf/artifacts/test-game/source/android-bundle/signing-receipt.json"
+jq -n --arg artifact "$artifact" --arg sha "$artifact_sha" --arg contract "$contract_sha" '
+  {game:"test-game",package:"com.example.test_game",versionName:"1.2.3",versionCode:7,
+   signedArtifact:$artifact,signedArtifactSha256:$sha,
+   uploadCertificateSha256:"AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA",
+   contractSha256:$contract,capabilityProfile:"local_only_no_sdk",
+   verification:{contractMatched:true,signedPayloadMatchedUnsignedArtifact:true,
+     uploadCertificateMatched:true}}' >"$signing_receipt"
+signing_receipt_sha="$(sha256sum "$signing_receipt" | awk '{print $1}')"
+jq -n --arg artifact "$artifact" --arg sha "$artifact_sha" \
+  --arg contract "$contract_sha" --arg signing "$signing_receipt" \
+  --arg signingSha "$signing_receipt_sha" '
+  {game:"test-game",package:"com.example.test_game",versionName:"1.2.3",versionCode:7,
+   artifact:$artifact,artifactSha256:$sha,
+   uploadCertificateSha256:"AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA:AA",
+   contractSha256:$contract,capabilityProfile:"local_only_no_sdk",
+   capabilityInventorySha256:"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+   releasePermissions:["com.example.test_game.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"],
+   signingReceipt:$signing,signingReceiptSha256:$signingSha}' >"$artifact.receipt.json"
+printf '%s\n' "$relative_artifact" >"$repo/.gf/artifacts/test-game/latest-android-bundle"
+
+cat >"$repo/tool/gf-google" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-state="$repo_root/games/test-game/docs/releases/1.2.3/release-state.json"
-case "${1:-}" in
-  status)
-    cat "$state"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+printf '%s\n' "$*" >>"$repo/calls"
+request="${GF_DELIVERY_REQUEST:-}"
+case "$*" in
+  auth)
+    if [[ -f "$repo/auth-needed" ]]; then
+      echo 'error: Google authentication expired' >&2
+      exit 1
+    fi
+    jq -n '{authenticated:true,serviceAccount:"test@example.invalid",tokenPrinted:false}'
     ;;
-  advance)
-    printf '%s\n' "$*" >"$repo_root/advance-called"
-    case "$(<"$repo_root/mode")" in
-      success)
-        temporary="$(mktemp)"
-        jq '.state = "CLOSED_TEST_STARTED" |
-          .external.closedTrack = {
-            name: "alpha",
-            status: "completed",
-            testerGroup: .automationContract.testerGroup,
-            versionCode: .versionCode
-          }' "$state" >"$temporary"
-        mv "$temporary" "$state"
-        echo '{"changed":true,"state":"CLOSED_TEST_STARTED"}'
-        ;;
-      pause)
-        temporary="$(mktemp)"
-        jq '.state = "CLOSED_TEST_PREPARED"' "$state" >"$temporary"
-        mv "$temporary" "$state"
-        echo '{"classification":"AUTO_PENDING","state":"CLOSED_TEST_PREPARED"}'
-        exit 1
-        ;;
-      fail)
-        echo 'error: simulated delivery failure' >&2
-        exit 1
-        ;;
-      readiness)
-        echo '{"nextStageReady":false,"decisionRequired":false,"assistanceRequired":false,"automationPending":true,"checks":[{"name":"play-app-bootstrap","status":"AUTO_PENDING","detail":"create the contract-bound Play app"}]}'
-        exit 1
-        ;;
-    esac
+  "play status test-game")
+    [[ -f "$repo/app-exists" ]] || { echo 'error: Play app not found' >&2; exit 1; }
+    if [[ -f "$repo/published" ]]; then
+      jq -n --arg sha "$(jq -r .artifactSha256 "$request")" '
+        {package:"com.example.test_game",
+         tracks:[{track:"alpha",releases:[{status:"completed",versionCodes:["7"]}]}],
+         bundles:[{versionCode:7,sha256:$sha}]}'
+    else
+      jq -n '{package:"com.example.test_game",tracks:[],bundles:[]}'
+    fi
     ;;
+  "play testers status test-game alpha")
+    if [[ -f "$repo/published" ]]; then
+      jq -n '{package:"com.example.test_game",track:"alpha",googleGroups:["testers@example.invalid"]}'
+    else
+      jq -n '{package:"com.example.test_game",track:"alpha",googleGroups:[]}'
+    fi
+    ;;
+  "play listing plan test-game")
+    [[ ! -f "$repo/slow" ]] || sleep 2
+    if [[ -f "$repo/listing-synced" ]]; then changed=false; else changed=true; fi
+    jq -n --argjson changed "$changed" '
+      {apiContentSha256:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       changed:$changed,desired:{dataSafetyCsv:{requestBodySha256:
+       "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}}'
+    ;;
+  "play listing sync test-game --commit --confirm listing:com.example.test_game:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    touch "$repo/listing-synced"
+    jq -n '{committed:true,changed:true}'
+    ;;
+  play\ publish\ test-game\ alpha\ completed*)
+    printf 'publish\n' >>"$repo/mutations"
+    if [[ -f "$repo/fail-publish-once" ]]; then
+      rm "$repo/fail-publish-once"
+      echo 'error: simulated interrupted publish' >&2
+      exit 1
+    fi
+    touch "$repo/published"
+    jq -n --arg sha "$(jq -r .artifactSha256 "$request")" \
+      '{committed:true,package:"com.example.test_game",versionCode:7,
+        track:"alpha",status:"completed",artifactSha256:$sha,
+        testerGroup:"testers@example.invalid"}'
+    ;;
+  *) echo "unexpected Google call: $*" >&2; exit 2 ;;
+esac
+EOF
+chmod 0755 "$repo/tool/gf-google"
+
+cat >"$repo/tool/gf-play-console" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+printf '%s\n' "$*" >>"$repo/console-calls"
+case "$*" in
+  "app ensure test-game") touch "$repo/app-exists"; jq -n '{complete:true,created:true,playAppId:"123456789"}' ;;
+  "app-signing ensure test-game") jq -n '{status:"active",certificateSha256:"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}' ;;
+  "declarations ensure test-game") jq -n '{complete:true,contentRating:"complete",declarations:"complete"}' ;;
   *) exit 2 ;;
 esac
 EOF
-chmod 0755 "$repo/tool/gf-release"
+chmod 0755 "$repo/tool/gf-play-console"
 
-git -C "$repo" init -q
-git -C "$repo" config user.name 'Games Factory Test'
-git -C "$repo" config user.email 'games-factory-test@example.invalid'
-git -C "$repo" add .
-git -C "$repo" commit -qm 'test fixture'
+# Every forbidden executable is a tripwire. Delivery must use only the Google
+# and Console transport adapters above.
+for forbidden in gf-release gf-verify gf-runtime-16k gf-signer; do
+  cat >"$repo/tool/$forbidden" <<'EOF'
+#!/usr/bin/env bash
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+printf '%s\n' "$0 $*" >>"$repo/forbidden-called"
+exit 97
+EOF
+  chmod 0755 "$repo/tool/$forbidden"
+done
+cat >"$repo/tool/gf" <<'EOF'
+#!/usr/bin/env bash
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+printf '%s\n' "$*" >>"$repo/forbidden-called"
+exit 97
+EOF
+chmod 0755 "$repo/tool/gf"
 
-printf '%s\n' success >"$repo/mode"
-success_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
-jq -e '
-    .outcome == "delivered" and
-    .classification == "AUTO_WITHIN_CONTRACT" and
-    .version == "1.2.3" and
-    .versionCode == 7 and
-    .state == "CLOSED_TEST_STARTED"
-  ' <<<"$success_json" >/dev/null
-grep -Fxq 'advance test-game --until closed-testing' "$repo/advance-called"
-[[ -z "$(git -C "$repo" status --porcelain=v1 --untracked-files=all)" ]] || {
-  git -C "$repo" status --short >&2
-  echo 'successful delivery did not commit only its release evidence' >&2
+run_json() { (cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json); }
+
+# JSON progress appears before a deliberately long network operation.
+touch "$repo/slow"
+run_json >"$repo/long.out" &
+long_pid=$!
+for _ in {1..20}; do
+  grep -q '"stage":"listing","status":"started"' "$repo/long.out" 2>/dev/null && break
+  sleep 0.1
+done
+kill -0 "$long_pid" 2>/dev/null || {
+  echo 'delivery did not remain active during the simulated long operation' >&2
   exit 1
 }
-[[ "$(git -C "$repo" log -1 --pretty=%s)" == \
-  'chore(test-game): retain 1.2.3 Play delivery' ]]
-[[ "$(stat -c %a "$repo/.gf/locks")" == 700 ]]
-[[ "$(stat -c %a "$repo/.gf/releases/test-game/7")" == 700 ]]
+grep -q '"stage":"listing","status":"started"' "$repo/long.out" || {
+  echo 'JSON progress was not emitted before the long operation' >&2
+  exit 1
+}
+wait "$long_pid"
+rm "$repo/slow"
+jq -s -e 'last | .type=="result" and .outcome=="delivered" and
+  .productionMutated==false' "$repo/long.out" >/dev/null
+grep -Fxq 'app ensure test-game' "$repo/console-calls"
+[[ "$(grep -c '^publish$' "$repo/mutations")" == 1 ]]
+[[ ! -e "$repo/forbidden-called" ]]
 
-before="$(git -C "$repo" rev-parse HEAD)"
+# A completed delivery is a live-verified no-op and repeats no mutation.
+before_mutations="$(wc -l <"$repo/mutations")"
+run_json >"$repo/noop.out"
+jq -s -e 'last | .outcome=="no-op" and .code=="DELIVERY_ALREADY_COMPLETE" and
+  .track=="alpha" and .testerGroup=="testers@example.invalid"' \
+  "$repo/noop.out" >/dev/null
+[[ "$(wc -l <"$repo/mutations")" == "$before_mutations" ]]
+
+# Unrelated tooling/documentation/evidence changes do not invalidate the
+# content-addressed AAB delivery identity.
+mkdir -p "$repo/docs"
+printf 'transport notes changed after qualification\n' >"$repo/docs/delivery.md"
+run_json >"$repo/post-tooling-change.out"
+jq -s -e 'last | .outcome=="no-op" and .artifactSha256==
+  "'"$artifact_sha"'"' "$repo/post-tooling-change.out" >/dev/null
+[[ "$(wc -l <"$repo/mutations")" == "$before_mutations" ]]
+
+# Resume after the listing checkpoint without repeating that mutation.
+rm -rf "$repo/.gf/deliveries" "$repo/published" "$repo/listing-synced"
+: >"$repo/calls"
+: >"$repo/mutations"
+touch "$repo/fail-publish-once"
 set +e
-mismatch_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.4 --json)"
-mismatch_status=$?
+run_json >"$repo/interrupted.out"
+interrupted_status=$?
 set -e
-[[ "$mismatch_status" == 1 ]]
-jq -e '.classification == "PREPARATION_REQUIRED" and .outcome == "action-required"' \
-  <<<"$mismatch_json" >/dev/null
-[[ "$(git -C "$repo" rev-parse HEAD)" == "$before" ]]
+[[ "$interrupted_status" == 1 ]]
+jq -s -e 'last | .code=="PLAY_MUTATION_FAILED"' "$repo/interrupted.out" >/dev/null
+[[ "$(grep -c '^play listing sync ' "$repo/calls")" == 1 ]]
+run_json >"$repo/resumed.out"
+jq -s -e 'last | .outcome=="delivered"' "$repo/resumed.out" >/dev/null
+[[ "$(grep -c '^play listing sync ' "$repo/calls")" == 1 ]]
+[[ "$(grep -c '^publish$' "$repo/mutations")" == 2 ]]
 
-temporary="$(mktemp)"
-jq '.state = "DESIGN_APPROVED" | del(.external.closedTrack)' \
-  "$repo/games/test-game/docs/releases/1.2.3/release-state.json" >"$temporary"
-mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
-git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
-git -C "$repo" commit -qm 'reset fixture to design approved'
-rm -f "$repo/advance-called"
+# Authentication produces exactly one concise HUMAN_ASSIST result.
+rm -rf "$repo/.gf/deliveries" "$repo/published"
+touch "$repo/auth-needed"
 set +e
-not_ready_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
-not_ready_status=$?
+run_json >"$repo/auth.out"
+auth_status=$?
 set -e
-[[ "$not_ready_status" == 1 ]]
-jq -e '.classification == "HUMAN_DECISION" and .state == "DESIGN_APPROVED"' \
-  <<<"$not_ready_json" >/dev/null
-[[ ! -e "$repo/advance-called" ]]
+[[ "$auth_status" == 1 ]]
+jq -s -e '[.[]|select(.type=="result" and .classification=="HUMAN_ASSIST")]|length==1' \
+  "$repo/auth.out" >/dev/null
+rm "$repo/auth-needed"
 
-temporary="$(mktemp)"
-jq '.state = "PROTOTYPE_ACCEPTED" | del(.external.consoleReadiness)' \
-  "$repo/games/test-game/docs/releases/1.2.3/release-state.json" >"$temporary"
-mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
-git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
-git -C "$repo" commit -qm 'reset fixture to accepted prototype'
+# Missing inputs fail locally in under five seconds and name their producer.
+mv "$artifact" "$artifact.missing"
+start_ns="$(date +%s%N)"
 set +e
-accepted_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
-accepted_status=$?
+run_json >"$repo/missing.out"
+missing_status=$?
 set -e
-[[ "$accepted_status" == 1 ]]
-jq -e '
-    .classification == "AUTO_PENDING" and
-    .state == "PROTOTYPE_ACCEPTED" and
-    (.message | contains("agent-owned candidate preparation"))
-  ' <<<"$accepted_json" >/dev/null
-[[ ! -e "$repo/advance-called" ]]
+elapsed_ms=$(( ($(date +%s%N) - start_ns) / 1000000 ))
+[[ "$missing_status" == 1 && "$elapsed_ms" -lt 5000 ]]
+jq -s -e 'last | .code=="MISSING_DELIVERY_INPUT" and
+  any(.missingInputs[]; .name=="signed_aab" and
+    .producerCommand=="./tool/gf build test-game android-bundle")' \
+  "$repo/missing.out" >/dev/null
+mv "$artifact.missing" "$artifact"
 
-temporary="$(mktemp)"
-jq '.state = "MVP_FROZEN" | del(.external.consoleReadiness)' \
-  "$repo/games/test-game/docs/releases/1.2.3/release-state.json" >"$temporary"
-mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
-git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
-git -C "$repo" commit -qm 'freeze fixture without console readiness'
-printf '%s\n' readiness >"$repo/mode"
+# Production is unavailable and rejected before auth or any mutation.
+jq '.publisherProfile.closedTrack="production"' \
+  "$repo/config/release-automation.json" >"$repo/config/release-automation.tmp"
+mv "$repo/config/release-automation.tmp" "$repo/config/release-automation.json"
+before_calls="$(wc -l <"$repo/calls")"
 set +e
-readiness_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
-readiness_status=$?
+run_json >"$repo/production.out"
+production_status=$?
 set -e
-[[ "$readiness_status" == 1 ]]
-jq -e '
-    .classification == "AUTO_PENDING" and
-    .state == "MVP_FROZEN" and
-    (.message | contains("play-app-bootstrap: create the contract-bound Play app"))
-  ' <<<"$readiness_json" >/dev/null
+[[ "$production_status" == 1 ]]
+jq -s -e 'last | .code=="PROHIBITED_DELIVERY_SCOPE"' "$repo/production.out" >/dev/null
+[[ "$(wc -l <"$repo/calls")" == "$before_calls" ]]
+[[ ! -e "$repo/forbidden-called" ]]
 
-printf '%s\n' pause >"$repo/mode"
-set +e
-pause_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
-pause_status=$?
-set -e
-[[ "$pause_status" == 1 ]]
-jq -e '
-    .classification == "AUTO_PENDING" and
-    .state == "CLOSED_TEST_PREPARED" and
-    (.action | contains("Console controls"))
-  ' <<<"$pause_json" >/dev/null
-[[ -z "$(git -C "$repo" status --porcelain=v1 --untracked-files=all)" ]]
-
-echo 'gf deliver tests: PASS'
+echo 'gf deliver focused tests: PASS'

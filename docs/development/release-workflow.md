@@ -502,12 +502,28 @@ After any `HUMAN_DECISION` or `HUMAN_ASSIST` boundary and the remaining
 ./tool/gf deliver <game> <version>
 ```
 
-This is the owner-facing delivery client. It accepts only the exact clean,
-accepted release version, pins the version before any Play mutation, resumes
-the canonical closed-track transaction, retains a concise local log, commits
-only validated evidence under that version's release directory, and reports a
-single completion or assistance outcome. It never creates a successor, reruns
-development review, changes the release contract, or targets production.
+This is a thin Google Play transport client. It consumes an existing immutable,
+signed AAB plus its checksum, build/signing receipts, and exact active release
+contract. It validates those inputs locally, then performs only authentication
+detection, app/App-Signing setup where absent, listing/assets/declarations,
+content rating, the direct Alpha upload/release/tester mutation, and live
+readback. It never builds, checks, reviews, tests, smokes, provisions a signer,
+creates a source snapshot, advances a release workflow, invokes product/design
+work, or repairs infrastructure.
+
+`--json` is newline-delimited JSON: named progress records are flushed before
+each potentially long network or browser operation and the final line is the
+result. Missing inputs fail locally with `MISSING_DELIVERY_INPUT`, every exact
+missing path, and the separate producer command. Delivery journals live under
+`.gf/deliveries/<package>/<version-code>/<aab-sha256>/`; their identity includes
+package, version code, AAB SHA-256, Play app ID, and track. A retry reconciles
+Play first, continues at the first incomplete operation, and returns a verified
+no-op when live Alpha state already matches.
+
+The delivery identity is bound to the AAB and contract receipts, not the current
+Git commit. Later tooling, documentation, Play metadata, or evidence commits do
+not invalidate the signed AAB. Production, price changes, wider audience or
+markets, package changes, and capability/permission changes remain unavailable.
 
 The lower-level recovery commands remain available to release tooling and
 diagnosis:
@@ -518,7 +534,7 @@ diagnosis:
 ./tool/gf signer provision <game> # idempotent, only when doctor reports AUTO_PENDING
 ./tool/gf verify <game> --profile candidate \
   --review /absolute/path/to/independent-candidate-assessment.json
-./tool/gf release advance <game> --until closed-testing
+./tool/gf release advance <game> --until closed-testing # legacy recovery only
 ```
 
 Signer provisioning automatically records the verified non-secret manifest
@@ -549,8 +565,8 @@ delivery automates the remaining approved Console-only setup and resumes the
 same command without an internal or two-phase closed-track detour.
 Authentication is the only owner assistance in that route.
 
-The normal mutation is one direct closed-track transaction. Under one per-game
-lock, `advance` opens one Play edit, uploads the exact AAB, sets the configured
+The normal mutation is one direct closed-track transaction. Under one
+content-addressed delivery lock, `deliver` opens one Play edit, uploads the exact AAB, sets the configured
 Alpha/closed release to `completed`, exact-replaces the contract tester group,
 validates that same edit immediately before committing it, and then reads back
 the live closed version, group, and status. Internal testing is

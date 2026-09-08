@@ -2,348 +2,635 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-release_tool="$repo_root/tool/gf-release"
-browser_tool="$repo_root/tool/gf-browser"
+google_tool="$repo_root/tool/gf-google"
+console_tool="$repo_root/tool/gf-play-console"
+automation_config="$repo_root/config/release-automation.json"
 
 usage() {
   cat <<'USAGE'
 Usage:
   ./tool/gf deliver <game> <version> [--json]
 
-Delivers one already accepted, release-ready version to the contract-bound
-Google Play Alpha/closed track. The command is resumable and never targets
-production. Resolve any single reported prerequisite, then run the same command
-again to resume.
+Transports one existing immutable signed AAB to its contract-bound Google Play
+Alpha/closed audience. It performs no build, qualification, review, test,
+smoke, signing, snapshot, workflow, release-advance, or repair action.
 USAGE
 }
 
-json_result() {
-  local outcome="$1" classification="$2" message="$3"
-  local state="${4:-}" version_code="${5:-null}" log="${6:-}"
-  local action="${7:-}"
-  jq -n \
-    --arg game "$game" \
-    --arg version "$version" \
-    --arg outcome "$outcome" \
-    --arg classification "$classification" \
-    --arg message "$message" \
-    --arg state "$state" \
-    --arg versionCode "$version_code" \
-    --arg log "$log" \
-    --arg action "$action" '
-      {
-        schemaVersion: 1,
-        game: $game,
-        version: $version,
-        versionCode: (if $versionCode == "null" then null else ($versionCode | tonumber) end),
-        outcome: $outcome,
-        classification: $classification,
-        state: (if ($state | length) > 0 then $state else null end),
-        message: $message,
-        action: (if ($action | length) > 0 then $action else null end),
-        log: (if ($log | length) > 0 then $log else null end)
-      }'
-}
-
-emit_result() {
-  local outcome="$1" classification="$2" message="$3"
-  local state="${4:-}" version_code="${5:-null}" log="${6:-}"
-  local action="${7:-}"
-  if [[ "$json" == true ]]; then
-    json_result "$outcome" "$classification" "$message" "$state" \
-      "$version_code" "$log" "$action"
-    return
-  fi
-  case "$outcome" in
-    delivered)
-      printf 'Delivered %s %s (code %s) to Google Play Alpha/closed.\n' \
-        "$game" "$version" "$version_code"
-      ;;
-    action-required)
-      printf '%s: %s\n' "$classification" "$message" >&2
-      [[ -z "$action" ]] || printf 'Next: %s\n' "$action" >&2
-      [[ -z "$log" ]] || printf 'Log: %s\n' "$log" >&2
-      ;;
-    *)
-      printf '%s\n' "$message" >&2
-      [[ -z "$log" ]] || printf 'Log: %s\n' "$log" >&2
-      ;;
-  esac
-}
-
-fail_result() {
-  local classification="$1" message="$2"
-  local state="${3:-}" version_code="${4:-null}" log="${5:-}"
-  local action="${6:-}" exit_code="${7:-1}"
-  emit_result action-required "$classification" "$message" "$state" \
-    "$version_code" "$log" "$action"
-  exit "$exit_code"
-}
-
-secure_directory() {
-  local directory="$1" resolved
-  if [[ -e "$directory" || -L "$directory" ]]; then
-    [[ -d "$directory" && ! -L "$directory" ]] ||
-      fail_result BLOCKED "Unsafe delivery working directory: $directory"
-    resolved="$(realpath -e -- "$directory" 2>/dev/null)" ||
-      fail_result BLOCKED "Cannot resolve delivery working directory: $directory"
-    [[ "$resolved" == "$directory" && "$(stat -c %u -- "$directory")" == "$(id -u)" ]] ||
-      fail_result BLOCKED "Delivery working directory is not canonical or owner-controlled: $directory"
-    chmod 0700 -- "$directory"
-    return
-  fi
-  mkdir -p -- "$directory"
-  chmod 0700 -- "$directory"
-}
-
-release_state_valid() {
-  "$release_tool" status "$game" --json >"$status_log" 2>"$status_error"
-}
-
-commit_release_evidence() {
-  local changed outside commit_message
-  changed="$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)"
-  [[ -n "$changed" ]] || return 0
-  outside="$(awk -v prefix="games/$game/docs/releases/$version/" '
-    {
-      path = substr($0, 4)
-      if (index(path, " -> ") > 0) {
-        split(path, renamed, " -> ")
-        path = renamed[2]
-      }
-      if (index(path, prefix) != 1) print path
-    }
-  ' <<<"$changed")"
-  [[ -z "$outside" ]] ||
-    fail_result BLOCKED \
-      "Delivery changed files outside the exact release evidence directory." \
-      "$state" "$version_code" "$log_relative" \
-      "Inspect and resolve: ${outside//$'\n'/, }"
-  git -C "$repo_root" add -- "games/$game/docs/releases/$version"
-  git -C "$repo_root" diff --cached --quiet && return 0
-  commit_message="chore($game): retain $version Play delivery"
-  git -C "$repo_root" commit -m "$commit_message" >/dev/null
-}
-
+json=false
 game="${1:-}"
 version="${2:-}"
 shift "$(( $# >= 2 ? 2 : $# ))"
-json=false
 while (($# > 0)); do
   case "$1" in
     --json) json=true ;;
-    -h|--help)
-      usage
-      exit 0
-      ;;
-    *)
-      usage >&2
-      exit 2
-      ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
   esac
   shift
 done
+if [[ "$game" == -h || "$game" == --help ]]; then usage; exit 0; fi
+[[ "$game" =~ ^[a-z0-9-]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  usage >&2
+  exit 2
+}
 
-if [[ "$game" == -h || "$game" == --help ]]; then
-  usage
-  exit 0
-fi
-[[ "$game" =~ ^[a-z0-9-]+$ ]] || {
-  usage >&2
-  exit 2
+started_epoch="$(date +%s)"
+stage_index=0
+last_stage=""
+
+emit_progress() {
+  local stage="$1" status="$2" message="$3"
+  stage_index=$((stage_index + 1))
+  last_stage="$stage"
+  if [[ "$json" == true ]]; then
+    jq -cn --arg stage "$stage" --arg status "$status" --arg message "$message" \
+      --argjson sequence "$stage_index" \
+      '{schemaVersion:1,type:"progress",sequence:$sequence,stage:$stage,status:$status,message:$message}'
+  else
+    printf '[%s] %s: %s\n' "$stage" "$status" "$message"
+  fi
 }
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-  usage >&2
-  exit 2
+
+emit_result() {
+  local outcome="$1" code="$2" classification="$3" message="$4"
+  local details="${5:-null}" elapsed
+  elapsed=$(( $(date +%s) - started_epoch ))
+  if [[ "$json" == true ]]; then
+    jq -cn --arg game "$game" --arg version "$version" \
+      --arg outcome "$outcome" --arg code "$code" \
+      --arg classification "$classification" --arg message "$message" \
+      --arg lastStage "$last_stage" --argjson elapsedSeconds "$elapsed" \
+      --argjson details "$details" '
+        {schemaVersion:1,type:"result",game:$game,version:$version,
+         outcome:$outcome,code:$code,classification:$classification,
+         lastStage:(if ($lastStage|length)>0 then $lastStage else null end),
+         elapsedSeconds:$elapsedSeconds,message:$message} +
+        (if $details == null then {} else $details end)'
+  else
+    printf '%s: %s\n' "$code" "$message"
+  fi
 }
-for command_name in curl git jq realpath stat; do
-  command -v "$command_name" >/dev/null 2>&1 || {
-    printf 'error: %s is required\n' "$command_name" >&2
-    exit 1
-  }
-done
-[[ -x "$release_tool" ]] || fail_result BLOCKED "Missing release engine: $release_tool"
+
+fail_result() {
+  local code="$1" classification="$2" message="$3" details="${4:-null}"
+  emit_result failed "$code" "$classification" "$message" "$details"
+  exit 1
+}
+
+require_command() {
+  command -v "$1" >/dev/null 2>&1 ||
+    fail_result TOOL_UNAVAILABLE BLOCKED "$1 is required by the delivery client."
+}
+
+missing='[]'
+add_missing() {
+  local name="$1" path="$2" producer="$3"
+  missing="$(jq -cn --argjson current "$missing" --arg name "$name" \
+    --arg path "$path" --arg producerCommand "$producer" \
+    '$current + [{name:$name,path:$path,producerCommand:$producerCommand}]')"
+}
+
+manifest_value() {
+  local file="$1" key="$2"
+  sed -n "s/^${key}:[[:space:]]*//p" "$file" | head -n 1
+}
+
+normalize_certificate() {
+  local value="${1//:/}"
+  value="${value// /}"
+  printf '%s\n' "${value,,}"
+}
+
+canonical_regular_file() {
+  local path="$1" resolved
+  [[ "$path" == /* && -f "$path" && ! -L "$path" ]] || return 1
+  resolved="$(realpath -e -- "$path" 2>/dev/null)" || return 1
+  [[ "$resolved" == "$path" ]]
+}
+
+atomic_write_json() {
+  local destination="$1" value="$2" temporary
+  temporary="$(mktemp "$(dirname "$destination")/.tmp.XXXXXXXX")"
+  printf '%s\n' "$value" >"$temporary"
+  chmod 0600 "$temporary"
+  mv -f -T -- "$temporary" "$destination"
+}
+
+checkpoint() {
+  local stage="$1" evidence="${2:-null}" now next
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  next="$(jq -cn --argjson current "$(<"$journal")" --arg stage "$stage" \
+    --arg at "$now" --argjson evidence "$evidence" '
+      $current | .updatedAt=$at |
+      .completedStages[$stage]={complete:true,completedAt:$at,evidence:$evidence}')"
+  atomic_write_json "$journal" "$next"
+}
+
+run_google() {
+  local output_file="$1" error_file="$2"
+  shift 2
+  GF_DELIVERY_REQUEST="$request" GF_RELEASE_PLAN="$request" \
+    "$google_tool" "$@" >"$output_file" 2>"$error_file"
+}
+
+run_console() {
+  local output_file="$1" error_file="$2"
+  shift 2
+  GF_DELIVERY_REQUEST="$request" "$console_tool" "$@" \
+    >"$output_file" 2>"$error_file"
+}
+
+auth_failure() {
+  local error="$1" compact
+  compact="$(tr '\n' ' ' <"$error" | sed 's/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//' | cut -c1-360)"
+  [[ -n "$compact" ]] || compact="Google authentication is required."
+  fail_result AUTHENTICATION_REQUIRED HUMAN_ASSIST \
+    "$compact Authenticate or complete MFA in the configured persistent session, then rerun the same command."
+}
+
+capture_evidence() {
+  local stage="$1" source="$2" value hash destination
+  value="$(jq -cS . "$source")"
+  hash="$(printf '%s' "$value" | sha256sum | awk '{print $1}')"
+  destination="$evidence_dir/$stage-$hash.json"
+  if [[ ! -e "$destination" ]]; then
+    printf '%s\n' "$value" >"$destination"
+    chmod 0600 "$destination"
+  fi
+  jq -cn --arg path "${destination#"$repo_root/"}" --arg sha256 "$hash" \
+    '{path:$path,sha256:$sha256}'
+}
+
+live_matches_delivery() {
+  local status_file="$1" testers_file="$2"
+  jq -e --arg package "$package" --arg track "$track" \
+    --arg versionCode "$version_code" --arg sha "$artifact_sha" '
+      .package == $package and
+      any(.bundles[]?; ((.versionCode|tostring)==$versionCode) and
+        ((.sha256 // "" | ascii_downcase) == $sha)) and
+      any(.tracks[]?; .track == $track and
+        any(.releases[]?; .status == "completed" and
+          ((.versionCodes // []) | map(tostring) | index($versionCode))))
+    ' "$status_file" >/dev/null 2>&1 &&
+    jq -e --arg group "${tester_group,,}" '
+      (.googleGroups // [] | map(ascii_downcase) | sort) == [$group]
+    ' "$testers_file" >/dev/null 2>&1
+}
+
+require_command jq
+require_command realpath
+require_command sha256sum
+require_command stat
+require_command flock
+
+emit_progress validate_inputs started "Checking retained delivery inputs without building or testing."
 
 game_dir="$repo_root/games/$game"
-state_file="$game_dir/docs/releases/$version/release-state.json"
+game_manifest="$game_dir/game.yaml"
 pubspec="$game_dir/pubspec.yaml"
+state_file="$game_dir/docs/releases/$version/release-state.json"
 [[ -d "$game_dir" && ! -L "$game_dir" ]] ||
-  fail_result BLOCKED "Unknown game: $game"
+  add_missing game_directory "$game_dir" "./tool/gf game create $game"
+[[ -f "$game_manifest" && ! -L "$game_manifest" ]] ||
+  add_missing game_identity "$game_manifest" "./tool/gf release init $game"
 [[ -f "$pubspec" && ! -L "$pubspec" ]] ||
-  fail_result BLOCKED "Missing game manifest: $pubspec"
+  add_missing version_manifest "$pubspec" "./tool/gf game create $game"
 [[ -f "$state_file" && ! -L "$state_file" ]] ||
-  fail_result PREPARATION_REQUIRED \
-    "Version $version has no canonical release state and is not ready for delivery." \
-    "" null "" \
-    "Prepare and accept this version before running delivery."
-
-manifest_version="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\)+\([0-9][0-9]*\)[[:space:]]*$/\1/p' "$pubspec")"
-manifest_code="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\)+\([0-9][0-9]*\)[[:space:]]*$/\2/p' "$pubspec")"
-[[ "$manifest_version" == "$version" && "$manifest_code" =~ ^[1-9][0-9]*$ ]] ||
-  fail_result VERSION_MISMATCH \
-    "Requested $version, but $game is currently ${manifest_version:-unversioned}+${manifest_code:-unknown}."
-
-state="$(jq -r '.state // empty' "$state_file")"
-state_version="$(jq -r '.versionName // empty' "$state_file")"
-version_code="$(jq -r '.versionCode // empty' "$state_file")"
-[[ "$state_version" == "$version" && "$version_code" == "$manifest_code" ]] ||
-  fail_result VERSION_MISMATCH \
-    "The manifest and release state do not identify the same exact version." \
-    "$state" "${version_code:-null}"
-
-case "$state" in
-  MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
-    ;;
-  CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-    ;;
-  DESIGN_PENDING|DESIGN_APPROVED)
-    fail_result HUMAN_DECISION \
-      "$game $version is accepted for development but not frozen for release." \
-      "$state" "$version_code" "" \
-      "Complete the existing release approval/candidate gate; delivery will not rerun or invent it."
-    ;;
-  PROTOTYPE_ACCEPTED)
-    fail_result AUTO_PENDING \
-      "$game $version has release authority, but its agent-owned candidate preparation is not complete." \
-      "$state" "$version_code" "" \
-      "Prepare and independently qualify the exact candidate; no owner decision is required."
-    ;;
-  STOPPED)
-    fail_result HUMAN_DECISION \
-      "$game $version has stopped release authority." "$state" "$version_code"
-    ;;
-  *)
-    fail_result PREPARATION_REQUIRED \
-      "$game $version is not in a deliverable state (${state:-unknown})." \
-      "$state" "$version_code"
-    ;;
-esac
-
-if [[ -n "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]]; then
-  fail_result BLOCKED \
-    "The worktree is not clean; delivery requires one immutable source." \
-    "$state" "$version_code" "" \
-    "Commit or move the existing changes, then rerun the same command."
+  add_missing release_contract "$state_file" "./tool/gf release init $game"
+[[ -f "$automation_config" && ! -L "$automation_config" ]] ||
+  add_missing delivery_configuration "$automation_config" "restore config/release-automation.json from Git"
+if [[ "$(jq 'length' <<<"$missing")" != 0 ]]; then
+  fail_result MISSING_DELIVERY_INPUT PREPARATION_REQUIRED \
+    "Required retained delivery inputs are absent; no authentication or external operation was attempted." \
+    "$(jq -cn --argjson missingInputs "$missing" '{missingInputs:$missingInputs}')"
 fi
 
-play_app_id="$(jq -r '.external.playAppId // empty' "$state_file")"
-if [[ -z "$play_app_id" && -x "$browser_tool" ]]; then
-  browser_info="$("$browser_tool" start 2>/dev/null)" ||
-    fail_result BLOCKED \
-      "The persistent Play browser could not be started or verified." \
-      "$state" "$version_code" "" \
-      "Repair ./tool/gf browser start, then rerun the same delivery command."
-  control_url="$(jq -r '.controlUrl // empty' <<<"$browser_info")"
-  viewer_url="$(jq -r '.viewerUrl // empty' <<<"$browser_info")"
-  [[ "$control_url" =~ ^http://127\.0\.0\.1:[0-9]+$ &&
-    "$viewer_url" =~ ^http://127\.0\.0\.1:[0-9]+/ ]] ||
-    fail_result BLOCKED \
-      "The persistent Play browser returned unsafe or malformed endpoints." \
-      "$state" "$version_code"
-  browser_pages="$(curl -fsS --max-time 5 "$control_url/json/list")" ||
-    fail_result BLOCKED \
-      "The persistent Play browser could not report its open pages." \
-      "$state" "$version_code"
-  if jq -e '
-      any(.[]?; .type == "page" and
-        (.url | startswith("https://accounts.google.com/")) and
-        (.url | contains("play.google.com")))
-    ' >/dev/null 2>&1 <<<"$browser_pages"; then
-    fail_result HUMAN_ASSIST \
-      "Google Play Console authentication is required; no Play mutation has occurred." \
-      "$state" "$version_code" "" \
-      "Open $viewer_url, complete sign-in/MFA only, then rerun the same delivery command."
-  fi
+manifest_version="$(manifest_value "$pubspec" version)"
+[[ "$manifest_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "pubspec.yaml has no semantic version plus positive Android version code."
+manifest_version_name="${BASH_REMATCH[1]}"
+manifest_version_code="${BASH_REMATCH[2]}"
+[[ "$manifest_version_name" == "$version" ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED \
+    "Requested $version but the retained game identity names $manifest_version_name."
+
+package="$(manifest_value "$game_manifest" android_application_id)"
+upload_certificate="$(manifest_value "$game_manifest" android_upload_certificate_sha256)"
+capability_profile="$(manifest_value "$game_manifest" capability_profile)"
+publishing_eligible="$(manifest_value "$game_manifest" publishing_eligible)"
+play_app_id="$(manifest_value "$game_manifest" play_console_app_id)"
+play_app_id="${play_app_id%\"}"
+play_app_id="${play_app_id#\"}"
+track="$(jq -r '.publisherProfile.closedTrack // empty' "$automation_config")"
+tester_group="$(jq -r '.publisherProfile.testerGroup // empty' "$automation_config")"
+
+[[ "$publishing_eligible" == true ]] ||
+  fail_result PROHIBITED_DELIVERY_SCOPE HUMAN_DECISION "$game is not publishing-eligible."
+[[ "$package" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ &&
+  "$package" != *".prototype."* ]] ||
+  fail_result PROHIBITED_DELIVERY_SCOPE HUMAN_DECISION "The requested package is not a permanent approved identity."
+[[ "$track" == alpha ]] ||
+  fail_result PROHIBITED_DELIVERY_SCOPE HUMAN_DECISION \
+    "Only the configured Alpha closed track is supported; requested scope was ${track:-missing}."
+[[ "$tester_group" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The configured tester group is invalid."
+
+contract_sha="$(jq -cS .automationContract "$state_file" | sha256sum | awk '{print $1}')"
+jq -e --arg game "$game" --arg version "$version" \
+  --argjson versionCode "$manifest_version_code" --arg package "$package" \
+  --arg track "$track" --arg group "$tester_group" --arg capability "$capability_profile" '
+    .game == $game and .versionName == $version and .versionCode == $versionCode and
+    .automationContract.active == true and
+    .automationContract.package == $package and
+    .automationContract.capabilityProfile == $capability and
+    .automationContract.productProfile.commercialModel == "free" and
+    .automationContract.productProfile.targetAgeGroups == ["18_plus"] and
+    .automationContract.testerGroup == $group and
+    (.automationContract.allowedTracks | index($track)) != null and
+    (.automationContract.allowedTracks | index("production")) == null and
+    .automationContract.allowedActions as $allowed |
+    .automationContract.prohibitedActions as $prohibited |
+    all(["create_play_app_with_approved_identity","update_play_listing",
+      "submit_evidence_derived_test_declarations","assign_configured_tester_group",
+      "start_closed_test"][];
+      . as $action | ($allowed | index($action)) != null) and
+    all(["publish_production","enable_paid_service","change_free_or_paid_posture",
+      "change_package_identity","expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope"][];
+      . as $action | ($prohibited | index($action)) != null)
+  ' "$state_file" >/dev/null ||
+  fail_result PROHIBITED_DELIVERY_SCOPE HUMAN_DECISION \
+    "The retained release contract does not authorize this exact free Alpha delivery and tester group."
+
+pointer="$repo_root/.gf/artifacts/$game/latest-android-bundle"
+artifact=""
+if [[ -f "$pointer" && ! -L "$pointer" ]]; then
+  artifact="$(<"$pointer")"
+  [[ "$artifact" == /* ]] || artifact="$repo_root/$artifact"
+fi
+if [[ -z "$artifact" ]]; then
+  while IFS= read -r candidate_receipt; do
+    if jq -e --arg game "$game" --arg version "$version" \
+        --argjson versionCode "$manifest_version_code" '
+          .game==$game and .versionName==$version and .versionCode==$versionCode
+        ' "$candidate_receipt" >/dev/null 2>&1; then
+      candidate_artifact="${candidate_receipt%.receipt.json}"
+      if [[ -n "$artifact" && "$artifact" != "$candidate_artifact" ]]; then
+        fail_result DELIVERY_INPUT_INVALID BLOCKED \
+          "Multiple retained signed AABs match $game $version; restore the exact latest-android-bundle pointer."
+      fi
+      artifact="$candidate_artifact"
+    fi
+  done < <(find "$repo_root/.gf/artifacts/$game" -type f \
+    -path '*/android-bundle/app-release.aab.receipt.json' -print 2>/dev/null | sort)
+fi
+receipt="${artifact}.receipt.json"
+sidecar="${artifact}.sha256"
+[[ -n "$artifact" ]] ||
+  add_missing signed_aab "$repo_root/.gf/artifacts/$game/<source>/android-bundle/app-release.aab" \
+    "./tool/gf build $game android-bundle"
+[[ -n "$artifact" && -f "$artifact" ]] ||
+  add_missing signed_aab "${artifact:-$repo_root/.gf/artifacts/$game/<source>/android-bundle/app-release.aab}" \
+    "./tool/gf build $game android-bundle"
+[[ -n "$artifact" && -f "$receipt" ]] ||
+  add_missing build_receipt "$receipt" "./tool/gf build $game android-bundle"
+[[ -n "$artifact" && -f "$sidecar" ]] ||
+  add_missing checksum_receipt "$sidecar" "./tool/gf build $game android-bundle"
+if [[ "$(jq 'length' <<<"$missing")" != 0 ]]; then
+  fail_result MISSING_DELIVERY_INPUT PREPARATION_REQUIRED \
+    "The immutable signed delivery bundle or its retained metadata is absent; no authentication or external operation was attempted." \
+    "$(jq -cn --argjson missingInputs "$missing" '{missingInputs:$missingInputs}')"
 fi
 
-delivery_root="$repo_root/.gf/deliveries/$game/$version"
-secure_directory "$repo_root/.gf"
-secure_directory "$repo_root/.gf/locks"
-secure_directory "$repo_root/.gf/releases"
-secure_directory "$repo_root/.gf/releases/$game"
-secure_directory "$repo_root/.gf/releases/$game/$version_code"
-secure_directory "$repo_root/.gf/deliveries"
-secure_directory "$repo_root/.gf/deliveries/$game"
-secure_directory "$delivery_root"
-log_file="$delivery_root/attempt-$(date -u +%Y%m%dT%H%M%SZ)-$$.log"
-log_relative="${log_file#"$repo_root/"}"
-status_log="$delivery_root/status.json"
-status_error="$delivery_root/status.error"
+canonical_regular_file "$artifact" ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The signed AAB must be a canonical regular file and not a symlink: $artifact"
+canonical_regular_file "$receipt" ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The AAB receipt must be a canonical regular file and not a symlink: $receipt"
+canonical_regular_file "$sidecar" ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The checksum receipt must be a canonical regular file and not a symlink: $sidecar"
+artifact_sha="$(sha256sum "$artifact" | awk '{print $1}')"
+relative_artifact="${artifact#"$repo_root/"}"
+[[ "$(wc -l <"$sidecar" | tr -d ' ')" == 1 &&
+  "$(<"$sidecar")" == "$artifact_sha  $relative_artifact" ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The AAB SHA-256 does not match its exact checksum receipt."
 
-if [[ "$json" == false ]]; then
-  printf 'Delivering %s %s (code %s) to Google Play Alpha/closed...\n' \
-    "$game" "$version" "$version_code"
+version_code="$(jq -r '.versionCode // empty' "$receipt")"
+receipt_package="$(jq -r '.package // empty' "$receipt")"
+receipt_version="$(jq -r '.versionName // empty' "$receipt")"
+receipt_sha="$(jq -r '.artifactSha256 // empty' "$receipt")"
+receipt_certificate="$(jq -r '.uploadCertificateSha256 // empty' "$receipt")"
+receipt_contract_sha="$(jq -r '.contractSha256 // empty' "$receipt")"
+receipt_capability="$(jq -r '.capabilityProfile // empty' "$receipt")"
+[[ "$version_code" == "$manifest_version_code" && "$receipt_package" == "$package" &&
+  "$receipt_version" == "$version" && "$receipt_sha" == "$artifact_sha" &&
+  "$(normalize_certificate "$receipt_certificate")" == "$(normalize_certificate "$upload_certificate")" &&
+  "$receipt_contract_sha" == "$contract_sha" && "$receipt_capability" == "$capability_profile" ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED \
+    "The retained AAB receipt does not match the requested game, version, package, upload certificate, capability profile, or release contract."
+
+signing_receipt="$(jq -r '.signingReceipt // empty' "$receipt")"
+signing_receipt_sha="$(jq -r '.signingReceiptSha256 // empty' "$receipt")"
+canonical_regular_file "$signing_receipt" ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The retained signing receipt is missing, unsafe, or a symlink."
+[[ "$(sha256sum "$signing_receipt" | awk '{print $1}')" == "$signing_receipt_sha" ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The retained signing receipt SHA-256 does not match the build receipt."
+jq -e --arg game "$game" --arg package "$package" --arg version "$version" \
+  --argjson versionCode "$version_code" --arg artifact "$artifact" \
+  --arg sha "$artifact_sha" --arg cert "$receipt_certificate" \
+  --arg contract "$contract_sha" --arg capability "$capability_profile" '
+    .game==$game and .package==$package and .versionName==$version and
+    .versionCode==$versionCode and .signedArtifact==$artifact and
+    .signedArtifactSha256==$sha and .uploadCertificateSha256==$cert and
+    .contractSha256==$contract and .capabilityProfile==$capability and
+    .verification.contractMatched==true and
+    .verification.signedPayloadMatchedUnsignedArtifact==true and
+    .verification.uploadCertificateMatched==true
+  ' "$signing_receipt" >/dev/null ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The retained signing receipt does not prove the exact delivery identity."
+
+if [[ -z "$play_app_id" ]]; then
+  play_app_id="$(jq -r '.external.playAppId // empty' "$state_file")"
+fi
+[[ -z "$play_app_id" || "$play_app_id" =~ ^[0-9]+$ ]] ||
+  fail_result DELIVERY_INPUT_INVALID BLOCKED "The retained Play app ID is malformed."
+
+emit_progress validate_inputs complete \
+  "Validated signed AAB $artifact_sha for $package $version+$version_code and Alpha/$tester_group."
+
+delivery_root="$repo_root/.gf/deliveries/$package/$version_code/$artifact_sha"
+mkdir -p -- "$delivery_root/evidence"
+chmod 0700 "$repo_root/.gf" "$repo_root/.gf/deliveries" "$delivery_root" "$delivery_root/evidence"
+exec {delivery_lock_fd}>"$delivery_root/lock"
+chmod 0600 "$delivery_root/lock"
+flock -w 1 "$delivery_lock_fd" ||
+  fail_result DELIVERY_IN_PROGRESS AUTO_PENDING "An identical delivery attempt is already running."
+evidence_dir="$delivery_root/evidence"
+request="$delivery_root/request.json"
+journal="$delivery_root/journal.json"
+attempt_dir="$delivery_root/attempts/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+mkdir -p -- "$attempt_dir"
+chmod 0700 "$attempt_dir" "$(dirname "$attempt_dir")"
+
+request_json="$(jq -cn --arg game "$game" --arg package "$package" \
+  --arg versionName "$version" --argjson versionCode "$version_code" \
+  --arg artifact "$artifact" --arg artifactSha256 "$artifact_sha" \
+  --arg receipt "$receipt" --arg receiptSha256 "$(sha256sum "$receipt" | awk '{print $1}')" \
+  --arg uploadCertificateSha256 "$receipt_certificate" --arg playAppId "$play_app_id" \
+  --arg track "$track" --arg testerGroup "$tester_group" \
+  --arg contract "$state_file" --arg contractSha256 "$contract_sha" \
+  --arg capabilityProfile "$capability_profile" \
+  --arg capabilityInventorySha256 "$(jq -r .capabilityInventorySha256 "$receipt")" \
+  --argjson releasePermissions "$(jq -c .releasePermissions "$receipt")" '
+    {schemaVersion:1,kind:"games-factory-play-delivery-request",mode:"direct_upload",
+     game:$game,package:$package,versionName:$versionName,versionCode:$versionCode,
+     artifact:$artifact,artifactSha256:$artifactSha256,receipt:$receipt,
+     receiptSha256:$receiptSha256,uploadCertificateSha256:$uploadCertificateSha256,
+     playAppId:(if ($playAppId|length)>0 then $playAppId else null end),
+     requestedTrack:"closed",track:$track,releaseStatus:"completed",
+     testerGroup:$testerGroup,releaseContract:$contract,
+     contractSha256:$contractSha256,capabilityProfile:$capabilityProfile,
+     capabilityInventorySha256:$capabilityInventorySha256,
+     releasePermissions:$releasePermissions,
+     actionBindings:{update_play_listing:null,
+       submit_evidence_derived_test_declarations:null},
+     prohibitions:{production:true,priceChange:true,audienceExpansion:true,
+       packageChange:true,capabilityChange:true,permissionChange:true}}')"
+if [[ -f "$request" ]]; then
+  jq -e --argjson wanted "$request_json" '
+    del(.playAppId,.actionBindings) == ($wanted|del(.playAppId,.actionBindings))
+  ' "$request" >/dev/null ||
+    fail_result DELIVERY_INPUT_INVALID BLOCKED "The retained delivery request conflicts with the exact artifact or contract."
+  request_json="$(jq -cn --argjson old "$(<"$request")" --argjson wanted "$request_json" '
+    $wanted | .playAppId=($old.playAppId // $wanted.playAppId) |
+    .actionBindings=($old.actionBindings // $wanted.actionBindings)')"
+fi
+atomic_write_json "$request" "$request_json"
+
+key_json="$(jq -c '{package,versionCode,artifactSha256,playAppId,track}' "$request")"
+if [[ -f "$journal" ]]; then
+  jq -e --argjson key "$key_json" '.key == $key' "$journal" >/dev/null ||
+    fail_result DELIVERY_INPUT_INVALID BLOCKED "The retained delivery journal has a different checkpoint identity."
+else
+  atomic_write_json "$journal" "$(jq -cn --argjson key "$key_json" \
+    --arg createdAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    '{schemaVersion:1,key:$key,createdAt:$createdAt,updatedAt:$createdAt,completedStages:{}}')"
 fi
 
-advance_status=0
-"$release_tool" advance "$game" --until closed-testing >"$log_file" 2>&1 ||
-  advance_status=$?
+[[ -x "$google_tool" ]] || fail_result TOOL_UNAVAILABLE BLOCKED "Missing Google Play transport adapter: $google_tool"
 
-state="$(jq -r '.state // empty' "$state_file")"
-if release_state_valid; then
-  state="$(jq -r '.state // empty' "$status_log")"
-  if [[ "$state" == CLOSED_TEST_STARTED || "$state" == CLOSED_TEST_OBSERVING ||
-    "$state" == CLOSED_TEST_COMPLETE ]]; then
-    jq -e --arg version "$version" --argjson code "$version_code" '
-        .versionName == $version and .versionCode == $code and
-        .external.closedTrack.name == "alpha" and
-        .external.closedTrack.status == "completed" and
-        .external.closedTrack.versionCode == $code and
-        .external.closedTrack.testerGroup == .automationContract.testerGroup
-      ' "$status_log" >/dev/null ||
-      fail_result BLOCKED \
-        "Closed testing state does not match the requested version, track, and tester group." \
-        "$state" "$version_code" "$log_relative"
-    commit_release_evidence
-    emit_result delivered AUTO_WITHIN_CONTRACT \
-      "Exact version is live on the contract-bound Alpha/closed track." \
-      "$state" "$version_code" "$log_relative"
+emit_progress authenticate started "Detecting Google authentication."
+if ! run_google "$attempt_dir/auth.json" "$attempt_dir/auth.error" auth; then
+  auth_failure "$attempt_dir/auth.error"
+fi
+jq -e '.authenticated == true' "$attempt_dir/auth.json" >/dev/null 2>&1 ||
+  auth_failure "$attempt_dir/auth.error"
+checkpoint authenticate "$(capture_evidence authenticate "$attempt_dir/auth.json")"
+emit_progress authenticate complete "Google API authentication is available."
+
+emit_progress readback started "Reconciling live Play state before any mutation."
+live_available=false
+if run_google "$attempt_dir/live-before.json" "$attempt_dir/live-before.error" \
+    play status "$game"; then
+  live_available=true
+fi
+
+if [[ "$live_available" == true ]]; then
+  if run_google "$attempt_dir/testers-before.json" "$attempt_dir/testers-before.error" \
+      play testers status "$game" "$track" &&
+    live_matches_delivery "$attempt_dir/live-before.json" "$attempt_dir/testers-before.json"; then
+    live_evidence="$(capture_evidence live-readback "$attempt_dir/live-before.json")"
+    tester_evidence="$(capture_evidence tester-readback "$attempt_dir/testers-before.json")"
+    checkpoint live_readback "$(jq -cn --argjson play "$live_evidence" \
+      --argjson testers "$tester_evidence" '{play:$play,testers:$testers}')"
+    checkpoint complete "$(jq -cn --argjson play "$live_evidence" \
+      --argjson testers "$tester_evidence" '{verifiedNoOp:true,play:$play,testers:$testers}')"
+    emit_progress readback complete "Play already has the exact completed Alpha release and tester group."
+    emit_result no-op DELIVERY_ALREADY_COMPLETE AUTO_WITHIN_CONTRACT \
+      "Verified no-op: $package $version+$version_code is already active on Alpha for $tester_group." \
+      "$(jq -cn --arg package "$package" --argjson versionCode "$version_code" \
+        --arg sha "$artifact_sha" --arg appId "$(jq -r '.playAppId // empty' "$request")" \
+        --arg track "$track" --arg status completed --arg testerGroup "$tester_group" \
+        '{package:$package,versionCode:$versionCode,artifactSha256:$sha,
+          playAppId:$appId,track:$track,status:$status,testerGroup:$testerGroup,
+          productionMutated:false,manualWait:null,externalWait:null}')"
     exit 0
   fi
-  if [[ "$state" == CLOSED_TEST_PREPARED ]]; then
-    commit_release_evidence
-    fail_result AUTO_PENDING \
-      "The exact closed release is prepared and awaits its agent-owned first-publication Console controls." \
-      "$state" "$version_code" "$log_relative" \
-      "Finish the contract-bound Console controls, then rerun the same delivery command." 1
+  emit_progress readback complete "The Play app exists; delivery is incomplete and will resume at its first incomplete operation."
+else
+  if grep -Eqi 'auth|credential|unauthorized|forbidden|permission|token' \
+      "$attempt_dir/live-before.error"; then
+    auth_failure "$attempt_dir/live-before.error"
   fi
+  emit_progress readback complete "No accessible Play app was found for the approved package."
 fi
 
-error_message="$(sed -n 's/^error:[[:space:]]*//p' "$log_file" | tail -n 1)"
-if [[ -z "$error_message" && -s "$status_error" ]]; then
-  error_message="$(sed -n 's/^error:[[:space:]]*//p' "$status_error" | tail -n 1)"
+if [[ "$live_available" == false ]]; then
+  emit_progress create_play_app started "Creating the missing Play app with the approved identity."
+  [[ -x "$console_tool" ]] ||
+    fail_result CONSOLE_TRANSPORT_UNAVAILABLE BLOCKED \
+      "Play app creation is Console-only and the agent-operated Console adapter is unavailable."
+  if ! run_console "$attempt_dir/app-create.json" "$attempt_dir/app-create.error" \
+      app ensure "$game"; then
+    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/app-create.error"; then
+      auth_failure "$attempt_dir/app-create.error"
+    fi
+    fail_result PLAY_APP_CREATION_FAILED BLOCKED \
+      "The agent-operated Console adapter could not create or verify the approved Play app: $(tr '\n' ' ' <"$attempt_dir/app-create.error" | cut -c1-360)"
+  fi
+  play_app_id="$(jq -r '.playAppId // empty' "$attempt_dir/app-create.json")"
+  [[ "$play_app_id" =~ ^[0-9]+$ ]] ||
+    fail_result PLAY_APP_CREATION_FAILED BLOCKED "Play app creation returned no numeric Play app ID."
+  request_json="$(jq --arg playAppId "$play_app_id" '.playAppId=$playAppId' "$request")"
+  atomic_write_json "$request" "$request_json"
+  key_json="$(jq -c '{package,versionCode,artifactSha256,playAppId,track}' "$request")"
+  journal_json="$(jq --argjson key "$key_json" '.key=$key' "$journal")"
+  atomic_write_json "$journal" "$journal_json"
+  checkpoint create_play_app "$(capture_evidence create-play-app "$attempt_dir/app-create.json")"
+  emit_progress create_play_app complete "Created and verified Play app $play_app_id."
+else
+  checkpoint create_play_app "$(jq -cn --arg playAppId "${play_app_id:-unknown}" '{alreadyExists:true,playAppId:$playAppId}')"
 fi
-classification=BLOCKED
-action="Inspect the retained log and resolve the reported failure before retrying."
-if ((advance_status != 0)); then
-  doctor_result="$(jq -s '
-      map(select(type == "object" and has("checks") and has("nextStageReady"))) |
-      last // empty
-    ' "$log_file" 2>/dev/null || true)"
-  if ! jq -e 'type == "object" and (.checks | type == "array")' \
-      >/dev/null 2>&1 <<<"$doctor_result"; then
-    doctor_result="$("$release_tool" doctor "$game" --profile closed-test 2>/dev/null || true)"
+
+app_signing_status="$(jq -r '.external.playAppSigningStatus // empty' "$state_file")"
+app_signing_certificate="$(jq -r '.external.playAppSigningCertificateSha256 // empty' "$state_file")"
+if [[ "$app_signing_status" == active &&
+  "$(normalize_certificate "$app_signing_certificate")" =~ ^[0-9a-f]{64}$ ]]; then
+  checkpoint play_app_signing "$(jq -cn --arg status "$app_signing_status" \
+    --arg certificate "$app_signing_certificate" '{status:$status,certificateSha256:$certificate,retained:true}')"
+else
+  emit_progress play_app_signing started "Enrolling and verifying Play App Signing for the approved app."
+  [[ -x "$console_tool" ]] ||
+    fail_result CONSOLE_TRANSPORT_UNAVAILABLE BLOCKED \
+      "Play App Signing enrollment is Console-only and the agent-operated Console adapter is unavailable."
+  if ! run_console "$attempt_dir/app-signing.json" "$attempt_dir/app-signing.error" \
+      app-signing ensure "$game"; then
+    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/app-signing.error"; then
+      auth_failure "$attempt_dir/app-signing.error"
+    fi
+    fail_result PLAY_APP_SIGNING_FAILED BLOCKED \
+      "The agent-operated Console adapter could not verify Play App Signing."
   fi
-  if jq -e '.decisionRequired == true' >/dev/null 2>&1 <<<"$doctor_result"; then
-    classification=HUMAN_DECISION
-    action="Resolve the one reported product decision, then rerun the same delivery command."
-  elif jq -e '.assistanceRequired == true' >/dev/null 2>&1 <<<"$doctor_result"; then
-    classification=HUMAN_ASSIST
-    action="Complete the one reported access step, then rerun the same delivery command."
-  elif jq -e '.automationPending == true' >/dev/null 2>&1 <<<"$doctor_result"; then
-    classification=AUTO_PENDING
-    action="Complete the reported agent-owned preparation, then rerun the same delivery command."
-  fi
-  if [[ -z "$error_message" ]]; then
-    error_message="$(jq -r '
-        [.checks[] | select(.status == "FAIL" or .status == "HUMAN_DECISION" or
-          .status == "HUMAN_ASSIST" or .status == "AUTO_PENDING") |
-          (.name + ": " + .detail)] |
-        if length == 0 then "Delivery did not reach a valid terminal state."
-        else join(" | ") end
-      ' <<<"$doctor_result" 2>/dev/null || true)"
-  fi
+  jq -e '.status == "active" and (.certificateSha256|type=="string")' \
+    "$attempt_dir/app-signing.json" >/dev/null ||
+    fail_result PLAY_APP_SIGNING_FAILED BLOCKED "Play App Signing did not become active."
+  checkpoint play_app_signing "$(capture_evidence play-app-signing "$attempt_dir/app-signing.json")"
+  emit_progress play_app_signing complete "Play App Signing is active."
 fi
-[[ -n "$error_message" ]] || error_message="Delivery did not reach a valid terminal state."
-fail_result "$classification" "$error_message" "$state" "$version_code" \
-  "$log_relative" "$action"
+
+emit_progress listing started "Planning the exact API-managed store listing and asset delta."
+if ! run_google "$attempt_dir/listing-plan.json" "$attempt_dir/listing-plan.error" \
+    play listing plan "$game"; then
+  if grep -Eqi 'auth|credential|unauthorized|forbidden|token' "$attempt_dir/listing-plan.error"; then
+    auth_failure "$attempt_dir/listing-plan.error"
+  fi
+  fail_result LISTING_READBACK_FAILED BLOCKED \
+    "Could not plan the Play listing delta: $(tr '\n' ' ' <"$attempt_dir/listing-plan.error" | cut -c1-360)"
+fi
+listing_content_sha="$(jq -r '.apiContentSha256 // empty' "$attempt_dir/listing-plan.json")"
+data_safety_body_sha="$(jq -r '.desired.dataSafetyCsv.requestBodySha256 // empty' "$attempt_dir/listing-plan.json")"
+[[ "$listing_content_sha" =~ ^[0-9a-f]{64}$ ]] ||
+  fail_result LISTING_INPUT_INVALID BLOCKED "The listing plan returned no exact content hash."
+request_json="$(jq --arg listing "$listing_content_sha" --arg data "$data_safety_body_sha" '
+  .actionBindings.update_play_listing=$listing |
+  .actionBindings.submit_evidence_derived_test_declarations=
+    (if ($data|length)>0 then $data else null end)' "$request")"
+atomic_write_json "$request" "$request_json"
+if [[ "$(jq -r .changed "$attempt_dir/listing-plan.json")" == true ]]; then
+  if ! run_google "$attempt_dir/listing-sync.json" "$attempt_dir/listing-sync.error" \
+      play listing sync "$game" --commit \
+      --confirm "listing:$package:$listing_content_sha"; then
+    if grep -Eqi 'auth|credential|unauthorized|forbidden|token' "$attempt_dir/listing-sync.error"; then
+      auth_failure "$attempt_dir/listing-sync.error"
+    fi
+    fail_result LISTING_MUTATION_FAILED BLOCKED \
+      "Play did not accept the exact store listing/declaration mutation: $(tr '\n' ' ' <"$attempt_dir/listing-sync.error" | cut -c1-360)"
+  fi
+  checkpoint listing "$(capture_evidence listing-sync "$attempt_dir/listing-sync.json")"
+  emit_progress listing complete "Store listing, assets, and API-supported declarations are synchronized."
+else
+  checkpoint listing "$(capture_evidence listing-plan "$attempt_dir/listing-plan.json")"
+  emit_progress listing complete "Store listing, assets, and API-supported declarations were already synchronized."
+fi
+
+emit_progress console_declarations started "Verifying Console-only declarations and content rating."
+console_complete="$(jq -r '
+  (.external.consoleReadiness.status // "") == "complete" and
+  (.external.contentRating.status // "") == "complete"
+  ' "$state_file")"
+if [[ "$console_complete" == true ]]; then
+  checkpoint console_declarations \
+    "$(jq -cn '{alreadyComplete:true,source:"retained-console-evidence"}')"
+  emit_progress console_declarations complete "Retained Console evidence covers declarations and content rating."
+else
+  [[ -x "$console_tool" ]] ||
+    fail_result CONSOLE_TRANSPORT_UNAVAILABLE BLOCKED \
+      "Console-only declarations remain and the agent-operated Console adapter is unavailable."
+  if ! run_console "$attempt_dir/console-declarations.json" \
+      "$attempt_dir/console-declarations.error" declarations ensure "$game"; then
+    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/console-declarations.error"; then
+      auth_failure "$attempt_dir/console-declarations.error"
+    fi
+    fail_result CONSOLE_DECLARATIONS_FAILED BLOCKED \
+      "The agent-operated Console adapter did not finish the approved declarations/content rating: $(tr '\n' ' ' <"$attempt_dir/console-declarations.error" | cut -c1-360)"
+  fi
+  jq -e '.complete == true' "$attempt_dir/console-declarations.json" >/dev/null ||
+    fail_result CONSOLE_DECLARATIONS_FAILED BLOCKED \
+      "Console declarations/content rating are not complete."
+  checkpoint console_declarations \
+    "$(capture_evidence console-declarations "$attempt_dir/console-declarations.json")"
+  emit_progress console_declarations complete "Console-only declarations and content rating are complete."
+fi
+
+emit_progress closed_release started \
+  "Uploading the retained AAB and committing the exact completed Alpha release with its tester group."
+if ! run_google "$attempt_dir/publish.json" "$attempt_dir/publish.error" \
+    play publish "$game" "$track" completed --artifact "$artifact" \
+    --group "$tester_group" --commit \
+    --confirm "publish:$package:$version_code:$artifact_sha:$track:completed:$tester_group"; then
+  if grep -Eqi 'auth|credential|unauthorized|forbidden|token' "$attempt_dir/publish.error"; then
+    auth_failure "$attempt_dir/publish.error"
+  fi
+  emit_progress reconcile started "The publish result was incomplete or uncertain; reading Play before any retry."
+  if run_google "$attempt_dir/live-after-error.json" "$attempt_dir/live-after-error.error" \
+      play status "$game" &&
+    run_google "$attempt_dir/testers-after-error.json" "$attempt_dir/testers-after-error.error" \
+      play testers status "$game" "$track" &&
+    live_matches_delivery "$attempt_dir/live-after-error.json" "$attempt_dir/testers-after-error.json"; then
+    checkpoint closed_release "$(jq -cn '{recoveredFromLiveReadback:true}')"
+    emit_progress reconcile complete "The exact Alpha mutation committed before the interruption."
+  else
+    fail_result PLAY_MUTATION_FAILED BLOCKED \
+      "Play did not confirm the exact Alpha release; no production retry was attempted: $(tr '\n' ' ' <"$attempt_dir/publish.error" | cut -c1-360)"
+  fi
+else
+  checkpoint closed_release "$(capture_evidence closed-release "$attempt_dir/publish.json")"
+  emit_progress closed_release complete "The exact AAB, Alpha release, and tester group mutation committed."
+fi
+
+emit_progress live_readback started "Reading back package, bundle, Alpha status, and tester group from Play."
+run_google "$attempt_dir/live-final.json" "$attempt_dir/live-final.error" play status "$game" ||
+  fail_result LIVE_READBACK_FAILED BLOCKED "Play release readback failed after the mutation."
+run_google "$attempt_dir/testers-final.json" "$attempt_dir/testers-final.error" \
+  play testers status "$game" "$track" ||
+  fail_result LIVE_READBACK_FAILED BLOCKED "Play tester-group readback failed after the mutation."
+live_matches_delivery "$attempt_dir/live-final.json" "$attempt_dir/testers-final.json" ||
+  fail_result LIVE_READBACK_MISMATCH BLOCKED \
+    "Live Play state does not match the requested package, artifact, version, Alpha status, and tester group."
+live_evidence="$(capture_evidence live-readback "$attempt_dir/live-final.json")"
+tester_evidence="$(capture_evidence tester-readback "$attempt_dir/testers-final.json")"
+checkpoint live_readback "$(jq -cn --argjson play "$live_evidence" \
+  --argjson testers "$tester_evidence" '{play:$play,testers:$testers}')"
+checkpoint complete "$(jq -cn --argjson play "$live_evidence" \
+  --argjson testers "$tester_evidence" '{verifiedNoOp:false,play:$play,testers:$testers}')"
+emit_progress live_readback complete "Live Play readback matches the exact closed Alpha delivery."
+emit_result delivered DELIVERY_COMPLETE AUTO_WITHIN_CONTRACT \
+  "Delivered $package $version+$version_code to Alpha for $tester_group and verified live state." \
+  "$(jq -cn --arg package "$package" --argjson versionCode "$version_code" \
+    --arg sha "$artifact_sha" --arg appId "$(jq -r '.playAppId // empty' "$request")" \
+    --arg track "$track" --arg status completed --arg testerGroup "$tester_group" \
+    --arg journal "${journal#"$repo_root/"}" \
+    '{package:$package,versionCode:$versionCode,artifactSha256:$sha,
+      playAppId:$appId,track:$track,status:$status,testerGroup:$testerGroup,
+      journal:$journal,productionMutated:false,manualWait:null,
+      externalWait:"Google review and real tester participation, if required by Play"}')"

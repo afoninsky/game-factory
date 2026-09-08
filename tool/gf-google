@@ -16,9 +16,11 @@ unset google_original_directory google_script_directory
 # is re-exported only for the exact `op read` process.
 release_apply_capability="${GF_RELEASE_APPLY_CAPABILITY:-}"
 release_apply_result="${GF_RELEASE_APPLY_RESULT:-}"
+delivery_request="${GF_DELIVERY_REQUEST:-}"
 google_op_service_account_token="${OP_SERVICE_ACCOUNT_TOKEN:-}"
 google_op_connect_token="${OP_CONNECT_TOKEN:-}"
 unset GF_RELEASE_APPLY_CAPABILITY GF_RELEASE_APPLY_RESULT
+unset GF_DELIVERY_REQUEST
 unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
 
 credential_environment_root() {
@@ -46,6 +48,7 @@ if [[ -z "$google_op_service_account_token" && -z "${GF_DIRENV_ACTIVE:-}" ]]; th
     }
     GF_RELEASE_APPLY_CAPABILITY="$release_apply_capability" \
       GF_RELEASE_APPLY_RESULT="$release_apply_result" \
+      GF_DELIVERY_REQUEST="$delivery_request" \
       GF_DIRENV_ACTIVE=1 \
       exec direnv exec "$credential_root" "$0" "$@"
   fi
@@ -170,6 +173,100 @@ run_release_authority_checker() {
   "${clean_environment[@]}" "$gf_release_command" "$@"
 }
 
+validate_delivery_request() {
+  local game="$1" action="$2" binding="${3:-}" request="$delivery_request"
+  local directory state_file contract_sha request_sha artifact receipt
+  [[ "$request" == "$repo_root/.gf/deliveries/"*"/request.json" &&
+    -f "$request" && ! -L "$request" &&
+    "$(realpath -e -- "$request" 2>/dev/null)" == "$request" &&
+    "$(stat -c %u -- "$request")" == "$(id -u)" ]] ||
+    fail "delivery transport requires a canonical owner-controlled request"
+  directory="$(game_directory "$game")"
+  state_file="$(jq -r '.releaseContract // empty' "$request")"
+  [[ "$state_file" == "$directory/docs/releases/"*"/release-state.json" &&
+    -f "$state_file" && ! -L "$state_file" &&
+    "$(realpath -e -- "$state_file" 2>/dev/null)" == "$state_file" ]] ||
+    fail "delivery request has no canonical release contract"
+  contract_sha="$(jq -cS .automationContract "$state_file" | sha256sum | awk '{print $1}')"
+  request_sha="$(sha256sum "$request" | awk '{print $1}')"
+  artifact="$(jq -r '.artifact // empty' "$request")"
+  receipt="$(jq -r '.receipt // empty' "$request")"
+  jq -e --arg game "$game" --arg package "$(play_package "$directory")" \
+    --arg contract "$state_file" --arg contractSha "$contract_sha" '
+      .schemaVersion == 1 and .kind == "games-factory-play-delivery-request" and
+      .mode == "direct_upload" and .game == $game and .package == $package and
+      .requestedTrack == "closed" and .track == "alpha" and
+      .releaseStatus == "completed" and
+      (.testerGroup | test("^[^@[:space:]]+@[^@[:space:]]+$")) and
+      .releaseContract == $contract and .contractSha256 == $contractSha and
+      (.artifactSha256 | test("^[0-9a-f]{64}$")) and
+      (.receiptSha256 | test("^[0-9a-f]{64}$")) and
+      (.capabilityInventorySha256 | test("^[0-9a-f]{64}$")) and
+      (.versionCode | type == "number" and . >= 1 and floor == .) and
+      (.releasePermissions | type == "array") and
+      .prohibitions == {production:true,priceChange:true,audienceExpansion:true,
+        packageChange:true,capabilityChange:true,permissionChange:true} and
+      .playAppId != "production"
+    ' "$request" >/dev/null || fail "invalid or out-of-contract delivery request"
+  [[ "$artifact" == "$repo_root/.gf/artifacts/$game/"*"/android-bundle/app-release.aab" &&
+    -f "$artifact" && ! -L "$artifact" &&
+    "$(realpath -e -- "$artifact" 2>/dev/null)" == "$artifact" &&
+    "$(sha256sum "$artifact" | awk '{print $1}')" == "$(jq -r .artifactSha256 "$request")" ]] ||
+    fail "delivery request artifact is missing, unsafe, or hash-mismatched"
+  [[ "$receipt" == "$artifact.receipt.json" && -f "$receipt" && ! -L "$receipt" &&
+    "$(realpath -e -- "$receipt" 2>/dev/null)" == "$receipt" &&
+    "$(sha256sum "$receipt" | awk '{print $1}')" == "$(jq -r .receiptSha256 "$request")" ]] ||
+    fail "delivery request receipt is missing, unsafe, or hash-mismatched"
+  jq -e --arg game "$game" --arg package "$(jq -r .package "$request")" \
+    --arg version "$(jq -r .versionName "$request")" \
+    --argjson versionCode "$(jq -r .versionCode "$request")" \
+    --arg artifact "$(jq -r .artifact "$request")" \
+    --arg sha "$(jq -r .artifactSha256 "$request")" \
+    --arg certificate "$(jq -r .uploadCertificateSha256 "$request")" \
+    --arg capability "$(jq -r .capabilityProfile "$request")" \
+    --arg inventory "$(jq -r .capabilityInventorySha256 "$request")" \
+    --argjson permissions "$(jq -c .releasePermissions "$request")" '
+      .game==$game and .package==$package and .versionName==$version and
+      .versionCode==$versionCode and .artifact==$artifact and
+      .artifactSha256==$sha and .uploadCertificateSha256==$certificate and
+      .capabilityProfile==$capability and .capabilityInventorySha256==$inventory and
+      .releasePermissions==$permissions
+    ' "$receipt" >/dev/null || fail "delivery request conflicts with its retained AAB receipt"
+  jq -e --arg package "$(jq -r .package "$request")" \
+    --arg track "$(jq -r .track "$request")" \
+    --arg group "$(jq -r .testerGroup "$request")" \
+    --arg capability "$(jq -r .capabilityProfile "$request")" \
+    --arg action "$action" '
+      .automationContract.active == true and
+      .automationContract.package == $package and
+      .automationContract.testerGroup == $group and
+      .automationContract.capabilityProfile == $capability and
+      .automationContract.productProfile.commercialModel == "free" and
+      (.automationContract.allowedTracks | index($track)) != null and
+      (.automationContract.allowedTracks | index("production")) == null and
+      (if ($action|length)>0 then
+        (.automationContract.allowedActions | index($action)) != null
+       else true end) and
+      (.automationContract.prohibitedActions | index("publish_production")) != null
+    ' "$state_file" >/dev/null || fail "delivery request is no longer authorized by its exact contract"
+  if [[ -n "$binding" ]]; then
+    case "$action" in
+      update_play_listing)
+        [[ "$(jq -r .actionBindings.update_play_listing "$request")" == "$binding" ]] ||
+          fail "delivery listing content binding changed"
+        ;;
+      submit_evidence_derived_test_declarations)
+        [[ "$(jq -r .actionBindings.submit_evidence_derived_test_declarations "$request")" == "$binding" ]] ||
+          fail "delivery declaration content binding changed"
+        ;;
+      assign_configured_tester_group|start_closed_test)
+        [[ "$request_sha" == "$binding" ]] || fail "delivery request binding changed"
+        ;;
+      *) fail "unsupported delivery transport action: $action" ;;
+    esac
+  fi
+}
+
 usage() {
   cat <<'USAGE'
 Usage:
@@ -218,6 +315,10 @@ require_command() {
 
 require_release_plan_authority() {
   local game="$1" action="$2" plan="${GF_RELEASE_PLAN:-}"
+  if [[ -n "$delivery_request" ]]; then
+    validate_delivery_request "$game" "$action"
+    return
+  fi
   [[ "$plan" == /* && -r "$plan" ]] ||
     fail "$action is an internal release primitive; invoke it through ./tool/gf release apply/advance"
   [[ -x "$gf_release_command" ]] ||
@@ -234,6 +335,11 @@ require_release_apply_capability() {
   local result_sha_before result_sha_after started_at started_epoch now_epoch
   local current path_part relative_path
   local -a path_parts
+
+  if [[ -n "$delivery_request" ]]; then
+    validate_delivery_request "$game" "$action" "$binding"
+    return
+  fi
 
   [[ "$binding" =~ ^[0-9a-f]{64}$ ]] ||
     fail "internal error: release apply capability binding is not a SHA-256"
@@ -2035,8 +2141,8 @@ play_store_submit_data_safety() {
   body_sha="$(printf '%s' "$body" | sha256sum | awk '{print $1}')"
   [[ "$body_sha" == "$(jq -r .requestBodySha256 <<<"$record")" ]] ||
     fail "Data Safety request body changed after local preflight"
-  run_release_authority_checker authorize \
-    "$game" submit_evidence_derived_test_declarations >/dev/null
+  require_release_plan_authority \
+    "$game" submit_evidence_derived_test_declarations
   require_release_apply_capability "$game" \
     submit_evidence_derived_test_declarations "$body_sha"
   if ! api_request_capture_status "$token" POST \
@@ -2141,16 +2247,17 @@ play_store_sync() {
     [[ -z "$confirmation" ]] || fail "--confirm is only valid with --commit"
   fi
 
-  [[ -x "$gf_release_command" ]] ||
-    fail "missing release authority checker: $gf_release_command"
-  run_release_authority_checker \
-    authorize "$game" update_play_listing >/dev/null
+  if [[ -z "$delivery_request" ]]; then
+    [[ -x "$gf_release_command" ]] ||
+      fail "missing release authority checker: $gf_release_command"
+  fi
+  require_release_plan_authority "$game" update_play_listing
   data_safety="$(play_store_data_safety_receipt_status \
     "$game" "$directory" "$package" "$desired")"
   if [[ "$(jq -r .synchronized <<<"$data_safety")" != true &&
     "$(jq -c .dataSafetyCsv <<<"$desired")" != null ]]; then
-    run_release_authority_checker authorize \
-      "$game" submit_evidence_derived_test_declarations >/dev/null
+    require_release_plan_authority \
+      "$game" submit_evidence_derived_test_declarations
     if [[ "$mode" == "--commit" ]]; then
       require_release_apply_capability "$game" \
         submit_evidence_derived_test_declarations \
@@ -2220,7 +2327,7 @@ play_store_sync() {
     return
   fi
   if [[ "$(jq -r .changedInEdit <<<"$plan")" == true ]]; then
-    run_release_authority_checker authorize "$game" update_play_listing >/dev/null
+    require_release_plan_authority "$game" update_play_listing
     require_release_apply_capability "$game" update_play_listing "$content_sha"
     result="$(api_request "$token" POST \
       "$play_api/applications/$package/edits/$edit_id:commit" \
@@ -2633,16 +2740,26 @@ play_publish() {
       fail "--group is available only for an immutable direct closed upload plan"
   fi
   require_release_plan_authority "$game" "$authority_action"
-  "$gf_command" release-check "$game" >/dev/null
+  if [[ -z "$delivery_request" ]]; then
+    "$gf_command" release-check "$game" >/dev/null
+  fi
   if [[ -z "$artifact" ]]; then
     artifact="$("$gf_k8s_command" latest "$game" android-bundle)"
   fi
   [[ -f "$artifact" ]] || fail "AAB not found: $artifact"
   require_command sha256sum
-  bundle_summary="$("$gf_command" inspect-bundle "$game" "$artifact" --release)"
-  bundle_package="$(jq -r .package <<<"$bundle_summary")"
-  bundle_version_name="$(jq -r .versionName <<<"$bundle_summary")"
-  version_code="$(jq -r .versionCode <<<"$bundle_summary")"
+  if [[ -n "$delivery_request" ]]; then
+    [[ "$artifact" == "$(jq -r .artifact "$delivery_request")" ]] ||
+      fail "publish artifact does not match the immutable delivery request"
+    bundle_package="$(jq -r .package "$delivery_request")"
+    bundle_version_name="$(jq -r .versionName "$delivery_request")"
+    version_code="$(jq -r .versionCode "$delivery_request")"
+  else
+    bundle_summary="$("$gf_command" inspect-bundle "$game" "$artifact" --release)"
+    bundle_package="$(jq -r .package <<<"$bundle_summary")"
+    bundle_version_name="$(jq -r .versionName <<<"$bundle_summary")"
+    version_code="$(jq -r .versionCode <<<"$bundle_summary")"
+  fi
   [[ "$bundle_package" == "$package" ]] || fail "bundle package does not match game identity"
   [[ "$bundle_version_name" == "$version_name" ]] ||
     fail "bundle version name does not match the game manifest"
