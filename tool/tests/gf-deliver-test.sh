@@ -169,7 +169,7 @@ case "$*" in
       touch "$repo/published"
       jq -n '{complete:true,submitted:true,productionMutated:false}'
     else
-      echo 'error: AGENT_ACTION_REQUIRED: submit existing Alpha draft' >&2
+      echo 'error: AGENT_ACTION_REQUIRED: submit existing Alpha draft in the authenticated persistent browser' >&2
       exit 1
     fi
     ;;

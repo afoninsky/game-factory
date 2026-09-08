@@ -149,6 +149,10 @@ auth_failure() {
     "$compact Authenticate or complete MFA in the configured persistent session, then rerun the same command."
 }
 
+is_authentication_error() {
+  grep -Eqi 'AUTHENTICATION_REQUIRED|authentication (is )?(required|expired|failed)|sign-in (is )?(required|expired)|sign in (to|again)|complete MFA|account verification (is )?required' "$1"
+}
+
 capture_evidence() {
   local stage="$1" source="$2" value hash destination
   value="$(jq -cS . "$source")"
@@ -196,7 +200,7 @@ ensure_first_publication() {
       "First publication is Console-only and the agent-operated Console adapter is unavailable."
   if ! run_console "$attempt_dir/first-release.json" "$attempt_dir/first-release.error" \
       first-release ensure "$game"; then
-    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/first-release.error"; then
+    if is_authentication_error "$attempt_dir/first-release.error"; then
       auth_failure "$attempt_dir/first-release.error"
     fi
     fail_result AGENT_ACTION_REQUIRED AUTO_WITHIN_CONTRACT \
@@ -509,7 +513,7 @@ if [[ "$live_available" == false ]]; then
       "Play app creation is Console-only and the agent-operated Console adapter is unavailable."
   if ! run_console "$attempt_dir/app-create.json" "$attempt_dir/app-create.error" \
       app ensure "$game"; then
-    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/app-create.error"; then
+    if is_authentication_error "$attempt_dir/app-create.error"; then
       auth_failure "$attempt_dir/app-create.error"
     fi
     fail_result PLAY_APP_CREATION_FAILED BLOCKED \
@@ -542,7 +546,7 @@ else
       "Play App Signing enrollment is Console-only and the agent-operated Console adapter is unavailable."
   if ! run_console "$attempt_dir/app-signing.json" "$attempt_dir/app-signing.error" \
       app-signing ensure "$game"; then
-    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/app-signing.error"; then
+    if is_authentication_error "$attempt_dir/app-signing.error"; then
       auth_failure "$attempt_dir/app-signing.error"
     fi
     fail_result PLAY_APP_SIGNING_FAILED BLOCKED \
@@ -605,7 +609,7 @@ else
       "Console-only declarations remain and the agent-operated Console adapter is unavailable."
   if ! run_console "$attempt_dir/console-declarations.json" \
       "$attempt_dir/console-declarations.error" declarations ensure "$game"; then
-    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/console-declarations.error"; then
+    if is_authentication_error "$attempt_dir/console-declarations.error"; then
       auth_failure "$attempt_dir/console-declarations.error"
     fi
     fail_result CONSOLE_DECLARATIONS_FAILED BLOCKED \
