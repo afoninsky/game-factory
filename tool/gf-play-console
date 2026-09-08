@@ -42,8 +42,7 @@ validate_request() {
   ' "$request" >/dev/null || fail "invalid or out-of-contract delivery request"
   artifact="$(jq -r .artifact "$request")"
   [[ -f "$artifact" && ! -L "$artifact" &&
-    "$(sha256sum "$artifact" | awk '{print $1}')" ==
-      "$(jq -r .artifactSha256 "$request")" ]] ||
+    "$(sha256sum "$artifact" | awk '{print $1}')" == "$(jq -r .artifactSha256 "$request")" ]] ||
     fail "delivery artifact changed before the Console operation"
 }
 
