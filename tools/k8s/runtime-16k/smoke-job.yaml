@@ -22,7 +22,7 @@ spec:
       enableServiceLinks: false
       nodeSelector:
         games-factory.openai.com/kvm: "true"
-        kubernetes.io/hostname: clarity
+        kubernetes.io/hostname: harmony
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -56,13 +56,11 @@ spec:
           resources:
             requests:
               cpu: "2"
-              memory: 4Gi
-              ephemeral-storage: 6Gi
+              memory: 3Gi
               devices.kubevirt.io/kvm: "1"
             limits:
               cpu: "8"
               memory: 10Gi
-              ephemeral-storage: 10Gi
               devices.kubevirt.io/kvm: "1"
           securityContext:
             allowPrivilegeEscalation: false
@@ -82,8 +80,6 @@ spec:
               mountPath: /work
             - name: tmp
               mountPath: /tmp
-            - name: runtime-local
-              mountPath: /runtime-local
       volumes:
         - name: cache
           persistentVolumeClaim:
@@ -99,6 +95,3 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 1Gi
-        - name: runtime-local
-          emptyDir:
-            sizeLimit: 8Gi

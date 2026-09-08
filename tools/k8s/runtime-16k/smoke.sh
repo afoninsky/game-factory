@@ -108,16 +108,6 @@ while IFS=$'\t' read -r path expected; do
     fail "cached runtime checksum failed: $path"
 done < <(jq -r '.installedFiles[] | [.path, .sha256] | @tsv' "$contract")
 
-# QEMU memory-maps the emulator and guest images throughout a smoke run. Keep
-# the checksum-pinned shared cache as the source of truth, but execute from
-# node-local storage so a network-backed RWX volume cannot invalidate those
-# mappings while the guest is running.
-local_sdk=/runtime-local/sdk
-rm -rf -- /runtime-local/*
-mkdir -p "$local_sdk"
-cp -a --sparse=always -- "$cache_sdk/." "$local_sdk/"
-cache_sdk="$local_sdk"
-
 write_runtime_avd() {
   local system_image="$1" avd_dir="$avd_root/gf16k.avd"
   [[ -d "$system_image" && "$system_image" == "$cache_sdk/system-images/"* ]] ||
@@ -131,8 +121,8 @@ write_runtime_avd() {
     'avd.ini.encoding=UTF-8' \
     'abi.type=x86_64' \
     'hw.cpu.arch=x86_64' \
-    'hw.cpu.ncore=2' \
-    'hw.ramSize=6144' \
+    'hw.cpu.ncore=1' \
+    'hw.ramSize=2048' \
     'hw.lcd.width=1080' \
     'hw.lcd.height=2400' \
     'hw.lcd.density=420' \
@@ -166,8 +156,9 @@ export ADB_VENDOR_KEYS=/dev/null
 "$adb" start-server >/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
-  -no-snapshot -wipe-data -gpu software -no-metrics \
-  -cores 2 -memory 6144 -skip-adb-auth -accel on \
+  -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
+  -feature -Vulkan \
+  -cores 1 -memory 2048 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
   -vendor "$system_image/vendor.img" -no-cache \
@@ -261,7 +252,7 @@ pid="$($adb shell pidof "$package" | tr -d '\r' | awk '{print $1}')"
 "$adb" shell cmd statusbar collapse >/dev/null 2>&1 || true
 
 marker_found=false
-for ((attempt = 0; attempt < 90; attempt++)); do
+for ((attempt = 0; attempt < 30; attempt++)); do
   "$adb" shell uiautomator dump /sdcard/gf-runtime-16k.xml >/dev/null 2>&1 || true
   "$adb" exec-out cat /sdcard/gf-runtime-16k.xml \
     > "$output_root/window.xml" 2>/dev/null || true
@@ -272,22 +263,8 @@ for ((attempt = 0; attempt < 90; attempt++)); do
   fi
   sleep 1
 done
-[[ "$marker_found" == true ]] || {
-  printf 'runtime launch diagnostic for missing semantic marker: %s\n' \
-    "$marker" >&2
-  if [[ -s "$output_root/window.xml" ]]; then
-    sed 's/></>\n</g' "$output_root/window.xml" |
-      grep -oE '(text|content-desc)="[^"]*"' | tail -100 >&2 || true
-  fi
-  "$adb" shell dumpsys activity activities 2>/dev/null |
-    tr -d '\r' | grep -E 'topResumedActivity=|mResumedActivity:' |
-    tail -5 >&2 || true
-  "$adb" logcat -d -v brief 2>/dev/null |
-    grep -Ei 'FATAL EXCEPTION|Fatal signal|E/flutter|Dart Error|Unhandled Exception' |
-    tail -80 >&2 || true
-  tail -80 /work/emulator.log >&2 || true
+[[ "$marker_found" == true ]] ||
   fail "the configured semantic marker did not appear: $marker"
-}
 
 dump_ui() {
   local destination="$1"
@@ -389,10 +366,8 @@ for step in "${scenario_steps[@]}"; do
   step_xml="$scenario_step_root/$step_prefix.xml"
   step_png="$scenario_step_root/$step_prefix.png"
   dump_ui "$step_xml" || fail "could not retain UI evidence for $step_id"
-  sleep 2
   "$adb" exec-out screencap -p > "$step_png"
   [[ -s "$step_png" ]] || fail "could not retain screenshot evidence for $step_id"
-  sleep 1
   jq -cn --argjson index "$step_index" --arg id "$step_id" \
     --arg action "$step_action" --arg observed "$observed_value" \
     --arg uiFile "$step_prefix.xml" \

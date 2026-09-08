@@ -224,7 +224,7 @@ require_runtime_contract() {
     .android.abi == "x86_64" and
     .android.pageSizeBytes == 16384 and
     .android.systemImageRevision == "5" and
-    .android.emulatorRevision == "37.2.7" and
+    .android.emulatorRevision == "37.1.11" and
     .android.platformToolsRevision == "37.0.1" and
     .android.buildToolsRevision == "36.0.0" and
     (.archives | length) == 4 and
