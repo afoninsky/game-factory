@@ -156,7 +156,7 @@ export ADB_VENDOR_KEYS=/dev/null
 "$adb" start-server >/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
-  -no-snapshot -wipe-data -gpu swiftshader_indirect -no-metrics \
+  -no-snapshot -wipe-data -gpu software -no-metrics \
   -cores 2 -memory 3072 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
@@ -279,6 +279,10 @@ wait_for_semantic() {
   local deadline node bounds
   deadline=$((SECONDS + timeout_seconds))
   while ((SECONDS < deadline)); do
+    kill -0 "$emulator_pid" 2>/dev/null || {
+      tail -200 /work/emulator.log >&2 || true
+      fail "the 16 KB emulator exited during scenario step: $value"
+    }
     if dump_ui /work/current-window.xml; then
       node="$(sed 's/></>\n</g' /work/current-window.xml |
         grep -F "$value" | head -1 || true)"
