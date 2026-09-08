@@ -632,6 +632,24 @@ still on the internal track as a Draft. It records the remediation reason in the
 successor while preserving the historical state. The no-argument command still
 rejects automatic replacement of a qualified reproducible candidate.
 
+If a bounded product revision is accepted after `CANDIDATE_QUALIFIED` but the
+qualified version code is still absent from the live Play bundle and track
+inventory, preserve that candidate and explicitly open the next version with:
+
+```bash
+./tool/gf release supersede <game> \
+  --qualified-update '<single-line evidence-based reason>' \
+  --change-class <defect-presentation|balance-content|minor-mechanic> \
+  --facets <comma-separated-impact-facets>
+```
+
+This is not an automatic cleanup path. It requires a clean changed revision,
+an exact reproducible candidate baseline, the unchanged active contract, and a
+live read proving the replaced version code was never consumed. The successor
+uses the skipped code as its monotonic floor, records the complete delta for a
+`closed-test-update-review`, and reopens Android acceptance when the facets
+include `material-experience`.
+
 The normal Kubernetes runner emits an explicit unsigned release AAB. The NAS
 first performs the same package/version/target/ABI/permission/capability/16-KB
 inspection used after signing, and proves that the runner output is unsigned.

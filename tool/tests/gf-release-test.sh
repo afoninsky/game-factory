@@ -884,6 +884,12 @@ if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == generated-apks &&
 fi
 if [[ "$*" == "google play status test-game" ]]; then
   [[ "${GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE:-0}" != 1 ]] || exit 9
+  if [[ "${GF_RELEASE_TEST_PLAY_UNCONSUMED:-0}" == 1 ]]; then
+    jq -n '{tracks: [
+      {track: "alpha", releases: [{status: "completed", versionCodes: ["6"]}]}
+    ], bundles: [{versionCode: 6, sha256: ("6" * 64)}]}'
+    exit
+  fi
   if [[ "${GF_RELEASE_TEST_PLAY_PARTIAL:-}" == bundle-only ]]; then
     jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" \
       '{tracks: [], bundles: [{versionCode: 7, sha256: $sha}]}'
@@ -1027,6 +1033,7 @@ run_release() {
     GF_RELEASE_TEST_LISTING_READY="$fixture/.gf/listing-ready" \
     GF_RELEASE_TEST_LISTING_CHANGE="$fixture/.gf/listing-change" \
     GF_RELEASE_TEST_PLAY_PARTIAL="${GF_RELEASE_TEST_PLAY_PARTIAL:-}" \
+    GF_RELEASE_TEST_PLAY_UNCONSUMED="${GF_RELEASE_TEST_PLAY_UNCONSUMED:-0}" \
     GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE="${GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE:-0}" \
     GF_RELEASE_TEST_TESTERS_PARTIAL="${GF_RELEASE_TEST_TESTERS_PARTIAL:-0}" \
     GF_RELEASE_TEST_KNOWLEDGE_STATUS="${GF_RELEASE_TEST_KNOWLEDGE_STATUS:-VALID_CURRENT}" \
@@ -2480,6 +2487,55 @@ jq -e --arg head "$qualification_head" '
   .authorized == true and .action == "upload_internal" and .gitCommit == $head
 ' <<<"$qualification_authorization" >/dev/null ||
   fail 'committed candidate qualification progress invalidated upload authority'
+
+qualified_update_state_sha="$(sha256sum "$state_file" | awk '{print $1}')"
+cp -- "$fixture/games/test-game/pubspec.yaml" \
+  "$fixture/.gf/test-game-pubspec-before-qualified-update.yaml"
+assert_fails 'must not be superseded automatically' \
+  run_release supersede test-game
+printf '%s\n' 'const qualifiedCandidateUpdate = true;' >> \
+  "$fixture/games/test-game/lib/reviewed-loop.dart"
+git -C "$fixture" add games/test-game/lib/reviewed-loop.dart
+git -C "$fixture" commit -qm 'test: add verified update after candidate qualification'
+GF_RELEASE_TEST_PLAY_UNCONSUMED=1
+qualified_update="$(run_release supersede test-game \
+  --qualified-update 'accepted input and presentation revision' \
+  --change-class minor-mechanic \
+  --facets controls,material-experience,presentation-assets,product-source)"
+unset GF_RELEASE_TEST_PLAY_UNCONSUMED
+jq -e '
+  .changed == true and .classification == "AUTO_PENDING" and
+  .previousVersion == {versionName:"1.2.3",versionCode:7} and
+  .successor == {
+    versionName:"1.2.4",versionCode:8,state:"DESIGN_APPROVED",
+    stateFile:"games/test-game/docs/releases/1.2.4/release-state.json"}
+' <<<"$qualified_update" >/dev/null ||
+  fail 'qualified unpublished update did not create the expected successor'
+qualified_update_successor="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e --arg candidateCommit "$(jq -r .candidate.gitCommit "$state_file")" '
+  .state == "DESIGN_APPROVED" and .automationContract.active == false and
+  .candidate == null and .evidence.prototypeReview == null and
+  .evidence.prototypeDisposition == null and
+  .external.supersededFrom.state == "CANDIDATE_QUALIFIED" and
+  .external.supersededFrom.sourceCommit == $candidateCommit and
+  .external.supersededFrom.reason ==
+    "qualified unuploaded candidate replaced by verified bounded revision: accepted input and presentation revision" and
+  .external.closedTestUpdate.changeClass == "minor-mechanic" and
+  .external.closedTestUpdate.facets ==
+    ["controls","material-experience","presentation-assets","product-source"] and
+  .external.closedTestUpdate.baseline.gitCommit == $candidateCommit
+' "$qualified_update_successor" >/dev/null ||
+  fail 'qualified unpublished successor did not preserve the candidate baseline and reset material evidence'
+jq -e '.state == "DESIGN_APPROVED" and .versionCode == 8' \
+  <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'qualified unpublished successor is not canonically resumable'
+[[ "$(sha256sum "$state_file" | awk '{print $1}')" == "$qualified_update_state_sha" ]] ||
+  fail 'qualified unpublished update changed historical release evidence'
+rm -rf -- "$(dirname "$qualified_update_successor")"
+mv -f -- "$fixture/.gf/test-game-pubspec-before-qualified-update.yaml" \
+  "$fixture/games/test-game/pubspec.yaml"
+git -C "$fixture" revert --no-edit HEAD >/dev/null
+
 printf '\ncommitted candidate source drift\n' >> "$fixture/games/test-game/pubspec.yaml"
 git -C "$fixture" add games/test-game/pubspec.yaml
 git -C "$fixture" commit -qm 'test: introduce committed candidate source drift'

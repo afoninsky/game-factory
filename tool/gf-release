@@ -107,7 +107,7 @@ Usage:
   ./tool/gf release snapshot <game>
   ./tool/gf release authorize <game> <allowed-action> [--plan <absolute-plan>]
   ./tool/gf release console-record <game> --evidence <absolute-observation-json>
-  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> | --core-mechanic-change <reason>]
+  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --qualified-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> | --core-mechanic-change <reason>]
   ./tool/gf release plan <game> --track internal --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed  (diagnostic/recovery promotion only)
@@ -1504,8 +1504,8 @@ closed_test_update_baseline_valid() {
     sha256sum | awk '{print $1}')" || return 1
   [[ "$committed_state_sha" == "$expected_state_sha" ]] || return 1
   jq -e --argjson baseline "$baseline" '
-      (.state == "CLOSED_TEST_STARTED" or .state == "CLOSED_TEST_OBSERVING" or
-      .state == "CLOSED_TEST_COMPLETE") and
+      (.state == "CANDIDATE_QUALIFIED" or .state == "CLOSED_TEST_STARTED" or
+      .state == "CLOSED_TEST_OBSERVING" or .state == "CLOSED_TEST_COMPLETE") and
       .versionName == $baseline.versionName and
       .versionCode == $baseline.versionCode and
       .candidate.reproducible == true and
@@ -1529,6 +1529,7 @@ closed_test_update_baseline_valid() {
       "$(jq -r .contractSha256 <<<"$baseline")" ]] || return 1
   fi
   jq -e --argjson baseline "$baseline" --argjson update "$update" \
+    --arg baselineState "$(jq -r .state "$historical")" \
     --argjson materialExperience "$material_experience" '
       (.state == "DESIGN_APPROVED" or .state == "PROTOTYPE_READY" or
        .state == "PROTOTYPE_ACCEPTED" or .state == "MVP_FROZEN" or
@@ -1539,9 +1540,13 @@ closed_test_update_baseline_valid() {
       .external.supersededFrom.stateFile == $baseline.stateFile and
       .external.supersededFrom.versionName == $baseline.versionName and
       .external.supersededFrom.versionCode == $baseline.versionCode and
+      .external.supersededFrom.state == $baselineState and
       .external.supersededFrom.sourceCommit == $baseline.gitCommit and
       .external.supersededFrom.reason ==
-        ("closed-test feedback update: " + $update.reason) and
+        (if $baselineState == "CANDIDATE_QUALIFIED" then
+           "qualified unuploaded candidate replaced by verified bounded revision: " +
+             $update.reason
+         else "closed-test feedback update: " + $update.reason end) and
       .evidence.designDecision == $baseline.productEvidence.designDecision and
       (if $materialExperience then
          if .state == "DESIGN_APPROVED" then
@@ -1857,8 +1862,10 @@ validate_release_state() {
   [[ "$contains_ads" == "$expected_ads" ]] ||
     fail "Play ads posture conflicts with the approved capability profile"
   state="$(jq -r .state "$state_file")"
-  if [[ "$validation_scope" == delivered-successor &&
-    "$state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
+  if [[ ( "$validation_scope" == delivered-successor &&
+      "$state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ) ||
+    ( "$validation_scope" == qualified-predecessor &&
+      "$state" == CANDIDATE_QUALIFIED ) ]]; then
     design_baseline_commit="$(jq -r '.candidate.gitCommit // empty' "$state_file")"
     [[ "$design_baseline_commit" =~ ^[0-9a-f]{40}$ ]] ||
       fail "delivered successor validation requires an immutable candidate commit"
@@ -6171,28 +6178,60 @@ release_supersede() {
   local core_change_reason="${4:-}" successor_state=PROTOTYPE_ACCEPTED
   local update_class="${5:-}" update_facets="${6:-[]}" material_experience=false
   local classification=AUTO_PENDING supersession_reason action
+  local supersession_mode="${7:-standard}"
   local predecessor_tree previous_state_sha predecessor_source_sha previous_contract_sha
   local baseline_product_evidence
+  local validation_scope=delivered-successor
+  [[ "$supersession_mode" == qualified-update ]] &&
+    validation_scope=qualified-predecessor
   validate_automation_config
   require_current_game_knowledge "$game"
-  validate_release_state "$game" '' delivered-successor
+  validate_release_state "$game" '' "$validation_scope"
   directory="$(game_directory "$game")"
   state_file="$active_release_state_file"
   current_state="$(jq -r .state "$state_file")"
   current_version_name="$release_version_name"
   current_version_code="$release_version_code"
+  [[ "$supersession_mode" == standard ||
+    "$supersession_mode" == qualified-update ]] ||
+    fail "unknown release supersession mode"
   if [[ -n "$remediation_reason" &&
       ( -n "$update_reason" || -n "$core_change_reason" ) ]] ||
     [[ -n "$update_reason" && -n "$core_change_reason" ]]; then
     fail "choose only one supersession reason"
   fi
   case "$current_state" in
-    CANDIDATE_QUALIFIED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
-      [[ -z "$remediation_reason" && -z "$update_reason" &&
+    CANDIDATE_QUALIFIED)
+      if [[ "$supersession_mode" == qualified-update ]]; then
+        [[ -z "$remediation_reason" && -z "$core_change_reason" &&
+          -n "$update_reason" && ${#update_reason} -le 200 &&
+          "$update_reason" != *$'\n'* && "$update_reason" != *$'\r'* ]] ||
+          fail "--qualified-update requires a nonempty single-line reason of at most 200 characters"
+        closed_test_update_scope_valid "$update_class" "$update_facets" ||
+          fail "--qualified-update requires an in-contract --change-class and nonempty validated --facets"
+        material_experience="$(jq -r 'index("material-experience") != null' \
+          <<<"$update_facets")"
+        jq -e '
+            .automationContract.active == true and
+            .automationContract.authorizedThrough == "CLOSED_TEST_STARTED" and
+            .candidate.reproducible == true
+          ' "$state_file" >/dev/null ||
+          fail "qualified update requires the exact reproducible candidate and active contract"
+      else
+        [[ -z "$remediation_reason" && -z "$update_reason" &&
+          -z "$core_change_reason" ]] ||
+          fail "qualified candidate replacement requires --qualified-update"
+      fi
+      ;;
+    INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
+      [[ "$supersession_mode" == standard &&
+        -z "$remediation_reason" && -z "$update_reason" &&
         -z "$core_change_reason" ]] ||
         fail "qualified remediation is available only for an uploaded Draft candidate"
       ;;
     INTERNAL_DRAFT_PREPARED)
+      [[ "$supersession_mode" == standard ]] ||
+        fail "--qualified-update is available only for a candidate that has not reached Play"
       [[ -n "$remediation_reason" && ${#remediation_reason} -le 200 &&
         "$remediation_reason" != *$'\n'* && "$remediation_reason" != *$'\r'* ]] ||
         fail "a qualified Draft supersession requires --qualified-remediation with a single-line reason"
@@ -6204,6 +6243,8 @@ release_supersede() {
         fail "qualified remediation requires the exact reproducible candidate to remain an unpublished internal Draft"
       ;;
     CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
+      [[ "$supersession_mode" == standard ]] ||
+        fail "--qualified-update is available only for a candidate that has not reached Play"
       [[ -z "$remediation_reason" ]] ||
         fail "qualified remediation is unavailable after closed testing starts"
       if [[ -n "$core_change_reason" ]]; then
@@ -6234,7 +6275,8 @@ release_supersede() {
       ;;
     *) fail "release supersession requires an unqualified prepared candidate; found $current_state" ;;
   esac
-  if [[ "$current_state" != INTERNAL_DRAFT_PREPARED &&
+  if [[ "$supersession_mode" != qualified-update &&
+    "$current_state" != INTERNAL_DRAFT_PREPARED &&
     ! "$current_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
     jq -e '
         (.candidate == null or .candidate.reproducible != true) or
@@ -6246,6 +6288,10 @@ release_supersede() {
   fi
   require_clean_source
   require_contract_committed "$state_file"
+  if [[ "$supersession_mode" == qualified-update ]]; then
+    [[ "$(review_source_sha "$game")" != "$(jq -r '.candidate.sourceSha256 // empty' "$state_file")" ]] ||
+      fail "qualified update requires a changed current product revision"
+  fi
   [[ "$(jq -r '.external.playAppId // empty' "$state_file")" =~ ^[0-9]+$ ]] ||
     fail "release supersession requires the canonical Play app identity"
   require_current_game_knowledge "$game"
@@ -6266,8 +6312,13 @@ release_supersede() {
     ' <<<"$live_status" >/dev/null; then
     current_consumed=true
   fi
-  [[ "$current_consumed" == true ]] ||
-    fail "current version code is not present on Play; repair and requalify it instead of consuming another code"
+  if [[ "$supersession_mode" == qualified-update ]]; then
+    [[ "$current_consumed" == false ]] ||
+      fail "qualified update requires the replaced version code to be absent from Play"
+  else
+    [[ "$current_consumed" == true ]] ||
+      fail "current version code is not present on Play; repair and requalify it instead of consuming another code"
+  fi
   if ((live_max < current_version_code)); then
     live_max="$current_version_code"
   fi
@@ -6284,24 +6335,30 @@ release_supersede() {
   predecessor_tree="$(git -C "$repo_root" rev-parse 'HEAD^{tree}')"
   previous_state_sha="$(sha256sum "$state_file" | awk '{print $1}')"
   predecessor_source_sha="$(review_source_sha "$game")"
-  if [[ "$current_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
+  if [[ "$supersession_mode" == qualified-update ||
+    "$current_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
     predecessor_commit="$(jq -r '.candidate.gitCommit // empty' "$state_file")"
     predecessor_source_sha="$(jq -r '.candidate.sourceSha256 // empty' "$state_file")"
     [[ "$predecessor_commit" =~ ^[0-9a-f]{40}$ &&
       "$predecessor_source_sha" =~ ^[0-9a-f]{64}$ ]] ||
-      fail "delivered predecessor lacks an immutable candidate source baseline"
+      fail "predecessor lacks an immutable candidate source baseline"
     git -C "$repo_root" merge-base --is-ancestor "$predecessor_commit" HEAD \
       2>/dev/null ||
-      fail "delivered predecessor candidate is not an ancestor of the current revision"
+      fail "predecessor candidate is not an ancestor of the current revision"
     predecessor_tree="$(git -C "$repo_root" rev-parse "$predecessor_commit^{tree}" 2>/dev/null)" ||
-      fail "delivered predecessor candidate commit is unavailable"
+      fail "predecessor candidate commit is unavailable"
     [[ "$predecessor_tree" =~ ^[0-9a-f]{40}$ ]] ||
-      fail "delivered predecessor candidate tree is invalid"
+      fail "predecessor candidate tree is invalid"
   fi
   previous_contract_sha="$(contract_sha "$state_file")"
   baseline_product_evidence="$(jq -c \
     '.evidence | {designDecision,prototypeReview,prototypeDisposition}' "$state_file")"
-  if [[ -n "$remediation_reason" ]]; then
+  if [[ "$supersession_mode" == qualified-update ]]; then
+    supersession_reason="qualified unuploaded candidate replaced by verified bounded revision: $update_reason"
+    if [[ "$material_experience" == true ]]; then
+      successor_state=DESIGN_APPROVED
+    fi
+  elif [[ -n "$remediation_reason" ]]; then
     supersession_reason="qualified unpublished Draft invalidated for remediation: $remediation_reason"
   elif [[ -n "$core_change_reason" ]]; then
     supersession_reason="core-mechanic change requires renewed design and prototype approval: $core_change_reason"
@@ -6467,8 +6524,8 @@ release_supersede_command() {
       acquire_release_lock "$game"
       release_supersede "$game" '' '' "$reason"
       ;;
-    --closed-test-update)
-      (($# >= 7)) || fail "--closed-test-update requires a reason, --change-class, and --facets"
+    --qualified-update|--closed-test-update)
+      (($# >= 7)) || fail "$mode requires a reason, --change-class, and --facets"
       shift 3
       while (($# > 0)); do
         case "$1" in
@@ -6484,21 +6541,26 @@ release_supersede_command() {
             facets_csv="$2"
             shift 2
             ;;
-          *) fail "unknown closed-test update option: $1" ;;
+          *) fail "unknown $mode option: $1" ;;
         esac
       done
       [[ -n "$change_class" && -n "$facets_csv" ]] ||
-        fail "--closed-test-update requires a reason, --change-class, and --facets"
+        fail "$mode requires a reason, --change-class, and --facets"
       [[ "$facets_csv" =~ ^[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$ ]] ||
         fail "--facets must be a comma-separated list of lowercase identifiers"
       facets_json="$(jq -Rn --arg value "$facets_csv" '$value | split(",") | unique')"
       closed_test_update_scope_valid "$change_class" "$facets_json" ||
-        fail "closed-test update class/facets are invalid or exceed the unchanged release contract"
+        fail "$mode class/facets are invalid or exceed the unchanged release contract"
       acquire_release_lock "$game"
-      release_supersede "$game" '' "$reason" '' "$change_class" "$facets_json"
+      if [[ "$mode" == --qualified-update ]]; then
+        release_supersede "$game" '' "$reason" '' "$change_class" \
+          "$facets_json" qualified-update
+      else
+        release_supersede "$game" '' "$reason" '' "$change_class" "$facets_json"
+      fi
       ;;
     *)
-      fail "supersede requires optional --qualified-remediation, --closed-test-update, or --core-mechanic-change mode"
+      fail "supersede requires optional --qualified-remediation, --qualified-update, --closed-test-update, or --core-mechanic-change mode"
       ;;
   esac
 }
