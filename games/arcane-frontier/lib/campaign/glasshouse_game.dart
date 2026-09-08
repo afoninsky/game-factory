@@ -5,11 +5,10 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../game/laboratory.dart' show Cell, Direction;
 import 'campaign_content.dart';
 import 'campaign_model.dart';
 import 'campaign_session.dart';
-import 'glasshouse_environment.dart';
+import '../location_presentation/production.dart';
 
 /// Camera coordinates never enter the campaign save or perception rules.
 class GlasshouseCamera {
@@ -44,17 +43,17 @@ class GlasshouseGame extends FlameGame {
     _changed();
   }
   final CampaignSession session;
+  final biome = productionBiomes.require('buried-glasshouse');
   final view = GlasshouseCamera();
   final Map<String, ui.Image> _art = {};
-  GlasshouseEnvironment? _environment;
+  LocationRenderer? _environment;
   final environmentStage =
       switch (Uri.base.queryParameters['glasshouse-stage']) {
-        'base' => GlasshouseEnvironmentStage.base,
-        'architecture' => GlasshouseEnvironmentStage.architecture,
-        _ => GlasshouseEnvironmentStage.complete,
+        'base' => SceneStage.base,
+        'architecture' => SceneStage.architecture,
+        _ => SceneStage.complete,
       };
-  bool get diagnosticEnvironment =>
-      environmentStage != GlasshouseEnvironmentStage.complete;
+  bool get diagnosticEnvironment => environmentStage != SceneStage.complete;
   CampaignState? _previous, _current;
   CampaignPreview? preview;
   CampaignCommand? command;
@@ -104,17 +103,15 @@ class GlasshouseGame extends FlameGame {
         'glasshouse_basin',
         'glasshouse_record',
         'entrance',
-        'glasshouse_floor_continuous',
-        'glasshouse_wall_continuous',
-        'glasshouse_canopy_continuous',
-        'seamless_study/ivy',
-        'seamless_study/fern',
         'specimen',
         'fuel',
         'spent',
+        ...biome.assets.keys,
       ]) {
         if (_art.containsKey(name)) continue;
-        final data = await rootBundle.load('assets/images/$name.png');
+        final data = await rootBundle.load(
+          biome.assets[name]?.path ?? 'assets/images/$name.png',
+        );
         final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
         final image = (await codec.getNextFrame()).image;
         codec.dispose();
@@ -126,7 +123,20 @@ class GlasshouseGame extends FlameGame {
       }
       final layers = session.pack!.locations[CampaignSiteId.glasshouse]!.layers;
       _environment?.dispose();
-      _environment = GlasshouseEnvironment(layers, _art);
+      _environment = createGlasshousePresentation(
+        biomeId: biome.id,
+        layers: layers,
+        images: _art,
+        objectFootprints: {
+          for (final p
+              in session
+                  .pack!
+                  .locations[CampaignSiteId.glasshouse]!
+                  .points
+                  .values)
+            p.id: {p.cell},
+        },
+      );
       assetError = null;
       assetsReady = true;
     } catch (_) {
@@ -180,7 +190,7 @@ class GlasshouseGame extends FlameGame {
           pointPresent(state, p) &&
           !['researcher', 'inhabitant', 'sentinel'].contains(p.kind),
     )) {
-      final center = point(p.cell) * 32;
+      final center = _environment!.plan.objects[p.id]!.anchor;
       hits.add((p.cell, Rect.fromLTWH(center.dx - 17, center.dy - 24, 34, 36)));
     }
     hits.sort((a, b) => b.$1.y.compareTo(a.$1.y));
@@ -236,55 +246,54 @@ class GlasshouseGame extends FlameGame {
         dashed: true,
       );
     }
-    final rows = location.layers.location.rows;
-    for (var y = 0; y < rows; y++) {
-      if (location.construction.exit.y == y &&
-          visible.contains(location.construction.exit)) {
-        _sprite(canvas, 'entrance', point(location.construction.exit) * 32, 32);
-        _label(
-          canvas,
-          point(location.construction.exit) * 32 + const Offset(0, -26),
-          'REFUGE',
-          const Color(0xffe9dcac),
-        );
-      }
-
-      // Ground effects belong beneath the feet of actors and objects.
-      for (final p in location.points.values.where((p) => p.cell.y == y)) {
-        if (!visible.contains(p.cell) || !pointPresent(state, p)) continue;
-        if (p.kind == 'water') _basin(canvas, p, state);
-      }
-      for (final p in location.points.values.where((p) => p.cell.y == y)) {
-        if (!visible.contains(p.cell) || !pointPresent(state, p)) continue;
-        _object(canvas, p, state);
-      }
-      for (final actor in state.actors.values.where(
-        (a) =>
-            a.alive &&
-            a.site == state.site &&
-            a.cell.y == y &&
-            visible.contains(a.cell),
-      )) {
-        final position = point(actor.cell) * 32;
-        if (actor.kind == 'sentinel') {
-          _sprite(canvas, 'glasshouse_sentinel', position, 61);
-        } else if (actor.id == 'mera') {
-          _sprite(canvas, 'mera', position, 57);
-        } else {
-          _sprite(canvas, 'glasshouse_warden', position, 57);
-        }
-      }
-      if (state.player.y == y) {
-        _sheet(
-          canvas,
+    final content = <SceneContent>[
+      SceneContent(
+        supports: [location.construction.exit],
+        draw: (c) {
+          _sprite(c, 'entrance', point(location.construction.exit) * 32, 32);
+          _label(
+            c,
+            point(location.construction.exit) * 32 + const Offset(0, -26),
+            'REFUGE',
+            const Color(0xffe9dcac),
+          );
+        },
+      ),
+      for (final p in location.points.values)
+        if (pointPresent(state, p) && p.kind == 'water')
+          SceneContent(supports: [p.cell], draw: (c) => _basin(c, p, state)),
+      for (final p in location.points.values)
+        if (pointPresent(state, p))
+          SceneContent(supports: [p.cell], draw: (c) => _object(c, p, state)),
+      for (final actor in state.actors.values)
+        if (actor.alive && actor.site == state.site)
+          SceneContent(
+            supports: [actor.cell],
+            draw: (c) {
+              _sprite(
+                c,
+                actor.kind == 'sentinel'
+                    ? 'glasshouse_sentinel'
+                    : actor.id == 'mera'
+                    ? 'mera'
+                    : 'glasshouse_warden',
+                point(actor.cell) * 32,
+                actor.kind == 'sentinel' ? 61 : 57,
+              );
+            },
+          ),
+      SceneContent(
+        supports: [state.player],
+        draw: (c) => _sheet(
+          c,
           'researcher_${_facing.name}_motion',
           view.player * 32,
           61,
           _elapsed < 1 && !reducedMotion,
-        );
-      }
-      _environment!.paintForeground(canvas, y);
-    }
+        ),
+      ),
+    ];
+    _environment!.paintContent(canvas, content);
     if (state.sigilSite == state.site &&
         state.sigilCell != null &&
         visible.contains(state.sigilCell)) {
@@ -375,7 +384,7 @@ class GlasshouseGame extends FlameGame {
   }
 
   void _object(Canvas c, BoundPoint p, CampaignState s) {
-    final at = point(p.cell) * 32;
+    final at = _environment!.plan.objects[p.id]!.anchor;
     switch (p.kind) {
       case 'researcher':
       case 'inhabitant':
@@ -410,7 +419,7 @@ class GlasshouseGame extends FlameGame {
   }
 
   void _basin(Canvas c, BoundPoint p, CampaignState s) {
-    final at = point(p.cell) * 32;
+    final at = _environment!.plan.objects[p.id]!.anchor;
     _sprite(c, 'glasshouse_basin', at, 25);
     if (s.frozenWater.contains(p.id)) {
       final r = Rect.fromCenter(

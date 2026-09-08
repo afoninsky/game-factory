@@ -1,3 +1,8 @@
+Production location presentation uses the biome-neutral `LocationRenderer`.
+See [the authoring contract](docs/implementation/location-authoring.md) and
+[framework handoff](docs/implementation/location-presentation-handoff.md).
+Explicit biome selection is required. The atlas study remains diagnostic.
+
 # Arcane Frontier
 
 Start with the [game index](docs/design/brief.md) and
@@ -16,7 +21,7 @@ Conservatory training and its saves remain separately available.
 This personal noncommercial project has no Google Play publishing authorization.
 The 0.2.0 evidence and owner test instructions are in
 [first-expedition evidence](docs/evidence/first-expedition/verification.md).
-The current owner disposition and presentation criteria are in
+The historical presentation rejection and its criteria are in
 [gameplay scene feedback](docs/design/gameplay-scene-feedback.md); consult the
 [scoped evidence invalidation](docs/evidence/presentation-correction/impact-assessment.json)
 before reusing the historical presentation review.
@@ -30,7 +35,7 @@ The current owner disposition, placement debt and scope limits are in
 
 The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
 Use the [reusable authoring guide](docs/implementation/location-authoring.md) to
-create and verify branching, loop or spine locations from the same cell kit.
+use branching, loop or spine geometry with an explicitly selected production biome.
 `/#/conservatory-study` reproduces the accepted branching seed 41 slice and lets
 agents select the two additional proven families;
 `/#/art-study` exposes neutral branching/loop/spine diagnostics. These isolated

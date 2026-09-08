@@ -1,0 +1,25 @@
+{
+  "kind": "framework-workflow-completion",
+  "game": "arcane-frontier",
+  "goalId": "arcane-frontier-db4e581c6547b900",
+  "status": "COMPLETED",
+  "phase": "VERIFIED",
+  "outcome": "playable-verified",
+  "targetReached": true,
+  "nextAction": null,
+  "verificationReceipt": {
+    "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-db4e581c6547b900/verification-79e1a31a4f4ece2cf4045cafde0a8312a057148190d40dfe82f500b523156a0d.json",
+    "sha256": "79e1a31a4f4ece2cf4045cafde0a8312a057148190d40dfe82f500b523156a0d"
+  },
+  "classification": "defect-presentation",
+  "facets": [
+    "presentation-assets",
+    "product-source"
+  ],
+  "scope": "Reusable framework and handoff only",
+  "androidAcceptance": false,
+  "releaseWorkStarted": false,
+  "newProductionBiomes": [],
+  "priorOwnerAcceptanceGoal": "arcane-frontier-0134718d90611932",
+  "priorAcceptanceAndRejectionsPreserved": true
+}

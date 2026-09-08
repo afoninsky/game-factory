@@ -9,6 +9,8 @@ import 'grid_location.dart';
 
 enum ConservatoryView { structure, environment, finalView, atlas }
 
+/// Authoring/diagnostic atlas path, not the production renderer for new locations.
+/// Use location_presentation/core/renderer.dart for gameplay final surfaces.
 class ConservatoryPainter extends CustomPainter {
   ConservatoryPainter({
     required this.layers,

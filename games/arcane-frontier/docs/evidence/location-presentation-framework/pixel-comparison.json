@@ -1,0 +1,29 @@
+[
+  {
+    "file": "A-base-materials.png",
+    "width": 390,
+    "height": 844,
+    "baselineSha256": "d8134a5377b688e6509039a66e738f00c2c8f178d9bd3b719a6381944bd9bab0",
+    "sha256": "d8134a5377b688e6509039a66e738f00c2c8f178d9bd3b719a6381944bd9bab0",
+    "differentPixels": 0,
+    "maximumChannelDifference": 0
+  },
+  {
+    "file": "B-connected-architecture.png",
+    "width": 390,
+    "height": 844,
+    "baselineSha256": "d2b00600c9f4ea74b7a84a4e5913a12e35f2d11d78865926a1d7404749c8da40",
+    "sha256": "d2b00600c9f4ea74b7a84a4e5913a12e35f2d11d78865926a1d7404749c8da40",
+    "differentPixels": 0,
+    "maximumChannelDifference": 0
+  },
+  {
+    "file": "C-production.png",
+    "width": 390,
+    "height": 844,
+    "baselineSha256": "bad2333c219347de88caaa9466e9a83cc0ec747ff12b8e40f99d5585379a5c48",
+    "sha256": "bad2333c219347de88caaa9466e9a83cc0ec747ff12b8e40f99d5585379a5c48",
+    "differentPixels": 0,
+    "maximumChannelDifference": 0
+  }
+]

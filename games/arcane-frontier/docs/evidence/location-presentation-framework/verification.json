@@ -1,0 +1,120 @@
+{
+  "kind": "reusable-location-presentation-verification",
+  "classification": "defect-presentation",
+  "goalId": "arcane-frontier-db4e581c6547b900",
+  "target": "playable-verified",
+  "result": "PASS",
+  "criteriaNoteId": "games-factory:arcane-frontier:location-presentation-framework",
+  "criteriaSha256": "0e3a9413bd0b75163dc4ab43b3a7659eacc3fdbc03cc44d5a504209caaea90ea",
+  "productSourceSha256": "ced0eb6388844f2f8bb65ef871c6f1837f02ed906f27bdd7fdb7931f0b1059a6",
+  "webSourceSha256": "92cded1d4ef3f994b935cacdf280dd337205e512c0fac660d532eced313a3846",
+  "buildSourceArchiveSha256": "01ee0a977412ea9b5f3d349525b88b6d55d460bc62748c9bf86670cec77b62e9",
+  "productionEntryPoint": "games/arcane-frontier/lib/location_presentation/core/renderer.dart:LocationRenderer",
+  "registeredProductionBiomes": [
+    "buried-glasshouse"
+  ],
+  "testOnlyBiomes": [
+    "test-salt-foundry"
+  ],
+  "sourceFiles": {
+    "games/arcane-frontier/lib/location_presentation/production.dart": "129a36b2d80903a2f4b467bce375bf2ef27371267b93430cfdde11bdaddb8704",
+    "games/arcane-frontier/lib/location_presentation/adapters/grid_scene_geometry.dart": "9b618301dca15ccaff1ace6c2ac7a7c970a4d7aab9d361699bd1ea362be55527",
+    "games/arcane-frontier/lib/location_presentation/core/renderer.dart": "bb15784836b0cc00e6cbc03335a76506039205e25cdd7049e1a11348c704b2e2",
+    "games/arcane-frontier/lib/location_presentation/core/biome.dart": "0bb598e90231dcab687d0c0e387fbc417c713a6e98a066db13a0b2c855315a67",
+    "games/arcane-frontier/lib/location_presentation/core/geometry.dart": "1865f0237a5678f56ae34e8c1d8ea1bbb5fec103ab9e9172b411153e6c5aa35f",
+    "games/arcane-frontier/lib/location_presentation/core/plan.dart": "259c1e8b822d34154b80d217c26171414f8d1fe7d2b786cb6b037dc8d9d6af25",
+    "games/arcane-frontier/lib/location_presentation/biomes/glasshouse.dart": "4333606ba4d36ba882fa6396a004de4bed9c3210a27810730827433195ee074f",
+    "games/arcane-frontier/lib/location_presentation/biomes/glasshouse_plan.dart": "25acb942e6b20768d841b00e7c793f585b0a25bf8d19d2cc0c1e8c6425d8cd34"
+  },
+  "gameConsumer": {
+    "path": "games/arcane-frontier/lib/campaign/glasshouse_game.dart",
+    "sha256": "9d09b65f0df755f8916d703d5e8436b0d460a282340c9d2c200a310066c00b20"
+  },
+  "acceptedBaseline": {
+    "sourceCommit": "053e8a7716bf91719cf48e4f99f36d1d8b699349",
+    "ownerAcceptance": {
+      "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/owner-acceptance.json",
+      "sha256": "f877fc26b326c211fbdd86e3ce411e6c73b9c1517d49c54e78de7d0505403c4c"
+    },
+    "preservation": "All three new 390x844 production A/B/C captures are byte-identical to the owner-accepted captures. No replacement owner disposition manufactured.",
+    "captureComparison": {
+      "path": "games/arcane-frontier/docs/evidence/location-presentation-framework/pixel-comparison.json",
+      "sha256": "bbdf510b74c83a168cb3f442f93fc1b7ae180c098fb872f4c0c6d1a137ec81e6"
+    }
+  },
+  "captureReport": {
+    "path": "games/arcane-frontier/docs/evidence/location-presentation-framework/capture-report.json",
+    "sha256": "b56eca9727bc8949acddc805da63f1a370e2174d06da65d96cdf311e112e6bae"
+  },
+  "checks": {
+    "path": "games/arcane-frontier/docs/evidence/location-presentation-framework/checks.json",
+    "sha256": "454bd86a33d41e778e59312fa2337d7b5a5ce7b4a5b4bd6e40002b96244c9948"
+  },
+  "independentReview": {
+    "path": "games/arcane-frontier/docs/evidence/location-presentation-framework/independent-review.json",
+    "sha256": "68397a02d6eb29dc107df3bc268738c5b9d2a99d05b600d2a87cb110aa3f7dd7"
+  },
+  "preservedSource": {
+    "games/arcane-frontier/lib/campaign/campaign_model.dart": {
+      "sha256": "8dfd0ddff0c4c115d75fec5980f4200b4b5ebd60fdb240b0eeb0c02cd3b2311a",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/campaign/campaign_content.dart": {
+      "sha256": "4ffeeb5ece1246548be66e50a5fd2de145a2239141ae9ae22c3a07669066c472",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/campaign/campaign_session.dart": {
+      "sha256": "09622458fc44b990e66086443c383152e238e5f69810750fddca8b24357ee815",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/location_framework/grid_location.dart": {
+      "sha256": "728f83c233f983cb0687fecf9005121398f3e74dab80ed7b5bddc6f06d2056ae",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/location_framework/conservatory_layers.dart": {
+      "sha256": "748779a92cccbcfe1b026ecaffde9f42c338db963bb2109f611cd597891679d3",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/location_framework/game_location_adapter.dart": {
+      "sha256": "cad967888655600d3ced344b56b73f0191da14cdd8f66b59329bd5457627bb40",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/ui/campaign_screen.dart": {
+      "sha256": "d4808fe5bfa5a1385d46f27dc6a5daf8688490737830ca9fc18481a2c50e9fc1",
+      "identicalToAcceptedSource": true
+    },
+    "games/arcane-frontier/lib/platform/campaign_save_store.dart": {
+      "sha256": "8e102ac1cc585b7af446d1289e487633d444f39051f0581fc5daab9012a50c52",
+      "identicalToAcceptedSource": true
+    },
+    "GlasshouseCamera": {
+      "sha256": "2f53c8f02dcd17f9858b8b8a1fd08857d50a634ef4837c15b6383fe765062d75",
+      "identicalToAcceptedSource": true
+    }
+  },
+  "allBundledAssetsUnchanged": true,
+  "evidenceInvalidation": {
+    "biomeOnly": "Affected biome visual/assets evidence only",
+    "placement": "Placement determinism, clearance, depth and affected biome captures",
+    "core": "Core evidence and every registered production biome review; current inventory contains only buried-glasshouse",
+    "preserved": "Historical rejected results and original scoped owner PASS, authoritative rules, quests, topology, persistence and camera/UI"
+  },
+  "limits": [
+    "One production biome; the second fixture exists only in tests",
+    "Single-elevation orthographic south-facing construction and straight cardinal apertures",
+    "One ground and one structural material plus continuous/supported treatments; semantic multi-material regions require a contract extension",
+    "Placement validates ground footprints; automatic aesthetic/pixel-occlusion avoidance is not implemented",
+    "Object and decorative composition remains open nonblocking presentation debt",
+    "Android debug compile only, no device acceptance; no release approval or fun/balance evidence"
+  ],
+  "handoff": "games/arcane-frontier/docs/implementation/location-presentation-handoff.md",
+  "authoringContract": {
+    "games/arcane-frontier/AGENTS.md": "488fd6e6c0bda8c60d1fc66d537d5d9778efa222ec37dbac80bb912a667a1e89",
+    "games/arcane-frontier/docs/implementation/location-authoring.md": "a21dcaed52c7f76a17094625fc908b56411135b5f19be9290903109c91ea1b9c",
+    "games/arcane-frontier/docs/implementation/location-presentation-handoff.md": "97b8653af9d0a12e4a563f64aaf3e075261f70d4fef934f016b9a281c3389cf6"
+  },
+  "distinguishingTests": {
+    "games/arcane-frontier/test/location_presentation/test_biome.dart": "459e37bfc59357a884986823e6b7f52f5019a9307bb8d171fe4475177f6a6a11",
+    "games/arcane-frontier/test/location_presentation/renderer_test.dart": "469898200ab50a6aa2b8b358c4630e7f7c1f20c2da147295357b2f27c3efb537"
+  }
+}

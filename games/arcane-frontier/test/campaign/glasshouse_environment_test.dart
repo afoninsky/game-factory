@@ -1,4 +1,4 @@
-import 'package:arcane_frontier/campaign/glasshouse_environment.dart';
+import 'package:arcane_frontier/location_presentation/core/geometry.dart';
 import 'package:arcane_frontier/location_framework/conservatory_layers.dart';
 import 'package:arcane_frontier/location_framework/grid_location.dart';
 import 'package:flutter_test/flutter_test.dart';

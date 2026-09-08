@@ -22,6 +22,8 @@ enum TileLayer { floor, wall, pipe, root }
 
 /// One-cell kit. All connected profiles reach the exact cell boundary.
 /// Cosmetic variants are confined to the interior, leaving seams invariant.
+/// Authoring/diagnostic atlas path, not the production renderer for new locations.
+/// Use location_presentation/core/renderer.dart for gameplay final surfaces.
 class GridTilePainter {
   static const unit = 32.0;
   static const floorColor = Color(0xffe6e5dc);

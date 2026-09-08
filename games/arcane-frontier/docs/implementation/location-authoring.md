@@ -1,146 +1,210 @@
-# Reusable location authoring
+# Production location presentation
 
-This is the fresh-agent entry point for building a Buried Conservatory location
-without chat history or retired artifacts. The accepted branching seed-41
-foundation and its provenance remain in the
-[finalized handoff](location-framework-handoff.md). Current product authorization
-is located by [the design pointer](../design/location-authoring.md).
+Start here when adding an **approved** location or biome. The production entry
+point is `lib/location_presentation/core/renderer.dart: LocationRenderer`,
+exported by `lib/location_presentation/production.dart`. The registry in that
+file contains **one** production biome, `buried-glasshouse`. There is no default.
+A missing or unregistered biome ID throws. The Glasshouse is one visual recipe,
+not a style template that future locations inherit.
 
-The authoring path is deliberately bounded: one 23×30 cell grid, chamber/gallery
-modules, branching/loop/spine topology families, the accepted 328-entry
-single-cell Conservatory atlas and decorative layers that never change collision.
-It is reusable within that contract; it is not an unrestricted dungeon grammar.
+The current scope is a reusable rendering framework. A new production biome,
+location or gameplay change still needs its own scoped authorization and visual
+review. The test-only salt-foundry fixture is reuse evidence, not game content.
 
-## Create a location
+## Inputs and ownership
 
-Choose a topology family and seed, then generate one authoritative construction:
+| Input | Owner and contents | Must never contain |
+| --- | --- | --- |
+| `SceneGeometry` | Snapshot of authoritative ground, structure, walk, collision, reciprocal doorway banks, reserved routes, interaction clearance and object footprints | Visual choices or repaired navigation |
+| `BiomeDefinition` | Explicit ID, bundled assets, world materials, construction style, visibility/atmosphere settings and supported capabilities | A campaign, location layout, seed or placed instances |
+| `LocationVisualPlan` | Deterministically compiled location surface recipes, supported path segments, decoration footings and object anchors | Mutable gameplay state, painting-time randomness or collision edits |
+| `SceneContent` | Visible dynamic actors/objects/effects with authoritative supports and pure drawing callbacks | Alternate visibility or navigation rules |
+| Decoded images | Caller-owned images keyed by the biome asset manifest | Implicit fallback assets |
+
+`adapters/grid_scene_geometry.dart: sceneGeometryFromGrid` snapshots the accepted
+`GridLocation`. It includes reserved circulation, entry/exit route, fixture
+approaches and both doorway banks as protected footprints. The location adapter
+must also supply **all** authoritative object footprints and any additional
+interaction clearance. It never constructs or repairs walk/collision data.
+
+The existing campaign adapter `createGlasshousePresentation` takes an explicit
+biome ID and the existing Conservatory layers. It assembles Glasshouse geometry
+and calls `biomes/glasshouse_plan.dart: planGlasshouse`. Other biomes use their own
+planner with `LocationRenderer` directly; they must not copy this adapter's
+Conservatory inputs or the renderer. The campaign's current Glasshouse consumer
+is `lib/campaign/glasshouse_game.dart`.
 
 ```dart
-final layers = ConservatoryLayers.generate(
-  family: LocationFamily.loop,
-  seed: 41,
+final biome = registry.require(locationSpec.biomeId); // no fallback
+final geometry = sceneGeometryFromGrid(
+  authoritativeLocation,
+  objectFootprints: authoritativeObjectFootprints,
+  interactionClearance: authoritativeInteractionClearance,
 );
-
-final location = layers.location;
-final path = location.path(location.entry, location.exit);
-final reached = location.floodFill();
-if (location.diagnostics.isNotEmpty || layers.diagnostics.isNotEmpty) {
-  throw StateError('Rejected authored location');
-}
+final plan = compileLocationVisualPlan(geometry, biome, visualSeed);
+final renderer = LocationRenderer(
+  geometry: geometry, biome: biome, plan: plan, images: decodedBiomeAssets,
+);
+// In the real game's render loop, using its unchanged perception reducer:
+renderer.updateKnowledge(visibleCells, rememberedCells);
+renderer.paint(canvas, SceneStage.complete);
+renderer.paintContent(canvas, dynamicContent);
+// Draw targeting/threat information and UI above the scene.
+// On teardown: renderer.dispose(), then dispose the caller-owned images.
 ```
 
-Use `LocationFamily.branching`, `loop` or `spine`. Seeds reflect the fixed macro
-embedding and vary safe object/material choices; they do not invent a fourth
-topology. `ConservatoryLayers.golden()` remains an exact compatibility alias for
-branching seed 41.
+`compileLocationVisualPlan`, the registry and location specification above are
+caller-supplied names, not hidden factory defaults. Camera transforms and UI
+remain game-owned. Ordinary play shows no rule grid; targeting/threat overlays
+are temporary. The production camera and compact HUD are not authoring surfaces.
 
-The generator owns the order of operations: graph, socketed modules, floor/wall
-masks, reserved circulation, installed fixtures and systems, whole-obstacle
-admission, final walk/collision derivation, then one-cell decoration. Do not
-maintain a parallel art navigation map or clear collision after placing art.
+## Compositor contract
 
-## Render and inspect
+All geometry uses orthographic world coordinates, 32 units per rule cell. The
+camera independently chooses screen scale. Connected row runs become unioned
+paths with preserved holes, inward corners, outward corners and interrupted
+wall endings. Image shaders sample **world coordinates across entire regions**;
+never map an entire material image into each gameplay cell. Material periods,
+rotation and offsets are biome choices.
 
-Load one `ConservatoryTileKit`, retain it for the screen lifetime and render all
-families through `ConservatoryPainter`. The same painter exposes `structure`,
-`environment` and `finalView`; those are review layers over identical gameplay
-truth, not separate scenes. The atlas manifest supplies padded source rectangles.
-Never infer unpadded 64-pixel atlas strides and never substitute a room image.
+A single-elevation south-facing extrusion builds connected faces and caps.
+Straight reciprocal cardinal doorways get thresholds, jambs and a configurable
+quadratic lintel (zero curve/skew gives a flat lintel). Contact shadows use the
+connected known structural contour. There are no per-cell shadow strips.
 
-The isolated route accepts query parameters and also provides 48-logical-pixel
-family, camera and fixture controls:
+Static base materials are cached once. Known architecture, supported details,
+foreground rows and the inward visibility contour rebuild only when the union
+of visible and remembered cells changes. Changing visibility within that union
+updates memory dimming without rebuilding static pictures. Repeated identical
+knowledge or camera-only movement reuses the caches. `cacheStats` exposes counts
+for verification. Dispose is idempotent; use after disposal fails. Images are
+borrowed; cached pictures and material shaders are renderer-owned. Drawing errors dispose the
+partially rebuilt renderer and propagate instead of leaving stale cached art.
 
-```text
-/#/conservatory-study?family=loop&seed=41&view=finalView
-/#/conservatory-study?family=spine&seed=41&view=environment
-/#/conservatory-study?family=branching&seed=41&view=structure
-```
+The combined knowledge mask clips exactly to known cells and softens **inward**.
+Unknown walls, doors, path endpoints and decoration supports are filtered before
+projecting their faces, shadows or overhang. Dynamic content requires every
+support to be currently visible; remembered static art does not expose remembered
+actors. Background atmosphere must be topology-independent. Base surface recipes
+are material variation only: never encode hidden objects, doors or threats into
+them. Such information belongs in supported paths, decorations or dynamic content.
 
-This route is the authoring/review surface. It remains separate from the default
-training presentation and its save lifecycle.
+Depth order is base/architecture/details, then ascending footing rows. Within a
+row, dynamic content retains input order; known foreground architecture and
+static decoration follow it. The game submits ground effects before objects,
+actors and player within each row. A whole doorway uses the southernmost cell of its authored
+bank as its depth footing, independent of bank iteration order. Foreground architecture can cover northern
+actors; southern actors paint in front. Temporary effects and UI follow the
+world. Tall artwork anchors to its ground footing, never its image center.
 
-## Game-facing construction boundary
+## Placement and assets
 
-When a future approved gameplay location needs the authored geometry, convert
-the same layers rather than copying their masks:
+Planning runs once from explicit immutable inputs and a seeded random source.
+Store final anchors, sizes, rotations, supports and drawing recipes in the plan.
+Never use time, global randomness or painting order to place decoration. The
+accepted Glasshouse recipe preserves its original seeded placements exactly.
 
-```dart
-final construction = ConservatoryGameLocationAdapter.fromLayers(layers);
-```
+Static decoration dresses existing collision footprints. Validation rejects
+footings outside collision, on protected routes, doorway banks, object footprints
+or interaction clearance. Each object has exactly one immutable footprint and
+an anchor inside that footprint; duplicate IDs and moved anchors fail. Static
+art cannot add collision. Future placement revisions replace a planner/plan,
+not geometry or the compositor. Biome planners must report rejected candidate
+placements or fail; they must not silently move gameplay objects to make art fit.
 
-`GameLocationConstruction` exposes game `Terrain`, solid `Feature` entries,
-authoritative walk/collision sets, entry/exit and mounted interaction points.
-Its constructor independently rejects disconnected movement, mask drift,
-walkable collision and unreachable or unsupported interactions. The adapter does
-not create `LabState`, actors, objectives, saves or a renderer, so this seam is
-connected for later game construction without selecting an unapproved production
-replacement.
+Footprint clearance is **ground-space clearance**. A sprite's above-ground
+projection can overhang its footing, subject to knowledge and depth ordering.
+Automatic pixel-level occlusion avoidance, aesthetic clutter scoring and dynamic
+object relocation are not implemented. Object/decorative composition remains
+known presentation debt; this framework does not claim to solve it.
 
-The first expedition is the first production consumer of this seam. Its
-`CampaignPack` binds roles to reachable semantic anchors, never pixels:
+`BiomeAsset` declares each key, explicit `assets/...` bundle path and role
+(`material` or `cutout`). Materials require finite positive world dimensions and
+finite transforms. They use mirrored world tiling; source images must support
+that repeat without a visible stamp. Material assets must provide opaque coverage
+for an opaque backdrop; decoded images and cutout alpha must be checked during
+asset review. No material embeds actors, gameplay objects, the rule grid or a
+whole room. Cutout sprites need a consistent ground anchor and transparent
+padding; height, bottom overlap, mirror, rotation and shadow are explicit recipe
+parameters. Missing declarations or decoded assets fail, never fall back.
 
-```dart
-final manifest = CampaignGenerator.generate(seed);
-final pack = CampaignPack(manifest);
-final court = pack.locations[CampaignSiteId.serviceCourt]!;
-if (pack.diagnostics.isNotEmpty) throw StateError(pack.diagnostics.join('\n'));
-```
+Pure `SceneDrawing` implementations may add a biome's own material variation,
+transitions, lighting, atmosphere and decoration. They must declare asset keys,
+validate their inputs, balance canvas saves/restores, avoid mutable state and
+respect their stage/support contract. They cannot inspect campaign state or
+create/dispose shared resources while painting. A new drawing recipe does not
+justify a compositor fork.
 
-The refuge uses branching geometry, the glasshouse loop geometry and the court
-spine geometry. `BoundPoint` assigns inhabitants, material units, records,
-mechanisms and the movable weight only after construction. Every point must be
-unique, on the authoritative walk set and reachable from entry. Dynamic blockers
-(closed gate, timber, weight and the living specimen) are then layered by the
-campaign reducer without changing the structural masks. Horizontal transforms
-convert display/input coordinates at this boundary; authoritative saved cells
-remain in authored coordinates.
+## Supported limits and extension rules
 
-## Structural and visual admission rules
+- Rectangular cell coordinates, 1–128 columns/rows, one elevation and the
+  orthographic south-facing projection. The accepted generated layouts remain
+  23×30 branching, loop and spine; the renderer does not generate new topology.
+- One ground and one structural material per biome, with arbitrary continuous
+  clipped overlays and supported path transitions. Multiple semantic material
+  regions need an explicit geometry/plan contract extension first.
+- Straight contiguous reciprocal cardinal doorways and one configured
+  construction style per biome. Isometric projection, curved/discontinuous
+  apertures, bridges, stacked floors, arbitrary 3D lighting and per-door styles
+  are unsupported. Do not fake them with decoration. Validation rejects unsupported
+  projection/apertures and invalid dimensions/capabilities.
+- Static cached architecture and decoration. Dynamic gameplay objects stay in
+  `SceneContent`; destructible structural topology requires a new immutable
+  geometry/renderer instance and a separately approved gameplay contract.
+- Supported paths require complete knowledge of their declared supports.
+  New information-bearing primitives must declare their full supports and get
+  secrecy/depth tests. Unrestricted material overlays cannot substitute for them.
 
-- Every planned graph edge must be the exact reconstructed inter-module
-  adjacency and own one reciprocal three-cell socket/door seam.
-- `walk` is movement truth. Walls, installed bodies, obstacles and void are not
-  walkable. Every final walk cell, the exit and both approaches must be reached
-  by the same cardinal flood fill.
-- Obstacles are admitted as whole footprints only before final collision is
-  published. They may not touch reserved circulation or fixture approaches.
-- Pipes and roots are separate connected typed systems. Fixtures terminate the
-  pipe through matching profile, width, elevation and direction.
-- Trellis/glazing runs occupy structural wall supports, keep one declared anchor
-  per run, and require reciprocal center/rail/glass ports at the same global
-  transverse offsets.
-- Floor planters dress existing obstacle footprints. Decoration never introduces
-  another blocker or obscures an interaction approach or doorway bank.
-- A candidate needs structure, environment, final, portrait overview and
-  portrait detail review. Passing coordinates alone cannot admit a visibly
-  disconnected wall, doorway, system or workstation.
+Extend the small public inputs only when a concrete approved biome needs it.
+Add an explicit capability, validation, limits, cross-biome tests and visual
+review. Do not silently approximate an unsupported requirement.
 
-## Verify a change
+## Verification and evidence invalidation
 
-During implementation use the smallest affected checks; the final proof is:
+Run `./tool/gf format arcane-frontier`, `./tool/gf analyze arcane-frontier` and
+`./tool/gf test arcane-frontier`. Analysis/tests/builds execute on Kubernetes.
+`test/location_presentation/renderer_test.dart` proves deterministic rendering
+across branching/loop/spine and multiple seeds, unchanged authoritative masks,
+explicit biome selection, clearance, secrecy, foreground order and resource
+lifetime. `test/location_presentation/test_biome.dart` exercises a materially
+different test-only biome through the identical compositor. Keep it unregistered.
 
-```bash
-./tool/gf format arcane-frontier
-./tool/gf check-game arcane-frontier
-./tool/gf build arcane-frontier android
-./tool/gf preview arcane-frontier
+Use `./tool/gf preview arcane-frontier` to compile the production source. Capture
+390×844 A/base, B/architecture and C/complete through
+`tool/capture_continuous_glasshouse.mjs`, retaining reducer state and camera
+metadata. Compare against `docs/evidence/continuous-glasshouse/` without replacing
+those accepted files. Shared rendering changes also require an Android debug
+compile; browser/compile evidence is not Android owner acceptance or release
+approval. Visual changes require the appropriate owner review; automated checks
+cannot accept a new appearance.
 
-preview_url="$(./tool/gf preview status arcane-frontier --json | jq -r .url)"
-review_dir="$(mktemp -d -t arcane-location-authoring.XXXXXX)"
-node games/arcane-frontier/tool/capture_location_framework.mjs \
-  "$preview_url" "$review_dir"
-python3 games/arcane-frontier/tool/verify_location_framework.py "$review_dir"
-```
+| Changed surface | Evidence to invalidate and re-establish |
+| --- | --- |
+| One biome's materials/assets/styles/recipes | That biome's affected A/B/C and asset/presentation review; preserve other biomes and rules |
+| Placement plan/planner | Placement determinism, clearance, depth and affected biome captures; preserve topology evidence |
+| Generic compositor, geometry contract, knowledge/depth/cache logic | Core tests and **every registered biome's** affected A/B/C review, from the production registry inventory |
+| Authoritative topology/rules | Separate gameplay classification; never smuggle it into a presentation revision |
+| Documentation only | Authoring/handoff consistency; preserve unchanged product evidence |
 
-Copy a reviewed proof set into a new evidence directory; never overwrite
-`docs/evidence/buried-conservatory`, whose exact source/capture hashes are the
-accepted branching baseline. Re-run the accepted verifier separately whenever
-golden compatibility is a claim.
+The currently registered production review inventory is only `buried-glasshouse`.
+Its accepted source/captures and this extraction's comparison are linked from
+[the framework handoff](location-presentation-handoff.md). Future biomes receive
+individual visual acceptance; Glasshouse acceptance cannot grant it in advance.
+Historical rejected reviews remain historical evidence.
 
-## Extension limits
+## Protected source and historical diagnostics
 
-New module shapes, macro dimensions, elevations, door widths, closed doors,
-cross-system fittings, multi-cell decoration or another biome require new typed
-contracts and distinguishing tests. Campaign population, persistence, combat
-integration and mobile rendering are now demonstrated by First Expedition; they
-do not broaden the generator beyond its three admitted topology families.
+Location/biome authors must not modify `campaign/campaign_model.dart`, persistence
+or session stores, campaign quests/content, `location_framework/grid_location.dart`,
+`location_framework/game_location_adapter.dart`, collision/walk masks, the camera/HUD, or
+`location_presentation/core/` to make a local visual plan work. Changes to those
+surfaces require their own scoped contract and proof. Authors normally add a
+biome definition, planner, asset declarations and tests, then explicitly register
+and select the approved biome.
+
+`ConservatoryPainter`, `GridTilePainter`, their atlas and the
+`/#/conservatory-study` route remain **authoring/diagnostic and historical** paths.
+They preserve construction/atlas evidence. They are not the production renderer
+for new locations, and their whole-location views are not gameplay acceptance.
+The old framework handoff remains historical evidence for the accepted topology
+and tile construction inputs. This guide supersedes its presentation guidance.
