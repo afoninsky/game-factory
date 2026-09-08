@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-disposition",
+  "game": "cascade-dispatch",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-08",
+  "decisionMaker": {
+    "identity": "Games Factory owner (delegated workflow smoke request)",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "GO",
+  "binding": {
+    "brief": {
+      "path": "games/cascade-dispatch/docs/design/brief.md",
+      "sha256": "1fda153d9f81495ddb345c0938d893ca0923c40f7e285f0587155ee63ffcb1ac"
+    },
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "source": {
+      "gitCommit": "e85c325d1866d078b9806092a74bfab59080fa7d",
+      "gitTree": "38feac3b81803cd6a093b82ebd21cff1fc29429e",
+      "sourceSha256": "14f97457a30ec4560622e4c369e61ba2c78addeebaccc8dc5babd3ea1b9ee265"
+    },
+    "prototypeReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba.json",
+      "sha256": "c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba"
+    },
+    "reviewedArtifact": {
+      "kind": "debug-apk",
+      "path": ".gf/artifacts/cascade-dispatch/bfec058cf121a8b13903cf8ff30803144c0fe32b13959c6c3f5c9655c6cf30c4/android/app-debug.apk",
+      "sha256": "72d8ac76d13ab062839262e9b84a23ba8bffb1ae8b2fad0b305b104898c9ddaf",
+      "sourceSha256": "bfec058cf121a8b13903cf8ff30803144c0fe32b13959c6c3f5c9655c6cf30c4",
+      "package": "com.polarthread.cascade_dispatch",
+      "versionName": "0.1.0",
+      "versionCode": 1
+    },
+    "deviceReview": {
+      "deviceId": "39151JEHN14458",
+      "deviceLabel": "Pixel 7a (Google lynx)",
+      "evidence": [
+        {
+          "path": ".gf/evidence/cascade-dispatch/device-review/72d8ac76d13ab062839262e9b84a23ba8bffb1ae8b2fad0b305b104898c9ddaf/manifests/9574e49833599255b16cc76bc1b1f3521bd71009c828176eada7e8f3e1f8818b.json",
+          "sha256": "9574e49833599255b16cc76bc1b1f3521bd71009c828176eada7e8f3e1f8818b"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "device_review",
+      "result": "PASS",
+      "detail": "The exact reviewed APK passed package, version, checksum, signer, cold-launch, foreground, semantic-marker, process-stability, and fatal-log checks on the configured Pixel 7a. This is technical device evidence, not an owner-play observation."
+    },
+    {
+      "id": "core_loop",
+      "result": "ACCEPTED_LIMITATION",
+      "detail": "The owner delegated continuation for this explicit delivery-client workflow smoke test. Comprehension, appeal, and fun were not observed and are not inferred."
+    },
+    {
+      "id": "retry_motivation",
+      "result": "ACCEPTED_LIMITATION",
+      "detail": "The workflow smoke request authorizes delivery without claiming owner-play evidence. Replay pull and retention remain unknown until actual tester activity."
+    },
+    {
+      "id": "product_identity",
+      "result": "PASS",
+      "detail": "The requested Cascade Dispatch delivery uses the previously approved permanent identity Cascade Dispatch and com.polarthread.cascade_dispatch; no identity change is introduced."
+    },
+    {
+      "id": "audience",
+      "result": "PASS",
+      "detail": "Delivery stays within the existing adult 18+, not-child-directed, English, Play-supported-market contract. No broader audience or market authority is inferred."
+    },
+    {
+      "id": "commercial_model",
+      "result": "PASS",
+      "detail": "Delivery stays within the existing free, ad-free posture with no purchases or paid service."
+    },
+    {
+      "id": "capability_scope",
+      "result": "PASS",
+      "detail": "Delivery stays within the approved local-only no-SDK capability profile with no new data, network, account, analytics, ad, billing, or Android permission scope."
+    },
+    {
+      "id": "closed_test_authority",
+      "result": "PASS",
+      "detail": "The owner explicitly requested this delivery-client test by delivering Cascade Dispatch. Authority is limited to Alpha closed testing for polar-thread-qa@googlegroups.com; production is prohibited."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/design/brief.md",
+      "sha256": "1fda153d9f81495ddb345c0938d893ca0923c40f7e285f0587155ee63ffcb1ac"
+    }
+  ]
+}

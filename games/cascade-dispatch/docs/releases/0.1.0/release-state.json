@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../schemas/release-state.schema.json",
   "automationContract": {
-    "active": false,
+    "active": true,
     "allowedActions": [
       "create_play_app_with_approved_identity",
       "provision_and_back_up_upload_key",
@@ -71,7 +71,10 @@
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
       "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
     },
-    "prototypeDisposition": null,
+    "prototypeDisposition": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6.json",
+      "sha256": "81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6"
+    },
     "prototypeReview": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba.json",
       "sha256": "c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba"
@@ -82,7 +85,7 @@
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "PROTOTYPE_READY",
+  "state": "PROTOTYPE_ACCEPTED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
