@@ -30,7 +30,8 @@ production UI. These switches create no campaign state or alternative game.
 `tool/capture_continuous_glasshouse.mjs` loads one existing reducer-reached save
 through Continue and retains A/B/C at 390×844 with equal campaign state and camera.
 The current captures and compatibility evidence are in
-`docs/evidence/continuous-glasshouse/`; visual acceptance remains with the owner.
+`docs/evidence/continuous-glasshouse/`. The owner disposition and its scope are
+located by [continuous Glasshouse acceptance](../design/continuous-glasshouse-acceptance.md).
 
 `glasshouse_capture_states_test.dart` reaches saved states solely through
 recorded reducer commands. `tool/capture_glasshouse_slice.mjs` loads those saves
