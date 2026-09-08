@@ -1016,4 +1016,29 @@ jq -e --arg id "$deferred_id" --argjson count "$deferred_evidence_count" '
   (.activeGoal.extensions | length) == 1 and
   .nextAction.action == "open-bounded-successor"' <<<"$result" >/dev/null
 
+# Stale proof on a completed local outcome must not strand its accepted
+# revision. Extension reactivates the same goal so the ordinary invalidation
+# route can remove and recompute only the stale downstream closure.
+make_game extend-stale CLOSED_TEST_STARTED
+$workflow begin extend-stale --intent improve --change-class defect-presentation \
+  --request-summary 'Improve one local presentation detail.' --json >/dev/null
+classify_for extend-stale defect-presentation presentation-assets >/dev/null
+$workflow progress extend-stale --phase IMPLEMENTED --json >/dev/null
+$workflow progress extend-stale --phase WEB_VALIDATED \
+  --evidence "$(preview_evidence_for extend-stale)" --json >/dev/null
+$workflow progress extend-stale --phase VERIFIED \
+  --evidence "$(verification_evidence_for extend-stale)" --json >/dev/null
+$workflow transition extend-stale --status COMPLETED \
+  --outcome playable-verified --json >/dev/null
+extend_stale_id="$(goal_value extend-stale .activeGoal.id)"
+printf '%s\n' bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
+  >"$repo/games/extend-stale/.product-source-sha"
+result="$($workflow extend extend-stale --goal closed-test-delivered \
+  --request-summary 'Deliver the accepted revision after refreshing stale proof.' --json)"
+jq -e --arg id "$extend_stale_id" '
+  .activeGoal.id == $id and .activeGoal.status == "ACTIVE" and
+  .activeGoal.target == "closed-test-delivered" and
+  .nextAction.skill == "games-factory-development" and
+  .nextAction.action == "invalidate-stale-evidence"' <<<"$result" >/dev/null
+
 echo 'Games Factory workflow tests passed'

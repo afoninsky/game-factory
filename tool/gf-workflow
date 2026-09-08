@@ -1778,7 +1778,7 @@ extend_goal() {
   request_sha="$(printf '%s' "$request_summary" | sha256sum | awk '{print $1}')"
 
   lock_game "$game"
-  local file goal status prior_target now temporary preview knowledge
+  local file goal status prior_target now temporary knowledge
   file="$(read_or_initialize_journal "$game")"
   goal="$(jq -c .activeGoal "$file")"
   [[ "$goal" != null ]] || fail "workflow extend requires a completed product goal"
@@ -1795,9 +1795,6 @@ extend_goal() {
     fail "closed-test-delivered is already the completed target"
   jq -e '.outcome == .target' <<<"$goal" >/dev/null ||
     fail "workflow extend requires a goal completed at its requested target"
-  preview="$(preview_status "$game")"
-  evidence_refs_current "$game" "$goal" "$preview" ||
-    fail "the completed product evidence is stale; it cannot be extended"
   knowledge="$(knowledge_status "$game")"
   jq -e '.valid == true and .current == true' <<<"$knowledge" >/dev/null ||
     fail "workflow extend requires VALID_CURRENT high-level knowledge"
