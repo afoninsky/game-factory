@@ -15,7 +15,7 @@
     "pageSizeBytes": 16384,
     "systemImagePackage": "system-images;android-35;google_apis_ps16k;x86_64",
     "systemImageRevision": "5",
-    "emulatorRevision": "37.1.11",
+    "emulatorRevision": "36.3.10",
     "platformToolsRevision": "37.0.1",
     "buildToolsRevision": "36.0.0"
   },
@@ -30,13 +30,13 @@
       "sourcePropertiesSha256": "ed5a16eb74b8bc0e58c938eb9d3159a986855e3aebbd53f79a3273962630f663"
     },
     {
-      "id": "emulator-linux-x64-37.1.11",
+      "id": "emulator-linux-x64-36.3.10",
       "target": "emulator",
-      "url": "https://dl.google.com/android/repository/emulator-linux_x64-15917651.zip",
-      "sizeBytes": 334378080,
-      "sha1": "1b1f78891abf8ec268264356e1365c25519e8379",
-      "sha256": "95771e0ae431897b2a4bd2d97fa095f29a8b0624a7b216baf529f9306161c266",
-      "sourcePropertiesSha256": "ee589ca350515c29dc3bad30dd5ebe8efb11d1a50c17c8815125d3c4bd12a3a8"
+      "url": "https://dl.google.com/android/repository/emulator-linux_x64-14472402.zip",
+      "sizeBytes": 320951246,
+      "sha1": "90cf9a2d3d9f802998345bc8251b482a84f9c72e",
+      "sha256": "c8ab9ffbc4c2d11c02e06e81a9d9f81970177dc5ab599e3a30eb08a4a5496a67",
+      "sourcePropertiesSha256": "29bd3ff3cad33cd40ae43b89ac53bb7728037ab3bf4d69e27a0defd8082ce540"
     },
     {
       "id": "platform-tools-linux-37.0.1",
@@ -84,11 +84,11 @@
     },
     {
       "path": "emulator/emulator",
-      "sha256": "d430b26ab9806894b06d6a1d3750d8c8a5125300967b2bd87d76245541bc4ce1"
+      "sha256": "82e008db27b8011347c3062e7ae3f64841f36897334936f6de9c89fef58a6107"
     },
     {
       "path": "emulator/source.properties",
-      "sha256": "ee589ca350515c29dc3bad30dd5ebe8efb11d1a50c17c8815125d3c4bd12a3a8"
+      "sha256": "29bd3ff3cad33cd40ae43b89ac53bb7728037ab3bf4d69e27a0defd8082ce540"
     },
     {
       "path": "platform-tools/adb",
