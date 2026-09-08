@@ -63,9 +63,7 @@ async function tapLabel(label) {
     const controls = await semanticControls();
     const control = controls.find((candidate) => candidate.label === label);
     if (control) {
-      const clicked = await evaluate(`(()=>{const e=Array.from(document.querySelectorAll('[role=button], [aria-label]')).find(e=>(e.getAttribute('aria-label')||e.innerText||'').trim()===${JSON.stringify(label)});if(!e)return false;let t=e;while(t&&t.getAttribute('role')!=='button')t=t.parentElement;(t||e).click();return true})()`);
-      if (!clicked) await tap(control);
-      await sleep(300);
+      await tap(control);
       return control;
     }
     await sleep(100);
@@ -79,9 +77,7 @@ async function tapFirstLabel(label) {
       (candidate) => candidate.label === label,
     );
     if (control) {
-      const clicked = await evaluate(`(()=>{const e=Array.from(document.querySelectorAll('[role=button], [aria-label]')).find(e=>(e.getAttribute('aria-label')||e.innerText||'').trim()===${JSON.stringify(label)});if(!e)return false;let t=e;while(t&&t.getAttribute('role')!=='button')t=t.parentElement;(t||e).click();return true})()`);
-      if (!clicked) await tap(control);
-      await sleep(300);
+      await tap(control);
       return control;
     }
     await sleep(100);
@@ -200,7 +196,20 @@ try {
   await command('Page.navigate', { url: baseUrl });
   await waitForText('Arcane Frontier');
   await tapLabel('Continue the saved expedition');
-  await waitForText(destination[2]);
+  try {
+    await waitForText(destination[2]);
+  } catch (failure) {
+    await capture('08-continue-failure-phone');
+    const visibleText = await evaluate(
+      "[document.body.innerText,...Array.from(document.querySelectorAll('[aria-label]')).map(e=>e.getAttribute('aria-label')),...Array.from(document.querySelectorAll('flt-semantics *')).map(e=>e.textContent)].filter(Boolean).join('\\n')",
+    );
+    const lockState = await evaluate(
+      "navigator.locks?.query().then(({held,pending})=>({held:held.map(l=>l.name),pending:pending.map(l=>l.name)}))",
+    );
+    throw new Error(
+      `${failure.message}; lockState=${JSON.stringify(lockState)}; visibleText=${JSON.stringify(visibleText)}`,
+    );
+  }
   await waitForArtwork();
   const saveAfterReload = await evaluate(
     "localStorage.getItem('arcane_frontier.campaign.v1')",
