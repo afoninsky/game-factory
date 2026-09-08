@@ -1,0 +1,110 @@
+{
+  "beginParameters": {
+    "changeClass": "unclassified",
+    "releaseTarget": null,
+    "validationMode": "normal"
+  },
+  "change": {
+    "classification": "core-mechanic",
+    "facets": [
+      "balance-generation",
+      "content-onboarding",
+      "controls",
+      "feedback-required",
+      "material-experience",
+      "platform-lifecycle-save",
+      "player-promise",
+      "presentation-assets",
+      "rules"
+    ],
+    "phase": "WEB_VALIDATED",
+    "successCriteriaNote": {
+      "bodySha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877",
+      "noteId": "games-factory:arcane-frontier:first-playable-validation",
+      "pointer": "games/arcane-frontier/docs/design/first-playable-validation.md"
+    },
+    "successCriteriaSha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877"
+  },
+  "constraints": [
+    "Do not begin Google Play, release signing, store listing, monetization, or production release work.",
+    "Do not manufacture owner acceptance; pause with one exact artifact and one disposition question when owner playtesting is the only remaining requirement.",
+    "Keep wildlife expansion, endless campaign, backend, analytics, local runtime model, additional biomes, and unrelated gameplay deferred."
+  ],
+  "evidence": [
+    {
+      "conclusion": "DECISION_APPROVED",
+      "facets": [
+        "player-promise",
+        "rules"
+      ],
+      "kind": "decision-receipt",
+      "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-cf83ac80309c69aa/decision-7d1f3067582a21b972d0870ad09dd45e2d4e7c97bfcf5b03dcb9631690ae3c40.json",
+      "requestSha256": "227c0080b03712be0184dca1d04c306d88c83f1dd99fad7f6fe5dfe01d887a1b",
+      "sha256": "7d1f3067582a21b972d0870ad09dd45e2d4e7c97bfcf5b03dcb9631690ae3c40",
+      "successCriteriaSha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877",
+      "upstream": []
+    },
+    {
+      "conclusion": "IMPLEMENTED",
+      "facets": [
+        "balance-generation",
+        "content-onboarding",
+        "controls",
+        "feedback-required",
+        "material-experience",
+        "platform-lifecycle-save",
+        "player-promise",
+        "presentation-assets",
+        "product-source",
+        "rules"
+      ],
+      "kind": "product-source",
+      "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-cf83ac80309c69aa/product-source-4e5cd39d18df5b94489c6b6f5199917b225879d5e95416a54933639e2ecf6988.json",
+      "requestSha256": "227c0080b03712be0184dca1d04c306d88c83f1dd99fad7f6fe5dfe01d887a1b",
+      "sha256": "68e531ce905f0a299029b018ac28773ac322b02d0f22ab2950a0d7fa8e76a47a",
+      "successCriteriaSha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877",
+      "upstream": [
+        "7d1f3067582a21b972d0870ad09dd45e2d4e7c97bfcf5b03dcb9631690ae3c40"
+      ]
+    },
+    {
+      "conclusion": "WEB_VALIDATED",
+      "facets": [
+        "balance-generation",
+        "content-onboarding",
+        "controls",
+        "presentation-assets",
+        "product-source",
+        "rules"
+      ],
+      "kind": "preview-artifact",
+      "path": ".gf/artifacts/arcane-frontier/5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3/web/web-release.tar.gz",
+      "requestSha256": "227c0080b03712be0184dca1d04c306d88c83f1dd99fad7f6fe5dfe01d887a1b",
+      "sha256": "7fb3e297a00cc5c8b7169197f2983f7e470d6f14f6c0884b7dc2e3cf63e1b90e",
+      "successCriteriaSha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877",
+      "upstream": [
+        "68e531ce905f0a299029b018ac28773ac322b02d0f22ab2950a0d7fa8e76a47a",
+        "7d1f3067582a21b972d0870ad09dd45e2d4e7c97bfcf5b03dcb9631690ae3c40"
+      ]
+    }
+  ],
+  "extensions": [],
+  "id": "arcane-frontier-cf83ac80309c69aa",
+  "intent": "improve",
+  "occurrence": 21,
+  "outcome": null,
+  "reason": "Owner must play Arcane Frontier 0.2.0+6 from APK SHA-256 dd778911ec933b83a525d5077c56f27501b24be4768ba156d156031571b8c8e4 or the same-source web artifact SHA-256 7fb3e297a00cc5c8b7169197f2983f7e470d6f14f6c0884b7dc2e3cf63e1b90e, then return exactly GO, CHANGE with the smallest blocker, PIVOT with the failed premise, or KILL.",
+  "releaseBaseline": {
+    "file": "games/arcane-frontier/docs/releases/0.1.0/release-state.json",
+    "state": "INVALID",
+    "version": null,
+    "versionCode": null
+  },
+  "releaseTarget": null,
+  "requestSha256": "227c0080b03712be0184dca1d04c306d88c83f1dd99fad7f6fe5dfe01d887a1b",
+  "requestSummary": "Implement the finalized Arcane Frontier M1/B1/W2 first-playable contracts as one bounded persistent campaign using the reusable location framework; preserve separate historical training; prove deterministic rules, invariants, accessibility, lifecycle and persistence, same-source web and Android behavior, independently qualify and install the canonical APK without clearing data, and stop at owner acceptance or acceptance-ready without release, signing, store, monetization, wildlife, endless-campaign, backend, analytics, local-model, biome-catalogue or unrelated scope.",
+  "startedAt": "2026-09-07T18:31:39Z",
+  "status": "FEEDBACK_REQUESTED",
+  "target": "android-accepted",
+  "updatedAt": "2026-09-07T23:09:26Z"
+}
