@@ -91,6 +91,10 @@ case "$*" in
     jq -n '{authenticated:true,serviceAccount:"test@example.invalid",tokenPrinted:false}'
     ;;
   "play status test-game")
+    if [[ -f "$repo/api-unavailable" ]]; then
+      echo '{"error":{"code":503,"status":"UNAVAILABLE"}}' >&2
+      exit 1
+    fi
     [[ -f "$repo/app-exists" ]] || { echo 'error: Play app not found' >&2; exit 1; }
     if [[ -f "$repo/published" ]]; then
       jq -n --arg sha "$(jq -r .artifactSha256 "$request")" '
@@ -167,7 +171,13 @@ case "$*" in
   "first-release ensure test-game")
     if [[ -f "$repo/allow-first-release" ]]; then
       touch "$repo/published"
-      jq -n '{complete:true,submitted:true,productionMutated:false}'
+      if [[ -f "$repo/review-pending" ]]; then
+        jq -n '{complete:true,submitted:true,productionMutated:false,
+          checks:{submissionState:"changes_in_review"}}'
+      else
+        jq -n '{complete:true,submitted:true,productionMutated:false,
+          checks:{submissionState:"active_available"}}'
+      fi
     else
       echo 'error: AGENT_ACTION_REQUIRED: submit existing Alpha draft in the authenticated persistent browser' >&2
       exit 1
@@ -272,10 +282,22 @@ set -e
 jq -s -e 'last | .code=="AGENT_ACTION_REQUIRED" and
   .classification=="AUTO_WITHIN_CONTRACT"' "$repo/draft-first.out" >/dev/null
 [[ "$(grep -c '^publish-draft$' "$repo/mutations")" == 1 ]]
-touch "$repo/allow-first-release"
+touch "$repo/allow-first-release" "$repo/review-pending"
+set +e
 run_json >"$repo/draft-resumed.out"
-jq -s -e 'last | .outcome=="delivered" and .productionMutated==false' \
+draft_pending_status=$?
+set -e
+[[ "$draft_pending_status" == 1 ]]
+jq -s -e 'last | .code=="PLAY_REVIEW_PENDING" and
+  .classification=="WAIT_EXTERNAL" and
+  .externalWait=="Google Play first-release review"' \
   "$repo/draft-resumed.out" >/dev/null
+[[ "$(grep -c '^publish-draft$' "$repo/mutations")" == 1 ]]
+rm "$repo/review-pending"
+run_json >"$repo/draft-reviewed.out"
+jq -s -e 'last | .outcome=="no-op" and
+  .code=="DELIVERY_ALREADY_COMPLETE" and .productionMutated==false' \
+  "$repo/draft-reviewed.out" >/dev/null
 [[ "$(grep -c '^publish-draft$' "$repo/mutations")" == 1 ]]
 rm "$repo/draft-app" "$repo/allow-first-release" "$repo/draft-released"
 
@@ -290,6 +312,22 @@ set -e
 jq -s -e '[.[]|select(.type=="result" and .classification=="HUMAN_ASSIST")]|length==1' \
   "$repo/auth.out" >/dev/null
 rm "$repo/auth-needed"
+
+# A transient Play failure is not misclassified as an absent app and never
+# triggers app creation or infrastructure repair.
+rm -rf "$repo/.gf/deliveries"
+touch "$repo/app-exists" "$repo/api-unavailable"
+before_console_calls="$(wc -l <"$repo/console-calls")"
+set +e
+run_json >"$repo/api-unavailable.out"
+api_unavailable_status=$?
+set -e
+[[ "$api_unavailable_status" == 1 ]]
+jq -s -e 'last | .code=="PLAY_READBACK_FAILED" and
+  .classification=="BLOCKED"' "$repo/api-unavailable.out" >/dev/null
+[[ "$(wc -l <"$repo/console-calls")" == "$before_console_calls" ]]
+[[ ! -e "$repo/forbidden-called" ]]
+rm "$repo/api-unavailable"
 
 # Missing inputs fail locally in under five seconds and name their producer.
 mv "$artifact" "$artifact.missing"

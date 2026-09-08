@@ -153,6 +153,10 @@ is_authentication_error() {
   grep -Eqi 'AUTHENTICATION_REQUIRED|authentication (is )?(required|expired|failed)|sign-in (is )?(required|expired)|sign in (to|again)|complete MFA|account verification (is )?required' "$1"
 }
 
+is_missing_play_app_error() {
+  grep -Eqi 'Play app not found|"code"[[:space:]]*:[[:space:]]*404|"status"[[:space:]]*:[[:space:]]*"NOT_FOUND"' "$1"
+}
+
 capture_evidence() {
   local stage="$1" source="$2" value hash destination
   value="$(jq -cS . "$source")"
@@ -188,6 +192,7 @@ live_matches_delivery() {
 }
 
 ensure_first_publication() {
+  local first_release_evidence
   emit_progress first_publication started \
     "Checking the agent-operated first-publication submission for the existing Alpha draft."
   if jq -e '.completedStages.first_publication.complete == true' "$journal" >/dev/null 2>&1; then
@@ -209,8 +214,18 @@ ensure_first_publication() {
   jq -e '.complete == true' "$attempt_dir/first-release.json" >/dev/null ||
     fail_result FIRST_PUBLICATION_NOT_CONFIRMED BLOCKED \
       "The agent-operated Console adapter did not confirm the exact Alpha submission."
-  checkpoint first_publication \
-    "$(capture_evidence first-release "$attempt_dir/first-release.json")"
+  first_release_evidence="$(capture_evidence first-release "$attempt_dir/first-release.json")"
+  if jq -e '
+      (.checks.submissionState // "") as $state |
+      $state == "changes_in_review" or $state == "in_review" or
+      $state == "submitted_for_review" or $state == "pending_review"
+    ' "$attempt_dir/first-release.json" >/dev/null 2>&1; then
+    checkpoint first_publication_submission "$first_release_evidence"
+    fail_result PLAY_REVIEW_PENDING WAIT_EXTERNAL \
+      "The exact Alpha release was submitted, but Play review is still pending and the tester install link is not published. Rerun the same command after Play finishes review." \
+      '{"productionMutated":false,"manualWait":null,"externalWait":"Google Play first-release review"}'
+  fi
+  checkpoint first_publication "$first_release_evidence"
   emit_progress first_publication complete \
     "The exact existing Alpha draft was submitted through Play Console."
 }
@@ -476,6 +491,9 @@ if [[ "$live_available" == true ]]; then
   if run_google "$attempt_dir/testers-before.json" "$attempt_dir/testers-before.error" \
       play testers status "$game" "$track"; then
     if live_matches_delivery "$attempt_dir/live-before.json" "$attempt_dir/testers-before.json"; then
+      if jq -e '.completedStages.draft_release.complete == true' "$journal" >/dev/null 2>&1; then
+        ensure_first_publication
+      fi
       live_evidence="$(capture_evidence live-readback "$attempt_dir/live-before.json")"
       tester_evidence="$(capture_evidence tester-readback "$attempt_dir/testers-before.json")"
       checkpoint live_readback "$(jq -cn --argjson play "$live_evidence" \
@@ -502,6 +520,11 @@ else
   if grep -Eqi 'auth|credential|unauthorized|forbidden|permission|token' \
       "$attempt_dir/live-before.error"; then
     auth_failure "$attempt_dir/live-before.error"
+  fi
+  if ! is_missing_play_app_error "$attempt_dir/live-before.error"; then
+    readback_error="$(tr '\n' ' ' <"$attempt_dir/live-before.error" | sed 's/[[:space:]][[:space:]]*/ /g; s/^ //; s/ $//' | cut -c1-360)"
+    fail_result PLAY_READBACK_FAILED BLOCKED \
+      "Play state readback failed before mutation; delivery did not attempt app creation or repair: $readback_error"
   fi
   emit_progress readback complete "No accessible Play app was found for the approved package."
 fi

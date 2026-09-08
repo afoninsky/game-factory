@@ -52,12 +52,17 @@ evidence_root() {
 }
 
 latest_evidence() {
-  local role="$1" root candidate=''
+  local role="$1" root candidate='' candidate_at='' path observed_at
   root="$(evidence_root)"
   [[ -d "$root" && ! -L "$root" ]] || return 1
-  while IFS= read -r path; do candidate="$path"; done < <(
-    find "$root" -maxdepth 1 -type f -name "$role-*.json" -print | sort
-  )
+  while IFS= read -r path; do
+    observed_at="$(jq -r '.observedAt // empty' "$path" 2>/dev/null || true)"
+    [[ -n "$observed_at" ]] || continue
+    if [[ -z "$candidate" || "$observed_at" > "$candidate_at" ]]; then
+      candidate="$path"
+      candidate_at="$observed_at"
+    fi
+  done < <(find "$root" -maxdepth 1 -type f -name "$role-*.json" -print | sort)
   [[ -n "$candidate" ]] || return 1
   printf '%s\n' "$candidate"
 }
