@@ -30,6 +30,8 @@ spec:
                     operator: In
                     values:
                       - serenity
+      nodeSelector:
+        kubernetes.io/hostname: harmony
       restartPolicy: Never
       serviceAccountName: games-factory-runtime-16k
       terminationGracePeriodSeconds: 5
