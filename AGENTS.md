@@ -176,10 +176,15 @@
   snapshot immutable. Do not ask the owner to stage or commit routine evidence.
   A remote push, PR/merge, history rewrite, or destructive Git operation is not
   implied by this standing authority.
-- After prototype GO commits the contract, run the closed-test doctor early and
-  use `./tool/gf release advance <game> --until closed-testing` as the preferred
-  resumable path. Snapshot/build/runtime-smoke/plan/apply commands are explicit
-  audit and recovery primitives, not owner interaction points.
+- After prototype GO commits the contract, run the closed-test doctor early.
+  Qualification remains a separate upstream workflow. Once its immutable signed
+  AAB and retained metadata exist, use `./tool/gf deliver <game> <version>` as
+  the resumable Play transport. `deliver` must not invoke qualification, builds,
+  checks, reviews, tests, runtime smoke, signer provisioning, source snapshots,
+  release advance, product/design work, or infrastructure repair.
+  A draft Play app may require an initial Alpha-draft checkpoint followed by
+  agent-operated Console submission; retries reconcile and reuse that exact
+  upload and must not repeat completed mutations.
 - The normal delivery path is `CANDIDATE_QUALIFIED` directly to
   `CLOSED_TEST_STARTED`: one pre-release full check, one signed AAB and runtime
   smoke, one Play edit for upload plus the completed Alpha/closed release and

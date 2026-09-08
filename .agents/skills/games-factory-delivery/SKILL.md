@@ -6,10 +6,10 @@ metadata: {version: "1.2.0"}
 
 # Games Factory Delivery
 
-Move one accepted game version to its intended Google Play Alpha/closed audience
-through a monotonic, resumable release. Delivery is deliberately predictable:
-reuse valid proof, freeze one candidate, apply one authorized transaction, and
-reconcile live state.
+Move one already-qualified game version to its intended Google Play Alpha/closed
+audience through a thin, resumable transport client. Delivery consumes an
+immutable signed AAB and retained metadata; qualification is an upstream
+responsibility and is never orchestrated by this worker.
 
 Repository instructions, `docs/development/release-workflow.md`, canonical
 release state, and `./tool/gf` commands define executable safety. Read
@@ -21,9 +21,8 @@ doctor/status identifies a Console-only action.
 Accept:
 
 - a durable delivery goal and `VALID_CURRENT` game knowledge;
-- the immutable `HANDOFF_READY` receipt for release state at `MVP_FROZEN`;
-- its accepted clean source, design decision, product review, Android
-  disposition, and stable runtime scenario;
+- the immutable signed AAB, checksum sidecar, build receipt, signing receipt,
+  and exact active release contract;
 - the exact package/name, version, commercial/audience/market/capability
   contract, Alpha track, and tester group; and
 - current release, signer, runner, device, Google, and Play evidence.
@@ -31,8 +30,8 @@ Accept:
 The default terminal state is `CLOSED_TEST_STARTED`. Internal testing is a
 diagnostic for a concrete Play-delivery question, not a stage or prerequisite.
 
-Return the exact candidate and retained qualification evidence, validated Play
-transaction, agent-operated Console evidence, canonical live readback, and a
+Return the exact retained artifact identity, validated Play transaction,
+agent-operated Console evidence, canonical live readback, and a
 consumer handoff containing version, track/status, tester group, tester opt-in
 URL, Console URL, and remaining external wait.
 
@@ -44,17 +43,17 @@ package, audience/market, or SDK/data/permission expansion requires a new exact
 
 ## Monotonic advance
 
-Start from current truth:
+Start the transport from retained delivery truth:
 
 ```bash
-./tool/gf knowledge verify <game> --json
-./tool/gf release status <game> --json
-./tool/gf release doctor <game> --profile closed-test
+./tool/gf deliver <game> <version> --json
 ```
 
-Validate the next state's dependencies and reuse every receipt whose source,
-contract, artifact, scenario, and external facts still match. Run independent
-`AUTO_PENDING` remediation in parallel where safe.
+The command first validates the local delivery inputs without network access.
+Missing inputs return `MISSING_DELIVERY_INPUT` within five seconds with every
+missing path and its separate producer command. A later tooling, documentation,
+receipt, or Play-metadata commit does not invalidate an artifact whose retained
+hash, identity, signing receipt, and contract still match.
 
 Console-only operations are `AUTO_WITHIN_CONTRACT`; an API gap routes to the
 authenticated browser rather than the owner. `HUMAN_ASSIST` begins only when
@@ -84,19 +83,21 @@ Use the canonical adapter rather than launching Chromium from a transient shell:
 Leave the service running across task pauses and release retries. `stop` retains
 the profile and is used only when the release session is no longer needed.
 
-Freeze source once and obtain one independent candidate review. Candidate
-preflight first validates the committed per-game runtime scenario, then performs
-the one canonical full check before signing/building and runtime-qualifying that
-exact AAB. Drive the normal path with:
+When delivery exposes a Console-only remainder, operate it through the browser
+worker, record the sanitized exact result, and resume the same `deliver`
+command. Only authentication/MFA is owner assistance; Console form operation is
+agent-owned.
 
-```bash
-./tool/gf release advance <game> --until closed-testing
-```
+For the first publication of a draft Play app, retain the exact Alpha draft
+upload and tester assignment as a delivery checkpoint, submit that existing
+draft through Console, and resume with live readback. Do not re-upload the AAB,
+recreate the release, or treat the Console submission as a new product gate.
 
-When advance exposes a prepared Console-only remainder, operate it through the
-browser worker, record the sanitized exact result through canonical evidence,
-and resume the same command. Snapshot, build, plan, and apply commands are audit
-or recovery primitives, not extra healthy-path gates.
+Delivery must never invoke builds, `gf check`, `gf verify`, gameplay/unit/widget
+tests, runtime/emulator smoke, signer provisioning, source snapshots, `release
+advance`, product/design workflows, or infrastructure repair. Those producers
+run separately before delivery and are reported as such when their output is
+missing.
 
 On retries, reconcile the mutation journal with Play before acting. Preserve a
 matching candidate, upload, declarations, Console observations, transaction,
@@ -133,19 +134,17 @@ preconditions live in `docs/development/release-workflow.md`.
   out-of-contract delta.
 - `WAIT_EXTERNAL`: retain the submitted identity and observation being awaited.
 - Product defect: return the bounded repair contract to development.
-- Pipeline defect: retain candidate and primary failure, repair only the
-  isolated tooling lane, run the matching focused release-test family when one
-  exists, and resume after focused verification. Reserve the full release suite
-  for the candidate's canonical check.
+- Pipeline defect: retain the artifact and primary failure, report the separate
+  responsible command or tooling lane, and leave repair outside `deliver`.
 - Unsafe or uncertain mutation: reconcile first and fail closed on identity,
   contract, artifact, signer, track, or tester-group drift.
 
 ## Completion
 
-Delivery is complete only when canonical state is `CLOSED_TEST_STARTED` for the
-goal-bound version; clean source, review/full check, signed AAB, signer,
-runtime, contract, and artifact hashes agree; and live Alpha/closed readback
-shows the exact completed release and tester group.
+Delivery is complete only when the signed AAB, signing receipt, contract, and
+artifact hashes agree and live Alpha/closed readback shows the exact package,
+version, completed release, and tester group. A repeated invocation must verify
+that state and return a no-op.
 
 Every required Console task must be complete in canonical agent-operated
 evidence, live Console and API observations must agree where both exist, and no

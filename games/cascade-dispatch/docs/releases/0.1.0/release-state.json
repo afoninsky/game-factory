@@ -1,7 +1,7 @@
 {
   "$schema": "../../../../../schemas/release-state.schema.json",
   "automationContract": {
-    "active": false,
+    "active": true,
     "allowedActions": [
       "create_play_app_with_approved_identity",
       "provision_and_back_up_upload_key",
@@ -66,23 +66,56 @@
   "candidate": null,
   "currentHumanDecision": null,
   "evidence": {
-    "candidateReview": null,
+    "candidateReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/962d3e35b3fffeff2a0b88cbc3d6fe9fd6007a7100ea21a457a7be994ef811a4.json",
+      "sha256": "962d3e35b3fffeff2a0b88cbc3d6fe9fd6007a7100ea21a457a7be994ef811a4"
+    },
     "designDecision": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
       "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
     },
-    "prototypeDisposition": null,
+    "prototypeDisposition": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6.json",
+      "sha256": "81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6"
+    },
     "prototypeReview": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba.json",
       "sha256": "c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba"
     }
   },
-  "external": {},
+  "external": {
+    "appStatus": "draft",
+    "lastVerified": "2026-09-08",
+    "playAppId": "4975885660875840656",
+    "playAppSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/cascade-dispatch/1/evidence/play-bootstrap/captures/11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd.json",
+        "redacted": true,
+        "sha256": "11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd"
+      },
+      "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+      "evidence": "games/cascade-dispatch/docs/releases/0.1.0/evidence/play-bootstrap/a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308.json",
+      "evidenceSha256": "a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308",
+      "observedAt": "2026-09-08T13:39:14Z",
+      "playAppId": "4975885660875840656",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Agent created the approved Draft Play app, then verified its exact identity and active quantum-ready Play App Signing in the authenticated local Console.",
+      "source": "agent_operated_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401"
+  },
   "externalWait": null,
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "PROTOTYPE_READY",
+  "state": "MVP_FROZEN",
   "versionCode": 1,
   "versionName": "0.1.0"
 }

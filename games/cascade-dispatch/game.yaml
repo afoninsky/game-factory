@@ -8,12 +8,22 @@ publishing_eligible: true
 # packet and the inactive release contract; never create Play state before then.
 android_application_id: com.polarthread.cascade_dispatch
 play_app_name: Cascade Dispatch
+play_console_app_id: "4975885660875840656"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: 13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 
 # `gf signer provision` replaces this with the verified public upload-key
 # identity and 1Password references after the active contract and Play app exist.
-release_signing_configured: false
+release_signing_configured: true
+android_upload_keystore_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/upload-keystore
+android_upload_store_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/store-password
+android_upload_key_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/key-password
+android_upload_key_alias_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/key-alias
+android_upload_certificate_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/upload-certificate
+android_upload_certificate_sha256: CF:40:D4:F9:E1:AB:77:47:7E:C5:F7:DE:11:FC:A8:50:82:4E:9E:51:F0:53:29:5D:7B:C7:E7:44:04:EC:A0:15
+android_upload_certificate_expires: "Jan 24 13:44:46 2054 GMT"
 
 # Keep this aligned with the root semantic node rendered by the debug build.
 debug_smoke_semantics: Cascade Dispatch game ready

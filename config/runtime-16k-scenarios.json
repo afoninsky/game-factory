@@ -1,6 +1,99 @@
 {
   "schemaVersion": 1,
   "scenarios": {
+    "cascade-dispatch": {
+      "version": 1,
+      "coverage": "launch-play-result-replay",
+      "steps": [
+        {
+          "id": "launch-ready",
+          "phase": "launch",
+          "action": "assert-semantic",
+          "value": "Cascade Dispatch game ready",
+          "timeoutSeconds": 30
+        },
+        {
+          "id": "start-first-shift",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Start first shift",
+          "waitFor": "Tap the glowing A",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "guided-dispatch-a",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase A, row 1, column 1, arrow left",
+          "waitFor": "A is blocked",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "guided-hold-c",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase C, row 1, column 2, arrow up",
+          "waitFor": "Now tap A",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "guided-cascade-a-c",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase A, row 2, column 2, arrow up",
+          "waitFor": "2 suitcases dispatched in a cascade",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "dispatch-first-b",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase B, row 1, column 3, arrow right",
+          "waitFor": "Delivery order: B, C, A, B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "dispatch-second-b",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase B, row 3, column 3, arrow right",
+          "waitFor": "Delivery order: C, A, B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "dispatch-c",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase C, row 2, column 3, arrow down",
+          "waitFor": "Delivery order: A, B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hold-last-b",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase B, row 2, column 1, arrow up",
+          "waitFor": "Holding bay, 1 of 3 slots occupied. B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "clear-first-shift",
+          "phase": "result",
+          "action": "tap-semantic",
+          "value": "Suitcase A, row 3, column 1, arrow up",
+          "waitFor": "Beautifully dispatched",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "start-next-shift",
+          "phase": "replay",
+          "action": "tap-semantic",
+          "value": "Next shift",
+          "waitFor": "SHIFT 2",
+          "timeoutSeconds": 20
+        }
+      ]
+    },
     "route-puzzle": {
       "version": 1,
       "coverage": "launch-play-result-replay",

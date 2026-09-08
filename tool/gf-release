@@ -2872,7 +2872,7 @@ record_decision_evidence() {
         fail "prototype disposition references an unavailable or mismatched Git source"
       handoff_manifest="$(jq -r '.binding.deviceReview.evidence[0].path // empty' "$evidence")"
       handoff_sha="$(jq -r '.binding.deviceReview.evidence[0].sha256 // empty' "$evidence")"
-      handoff_verification="$("$gf_tool" device handoff verify-existing "$game" \
+      handoff_verification="$("$gf_tool" device handoff verify "$game" \
         --manifest "$handoff_manifest" --sha256 "$handoff_sha")"
       jq -e --arg game "$game" --arg manifest "$handoff_manifest" \
         --arg sha "$handoff_sha" '
