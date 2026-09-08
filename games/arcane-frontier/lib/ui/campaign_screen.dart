@@ -14,6 +14,7 @@ import '../location_framework/conservatory_tiles.dart';
 import '../platform/presentation.dart';
 import '../session.dart' show SaveStore;
 import 'atlas_theme.dart';
+import 'glasshouse_screen.dart';
 
 final class CampaignScreen extends StatefulWidget {
   const CampaignScreen({
@@ -120,7 +121,12 @@ final class _CampaignScreenState extends State<CampaignScreen>
   }
 
   void _handlePad(List<AtlasAction> actions) {
-    if (!mounted || _session.state == null || _session.busy) return;
+    if (!mounted ||
+        _session.state == null ||
+        _session.busy ||
+        _session.state?.site == CampaignSiteId.glasshouse) {
+      return;
+    }
     for (final action in actions) {
       switch (action) {
         case AtlasAction.north:
@@ -204,6 +210,17 @@ final class _CampaignScreenState extends State<CampaignScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_session.state?.site == CampaignSiteId.glasshouse &&
+        !_session.loading &&
+        !_session.recoveryRequired &&
+        (!widget.beginRequested || _replaceConfirmed)) {
+      return GlasshouseScreen(
+        session: _session,
+        preferences: _preferences,
+        platform: widget.platform,
+        onSettings: _showSettings,
+      );
+    }
     final largeText = MediaQuery.textScalerOf(context).scale(16) > 22;
     return Focus(
       focusNode: _focus,

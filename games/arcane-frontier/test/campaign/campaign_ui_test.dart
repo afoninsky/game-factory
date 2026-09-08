@@ -58,8 +58,8 @@ void main() {
       expect(find.byKey(const ValueKey('campaign-preview')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('campaign-commit')));
       await pumpFrames(tester);
-      expect(find.text('Buried glasshouse'), findsWidgets);
-      expect(find.byKey(const ValueKey('campaign-map')), findsOneWidget);
+      expect(find.text('BURIED GLASSHOUSE'), findsWidgets);
+      expect(find.byKey(const ValueKey('glasshouse-scene')), findsOneWidget);
       expect(find.byKey(const ValueKey('campaign-channel')), findsOneWidget);
       expect(find.byKey(const ValueKey('campaign-wait')), findsOneWidget);
       expect(
@@ -72,11 +72,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await pumpFrames(tester);
       await tester.tap(find.bySemanticsLabel('Continue the saved expedition'));
       await pumpFrames(tester);
-      expect(find.text('Buried glasshouse'), findsWidgets);
+      expect(find.text('BURIED GLASSHOUSE'), findsWidgets);
       expect(training.value, isNull);
       expect(tester.takeException(), isNull);
     },

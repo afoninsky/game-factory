@@ -1,0 +1,145 @@
+{
+  "reviewer": "independent agent /root/slice_review",
+  "verdict": "READY_FOR_OWNER_REVIEW",
+  "scope": "Buried Glasshouse representative gameplay presentation only; no propagation or release approval",
+  "artifactSha256ReportedByParent": "dc4a559a334e357e5f936093b2b9a4d5f67d368ef00d103734559c76ad138549",
+  "productSourceSha256ReportedByParent": "6c9048d5695f4cb626efb619f412795fcee04d92ddb68ae5fa088d635ba5f42a",
+  "inspectedSource": [
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/campaign/glasshouse_game.dart",
+      "sha256": "fe03ffe431f33887e76d70ed10c207ccadd490fe1fbbfd9af2a13db1da9a50b9"
+    },
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/ui/glasshouse_screen.dart",
+      "sha256": "e67e37e9e08b760a3f8706dd253fd26d625035eb4024dcc807210e4664489c54"
+    },
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/ui/campaign_screen.dart",
+      "sha256": "d4808fe5bfa5a1385d46f27dc6a5daf8688490737830ca9fc18481a2c50e9fc1"
+    },
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/location_framework/conservatory_renderer.dart",
+      "sha256": "1783f7327aef14509a7e9704efbc0823e0958372a9dc6b529c6b20fe18f9db96"
+    },
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/campaign/campaign_session.dart",
+      "sha256": "09622458fc44b990e66086443c383152e238e5f69810750fddca8b24357ee815"
+    },
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/campaign/campaign_model.dart",
+      "sha256": "8dfd0ddff0c4c115d75fec5980f4200b4b5ebd60fdb240b0eeb0c02cd3b2311a"
+    },
+    {
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/lib/campaign/campaign_content.dart",
+      "sha256": "4ffeeb5ece1246548be66e50a5fd2de145a2239141ae9ae22c3a07669066c472"
+    }
+  ],
+  "inspectedFrames": [
+    {
+      "path": "/tmp/af-slice-owner-review/01-exploration.png",
+      "sha256": "6aa81c4025fabf7ec4b98ea03021e5c48f4307c00b677071fd7b8ee89e9d2491",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/02-nearby-interaction.png",
+      "sha256": "3f8d4eb90f81a4b96398c73ddb9a7427b9bb12311a49246f9d8edd7cd870ed9e",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/03-movement-preview.png",
+      "sha256": "4d90ecf3deadfc2a5087d499f626d25f2dfea0053033eca871f7f6584bf2aed1",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/04-spell-preview.png",
+      "sha256": "dc8fa25db0d635b2b10175a7a73a3a46766e6d92379d2b97d2a8942073b12387",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/05-hostile-intention.png",
+      "sha256": "3acd30f25b54e4b0372f08c19959539645b485fccd9f62176943802759cae240",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/06-cast-result.png",
+      "sha256": "9b4310bcd560e3659d64e04181f503796a922dd4ad8e95b1d73e3c554ff57896",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/07-move-follow.png",
+      "sha256": "aa09f120dcf44b137e6da07a6424affcf3474cd4501df6da17a3ba1eac0cac5a",
+      "dimensions": [
+        390,
+        844
+      ]
+    },
+    {
+      "path": "/tmp/af-slice-owner-review/08-manual-camera.png",
+      "sha256": "ec4052aebae7975b7376b39aaab16a7aa47dd14789ee2883a8900d6907ef0920",
+      "dimensions": [
+        390,
+        844
+      ]
+    }
+  ],
+  "comparisonReferences": [
+    "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/docs/evidence/conservatory-ordered/arena-phone.png",
+    "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/art/explorations/2026-09-07/01-glasshouse-and-kiln-orchard.png",
+    "/home/codex/projects/games-factory-arcane-frontier-locations/games/arcane-frontier/art/explorations/2026-09-07/03-inhabitants.png"
+  ],
+  "visualJudgment": "The final captures read immediately as a close RPG gameplay scene, not a whole-location map or planning tool. Illustrated actor scale, stone architecture, brass glazing, connected vegetation, compact overlays and hidden ordinary rule grid are consistent with the v0.1.4 composition and Victorian/steampunk/magic direction.",
+  "observations": [
+    "All five requested states captured at 390x844; additionally inspected committed ice result, camera follow after one step, and manual camera.",
+    "Exploration fills the viewport with a camera-scale scene; no permanent route diagram or named-point list.",
+    "Inhabitant interaction keeps player and Mera readable; warden and sentinel now match the approved creature concepts.",
+    "Movement destination cue is on the floor ahead of the actor. Hostile badge overlap and diagram-like doorway hardware are resolved.",
+    "Spell preview identifies the basin and freezing consequence; committed result visibly shows ice and Focus 12 to 11.",
+    "Hostile scene preserves actor depth and provides explicit readable strike intention without overlapping floating badges.",
+    "Campaign reducer, session persistence and constructed-location authority remain retained; route limits presentation to Glasshouse.",
+    "Essential semantic movement and self/ground/actor/object targeting paths exist in journal/context. Settings input lock and asset disposal guards are present.",
+    "Visible actors/objects remain filtered by authoritative visibility; generic roof mask contains no hidden terrain facts."
+  ],
+  "resolvedFindings": [
+    "Accessible essential target paths",
+    "Settings modal input ownership",
+    "Existing fire/ward/sigil material states",
+    "Unfiltered forecast actor/global event leakage",
+    "Destination and hostile cue depth",
+    "Diagram-like doorway symbols",
+    "Concept-inconsistent warden and sentinel sprites",
+    "Internal object IDs and repeated Warden label"
+  ],
+  "blockingFindings": [],
+  "parentRuntimeEvidenceRead": {
+    "path": "/tmp/af-slice-owner-review/browser-review.json",
+    "cameraDidNotMutateSave": true,
+    "movementCommittedExactlyOneStep": true,
+    "castCommittedExactlyOnce": true,
+    "runtimeErrors": []
+  },
+  "remainingUnproved": [
+    "Owner acceptance/disposition: not yet reviewed by owner; agent readiness is not owner GO.",
+    "Android install/runtime, physical-device interaction, cold-launch persistence, lifecycle, performance, audio and haptics were not independently exercised in this review.",
+    "Browser screenshots do not establish screen-reader usability or all adaptive layouts; semantic pathways were source-reviewed.",
+    "Gameplay appeal, voluntary replay and player comprehension are not proven by agent screenshots.",
+    "No visual acceptance is extended to other locations or release readiness."
+  ]
+}

@@ -20,6 +20,9 @@ The current owner disposition and presentation criteria are in
 [gameplay scene feedback](docs/design/gameplay-scene-feedback.md); consult the
 [scoped evidence invalidation](docs/evidence/presentation-correction/impact-assessment.json)
 before reusing the historical presentation review.
+The representative Glasshouse slice has a [bounded contract](docs/design/glasshouse-gameplay-slice.md)
+[production presentation seam](docs/implementation/glasshouse-gameplay-slice.md) and
+[owner-review record](docs/design/glasshouse-slice-review.md).
 
 The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
 Use the [reusable authoring guide](docs/implementation/location-authoring.md) to

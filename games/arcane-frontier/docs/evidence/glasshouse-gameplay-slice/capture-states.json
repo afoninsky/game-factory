@@ -1,0 +1,5110 @@
+{
+  "corridor": {
+    "state": {
+      "schema": "arcane-frontier-campaign-save-v1",
+      "rulesVersion": "m1-b1-w2-first-playable-v1",
+      "contentVersion": "af-first-expedition-2026-09-07-v1",
+      "worldId": "af-first-expedition-2026-09-07-v1:inheritedDebt:identity:owner-first-expedition-v1",
+      "manifest": {
+        "contentVersion": "af-first-expedition-2026-09-07-v1",
+        "generationVersion": "af-sha256-counter-2026-09-07-v1",
+        "seed": "owner-first-expedition-v1",
+        "history": "inheritedDebt",
+        "transform": "identity",
+        "attempt": 0,
+        "fallbackUsed": false
+      },
+      "revision": 8,
+      "cycle": 8,
+      "site": "glasshouse",
+      "player": [
+        11,
+        4
+      ],
+      "hp": 6,
+      "maxHp": 6,
+      "focus": 12,
+      "maxFocus": 12,
+      "shield": 0,
+      "shieldBoundaries": 0,
+      "shieldInstalledCycle": -1,
+      "wetDryRemaining": 0,
+      "maintainedAegisTarget": null,
+      "sigilSite": null,
+      "sigilCell": null,
+      "sigilEffect": null,
+      "sigilBoundaries": 0,
+      "sigilInstalledCycle": -1,
+      "xp": 0,
+      "level": 1,
+      "vitalityPoints": 0,
+      "focusPoints": 0,
+      "defeated": false,
+      "atMenu": false,
+      "waterAllocation": "rightOnly",
+      "gateOpen": false,
+      "timberBurning": false,
+      "timberSpent": false,
+      "timberFlameRemaining": 0,
+      "nurseryHp": 3,
+      "nurseryMaxHp": 3,
+      "nurseryShield": 0,
+      "nurseryShieldBoundaries": 0,
+      "nurseryShieldInstalledCycle": -1,
+      "nurseryWetDryRemaining": 0,
+      "fragilePaperStatus": "loose",
+      "fragilePaperCell": [
+        3,
+        20
+      ],
+      "weightCell": [
+        10,
+        14
+      ],
+      "cargo": null,
+      "springOutcome": null,
+      "atlasOutcome": null,
+      "frozenWater": [],
+      "secured": [],
+      "knowledge": [
+        "history:inheritedDebt",
+        "recipe:aegis-touch",
+        "recipe:cool-line",
+        "recipe:cool-touch",
+        "recipe:impulse-line",
+        "recipe:impulse-touch",
+        "recipe:sear-line",
+        "recipe:sear-touch"
+      ],
+      "observations": [],
+      "awards": [],
+      "completedQuests": [],
+      "visitedSites": [
+        "glasshouse",
+        "refuge"
+      ],
+      "permissions": [],
+      "warningGrace": {},
+      "prepared": [
+        "sear-touch",
+        "cool-touch",
+        "impulse-touch"
+      ],
+      "actors": {
+        "custodian-sentinel": {
+          "id": "custodian-sentinel",
+          "site": "glasshouse",
+          "cell": [
+            19,
+            20
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "mera": {
+          "id": "mera",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            2
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 12,
+          "maxFocus": 12,
+          "kind": "researcher",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "porter": {
+          "id": "porter",
+          "site": "serviceCourt",
+          "cell": [
+            10,
+            5
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "porter",
+          "disposition": "cautious",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "rootbound-sentinel": {
+          "id": "rootbound-sentinel",
+          "site": "serviceCourt",
+          "cell": [
+            6,
+            19
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "sile": {
+          "id": "sile",
+          "site": "serviceCourt",
+          "cell": [
+            17,
+            10
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "researcher",
+          "disposition": "welcoming",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "warden": {
+          "id": "warden",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            5
+          ],
+          "hp": 9,
+          "maxHp": 9,
+          "focus": 6,
+          "maxFocus": 6,
+          "kind": "warden",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        }
+      },
+      "intentions": {
+        "porter": {
+          "actorId": "porter",
+          "kind": "wait",
+          "target": [
+            10,
+            5
+          ],
+          "label": "porter will inspect or guard at 10,5."
+        },
+        "rootbound-sentinel": {
+          "actorId": "rootbound-sentinel",
+          "kind": "wait",
+          "target": [
+            6,
+            19
+          ],
+          "label": "rootbound-sentinel will inspect or guard at 6,19."
+        },
+        "sile": {
+          "actorId": "sile",
+          "kind": "wait",
+          "target": [
+            17,
+            10
+          ],
+          "label": "sile will inspect or guard at 17,10."
+        },
+        "custodian-sentinel": {
+          "actorId": "custodian-sentinel",
+          "kind": "wait",
+          "target": [
+            19,
+            20
+          ],
+          "label": "custodian-sentinel will inspect or guard at 19,20."
+        },
+        "mera": {
+          "actorId": "mera",
+          "kind": "wait",
+          "target": [
+            3,
+            2
+          ],
+          "label": "mera will inspect or guard at 3,2."
+        },
+        "warden": {
+          "actorId": "warden",
+          "kind": "wait",
+          "target": [
+            3,
+            5
+          ],
+          "label": "warden will inspect or guard at 3,5."
+        }
+      },
+      "commandPayloads": {
+        "capture-0": "{\"detail\":\"glasshouse\",\"expectedRevision\":0,\"id\":\"capture-0\",\"kind\":\"depart\",\"target\":null}",
+        "capture-1": "{\"detail\":null,\"expectedRevision\":1,\"id\":\"capture-1\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-2": "{\"detail\":null,\"expectedRevision\":2,\"id\":\"capture-2\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-3": "{\"detail\":null,\"expectedRevision\":3,\"id\":\"capture-3\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-4": "{\"detail\":null,\"expectedRevision\":4,\"id\":\"capture-4\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-5": "{\"detail\":null,\"expectedRevision\":5,\"id\":\"capture-5\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-6": "{\"detail\":null,\"expectedRevision\":6,\"id\":\"capture-6\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-7": "{\"detail\":null,\"expectedRevision\":7,\"id\":\"capture-7\",\"kind\":\"move\",\"target\":[3,2]}"
+      },
+      "commandReceipts": {
+        "capture-0": "r1:depart:1",
+        "capture-1": "r2:move:2",
+        "capture-2": "r3:move:3",
+        "capture-3": "r4:move:4",
+        "capture-4": "r5:move:5",
+        "capture-5": "r6:move:6",
+        "capture-6": "r7:move:7",
+        "capture-7": "r8:move:8"
+      },
+      "seenCells": {
+        "glasshouse": [
+          [
+            16,
+            1
+          ],
+          [
+            18,
+            1
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            13,
+            2
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            15,
+            2
+          ],
+          [
+            16,
+            2
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            16,
+            3
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            16,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            21,
+            5
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            21,
+            6
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            18,
+            7
+          ],
+          [
+            19,
+            7
+          ],
+          [
+            20,
+            7
+          ],
+          [
+            17,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ]
+        ],
+        "refuge": [
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            13,
+            7
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ]
+        ]
+      },
+      "lastSeenActors": {},
+      "localCycles": {
+        "glasshouse": 8
+      },
+      "journal": [
+        "The Field Atlas admits inherited debt under identity. Two unresolved sites remain.",
+        "Cycle 1: Entered Buried glasshouse. Nothing off-site advanced before arrival."
+      ],
+      "recentEvents": []
+    },
+    "trace": [
+      {
+        "id": "capture-0",
+        "expectedRevision": 0,
+        "kind": "depart",
+        "target": null,
+        "detail": "glasshouse"
+      },
+      {
+        "id": "capture-1",
+        "expectedRevision": 1,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-2",
+        "expectedRevision": 2,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-3",
+        "expectedRevision": 3,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-4",
+        "expectedRevision": 4,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-5",
+        "expectedRevision": 5,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-6",
+        "expectedRevision": 6,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-7",
+        "expectedRevision": 7,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      }
+    ],
+    "target": null,
+    "spell": null
+  },
+  "interaction": {
+    "state": {
+      "schema": "arcane-frontier-campaign-save-v1",
+      "rulesVersion": "m1-b1-w2-first-playable-v1",
+      "contentVersion": "af-first-expedition-2026-09-07-v1",
+      "worldId": "af-first-expedition-2026-09-07-v1:inheritedDebt:identity:owner-first-expedition-v1",
+      "manifest": {
+        "contentVersion": "af-first-expedition-2026-09-07-v1",
+        "generationVersion": "af-sha256-counter-2026-09-07-v1",
+        "seed": "owner-first-expedition-v1",
+        "history": "inheritedDebt",
+        "transform": "identity",
+        "attempt": 0,
+        "fallbackUsed": false
+      },
+      "revision": 17,
+      "cycle": 17,
+      "site": "glasshouse",
+      "player": [
+        4,
+        2
+      ],
+      "hp": 6,
+      "maxHp": 6,
+      "focus": 12,
+      "maxFocus": 12,
+      "shield": 0,
+      "shieldBoundaries": 0,
+      "shieldInstalledCycle": -1,
+      "wetDryRemaining": 0,
+      "maintainedAegisTarget": null,
+      "sigilSite": null,
+      "sigilCell": null,
+      "sigilEffect": null,
+      "sigilBoundaries": 0,
+      "sigilInstalledCycle": -1,
+      "xp": 0,
+      "level": 1,
+      "vitalityPoints": 0,
+      "focusPoints": 0,
+      "defeated": false,
+      "atMenu": false,
+      "waterAllocation": "rightOnly",
+      "gateOpen": false,
+      "timberBurning": false,
+      "timberSpent": false,
+      "timberFlameRemaining": 0,
+      "nurseryHp": 3,
+      "nurseryMaxHp": 3,
+      "nurseryShield": 0,
+      "nurseryShieldBoundaries": 0,
+      "nurseryShieldInstalledCycle": -1,
+      "nurseryWetDryRemaining": 0,
+      "fragilePaperStatus": "loose",
+      "fragilePaperCell": [
+        3,
+        20
+      ],
+      "weightCell": [
+        10,
+        14
+      ],
+      "cargo": null,
+      "springOutcome": null,
+      "atlasOutcome": null,
+      "frozenWater": [],
+      "secured": [],
+      "knowledge": [
+        "history:inheritedDebt",
+        "recipe:aegis-touch",
+        "recipe:cool-line",
+        "recipe:cool-touch",
+        "recipe:impulse-line",
+        "recipe:impulse-touch",
+        "recipe:sear-line",
+        "recipe:sear-touch",
+        "seen:mera",
+        "seen:warden"
+      ],
+      "observations": [],
+      "awards": [],
+      "completedQuests": [],
+      "visitedSites": [
+        "glasshouse",
+        "refuge"
+      ],
+      "permissions": [],
+      "warningGrace": {
+        "mera": 0
+      },
+      "prepared": [
+        "sear-touch",
+        "cool-touch",
+        "impulse-touch"
+      ],
+      "actors": {
+        "custodian-sentinel": {
+          "id": "custodian-sentinel",
+          "site": "glasshouse",
+          "cell": [
+            19,
+            20
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "mera": {
+          "id": "mera",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            2
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 12,
+          "maxFocus": 12,
+          "kind": "researcher",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "porter": {
+          "id": "porter",
+          "site": "serviceCourt",
+          "cell": [
+            10,
+            5
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "porter",
+          "disposition": "cautious",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "rootbound-sentinel": {
+          "id": "rootbound-sentinel",
+          "site": "serviceCourt",
+          "cell": [
+            6,
+            19
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "sile": {
+          "id": "sile",
+          "site": "serviceCourt",
+          "cell": [
+            17,
+            10
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "researcher",
+          "disposition": "welcoming",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "warden": {
+          "id": "warden",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            5
+          ],
+          "hp": 9,
+          "maxHp": 9,
+          "focus": 6,
+          "maxFocus": 6,
+          "kind": "warden",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        }
+      },
+      "intentions": {
+        "porter": {
+          "actorId": "porter",
+          "kind": "wait",
+          "target": [
+            10,
+            5
+          ],
+          "label": "porter will inspect or guard at 10,5."
+        },
+        "rootbound-sentinel": {
+          "actorId": "rootbound-sentinel",
+          "kind": "wait",
+          "target": [
+            6,
+            19
+          ],
+          "label": "rootbound-sentinel will inspect or guard at 6,19."
+        },
+        "sile": {
+          "actorId": "sile",
+          "kind": "wait",
+          "target": [
+            17,
+            10
+          ],
+          "label": "sile will inspect or guard at 17,10."
+        },
+        "custodian-sentinel": {
+          "actorId": "custodian-sentinel",
+          "kind": "wait",
+          "target": [
+            19,
+            20
+          ],
+          "label": "custodian-sentinel will inspect or guard at 19,20."
+        },
+        "mera": {
+          "actorId": "mera",
+          "kind": "strike",
+          "target": [
+            4,
+            2
+          ],
+          "label": "mera will strike this cell."
+        },
+        "warden": {
+          "actorId": "warden",
+          "kind": "wait",
+          "target": [
+            3,
+            5
+          ],
+          "label": "warden will inspect or guard at 3,5."
+        }
+      },
+      "commandPayloads": {
+        "capture-0": "{\"detail\":\"glasshouse\",\"expectedRevision\":0,\"id\":\"capture-0\",\"kind\":\"depart\",\"target\":null}",
+        "capture-1": "{\"detail\":null,\"expectedRevision\":1,\"id\":\"capture-1\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-10": "{\"detail\":null,\"expectedRevision\":10,\"id\":\"capture-10\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-11": "{\"detail\":null,\"expectedRevision\":11,\"id\":\"capture-11\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-12": "{\"detail\":null,\"expectedRevision\":12,\"id\":\"capture-12\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-13": "{\"detail\":null,\"expectedRevision\":13,\"id\":\"capture-13\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-14": "{\"detail\":null,\"expectedRevision\":14,\"id\":\"capture-14\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-15": "{\"detail\":null,\"expectedRevision\":15,\"id\":\"capture-15\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-2": "{\"detail\":null,\"expectedRevision\":2,\"id\":\"capture-2\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-3": "{\"detail\":null,\"expectedRevision\":3,\"id\":\"capture-3\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-4": "{\"detail\":null,\"expectedRevision\":4,\"id\":\"capture-4\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-5": "{\"detail\":null,\"expectedRevision\":5,\"id\":\"capture-5\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-6": "{\"detail\":null,\"expectedRevision\":6,\"id\":\"capture-6\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-7": "{\"detail\":null,\"expectedRevision\":7,\"id\":\"capture-7\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-8": "{\"detail\":null,\"expectedRevision\":8,\"id\":\"capture-8\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-9": "{\"detail\":null,\"expectedRevision\":9,\"id\":\"capture-9\",\"kind\":\"move\",\"target\":[3,2]}",
+        "capture-16": "{\"detail\":null,\"expectedRevision\":16,\"id\":\"capture-16\",\"kind\":\"move\",\"target\":[3,2]}"
+      },
+      "commandReceipts": {
+        "capture-0": "r1:depart:1",
+        "capture-1": "r2:move:2",
+        "capture-10": "r11:move:11",
+        "capture-11": "r12:move:12",
+        "capture-12": "r13:move:13",
+        "capture-13": "r14:move:14",
+        "capture-14": "r15:move:15",
+        "capture-15": "r16:move:16",
+        "capture-2": "r3:move:3",
+        "capture-3": "r4:move:4",
+        "capture-4": "r5:move:5",
+        "capture-5": "r6:move:6",
+        "capture-6": "r7:move:7",
+        "capture-7": "r8:move:8",
+        "capture-8": "r9:move:9",
+        "capture-9": "r10:move:10",
+        "capture-16": "r17:move:17"
+      },
+      "seenCells": {
+        "glasshouse": [
+          [
+            4,
+            1
+          ],
+          [
+            5,
+            1
+          ],
+          [
+            6,
+            1
+          ],
+          [
+            16,
+            1
+          ],
+          [
+            18,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            6,
+            2
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            13,
+            2
+          ],
+          [
+            14,
+            2
+          ],
+          [
+            15,
+            2
+          ],
+          [
+            16,
+            2
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            3
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            16,
+            3
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            5,
+            4
+          ],
+          [
+            6,
+            4
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            16,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            6,
+            5
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            21,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            6
+          ],
+          [
+            4,
+            6
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            8,
+            6
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            14,
+            6
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            21,
+            6
+          ],
+          [
+            2,
+            7
+          ],
+          [
+            3,
+            7
+          ],
+          [
+            4,
+            7
+          ],
+          [
+            5,
+            7
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            18,
+            7
+          ],
+          [
+            19,
+            7
+          ],
+          [
+            20,
+            7
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            17,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ]
+        ],
+        "refuge": [
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            13,
+            7
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ]
+        ]
+      },
+      "lastSeenActors": {
+        "mera": [
+          3,
+          2
+        ],
+        "warden": [
+          3,
+          5
+        ]
+      },
+      "localCycles": {
+        "glasshouse": 17
+      },
+      "journal": [
+        "The Field Atlas admits inherited debt under identity. Two unresolved sites remain.",
+        "Cycle 1: Entered Buried glasshouse. Nothing off-site advanced before arrival.",
+        "Cycle 17: mera consumed the witnessed grace; its next eligible attack is now explicit."
+      ],
+      "recentEvents": [
+        "mera consumed the witnessed grace; its next eligible attack is now explicit."
+      ]
+    },
+    "trace": [
+      {
+        "id": "capture-0",
+        "expectedRevision": 0,
+        "kind": "depart",
+        "target": null,
+        "detail": "glasshouse"
+      },
+      {
+        "id": "capture-1",
+        "expectedRevision": 1,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-2",
+        "expectedRevision": 2,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-3",
+        "expectedRevision": 3,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-4",
+        "expectedRevision": 4,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-5",
+        "expectedRevision": 5,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-6",
+        "expectedRevision": 6,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-7",
+        "expectedRevision": 7,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-8",
+        "expectedRevision": 8,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-9",
+        "expectedRevision": 9,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-10",
+        "expectedRevision": 10,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-11",
+        "expectedRevision": 11,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-12",
+        "expectedRevision": 12,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-13",
+        "expectedRevision": 13,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-14",
+        "expectedRevision": 14,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-15",
+        "expectedRevision": 15,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-16",
+        "expectedRevision": 16,
+        "kind": "move",
+        "target": [
+          3,
+          2
+        ],
+        "detail": null
+      }
+    ],
+    "target": [
+      3,
+      2
+    ],
+    "spell": null
+  },
+  "exploration": {
+    "state": {
+      "schema": "arcane-frontier-campaign-save-v1",
+      "rulesVersion": "m1-b1-w2-first-playable-v1",
+      "contentVersion": "af-first-expedition-2026-09-07-v1",
+      "worldId": "af-first-expedition-2026-09-07-v1:inheritedDebt:identity:owner-first-expedition-v1",
+      "manifest": {
+        "contentVersion": "af-first-expedition-2026-09-07-v1",
+        "generationVersion": "af-sha256-counter-2026-09-07-v1",
+        "seed": "owner-first-expedition-v1",
+        "history": "inheritedDebt",
+        "transform": "identity",
+        "attempt": 0,
+        "fallbackUsed": false
+      },
+      "revision": 12,
+      "cycle": 12,
+      "site": "glasshouse",
+      "player": [
+        19,
+        14
+      ],
+      "hp": 6,
+      "maxHp": 6,
+      "focus": 12,
+      "maxFocus": 12,
+      "shield": 0,
+      "shieldBoundaries": 0,
+      "shieldInstalledCycle": -1,
+      "wetDryRemaining": 0,
+      "maintainedAegisTarget": null,
+      "sigilSite": null,
+      "sigilCell": null,
+      "sigilEffect": null,
+      "sigilBoundaries": 0,
+      "sigilInstalledCycle": -1,
+      "xp": 0,
+      "level": 1,
+      "vitalityPoints": 0,
+      "focusPoints": 0,
+      "defeated": false,
+      "atMenu": false,
+      "waterAllocation": "rightOnly",
+      "gateOpen": false,
+      "timberBurning": false,
+      "timberSpent": false,
+      "timberFlameRemaining": 0,
+      "nurseryHp": 3,
+      "nurseryMaxHp": 3,
+      "nurseryShield": 0,
+      "nurseryShieldBoundaries": 0,
+      "nurseryShieldInstalledCycle": -1,
+      "nurseryWetDryRemaining": 0,
+      "fragilePaperStatus": "loose",
+      "fragilePaperCell": [
+        3,
+        20
+      ],
+      "weightCell": [
+        10,
+        14
+      ],
+      "cargo": null,
+      "springOutcome": null,
+      "atlasOutcome": null,
+      "frozenWater": [],
+      "secured": [],
+      "knowledge": [
+        "history:inheritedDebt",
+        "recipe:aegis-touch",
+        "recipe:cool-line",
+        "recipe:cool-touch",
+        "recipe:impulse-line",
+        "recipe:impulse-touch",
+        "recipe:sear-line",
+        "recipe:sear-touch"
+      ],
+      "observations": [],
+      "awards": [],
+      "completedQuests": [],
+      "visitedSites": [
+        "glasshouse",
+        "refuge"
+      ],
+      "permissions": [],
+      "warningGrace": {},
+      "prepared": [
+        "sear-touch",
+        "cool-touch",
+        "impulse-touch"
+      ],
+      "actors": {
+        "custodian-sentinel": {
+          "id": "custodian-sentinel",
+          "site": "glasshouse",
+          "cell": [
+            19,
+            20
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "mera": {
+          "id": "mera",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            2
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 12,
+          "maxFocus": 12,
+          "kind": "researcher",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "porter": {
+          "id": "porter",
+          "site": "serviceCourt",
+          "cell": [
+            10,
+            5
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "porter",
+          "disposition": "cautious",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "rootbound-sentinel": {
+          "id": "rootbound-sentinel",
+          "site": "serviceCourt",
+          "cell": [
+            6,
+            19
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "sile": {
+          "id": "sile",
+          "site": "serviceCourt",
+          "cell": [
+            17,
+            10
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "researcher",
+          "disposition": "welcoming",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "warden": {
+          "id": "warden",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            5
+          ],
+          "hp": 9,
+          "maxHp": 9,
+          "focus": 6,
+          "maxFocus": 6,
+          "kind": "warden",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        }
+      },
+      "intentions": {
+        "porter": {
+          "actorId": "porter",
+          "kind": "wait",
+          "target": [
+            10,
+            5
+          ],
+          "label": "porter will inspect or guard at 10,5."
+        },
+        "rootbound-sentinel": {
+          "actorId": "rootbound-sentinel",
+          "kind": "wait",
+          "target": [
+            6,
+            19
+          ],
+          "label": "rootbound-sentinel will inspect or guard at 6,19."
+        },
+        "sile": {
+          "actorId": "sile",
+          "kind": "wait",
+          "target": [
+            17,
+            10
+          ],
+          "label": "sile will inspect or guard at 17,10."
+        },
+        "custodian-sentinel": {
+          "actorId": "custodian-sentinel",
+          "kind": "wait",
+          "target": [
+            19,
+            20
+          ],
+          "label": "custodian-sentinel will inspect or guard at 19,20."
+        },
+        "mera": {
+          "actorId": "mera",
+          "kind": "wait",
+          "target": [
+            3,
+            2
+          ],
+          "label": "mera will inspect or guard at 3,2."
+        },
+        "warden": {
+          "actorId": "warden",
+          "kind": "wait",
+          "target": [
+            3,
+            5
+          ],
+          "label": "warden will inspect or guard at 3,5."
+        }
+      },
+      "commandPayloads": {
+        "capture-0": "{\"detail\":\"glasshouse\",\"expectedRevision\":0,\"id\":\"capture-0\",\"kind\":\"depart\",\"target\":null}",
+        "capture-1": "{\"detail\":null,\"expectedRevision\":1,\"id\":\"capture-1\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-10": "{\"detail\":null,\"expectedRevision\":10,\"id\":\"capture-10\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-2": "{\"detail\":null,\"expectedRevision\":2,\"id\":\"capture-2\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-3": "{\"detail\":null,\"expectedRevision\":3,\"id\":\"capture-3\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-4": "{\"detail\":null,\"expectedRevision\":4,\"id\":\"capture-4\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-5": "{\"detail\":null,\"expectedRevision\":5,\"id\":\"capture-5\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-6": "{\"detail\":null,\"expectedRevision\":6,\"id\":\"capture-6\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-7": "{\"detail\":null,\"expectedRevision\":7,\"id\":\"capture-7\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-8": "{\"detail\":null,\"expectedRevision\":8,\"id\":\"capture-8\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-9": "{\"detail\":null,\"expectedRevision\":9,\"id\":\"capture-9\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-11": "{\"detail\":null,\"expectedRevision\":11,\"id\":\"capture-11\",\"kind\":\"move\",\"target\":[19,15]}"
+      },
+      "commandReceipts": {
+        "capture-0": "r1:depart:1",
+        "capture-1": "r2:move:2",
+        "capture-10": "r11:move:11",
+        "capture-2": "r3:move:3",
+        "capture-3": "r4:move:4",
+        "capture-4": "r5:move:5",
+        "capture-5": "r6:move:6",
+        "capture-6": "r7:move:7",
+        "capture-7": "r8:move:8",
+        "capture-8": "r9:move:9",
+        "capture-9": "r10:move:10",
+        "capture-11": "r12:move:12"
+      },
+      "seenCells": {
+        "glasshouse": [
+          [
+            18,
+            1
+          ],
+          [
+            15,
+            2
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            20,
+            2
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            16,
+            3
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            20,
+            3
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            16,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            21,
+            5
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            21,
+            6
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            18,
+            7
+          ],
+          [
+            19,
+            7
+          ],
+          [
+            20,
+            7
+          ],
+          [
+            16,
+            8
+          ],
+          [
+            17,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            20,
+            8
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ],
+          [
+            20,
+            9
+          ],
+          [
+            16,
+            10
+          ],
+          [
+            17,
+            10
+          ],
+          [
+            18,
+            10
+          ],
+          [
+            19,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            16,
+            11
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            18,
+            11
+          ],
+          [
+            19,
+            11
+          ],
+          [
+            20,
+            11
+          ],
+          [
+            16,
+            12
+          ],
+          [
+            17,
+            12
+          ],
+          [
+            18,
+            12
+          ],
+          [
+            19,
+            12
+          ],
+          [
+            20,
+            12
+          ],
+          [
+            16,
+            13
+          ],
+          [
+            17,
+            13
+          ],
+          [
+            18,
+            13
+          ],
+          [
+            19,
+            13
+          ],
+          [
+            20,
+            13
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            17,
+            14
+          ],
+          [
+            18,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            20,
+            14
+          ],
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            15
+          ],
+          [
+            18,
+            15
+          ],
+          [
+            19,
+            15
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            18,
+            16
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            17
+          ],
+          [
+            16,
+            18
+          ],
+          [
+            17,
+            18
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            15,
+            19
+          ],
+          [
+            16,
+            19
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            19,
+            19
+          ]
+        ],
+        "refuge": [
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            13,
+            7
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ]
+        ]
+      },
+      "lastSeenActors": {},
+      "localCycles": {
+        "glasshouse": 12
+      },
+      "journal": [
+        "The Field Atlas admits inherited debt under identity. Two unresolved sites remain.",
+        "Cycle 1: Entered Buried glasshouse. Nothing off-site advanced before arrival."
+      ],
+      "recentEvents": []
+    },
+    "trace": [
+      {
+        "id": "capture-0",
+        "expectedRevision": 0,
+        "kind": "depart",
+        "target": null,
+        "detail": "glasshouse"
+      },
+      {
+        "id": "capture-1",
+        "expectedRevision": 1,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-2",
+        "expectedRevision": 2,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-3",
+        "expectedRevision": 3,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-4",
+        "expectedRevision": 4,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-5",
+        "expectedRevision": 5,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-6",
+        "expectedRevision": 6,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-7",
+        "expectedRevision": 7,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-8",
+        "expectedRevision": 8,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-9",
+        "expectedRevision": 9,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-10",
+        "expectedRevision": 10,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-11",
+        "expectedRevision": 11,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      }
+    ],
+    "target": null,
+    "spell": null
+  },
+  "spell": {
+    "state": {
+      "schema": "arcane-frontier-campaign-save-v1",
+      "rulesVersion": "m1-b1-w2-first-playable-v1",
+      "contentVersion": "af-first-expedition-2026-09-07-v1",
+      "worldId": "af-first-expedition-2026-09-07-v1:inheritedDebt:identity:owner-first-expedition-v1",
+      "manifest": {
+        "contentVersion": "af-first-expedition-2026-09-07-v1",
+        "generationVersion": "af-sha256-counter-2026-09-07-v1",
+        "seed": "owner-first-expedition-v1",
+        "history": "inheritedDebt",
+        "transform": "identity",
+        "attempt": 0,
+        "fallbackUsed": false
+      },
+      "revision": 12,
+      "cycle": 12,
+      "site": "glasshouse",
+      "player": [
+        19,
+        14
+      ],
+      "hp": 6,
+      "maxHp": 6,
+      "focus": 12,
+      "maxFocus": 12,
+      "shield": 0,
+      "shieldBoundaries": 0,
+      "shieldInstalledCycle": -1,
+      "wetDryRemaining": 0,
+      "maintainedAegisTarget": null,
+      "sigilSite": null,
+      "sigilCell": null,
+      "sigilEffect": null,
+      "sigilBoundaries": 0,
+      "sigilInstalledCycle": -1,
+      "xp": 0,
+      "level": 1,
+      "vitalityPoints": 0,
+      "focusPoints": 0,
+      "defeated": false,
+      "atMenu": false,
+      "waterAllocation": "rightOnly",
+      "gateOpen": false,
+      "timberBurning": false,
+      "timberSpent": false,
+      "timberFlameRemaining": 0,
+      "nurseryHp": 3,
+      "nurseryMaxHp": 3,
+      "nurseryShield": 0,
+      "nurseryShieldBoundaries": 0,
+      "nurseryShieldInstalledCycle": -1,
+      "nurseryWetDryRemaining": 0,
+      "fragilePaperStatus": "loose",
+      "fragilePaperCell": [
+        3,
+        20
+      ],
+      "weightCell": [
+        10,
+        14
+      ],
+      "cargo": null,
+      "springOutcome": null,
+      "atlasOutcome": null,
+      "frozenWater": [],
+      "secured": [],
+      "knowledge": [
+        "history:inheritedDebt",
+        "recipe:aegis-touch",
+        "recipe:cool-line",
+        "recipe:cool-touch",
+        "recipe:impulse-line",
+        "recipe:impulse-touch",
+        "recipe:sear-line",
+        "recipe:sear-touch"
+      ],
+      "observations": [],
+      "awards": [],
+      "completedQuests": [],
+      "visitedSites": [
+        "glasshouse",
+        "refuge"
+      ],
+      "permissions": [],
+      "warningGrace": {},
+      "prepared": [
+        "sear-touch",
+        "cool-touch",
+        "impulse-touch"
+      ],
+      "actors": {
+        "custodian-sentinel": {
+          "id": "custodian-sentinel",
+          "site": "glasshouse",
+          "cell": [
+            19,
+            20
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "mera": {
+          "id": "mera",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            2
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 12,
+          "maxFocus": 12,
+          "kind": "researcher",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "porter": {
+          "id": "porter",
+          "site": "serviceCourt",
+          "cell": [
+            10,
+            5
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "porter",
+          "disposition": "cautious",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "rootbound-sentinel": {
+          "id": "rootbound-sentinel",
+          "site": "serviceCourt",
+          "cell": [
+            6,
+            19
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "sile": {
+          "id": "sile",
+          "site": "serviceCourt",
+          "cell": [
+            17,
+            10
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "researcher",
+          "disposition": "welcoming",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "warden": {
+          "id": "warden",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            5
+          ],
+          "hp": 9,
+          "maxHp": 9,
+          "focus": 6,
+          "maxFocus": 6,
+          "kind": "warden",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        }
+      },
+      "intentions": {
+        "porter": {
+          "actorId": "porter",
+          "kind": "wait",
+          "target": [
+            10,
+            5
+          ],
+          "label": "porter will inspect or guard at 10,5."
+        },
+        "rootbound-sentinel": {
+          "actorId": "rootbound-sentinel",
+          "kind": "wait",
+          "target": [
+            6,
+            19
+          ],
+          "label": "rootbound-sentinel will inspect or guard at 6,19."
+        },
+        "sile": {
+          "actorId": "sile",
+          "kind": "wait",
+          "target": [
+            17,
+            10
+          ],
+          "label": "sile will inspect or guard at 17,10."
+        },
+        "custodian-sentinel": {
+          "actorId": "custodian-sentinel",
+          "kind": "wait",
+          "target": [
+            19,
+            20
+          ],
+          "label": "custodian-sentinel will inspect or guard at 19,20."
+        },
+        "mera": {
+          "actorId": "mera",
+          "kind": "wait",
+          "target": [
+            3,
+            2
+          ],
+          "label": "mera will inspect or guard at 3,2."
+        },
+        "warden": {
+          "actorId": "warden",
+          "kind": "wait",
+          "target": [
+            3,
+            5
+          ],
+          "label": "warden will inspect or guard at 3,5."
+        }
+      },
+      "commandPayloads": {
+        "capture-0": "{\"detail\":\"glasshouse\",\"expectedRevision\":0,\"id\":\"capture-0\",\"kind\":\"depart\",\"target\":null}",
+        "capture-1": "{\"detail\":null,\"expectedRevision\":1,\"id\":\"capture-1\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-10": "{\"detail\":null,\"expectedRevision\":10,\"id\":\"capture-10\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-2": "{\"detail\":null,\"expectedRevision\":2,\"id\":\"capture-2\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-3": "{\"detail\":null,\"expectedRevision\":3,\"id\":\"capture-3\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-4": "{\"detail\":null,\"expectedRevision\":4,\"id\":\"capture-4\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-5": "{\"detail\":null,\"expectedRevision\":5,\"id\":\"capture-5\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-6": "{\"detail\":null,\"expectedRevision\":6,\"id\":\"capture-6\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-7": "{\"detail\":null,\"expectedRevision\":7,\"id\":\"capture-7\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-8": "{\"detail\":null,\"expectedRevision\":8,\"id\":\"capture-8\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-9": "{\"detail\":null,\"expectedRevision\":9,\"id\":\"capture-9\",\"kind\":\"move\",\"target\":[19,15]}",
+        "capture-11": "{\"detail\":null,\"expectedRevision\":11,\"id\":\"capture-11\",\"kind\":\"move\",\"target\":[19,15]}"
+      },
+      "commandReceipts": {
+        "capture-0": "r1:depart:1",
+        "capture-1": "r2:move:2",
+        "capture-10": "r11:move:11",
+        "capture-2": "r3:move:3",
+        "capture-3": "r4:move:4",
+        "capture-4": "r5:move:5",
+        "capture-5": "r6:move:6",
+        "capture-6": "r7:move:7",
+        "capture-7": "r8:move:8",
+        "capture-8": "r9:move:9",
+        "capture-9": "r10:move:10",
+        "capture-11": "r12:move:12"
+      },
+      "seenCells": {
+        "glasshouse": [
+          [
+            18,
+            1
+          ],
+          [
+            15,
+            2
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            20,
+            2
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            16,
+            3
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            20,
+            3
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            16,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            21,
+            5
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            21,
+            6
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            18,
+            7
+          ],
+          [
+            19,
+            7
+          ],
+          [
+            20,
+            7
+          ],
+          [
+            16,
+            8
+          ],
+          [
+            17,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            20,
+            8
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ],
+          [
+            20,
+            9
+          ],
+          [
+            16,
+            10
+          ],
+          [
+            17,
+            10
+          ],
+          [
+            18,
+            10
+          ],
+          [
+            19,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            16,
+            11
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            18,
+            11
+          ],
+          [
+            19,
+            11
+          ],
+          [
+            20,
+            11
+          ],
+          [
+            16,
+            12
+          ],
+          [
+            17,
+            12
+          ],
+          [
+            18,
+            12
+          ],
+          [
+            19,
+            12
+          ],
+          [
+            20,
+            12
+          ],
+          [
+            16,
+            13
+          ],
+          [
+            17,
+            13
+          ],
+          [
+            18,
+            13
+          ],
+          [
+            19,
+            13
+          ],
+          [
+            20,
+            13
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            17,
+            14
+          ],
+          [
+            18,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            20,
+            14
+          ],
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            15
+          ],
+          [
+            18,
+            15
+          ],
+          [
+            19,
+            15
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            18,
+            16
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            17
+          ],
+          [
+            16,
+            18
+          ],
+          [
+            17,
+            18
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            15,
+            19
+          ],
+          [
+            16,
+            19
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            19,
+            19
+          ]
+        ],
+        "refuge": [
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            13,
+            7
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ]
+        ]
+      },
+      "lastSeenActors": {},
+      "localCycles": {
+        "glasshouse": 12
+      },
+      "journal": [
+        "The Field Atlas admits inherited debt under identity. Two unresolved sites remain.",
+        "Cycle 1: Entered Buried glasshouse. Nothing off-site advanced before arrival."
+      ],
+      "recentEvents": []
+    },
+    "trace": [
+      {
+        "id": "capture-0",
+        "expectedRevision": 0,
+        "kind": "depart",
+        "target": null,
+        "detail": "glasshouse"
+      },
+      {
+        "id": "capture-1",
+        "expectedRevision": 1,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-2",
+        "expectedRevision": 2,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-3",
+        "expectedRevision": 3,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-4",
+        "expectedRevision": 4,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-5",
+        "expectedRevision": 5,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-6",
+        "expectedRevision": 6,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-7",
+        "expectedRevision": 7,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-8",
+        "expectedRevision": 8,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-9",
+        "expectedRevision": 9,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-10",
+        "expectedRevision": 10,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-11",
+        "expectedRevision": 11,
+        "kind": "move",
+        "target": [
+          19,
+          15
+        ],
+        "detail": null
+      }
+    ],
+    "target": [
+      19,
+      15
+    ],
+    "spell": "cool-touch"
+  },
+  "hostile": {
+    "state": {
+      "schema": "arcane-frontier-campaign-save-v1",
+      "rulesVersion": "m1-b1-w2-first-playable-v1",
+      "contentVersion": "af-first-expedition-2026-09-07-v1",
+      "worldId": "af-first-expedition-2026-09-07-v1:inheritedDebt:identity:owner-first-expedition-v1",
+      "manifest": {
+        "contentVersion": "af-first-expedition-2026-09-07-v1",
+        "generationVersion": "af-sha256-counter-2026-09-07-v1",
+        "seed": "owner-first-expedition-v1",
+        "history": "inheritedDebt",
+        "transform": "identity",
+        "attempt": 0,
+        "fallbackUsed": false
+      },
+      "revision": 17,
+      "cycle": 17,
+      "site": "glasshouse",
+      "player": [
+        19,
+        19
+      ],
+      "hp": 4,
+      "maxHp": 6,
+      "focus": 12,
+      "maxFocus": 12,
+      "shield": 0,
+      "shieldBoundaries": 0,
+      "shieldInstalledCycle": -1,
+      "wetDryRemaining": 1,
+      "maintainedAegisTarget": null,
+      "sigilSite": null,
+      "sigilCell": null,
+      "sigilEffect": null,
+      "sigilBoundaries": 0,
+      "sigilInstalledCycle": -1,
+      "xp": 0,
+      "level": 1,
+      "vitalityPoints": 0,
+      "focusPoints": 0,
+      "defeated": false,
+      "atMenu": false,
+      "waterAllocation": "rightOnly",
+      "gateOpen": false,
+      "timberBurning": false,
+      "timberSpent": false,
+      "timberFlameRemaining": 0,
+      "nurseryHp": 3,
+      "nurseryMaxHp": 3,
+      "nurseryShield": 0,
+      "nurseryShieldBoundaries": 0,
+      "nurseryShieldInstalledCycle": -1,
+      "nurseryWetDryRemaining": 0,
+      "fragilePaperStatus": "loose",
+      "fragilePaperCell": [
+        3,
+        20
+      ],
+      "weightCell": [
+        10,
+        14
+      ],
+      "cargo": null,
+      "springOutcome": null,
+      "atlasOutcome": null,
+      "frozenWater": [],
+      "secured": [],
+      "knowledge": [
+        "history:inheritedDebt",
+        "recipe:aegis-touch",
+        "recipe:cool-line",
+        "recipe:cool-touch",
+        "recipe:impulse-line",
+        "recipe:impulse-touch",
+        "recipe:sear-line",
+        "recipe:sear-touch",
+        "seen:custodian-sentinel"
+      ],
+      "observations": [],
+      "awards": [],
+      "completedQuests": [],
+      "visitedSites": [
+        "glasshouse",
+        "refuge"
+      ],
+      "permissions": [],
+      "warningGrace": {
+        "custodian-sentinel": 0
+      },
+      "prepared": [
+        "sear-touch",
+        "cool-touch",
+        "impulse-touch"
+      ],
+      "actors": {
+        "custodian-sentinel": {
+          "id": "custodian-sentinel",
+          "site": "glasshouse",
+          "cell": [
+            19,
+            20
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "mera": {
+          "id": "mera",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            2
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 12,
+          "maxFocus": 12,
+          "kind": "researcher",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "porter": {
+          "id": "porter",
+          "site": "serviceCourt",
+          "cell": [
+            10,
+            5
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "porter",
+          "disposition": "cautious",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "rootbound-sentinel": {
+          "id": "rootbound-sentinel",
+          "site": "serviceCourt",
+          "cell": [
+            6,
+            19
+          ],
+          "hp": 8,
+          "maxHp": 8,
+          "focus": 10,
+          "maxFocus": 10,
+          "kind": "sentinel",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "sile": {
+          "id": "sile",
+          "site": "serviceCourt",
+          "cell": [
+            17,
+            10
+          ],
+          "hp": 7,
+          "maxHp": 7,
+          "focus": 8,
+          "maxFocus": 8,
+          "kind": "researcher",
+          "disposition": "welcoming",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        },
+        "warden": {
+          "id": "warden",
+          "site": "glasshouse",
+          "cell": [
+            3,
+            5
+          ],
+          "hp": 9,
+          "maxHp": 9,
+          "focus": 6,
+          "maxFocus": 6,
+          "kind": "warden",
+          "disposition": "excluding",
+          "alive": true,
+          "shield": 0,
+          "shieldBoundaries": 0,
+          "shieldInstalledCycle": -1,
+          "wetDryRemaining": 0
+        }
+      },
+      "intentions": {
+        "porter": {
+          "actorId": "porter",
+          "kind": "wait",
+          "target": [
+            10,
+            5
+          ],
+          "label": "porter will inspect or guard at 10,5."
+        },
+        "rootbound-sentinel": {
+          "actorId": "rootbound-sentinel",
+          "kind": "wait",
+          "target": [
+            6,
+            19
+          ],
+          "label": "rootbound-sentinel will inspect or guard at 6,19."
+        },
+        "sile": {
+          "actorId": "sile",
+          "kind": "wait",
+          "target": [
+            17,
+            10
+          ],
+          "label": "sile will inspect or guard at 17,10."
+        },
+        "custodian-sentinel": {
+          "actorId": "custodian-sentinel",
+          "kind": "strike",
+          "target": [
+            19,
+            19
+          ],
+          "label": "custodian-sentinel will strike this cell."
+        },
+        "mera": {
+          "actorId": "mera",
+          "kind": "wait",
+          "target": [
+            3,
+            2
+          ],
+          "label": "mera will inspect or guard at 3,2."
+        },
+        "warden": {
+          "actorId": "warden",
+          "kind": "wait",
+          "target": [
+            3,
+            5
+          ],
+          "label": "warden will inspect or guard at 3,5."
+        }
+      },
+      "commandPayloads": {
+        "capture-0": "{\"detail\":\"glasshouse\",\"expectedRevision\":0,\"id\":\"capture-0\",\"kind\":\"depart\",\"target\":null}",
+        "capture-1": "{\"detail\":null,\"expectedRevision\":1,\"id\":\"capture-1\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-10": "{\"detail\":null,\"expectedRevision\":10,\"id\":\"capture-10\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-11": "{\"detail\":null,\"expectedRevision\":11,\"id\":\"capture-11\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-12": "{\"detail\":null,\"expectedRevision\":12,\"id\":\"capture-12\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-13": "{\"detail\":null,\"expectedRevision\":13,\"id\":\"capture-13\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-14": "{\"detail\":null,\"expectedRevision\":14,\"id\":\"capture-14\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-15": "{\"detail\":null,\"expectedRevision\":15,\"id\":\"capture-15\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-2": "{\"detail\":null,\"expectedRevision\":2,\"id\":\"capture-2\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-3": "{\"detail\":null,\"expectedRevision\":3,\"id\":\"capture-3\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-4": "{\"detail\":null,\"expectedRevision\":4,\"id\":\"capture-4\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-5": "{\"detail\":null,\"expectedRevision\":5,\"id\":\"capture-5\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-6": "{\"detail\":null,\"expectedRevision\":6,\"id\":\"capture-6\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-7": "{\"detail\":null,\"expectedRevision\":7,\"id\":\"capture-7\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-8": "{\"detail\":null,\"expectedRevision\":8,\"id\":\"capture-8\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-9": "{\"detail\":null,\"expectedRevision\":9,\"id\":\"capture-9\",\"kind\":\"move\",\"target\":[19,20]}",
+        "capture-16": "{\"detail\":null,\"expectedRevision\":16,\"id\":\"capture-16\",\"kind\":\"move\",\"target\":[19,20]}"
+      },
+      "commandReceipts": {
+        "capture-0": "r1:depart:1",
+        "capture-1": "r2:move:2",
+        "capture-10": "r11:move:11",
+        "capture-11": "r12:move:12",
+        "capture-12": "r13:move:13",
+        "capture-13": "r14:move:14",
+        "capture-14": "r15:move:15",
+        "capture-15": "r16:move:16",
+        "capture-2": "r3:move:3",
+        "capture-3": "r4:move:4",
+        "capture-4": "r5:move:5",
+        "capture-5": "r6:move:6",
+        "capture-6": "r7:move:7",
+        "capture-7": "r8:move:8",
+        "capture-8": "r9:move:9",
+        "capture-9": "r10:move:10",
+        "capture-16": "r17:move:17"
+      },
+      "seenCells": {
+        "glasshouse": [
+          [
+            18,
+            1
+          ],
+          [
+            15,
+            2
+          ],
+          [
+            17,
+            2
+          ],
+          [
+            18,
+            2
+          ],
+          [
+            20,
+            2
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            14,
+            3
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            16,
+            3
+          ],
+          [
+            17,
+            3
+          ],
+          [
+            18,
+            3
+          ],
+          [
+            19,
+            3
+          ],
+          [
+            20,
+            3
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            15,
+            4
+          ],
+          [
+            16,
+            4
+          ],
+          [
+            17,
+            4
+          ],
+          [
+            18,
+            4
+          ],
+          [
+            19,
+            4
+          ],
+          [
+            20,
+            4
+          ],
+          [
+            21,
+            4
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            15,
+            5
+          ],
+          [
+            16,
+            5
+          ],
+          [
+            17,
+            5
+          ],
+          [
+            18,
+            5
+          ],
+          [
+            19,
+            5
+          ],
+          [
+            20,
+            5
+          ],
+          [
+            21,
+            5
+          ],
+          [
+            15,
+            6
+          ],
+          [
+            16,
+            6
+          ],
+          [
+            17,
+            6
+          ],
+          [
+            18,
+            6
+          ],
+          [
+            19,
+            6
+          ],
+          [
+            20,
+            6
+          ],
+          [
+            21,
+            6
+          ],
+          [
+            16,
+            7
+          ],
+          [
+            17,
+            7
+          ],
+          [
+            18,
+            7
+          ],
+          [
+            19,
+            7
+          ],
+          [
+            20,
+            7
+          ],
+          [
+            16,
+            8
+          ],
+          [
+            17,
+            8
+          ],
+          [
+            18,
+            8
+          ],
+          [
+            19,
+            8
+          ],
+          [
+            20,
+            8
+          ],
+          [
+            16,
+            9
+          ],
+          [
+            17,
+            9
+          ],
+          [
+            18,
+            9
+          ],
+          [
+            19,
+            9
+          ],
+          [
+            20,
+            9
+          ],
+          [
+            16,
+            10
+          ],
+          [
+            17,
+            10
+          ],
+          [
+            18,
+            10
+          ],
+          [
+            19,
+            10
+          ],
+          [
+            20,
+            10
+          ],
+          [
+            16,
+            11
+          ],
+          [
+            17,
+            11
+          ],
+          [
+            18,
+            11
+          ],
+          [
+            19,
+            11
+          ],
+          [
+            20,
+            11
+          ],
+          [
+            16,
+            12
+          ],
+          [
+            17,
+            12
+          ],
+          [
+            18,
+            12
+          ],
+          [
+            19,
+            12
+          ],
+          [
+            20,
+            12
+          ],
+          [
+            16,
+            13
+          ],
+          [
+            17,
+            13
+          ],
+          [
+            18,
+            13
+          ],
+          [
+            19,
+            13
+          ],
+          [
+            20,
+            13
+          ],
+          [
+            16,
+            14
+          ],
+          [
+            17,
+            14
+          ],
+          [
+            18,
+            14
+          ],
+          [
+            19,
+            14
+          ],
+          [
+            20,
+            14
+          ],
+          [
+            16,
+            15
+          ],
+          [
+            17,
+            15
+          ],
+          [
+            18,
+            15
+          ],
+          [
+            19,
+            15
+          ],
+          [
+            20,
+            15
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            18,
+            16
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            20,
+            16
+          ],
+          [
+            14,
+            17
+          ],
+          [
+            15,
+            17
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            17,
+            17
+          ],
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            17
+          ],
+          [
+            20,
+            17
+          ],
+          [
+            21,
+            17
+          ],
+          [
+            14,
+            18
+          ],
+          [
+            15,
+            18
+          ],
+          [
+            16,
+            18
+          ],
+          [
+            17,
+            18
+          ],
+          [
+            18,
+            18
+          ],
+          [
+            19,
+            18
+          ],
+          [
+            20,
+            18
+          ],
+          [
+            21,
+            18
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            15,
+            19
+          ],
+          [
+            16,
+            19
+          ],
+          [
+            17,
+            19
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            19,
+            19
+          ],
+          [
+            20,
+            19
+          ],
+          [
+            21,
+            19
+          ],
+          [
+            15,
+            20
+          ],
+          [
+            17,
+            20
+          ],
+          [
+            18,
+            20
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            20,
+            20
+          ],
+          [
+            18,
+            21
+          ],
+          [
+            19,
+            21
+          ]
+        ],
+        "refuge": [
+          [
+            9,
+            2
+          ],
+          [
+            10,
+            2
+          ],
+          [
+            11,
+            2
+          ],
+          [
+            12,
+            2
+          ],
+          [
+            8,
+            3
+          ],
+          [
+            9,
+            3
+          ],
+          [
+            10,
+            3
+          ],
+          [
+            11,
+            3
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            13,
+            3
+          ],
+          [
+            8,
+            4
+          ],
+          [
+            9,
+            4
+          ],
+          [
+            10,
+            4
+          ],
+          [
+            11,
+            4
+          ],
+          [
+            12,
+            4
+          ],
+          [
+            13,
+            4
+          ],
+          [
+            14,
+            4
+          ],
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ],
+          [
+            10,
+            5
+          ],
+          [
+            11,
+            5
+          ],
+          [
+            12,
+            5
+          ],
+          [
+            13,
+            5
+          ],
+          [
+            14,
+            5
+          ],
+          [
+            9,
+            6
+          ],
+          [
+            10,
+            6
+          ],
+          [
+            11,
+            6
+          ],
+          [
+            12,
+            6
+          ],
+          [
+            13,
+            6
+          ],
+          [
+            9,
+            7
+          ],
+          [
+            10,
+            7
+          ],
+          [
+            11,
+            7
+          ],
+          [
+            12,
+            7
+          ],
+          [
+            13,
+            7
+          ],
+          [
+            10,
+            8
+          ],
+          [
+            11,
+            8
+          ],
+          [
+            12,
+            8
+          ],
+          [
+            10,
+            9
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            12,
+            9
+          ]
+        ]
+      },
+      "lastSeenActors": {
+        "custodian-sentinel": [
+          19,
+          20
+        ]
+      },
+      "localCycles": {
+        "glasshouse": 17
+      },
+      "journal": [
+        "The Field Atlas admits inherited debt under identity. Two unresolved sites remain.",
+        "Cycle 1: Entered Buried glasshouse. Nothing off-site advanced before arrival.",
+        "Cycle 13: moving water dealt 1 harm.",
+        "Cycle 13: Moving water dealt 1 physical damage.",
+        "Cycle 17: moving water dealt 1 harm.",
+        "Cycle 17: Moving water dealt 1 physical damage.",
+        "Cycle 17: custodian-sentinel consumed the witnessed grace; its next eligible attack is now explicit."
+      ],
+      "recentEvents": [
+        "moving water dealt 1 harm.",
+        "Moving water dealt 1 physical damage.",
+        "custodian-sentinel consumed the witnessed grace; its next eligible attack is now explicit."
+      ]
+    },
+    "trace": [
+      {
+        "id": "capture-0",
+        "expectedRevision": 0,
+        "kind": "depart",
+        "target": null,
+        "detail": "glasshouse"
+      },
+      {
+        "id": "capture-1",
+        "expectedRevision": 1,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-2",
+        "expectedRevision": 2,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-3",
+        "expectedRevision": 3,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-4",
+        "expectedRevision": 4,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-5",
+        "expectedRevision": 5,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-6",
+        "expectedRevision": 6,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-7",
+        "expectedRevision": 7,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-8",
+        "expectedRevision": 8,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-9",
+        "expectedRevision": 9,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-10",
+        "expectedRevision": 10,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-11",
+        "expectedRevision": 11,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-12",
+        "expectedRevision": 12,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-13",
+        "expectedRevision": 13,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-14",
+        "expectedRevision": 14,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-15",
+        "expectedRevision": 15,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      },
+      {
+        "id": "capture-16",
+        "expectedRevision": 16,
+        "kind": "move",
+        "target": [
+          19,
+          20
+        ],
+        "detail": null
+      }
+    ],
+    "target": null,
+    "spell": null
+  }
+}

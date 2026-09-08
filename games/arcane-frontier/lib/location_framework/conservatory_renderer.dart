@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -16,6 +17,9 @@ class ConservatoryPainter extends CustomPainter {
     this.player,
     this.route = const [],
     this.selectedFixture,
+    this.groundOnly = false,
+    this.gameplayGround,
+    this.gameplayWall,
   });
   final ConservatoryLayers layers;
   final ConservatoryTileKit kit;
@@ -23,6 +27,8 @@ class ConservatoryPainter extends CustomPainter {
   final Cell? player;
   final List<Cell> route;
   final String? selectedFixture;
+  final bool groundOnly;
+  final ui.Image? gameplayGround, gameplayWall;
   static const unit = 32.0;
   Rect rect(Cell c) => Rect.fromLTWH(c.x * unit, c.y * unit, unit, unit);
   Offset center(Cell c) => rect(c).center;
@@ -78,15 +84,21 @@ class ConservatoryPainter extends CustomPainter {
       }
     }
     for (final cell in location.floor) {
-      kit.paint(
-        canvas,
-        'floor/${ConservatoryTileKit.floorPhase(cell)}',
-        rect(cell),
-        opacity: view == ConservatoryView.environment ? .35 : 1,
-      );
+      if (gameplayGround != null) {
+        _material(canvas, gameplayGround!, rect(cell));
+      } else {
+        kit.paint(
+          canvas,
+          'floor/${ConservatoryTileKit.floorPhase(cell)}',
+          rect(cell),
+          opacity: view == ConservatoryView.environment ? .35 : 1,
+        );
+      }
     }
     if (view != ConservatoryView.environment) {
       _contactShadows(canvas);
+    }
+    if (view != ConservatoryView.environment && !groundOnly) {
       for (final tile in location.wallTiles) {
         kit.paint(
           canvas,
@@ -100,12 +112,14 @@ class ConservatoryPainter extends CustomPainter {
     }
     // The glazing is installed architecture; both structural and environmental
     // review retain it so every planted bay has a visible physical support.
-    for (final tile in layers.wallPlanting) {
-      kit.paint(
-        canvas,
-        'trellis/${tile.mask}/${tile.variant}',
-        rect(tile.cell),
-      );
+    if (!groundOnly) {
+      for (final tile in layers.wallPlanting) {
+        kit.paint(
+          canvas,
+          'trellis/${tile.mask}/${tile.variant}',
+          rect(tile.cell),
+        );
+      }
     }
     if (view != ConservatoryView.structure) {
       // Soil stains stay on existing solid supports; no decoration creates a
@@ -124,8 +138,10 @@ class ConservatoryPainter extends CustomPainter {
           );
         }
       }
-      for (final tile in layers.wallPlanting) {
-        kit.paint(canvas, 'moss/${tile.variant}', rect(tile.cell));
+      if (!groundOnly) {
+        for (final tile in layers.wallPlanting) {
+          kit.paint(canvas, 'moss/${tile.variant}', rect(tile.cell));
+        }
       }
       for (final tile in layers.irrigation) {
         kit.paint(canvas, 'pipe/${tile.mask}/${tile.variant}', rect(tile.cell));
@@ -135,23 +151,25 @@ class ConservatoryPainter extends CustomPainter {
         kit.paint(canvas, 'root/${tile.mask}/${tile.variant}', rect(tile.cell));
         _terminal(canvas, tile);
       }
-      for (final tile in layers.planting) {
-        kit.paint(
-          canvas,
-          '${tile.kind == ConservatoryPlantKind.floorPlanter ? 'planter' : 'plant'}/${tile.variant}',
-          rect(tile.cell),
-        );
-        if (tile.anchor) {
-          canvas.drawCircle(
-            center(tile.cell),
-            2.8,
-            Paint()..color = const Color(0xffbeaf70),
+      if (!groundOnly) {
+        for (final tile in layers.planting) {
+          kit.paint(
+            canvas,
+            '${tile.kind == ConservatoryPlantKind.floorPlanter ? 'planter' : 'plant'}/${tile.variant}',
+            rect(tile.cell),
           );
-          canvas.drawCircle(
-            center(tile.cell),
-            1.3,
-            Paint()..color = const Color(0xff345744),
-          );
+          if (tile.anchor) {
+            canvas.drawCircle(
+              center(tile.cell),
+              2.8,
+              Paint()..color = const Color(0xffbeaf70),
+            );
+            canvas.drawCircle(
+              center(tile.cell),
+              1.3,
+              Paint()..color = const Color(0xff345744),
+            );
+          }
         }
       }
       for (final fixture in layers.workstations) {
@@ -173,8 +191,10 @@ class ConservatoryPainter extends CustomPainter {
             ..strokeWidth = fixture.port.width * unit - 2,
         );
         final facing = _orientation(opposite(fixture.direction));
-        kit.paint(canvas, 'workstation/$facing', rect(fixture.cell));
-        if (view == ConservatoryView.finalView) {
+        if (!groundOnly) {
+          kit.paint(canvas, 'workstation/$facing', rect(fixture.cell));
+        }
+        if (view == ConservatoryView.finalView && !groundOnly) {
           // The ring is an interaction affordance, not additional physical art.
           final radius = selectedFixture == fixture.id ? 15.0 : 13.0;
           canvas.drawCircle(
@@ -198,7 +218,7 @@ class ConservatoryPainter extends CustomPainter {
         }
       }
     }
-    if (view == ConservatoryView.finalView) {
+    if (view == ConservatoryView.finalView && !groundOnly) {
       if (route.length > 1) {
         final path = Path()
           ..moveTo(center(route.first).dx, center(route.first).dy);
@@ -220,6 +240,80 @@ class ConservatoryPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// Foreground is emitted by depth row in a gameplay camera. The authoring
+  /// views retain their original whole-location composite by default.
+  void paintForegroundRow(Canvas canvas, int row, {Set<Cell>? known}) {
+    for (final tile in layers.location.wallTiles.where(
+      (t) => t.cell.y == row && (known == null || known.contains(t.cell)),
+    )) {
+      if (gameplayWall != null) {
+        final r = rect(tile.cell);
+        _material(canvas, gameplayWall!, r.translate(0, -10));
+        canvas.drawRect(
+          Rect.fromLTWH(r.left, r.bottom - 10, r.width, 10),
+          Paint()..color = const Color(0xff394638),
+        );
+        canvas.drawLine(
+          r.bottomLeft - const Offset(0, 10),
+          r.bottomRight - const Offset(0, 10),
+          Paint()
+            ..color = const Color(0xffa8996c)
+            ..strokeWidth = 1.5,
+        );
+      } else {
+        kit.paint(
+          canvas,
+          'wall/${tile.mask}/${ConservatoryTileKit.wallPhase(tile.cell)}/${tile.variant}',
+          rect(tile.cell),
+        );
+      }
+    }
+    for (final door in layers.location.doors.where(
+      (d) =>
+          d.cellsA.first.y == row &&
+          (known == null || d.cellsA.any(known.contains)),
+    )) {
+      _door(canvas, door);
+    }
+    for (final tile in layers.wallPlanting.where(
+      (t) => t.cell.y == row && (known == null || known.contains(t.cell)),
+    )) {
+      kit.paint(
+        canvas,
+        'trellis/${tile.mask}/${tile.variant}',
+        rect(tile.cell),
+      );
+      kit.paint(canvas, 'moss/${tile.variant}', rect(tile.cell));
+    }
+    for (final tile in layers.planting.where(
+      (t) => t.cell.y == row && (known == null || known.contains(t.cell)),
+    )) {
+      kit.paint(
+        canvas,
+        '${tile.kind == ConservatoryPlantKind.floorPlanter ? 'planter' : 'plant'}/${tile.variant}',
+        rect(tile.cell),
+      );
+    }
+    for (final fixture in layers.workstations.where(
+      (f) => f.cell.y == row && (known == null || known.contains(f.cell)),
+    )) {
+      kit.paint(
+        canvas,
+        'workstation/${_orientation(opposite(fixture.direction))}',
+        rect(fixture.cell),
+      );
+    }
+  }
+
+  void _material(Canvas canvas, ui.Image image, Rect destination) {
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(1, 1, image.width - 2.0, image.height - 2.0),
+      destination,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
   int _orientation(Direction d) => switch (d) {
     Direction.north => 0,
     Direction.east => 1,
@@ -233,8 +327,10 @@ class ConservatoryPainter extends CustomPainter {
     final d = door.direction;
     // The threshold stays inside its owning aperture cell at the declared
     // socket edge, including north/west-facing connections.
-    for (final cell in cells) {
-      kit.paint(canvas, 'door/${_orientation(d)}', rect(cell));
+    if (gameplayWall == null) {
+      for (final cell in cells) {
+        kit.paint(canvas, 'door/${_orientation(d)}', rect(cell));
+      }
     }
     final horizontal = d == Direction.east || d == Direction.west;
     final near = cells
@@ -245,6 +341,28 @@ class ConservatoryPainter extends CustomPainter {
     final normal = horizontal
         ? cells.first.x + (d == Direction.east ? 1.0 : 0.0)
         : cells.first.y + (d == Direction.south ? 1.0 : 0.0);
+    if (gameplayWall != null) {
+      final a = horizontal
+          ? Offset(normal * unit, near * unit)
+          : Offset(near * unit, normal * unit);
+      final b = horizontal
+          ? Offset(normal * unit, far * unit)
+          : Offset(far * unit, normal * unit);
+      canvas.drawLine(
+        a,
+        b,
+        Paint()
+          ..color = const Color(0xff695d3e)
+          ..strokeWidth = 2.5,
+      );
+      canvas.drawLine(
+        a,
+        b,
+        Paint()
+          ..color = const Color(0xffbbac7b)
+          ..strokeWidth = .8,
+      );
+    }
     for (final (along, sign) in [(near, -1.0), (far, 1.0)]) {
       final p = horizontal
           ? Offset(normal * unit, (along + sign * .25) * unit)
@@ -254,7 +372,18 @@ class ConservatoryPainter extends CustomPainter {
         width: horizontal ? 22 : 16,
         height: horizontal ? 16 : 22,
       );
-      kit.paint(canvas, 'jamb/${horizontal ? 1 : 0}', box);
+      if (gameplayWall == null) {
+        kit.paint(canvas, 'jamb/${horizontal ? 1 : 0}', box);
+      } else {
+        _material(canvas, gameplayWall!, box);
+        canvas.drawRect(
+          box.deflate(2),
+          Paint()
+            ..color = const Color(0xff96825c)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1,
+        );
+      }
     }
   }
 

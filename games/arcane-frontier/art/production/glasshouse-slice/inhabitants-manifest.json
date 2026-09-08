@@ -1,0 +1,56 @@
+{
+  "generator": "built-in image_gen; reference-conditioned production sprite",
+  "export": "existing neutral-background alpha extraction, alpha-bounds trim, uniform downsample",
+  "assets": [
+    {
+      "name": "warden",
+      "source": "art/production/glasshouse-slice/warden-master.png",
+      "sourceSha256": "9b78f8cbce9e7026ddc3cea80d435cbf536297b0411d37b1399d3bc6656d786d",
+      "output": "assets/images/glasshouse_warden.png",
+      "sha256": "25728ff683c96fbc29679870b770cabdc107c3c06120e97e34485dcc69883590",
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "all strict neutral gaps",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 5077,
+        "backgroundPixelsRemoved": 943794,
+        "sourceHadNativeAlpha": false
+      },
+      "size": [
+        320,
+        313
+      ],
+      "reference": "art/explorations/2026-09-07/03-inhabitants.png"
+    },
+    {
+      "name": "sentinel",
+      "source": "art/production/glasshouse-slice/sentinel-master.png",
+      "sourceSha256": "a2977d29330852f360444048ba64f6b8c2f3f48fcf8b575f5984773063d0f813",
+      "output": "assets/images/glasshouse_sentinel.png",
+      "sha256": "6f49bea6813609a592355fc47a2fe42275aad6ab8779ca19730e0db309e50319",
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 2078,
+        "backgroundPixelsRemoved": 1245448,
+        "sourceHadNativeAlpha": false
+      },
+      "size": [
+        173,
+        320
+      ],
+      "reference": "art/explorations/2026-09-07/03-inhabitants.png"
+    }
+  ]
+}
