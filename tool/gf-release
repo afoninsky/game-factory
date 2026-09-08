@@ -1571,6 +1571,7 @@ closed_test_update_review_file_valid() {
   local game="$1" state_file="$2" receipt="$3" update baseline baseline_sha
   local baseline_commit receipt_commit receipt_tree current_source expected_paths_sha
   local receipt_paths_sha changed path before after actual
+  local target_commit="${4:-}"
   closed_test_update_baseline_valid "$game" "$state_file" || return 1
   update="$(jq -c .external.closedTestUpdate "$state_file")"
   baseline="$(jq -c .baseline <<<"$update")"
@@ -1642,9 +1643,13 @@ closed_test_update_review_file_valid() {
     "$receipt_tree" ]] || return 1
   git -C "$repo_root" merge-base --is-ancestor "$baseline_commit" "$receipt_commit" \
     2>/dev/null || return 1
-  git -C "$repo_root" merge-base --is-ancestor "$receipt_commit" HEAD 2>/dev/null ||
-    return 1
-  current_source="$(review_source_sha "$game")" || return 1
+  git -C "$repo_root" merge-base --is-ancestor "$receipt_commit" \
+    "${target_commit:-HEAD}" 2>/dev/null || return 1
+  if [[ -n "$target_commit" ]]; then
+    current_source="$(review_source_sha_at_commit "$game" "$target_commit")" || return 1
+  else
+    current_source="$(review_source_sha "$game")" || return 1
+  fi
   [[ "$(jq -r .binding.currentSource.sourceSha256 "$receipt")" == "$current_source" ]] ||
     return 1
   expected_paths_sha="$({
@@ -1678,15 +1683,15 @@ closed_test_update_review_file_valid() {
       [[ "$after" == null ]] || return 1
     fi
   done < <(jq -c '.binding.changedFiles[]' "$receipt")
-  receipt_bindings_valid "$game" "$receipt"
+  receipt_bindings_valid "$game" "$receipt" exact "$target_commit"
 }
 
 validate_closed_test_update_review() {
-  local game="$1" state_file="$2"
+  local game="$1" state_file="$2" target_commit="${3:-}"
   evidence_pointer_file "$game" "$state_file" closedTestUpdateReview reviews ||
     return 1
   closed_test_update_review_file_valid "$game" "$state_file" \
-    "$validated_receipt_file"
+    "$validated_receipt_file" "$target_commit"
 }
 
 validate_release_state() {
@@ -1887,7 +1892,8 @@ validate_release_state() {
       prototype_baseline_commit="$design_baseline_commit"
     fi
     if jq -e '.evidence.closedTestUpdateReview != null' "$state_file" >/dev/null; then
-      validate_closed_test_update_review "$game" "$state_file" ||
+      validate_closed_test_update_review "$game" "$state_file" \
+        "$candidate_review_baseline_commit" ||
         fail "closed-test update review is malformed or does not bind the exact baseline and current delta"
     elif [[ ! "$state" =~ ^(DESIGN_APPROVED|PROTOTYPE_READY|PROTOTYPE_ACCEPTED)$ ]]; then
       fail "$state requires a targeted closed-test update review before candidate freeze"
