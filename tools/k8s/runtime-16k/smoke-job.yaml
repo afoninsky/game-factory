@@ -22,7 +22,7 @@ spec:
       enableServiceLinks: false
       nodeSelector:
         games-factory.openai.com/kvm: "true"
-        kubernetes.io/hostname: harmony
+        kubernetes.io/hostname: serenity
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -56,7 +56,7 @@ spec:
           resources:
             requests:
               cpu: "2"
-              memory: 3Gi
+              memory: 512Mi
               devices.kubevirt.io/kvm: "1"
             limits:
               cpu: "8"
