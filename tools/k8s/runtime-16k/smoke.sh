@@ -297,6 +297,17 @@ wait_for_semantic() {
     fi
     sleep 1
   done
+  printf 'runtime scenario diagnostic for missing semantic: %s\n' "$value" >&2
+  if [[ -s /work/current-window.xml ]]; then
+    sed 's/></>\n</g' /work/current-window.xml |
+      grep -oE '(text|content-desc)="[^"]*"' | tail -100 >&2 || true
+  fi
+  "$adb" shell dumpsys activity activities 2>/dev/null |
+    tr -d '\r' | grep -E 'topResumedActivity=|mResumedActivity:' |
+    tail -5 >&2 || true
+  "$adb" logcat -d -v brief 2>/dev/null |
+    grep -Ei 'FATAL EXCEPTION|Fatal signal|E/flutter|Dart Error|Unhandled Exception' |
+    tail -80 >&2 || true
   fail "scenario semantic value did not appear: $value"
 }
 
