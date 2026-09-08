@@ -1,0 +1,30 @@
+{
+  "generator": "built-in image_gen",
+  "source": "games/arcane-frontier/art/production/glasshouse-slice/mera-master.png",
+  "sourceSha256": "477abf0c84f206ddf968280116f33a4f7554aa00124582fc5ac85ae3c99fa4a7",
+  "export": "existing background_cutout, alpha bounds trim, uniform downsample",
+  "extraction": {
+    "method": "owner-authorized-neutral-background-extraction",
+    "backgroundMode": "neutral-light",
+    "colorGate": "minRGB>=230,channelRange<=12",
+    "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+    "sourceNormalizedHoleSeeds": [],
+    "sourceNormalizedGapRegions": [],
+    "gapRegionColorGate": null,
+    "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+    "edgeMattePixelsRemoved": 1763,
+    "backgroundPixelsRemoved": 1118604,
+    "sourceHadNativeAlpha": false
+  },
+  "output": "games/arcane-frontier/assets/images/mera.png",
+  "sha256": "070c829ed7b0317dfbcf0bfb15601400a8e50a2a24eed9130dcc6eec67339b5c",
+  "size": [
+    95,
+    288
+  ],
+  "alphaRange": [
+    0,
+    255
+  ],
+  "role": "Mera; first Glasshouse presentation candidate; not accepted baseline"
+}

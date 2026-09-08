@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "purpose": "owner-acceptance-ready first bounded expedition",
+  "versionName": "0.2.0",
+  "versionCode": 6,
+  "source": {
+    "commit": "1d87604618f64c0537125ed177536678b578f48d",
+    "gitVisibleSnapshotSha256": "5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3",
+    "workflowProductSourceSha256": "4e5cd39d18df5b94489c6b6f5199917b225879d5e95416a54933639e2ecf6988",
+    "webSourceSha256": "cb67be664cfb91f9c2a6fc8d31b56a54227ee5efc431f35a9e2c082dece6ac85"
+  },
+  "identifiers": {
+    "campaignSaveSchema": "arcane-frontier-campaign-save-v1",
+    "contentVersion": "af-first-expedition-2026-09-07-v1",
+    "rulesVersion": "m1-b1-w2-first-playable-v1",
+    "generationVersion": "af-sha256-counter-2026-09-07-v1"
+  },
+  "android": {
+    "path": ".gf/artifacts/arcane-frontier/5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3/android/app-debug.apk",
+    "absolutePath": "/home/codex/projects/games-factory-arcane-frontier-locations/.gf/artifacts/arcane-frontier/5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3/android/app-debug.apk",
+    "sha256": "dd778911ec933b83a525d5077c56f27501b24be4768ba156d156031571b8c8e4",
+    "bytes": 172524719,
+    "package": "com.polarthread.arcane_frontier",
+    "buildRun": "gf-20260907T223922Z-2724187-11429",
+    "debugSignerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+    "hostQualifiedAt": "2026-09-07T22:40:33Z"
+  },
+  "web": {
+    "path": ".gf/artifacts/arcane-frontier/5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3/web/web-release.tar.gz",
+    "absolutePath": "/home/codex/projects/games-factory-arcane-frontier-locations/.gf/artifacts/arcane-frontier/5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3/web/web-release.tar.gz",
+    "sha256": "7fb3e297a00cc5c8b7169197f2983f7e470d6f14f6c0884b7dc2e3cf63e1b90e",
+    "bytes": 33997405,
+    "buildRun": "gf-20260907T224439Z-2728045-20971",
+    "previewUrl": "http://192.168.1.110:48591/",
+    "health": {
+      "artifact": "verified",
+      "http": "passed",
+      "flutterRuntime": "passed",
+      "productSourceCurrent": true
+    }
+  },
+  "scope": {
+    "releaseStateInitialized": false,
+    "productionReleaseAuthorized": false,
+    "ownerDisposition": "PENDING"
+  }
+}

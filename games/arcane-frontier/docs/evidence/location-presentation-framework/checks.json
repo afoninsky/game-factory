@@ -1,0 +1,69 @@
+{
+  "format": {
+    "result": "PASS",
+    "command": "./tool/gf format arcane-frontier"
+  },
+  "analysis": {
+    "result": "PASS",
+    "run": "gf-20260908T094823Z-285207-25319",
+    "issues": 0,
+    "log": {
+      "path": ".gf/runs/gf-20260908T094823Z-285207-25319.log",
+      "sha256": "64d0c4954688407c56542aaf1425bc92b160d1b39bc8b64263ecd87725470784"
+    }
+  },
+  "tests": {
+    "result": "PASS",
+    "run": "gf-20260908T094719Z-284447-19445",
+    "count": 327,
+    "families": [
+      "branching",
+      "loop",
+      "spine"
+    ],
+    "seeds": [
+      17,
+      41,
+      82
+    ],
+    "biomes": [
+      "buried-glasshouse",
+      "test-salt-foundry (test-only, unregistered)"
+    ],
+    "log": {
+      "path": ".gf/runs/gf-20260908T094719Z-284447-19445.log",
+      "sha256": "f6d318b86154c69a291de740216ed76a2c541731cc4b3f2dcd4b05695f372423"
+    }
+  },
+  "web": {
+    "result": "PASS",
+    "run": "gf-20260908T094935Z-290348-11013",
+    "sourceArchiveSha256": "01ee0a977412ea9b5f3d349525b88b6d55d460bc62748c9bf86670cec77b62e9",
+    "artifact": {
+      "path": ".gf/artifacts/arcane-frontier/01ee0a977412ea9b5f3d349525b88b6d55d460bc62748c9bf86670cec77b62e9/web/web-release.tar.gz",
+      "sha256": "5dd799b40e54bedca728e89ef4abd224f731122f0625113cb98e09823d5aaae4"
+    },
+    "url": "http://192.168.1.110:48591/",
+    "health": "healthy",
+    "sourceCurrent": true,
+    "log": {
+      "path": ".gf/runs/gf-20260908T094935Z-290348-11013.log",
+      "sha256": "ac8ea593e672fac29279c4c6fb1225a81dbc3985f4590b0005761041d932a367"
+    }
+  },
+  "androidDebugCompile": {
+    "result": "PASS",
+    "run": "gf-20260908T095106Z-292252-12156",
+    "sourceArchiveSha256": "01ee0a977412ea9b5f3d349525b88b6d55d460bc62748c9bf86670cec77b62e9",
+    "artifact": {
+      "path": ".gf/artifacts/arcane-frontier/01ee0a977412ea9b5f3d349525b88b6d55d460bc62748c9bf86670cec77b62e9/android/app-debug.apk",
+      "sha256": "3f974f0f5dff74513491724817004fa7a410ac24cd39d99b535a447a0d825e6c"
+    },
+    "installed": false,
+    "androidAcceptance": false,
+    "log": {
+      "path": ".gf/runs/gf-20260908T095106Z-292252-12156.log",
+      "sha256": "b5a20d9e1216aabefe91145cfa9afcd3f47e7f14d54036b322ee0cabd3654ed4"
+    }
+  }
+}

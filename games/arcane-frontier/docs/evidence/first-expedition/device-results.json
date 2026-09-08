@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "artifactSha256": "dd778911ec933b83a525d5077c56f27501b24be4768ba156d156031571b8c8e4",
+  "sourceSnapshotSha256": "5afa906e46060165658b36b8c0a2af7712b24d398934b15aeaf7f253005b37f3",
+  "device": {
+    "model": "Google Pixel 7a (lynx)",
+    "androidVersion": "17",
+    "apiLevel": 37,
+    "physicalPixels": "1080x2400",
+    "densityDpi": 420,
+    "configuredDefault": true
+  },
+  "installation": {
+    "result": "PASS",
+    "existingDataCleared": false,
+    "installedBaseApkSha256": "dd778911ec933b83a525d5077c56f27501b24be4768ba156d156031571b8c8e4"
+  },
+  "smoke": {
+    "result": "PASS",
+    "activity": "com.polarthread.arcane_frontier/.MainActivity",
+    "fatalAndroidOrFlutterLogMatches": 0
+  },
+  "scenario": {
+    "result": "PASS",
+    "steps": [
+      "Begin created campaign cycle 0 revision 0 in the refuge.",
+      "Force-stop, cold launch and Continue restored the identical refuge state.",
+      "Departed for the Glasshouse Loop at cycle 1 revision 1.",
+      "Entered warned restricted territory; grace consumption and the hostile strike were explicit.",
+      "Wait pressure produced defeat at cycle 24 revision 24 with HP 0.",
+      "Explicit recovery returned to the refuge at cycle 24 revision 25 with HP 6 and no off-site cycle.",
+      "Departed for the Service Court Spine at cycle 25 revision 26.",
+      "Walked the connected route to the exit at cell [18,25], cycle 53 revision 54, with HP 6.",
+      "Explicit return reached the refuge at cycle 54 revision 55 without a free refill.",
+      "Return to menu saved cycle 54 revision 56 with both expedition sites visited.",
+      "A route to the current cell displayed BLOCKED, disabled Commit, did not mutate the save and did not crash."
+    ],
+    "finalCampaignSaveSha256": "9fd512209b6a01855dee2bda551e7b825624b9bde70ed313bf6f29f93aced5dc",
+    "historicalTrainingSaveSha256": {
+      "training-v1": "5fc51962f4cf35f673becd0626b1cd21ffd1a675a6e50cb9a2b3f3c4594cc5fc",
+      "training-v2": "777aed02043d5305ffa6d85c58d1b6d4ecbf72f298a4cbecad352c80c5b3bf4e"
+    }
+  },
+  "screenshots": [
+    {
+      "path": "device/01-refuge.png",
+      "sha256": "86ca7cc6b64ba62ae623073aa9bf1b1da650d81ecaea0ab131c208bec16df3f3"
+    },
+    {
+      "path": "device/02-glasshouse.png",
+      "sha256": "7ec5af2c66a4ba209b3a31b89a88f898681711f359f6fceea8eb112498f5c9c0"
+    },
+    {
+      "path": "device/03-defeat.png",
+      "sha256": "f559fef130e6407000ef0377d8823b467279b90cdc540dd526cd62b013c95699"
+    },
+    {
+      "path": "device/04-recovered-refuge.png",
+      "sha256": "098a5d509670fa68a17ac8495961b79b590519a8de1b1a5885cc7f89f8631bfc"
+    },
+    {
+      "path": "device/05-service-court.png",
+      "sha256": "7fef1a6bb22e338c73598b12ff0efe65c13b6372d844bf08c5e9fbfe585def80"
+    },
+    {
+      "path": "device/06-exit-ready.png",
+      "sha256": "9af2584e05f16110f9754532753e089188f0694600b194c76a71ce2490ef6a5d"
+    },
+    {
+      "path": "device/07-returned-refuge.png",
+      "sha256": "e33054ff424144f8f4b103169152540554d9ea44c648fe3d7ac21aec42c193cd"
+    },
+    {
+      "path": "device/08-zero-step-blocked.png",
+      "sha256": "8972ef78a38944f9935233159408ea3b43c1da97dd9bf0bc8ec04e4c1ce880c9"
+    }
+  ],
+  "manualVisualReview": {
+    "result": "PASS_WITH_LIMITATIONS",
+    "observations": [
+      "Refuge, Glasshouse Loop and Service Court Spine are visually distinct while sharing one coherent green, stone and brass language.",
+      "Connected floors, walls, doors, pipes, roots, vegetation, obstacles, inhabitants and interaction markers remain legible on the phone.",
+      "Route, warning, defeat, recovery, return and blocked-action states use text and shape as well as color.",
+      "The full-map overview intentionally makes individual glyphs compact; the named point list and action cards provide readable detail."
+    ]
+  },
+  "leftReadyForOwner": {
+    "screen": "menu",
+    "continueAvailable": true,
+    "newExpeditionAvailable": true
+  }
+}

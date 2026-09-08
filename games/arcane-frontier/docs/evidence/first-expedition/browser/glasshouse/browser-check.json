@@ -1,0 +1,20 @@
+{
+  "source": "same Flutter campaign preview",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 1
+  },
+  "site": "glasshouse",
+  "capturedStates": [
+    "menu",
+    "begin",
+    "refuge",
+    "departure-preview",
+    "site-overview",
+    "route-preview"
+  ],
+  "semanticControlCount": 7,
+  "undersizedSemanticControls": [],
+  "runtimeErrors": []
+}

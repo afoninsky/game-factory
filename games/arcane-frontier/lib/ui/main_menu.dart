@@ -4,8 +4,14 @@ import 'atlas_theme.dart';
 
 /// The conservatory's instrument is the entry to its real training annex.
 class MainMenu extends StatelessWidget {
-  const MainMenu({super.key, required this.onTest});
+  const MainMenu({
+    super.key,
+    required this.onTest,
+    this.onBegin,
+    this.onContinue,
+  });
   final VoidCallback onTest;
+  final VoidCallback? onBegin, onContinue;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -46,9 +52,19 @@ class MainMenu extends StatelessWidget {
                   final actions = Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _EntryDial(onTest: onTest, compact: landscape),
+                      _EntryDial(
+                        onPressed: onBegin ?? onTest,
+                        compact: landscape,
+                        campaign: onBegin != null,
+                      ),
                       const SizedBox(height: 28),
-                      const _UnavailableEntries(),
+                      if (onBegin == null)
+                        const _LegacyUnavailableEntries()
+                      else
+                        _SecondaryEntries(
+                          onContinue: onContinue,
+                          onTest: onTest,
+                        ),
                     ],
                   );
                   return SingleChildScrollView(
@@ -77,7 +93,7 @@ class MainMenu extends StatelessWidget {
                                 actions,
                                 const SizedBox(height: 24),
                                 const Text(
-                                  'THE TRAINING ANNEX',
+                                  'A PERSISTENT FIELD EXPEDITION',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: instrumentMuted,
@@ -134,9 +150,14 @@ class _Heading extends StatelessWidget {
 }
 
 class _EntryDial extends StatelessWidget {
-  const _EntryDial({required this.onTest, required this.compact});
-  final VoidCallback onTest;
+  const _EntryDial({
+    required this.onPressed,
+    required this.compact,
+    required this.campaign,
+  });
+  final VoidCallback onPressed;
   final bool compact;
+  final bool campaign;
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -169,7 +190,7 @@ class _EntryDial extends StatelessWidget {
                 border: Border.all(color: instrumentBrass.withAlpha(95)),
               ),
               child: FilledButton(
-                onPressed: onTest,
+                onPressed: onPressed,
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   foregroundColor: instrumentText,
@@ -177,7 +198,7 @@ class _EntryDial extends StatelessWidget {
                   padding: const EdgeInsets.all(17),
                 ),
                 child: Semantics(
-                  label: 'Test',
+                  label: campaign ? 'Begin a new expedition' : 'Test',
                   child: ExcludeSemantics(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -185,7 +206,7 @@ class _EntryDial extends StatelessWidget {
                         Icon(Icons.diamond_outlined, size: compact ? 30 : 38),
                         const SizedBox(height: 8),
                         Text(
-                          'Test',
+                          campaign ? 'Begin' : 'Test',
                           style: TextStyle(
                             fontFamily: 'Alegreya',
                             fontSize: scale > 1.4
@@ -198,8 +219,10 @@ class _EntryDial extends StatelessWidget {
                         ),
                         if (scale <= 1.4) ...[
                           const SizedBox(height: 9),
-                          const Text(
-                            'The training annex',
+                          Text(
+                            campaign
+                                ? 'A new persistent world'
+                                : 'The training annex',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 16, height: 1.15),
                           ),
@@ -217,8 +240,67 @@ class _EntryDial extends StatelessWidget {
   }
 }
 
-class _UnavailableEntries extends StatelessWidget {
-  const _UnavailableEntries();
+class _SecondaryEntries extends StatelessWidget {
+  const _SecondaryEntries({required this.onContinue, required this.onTest});
+  final VoidCallback? onContinue;
+  final VoidCallback onTest;
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 360),
+    child: Row(
+      children: [
+        Expanded(
+          child: TextButton(
+            onPressed: onContinue,
+            child: Semantics(
+              button: true,
+              label: 'Continue the saved expedition',
+              child: const ExcludeSemantics(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Continue',
+                      style: TextStyle(fontFamily: 'Alegreya', fontSize: 24),
+                    ),
+                    Text(
+                      'Resume the saved world',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: TextButton(
+            onPressed: onTest,
+            child: Semantics(
+              button: true,
+              label: 'Open the separate training annex',
+              child: const ExcludeSemantics(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Training',
+                      style: TextStyle(fontFamily: 'Alegreya', fontSize: 24),
+                    ),
+                    Text('Separate annex save', style: TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _LegacyUnavailableEntries extends StatelessWidget {
+  const _LegacyUnavailableEntries();
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 310),
@@ -228,35 +310,18 @@ class _UnavailableEntries extends StatelessWidget {
           Expanded(
             child: TextButton(
               onPressed: null,
-              style: TextButton.styleFrom(
-                disabledForegroundColor: instrumentMuted,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 10,
-                ),
-              ),
-              child: Semantics(
-                label: label,
-                child: ExcludeSemantics(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          fontFamily: 'Alegreya',
-                          fontSize: 24,
-                          height: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      const Text(
-                        'Coming later',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                    ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: 'Alegreya',
+                      fontSize: 24,
+                    ),
                   ),
-                ),
+                  const Text('Coming later', style: TextStyle(fontSize: 14)),
+                ],
               ),
             ),
           ),

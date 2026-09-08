@@ -1,0 +1,72 @@
+{
+  "kind": "scoped-owner-visual-acceptance",
+  "outcome": "PASS",
+  "provenance": "game-owner direct feedback in this task",
+  "observedAt": "2026-09-08",
+  "classification": "defect-presentation",
+  "changeType": "Evidence recording only; no product or success-criteria change",
+  "invalidatedEvidence": [],
+  "scope": "One Buried Glasshouse biome baseline and its continuous-environment rendering approach, accepted as a good visual starting point for testing the game",
+  "sourceCommit": "053e8a7716bf91719cf48e4f99f36d1d8b699349",
+  "productSourceSha256": "4ba2b7f10c3338aac3ac7fb8ab198a124acfe86fa339574c28b2262a645280c5",
+  "webSourceSha256": "2f83fa0d9b6a02999146386ab5ffb8f92de872065bdc40646f519211c8e725e2",
+  "buildSourceArchiveSha256": "f4b161b25c7e1110f9d534d74ae3d7a915acd70500561e7630b5766dfdd87d72",
+  "webArtifact": {
+    "path": ".gf/artifacts/arcane-frontier/f4b161b25c7e1110f9d534d74ae3d7a915acd70500561e7630b5766dfdd87d72/web/web-release.tar.gz",
+    "sha256": "55863924e708f16334ce0cf106fb4f6e7a53ff1d839a3351faf377737fe760f6"
+  },
+  "captures": [
+    {
+      "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/A-base-materials.png",
+      "sha256": "d8134a5377b688e6509039a66e738f00c2c8f178d9bd3b719a6381944bd9bab0",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/B-connected-architecture.png",
+      "sha256": "d2b00600c9f4ea74b7a84a4e5913a12e35f2d11d78865926a1d7404749c8da40",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/C-production.png",
+      "sha256": "bad2333c219347de88caaa9466e9a83cc0ec747ff12b8e40f99d5585379a5c48",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "captureReport": {
+    "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/capture-report.json",
+    "sha256": "b56eca9727bc8949acddc805da63f1a370e2174d06da65d96cdf311e112e6bae"
+  },
+  "captureTimeVerification": {
+    "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/verification.json",
+    "sha256": "89e12a6acf1f29572e1ba42aaf8f6f7f18c1edcf9d1d0387e37d65858fb4963c",
+    "preservedUnchanged": true
+  },
+  "knownPresentationDebt": [
+    {
+      "id": "glasshouse-object-decoration-placement",
+      "status": "OPEN",
+      "blockingThisAcceptance": false,
+      "description": "Object and decorative placement need improvement."
+    }
+  ],
+  "authorityLimits": {
+    "futureBiomeAppearanceAccepted": false,
+    "androidAcceptance": false,
+    "releaseApproval": false,
+    "gameplayFunEvidence": "UNKNOWN",
+    "gameplayBalanceEvidence": "UNKNOWN",
+    "newLocationWorkAuthorizedInThisTask": false,
+    "releaseWorkAuthorizedInThisTask": false
+  },
+  "historicalRejections": "Prior rejected presentation captures, reviews and feedback receipts remain unchanged and historical; this PASS applies only to the exact continuous revision bound above.",
+  "completionTarget": "web-feedback-ready",
+  "ownerNoteId": "games-factory:arcane-frontier:continuous-glasshouse-acceptance",
+  "workflowFeedbackReceipt": {
+    "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-0134718d90611932/feedback-596f290a96bf6b4b35cc358b6b2e7ebeae7343dfc45bdef745a50e402f79d88f.json",
+    "sha256": "596f290a96bf6b4b35cc358b6b2e7ebeae7343dfc45bdef745a50e402f79d88f"
+  },
+  "ownerNoteBodySha256": "38594e3071dfa5ffa698545b737313e22407c2b06ea6303f5edf3fa9f727247b"
+}

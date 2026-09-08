@@ -1,4 +1,12 @@
-# Accepted location framework handoff
+# Historical tiled/study location-framework handoff
+
+> **Not the production authoring entry point.** This retained handoff describes
+> the accepted Buried Conservatory study and the old cell/atlas diagnostic path.
+> Do not follow its former "next objective", `lib/location_framework/`,
+> `/#/conservatory-study`, or `/#/art-study` instructions to author a production
+> location. Start instead with [production location authoring](location-authoring.md)
+> and [the current presentation handoff](location-presentation-handoff.md).
+> The historical material below remains provenance only.
 
 This is the implementation entry point for the accepted **neutral construction
 framework** and **Buried Conservatory visual/structural foundation**. The immutable
@@ -8,10 +16,15 @@ captures. Current art decisions belong to the canonical Obsidian note located by
 [environment-assets.md](../design/environment-assets.md); this document describes
 the implementation and retained evidence, not a competing design brief.
 
-The next objective recorded at this handoff is **apply the same Conservatory kit
-to loop and spine locations**. That work has **not started**. Restoration, archive
-cleanup and this handoff do not authorize implementing the next phase, another
-biome, gameplay integration or release work.
+> Continuation: the subsequently authorized multi-family authoring capability is
+> documented in [reusable location authoring](location-authoring.md). This handoff
+> remains the immutable baseline and provenance record.
+
+The historical handoff recorded **apply the same Conservatory kit to loop and
+spine locations** as a possible next objective. That is not an active objective
+and must not be resumed from this document. Restoration, archive cleanup and
+this retained provenance do not authorize another biome, gameplay integration or
+release work.
 
 ## Choose the correct implementation
 
@@ -19,11 +32,13 @@ biome, gameplay integration or release work.
 | --- | --- | --- |
 | Neutral construction | `/#/art-study`; [grid_study_screen.dart](../../lib/location_framework/grid_study_screen.dart) | Branching, loop and spine; graph/socket/mask diagnostics and code-painted one-cell kit |
 | Accepted Conservatory | `/#/conservatory-study`; [conservatory_screen.dart](../../lib/location_framework/conservatory_screen.dart) | Fixed branching seed 41; real RGBA cell atlas, connected glazing, installed services and phone camera |
-| Superseded cutout exploration | [lib/art_study](../../lib/art_study) | Archived source only. Its `/legacy-art-study` route is retired; do not extend it or use its capture tools for the next objective. |
+| Superseded cutout exploration | [lib/art_study](../../lib/art_study) | Archived source only. Its `/legacy-art-study` route is retired; do not extend it or use its capture tools for production work. |
 
 Neither active study replaces the training game's renderer, combat or saves.
-The old directory name `art_study` is not the new framework: new work belongs in
-[lib/location_framework](../../lib/location_framework).
+The old directory name `art_study` and `lib/location_framework` are not the
+production framework. New production work begins with
+[location-authoring.md](location-authoring.md) and
+`lib/location_presentation/production.dart`.
 
 ## Grid generation and invariants
 
@@ -208,8 +223,9 @@ need not be rewritten. Without strict mode, the helper checks current golden-sli
 construction but does not require unchanged art hashes. It does not confer new
 visual acceptance or yet validate a Conservatory loop/spine scene.
 
-When a future task actually requests a new render, first create/bind a game worktree
-as required by `AGENTS.md`, then use the normal Kubernetes and same-source tools:
+For a read-only reproduction of this historical study, first create/bind a game
+worktree as required by `AGENTS.md`, then use the normal Kubernetes and
+same-source tools:
 
 ```sh
 ./tool/gf workflow status arcane-frontier --json
