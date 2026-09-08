@@ -99,6 +99,18 @@ async function waitForText(text) {
   throw new Error(`Missing text ${JSON.stringify(text)}`);
 }
 
+async function waitForArtwork() {
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const visibleText = await evaluate("[document.body.innerText,...Array.from(document.querySelectorAll('[aria-label]')).map(e=>e.getAttribute('aria-label')),...Array.from(document.querySelectorAll('flt-semantics *')).map(e=>e.textContent)].filter(Boolean).join('\\n')");
+    if (visibleText.includes('The field artwork could not load')) {
+      throw new Error('Production artwork failed to load');
+    }
+    if (!visibleText.includes('Loading field artwork')) return;
+    await sleep(100);
+  }
+  throw new Error('Production artwork did not finish loading');
+}
+
 async function scrollLabelIntoView(label) {
   await evaluate(`(()=>{const e=Array.from(document.querySelectorAll('[role=button], [aria-label]')).find(e=>(e.getAttribute('aria-label')||e.innerText||'').trim()===${JSON.stringify(label)});if(!e)return false;let t=e;while(t&&t.getAttribute('role')!=='button')t=t.parentElement;(t||e).scrollIntoView({block:'center'});return true})()`);
   await sleep(300);
@@ -161,22 +173,26 @@ try {
   await waitForText('Begin the first expedition');
   await capture('02-begin-phone');
   await tapFirstLabel('Begin');
-  await waitForText('Field refuge');
+  await waitForText('FIELD REFUGE');
+  await waitForArtwork();
   await capture('03-refuge-phone');
   const destination = requestedSite === 'glasshouse'
-    ? ['Buried glasshouse', 'Buried glasshouse']
-    : ['Service court', 'Breached service court'];
+    ? ['Glasshouse', 'Buried glasshouse', 'BURIED GLASSHOUSE']
+    : ['Service court', 'Breached service court', 'BREACHED SERVICE COURT'];
   await tapFirstLabel(destination[0]);
   await waitForText(`Depart for ${destination[1]}`);
   await capture('04-departure-preview-phone');
-  await tapFirstLabel('Commit');
-  await waitForText(destination[1]);
-  await sleep(1000);
+  await tapFirstLabel('Confirm');
+  await waitForText(destination[2]);
+  await waitForArtwork();
   await capture('05-site-overview-phone');
-  await tapFirstLabel('Route');
-  await waitForText('Move one step');
-  await scrollLabelIntoView('Commit');
-  await capture('06-route-preview-phone');
+  await tapFirstLabel('Wait');
+  await waitForText('Wait one opportunity');
+  await scrollLabelIntoView('Confirm');
+  await capture('06-action-preview-phone');
+  await tapFirstLabel('Confirm');
+  await waitForText(destination[2]);
+  await capture('07-post-turn-phone');
 
   const controls = await semanticControls();
   const undersized = controls.filter(
@@ -189,7 +205,8 @@ try {
     viewport: { width: 390, height: 844, deviceScaleFactor: 1 },
     site: requestedSite,
     capturedStates: [
-      'menu', 'begin', 'refuge', 'departure-preview', 'site-overview', 'route-preview',
+      'menu', 'begin', 'refuge', 'departure-preview', 'site-overview',
+      'action-preview', 'post-turn',
     ],
     semanticControlCount: controls.length,
     undersizedSemanticControls: undersized,
