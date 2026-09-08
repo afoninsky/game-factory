@@ -252,7 +252,7 @@ pid="$($adb shell pidof "$package" | tr -d '\r' | awk '{print $1}')"
 "$adb" shell cmd statusbar collapse >/dev/null 2>&1 || true
 
 marker_found=false
-for ((attempt = 0; attempt < 30; attempt++)); do
+for ((attempt = 0; attempt < 90; attempt++)); do
   "$adb" shell uiautomator dump /sdcard/gf-runtime-16k.xml >/dev/null 2>&1 || true
   "$adb" exec-out cat /sdcard/gf-runtime-16k.xml \
     > "$output_root/window.xml" 2>/dev/null || true
@@ -263,8 +263,22 @@ for ((attempt = 0; attempt < 30; attempt++)); do
   fi
   sleep 1
 done
-[[ "$marker_found" == true ]] ||
+[[ "$marker_found" == true ]] || {
+  printf 'runtime launch diagnostic for missing semantic marker: %s\n' \
+    "$marker" >&2
+  if [[ -s "$output_root/window.xml" ]]; then
+    sed 's/></>\n</g' "$output_root/window.xml" |
+      grep -oE '(text|content-desc)="[^"]*"' | tail -100 >&2 || true
+  fi
+  "$adb" shell dumpsys activity activities 2>/dev/null |
+    tr -d '\r' | grep -E 'topResumedActivity=|mResumedActivity:' |
+    tail -5 >&2 || true
+  "$adb" logcat -d -v brief 2>/dev/null |
+    grep -Ei 'FATAL EXCEPTION|Fatal signal|E/flutter|Dart Error|Unhandled Exception' |
+    tail -80 >&2 || true
+  tail -80 /work/emulator.log >&2 || true
   fail "the configured semantic marker did not appear: $marker"
+}
 
 dump_ui() {
   local destination="$1"
