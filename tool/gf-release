@@ -1567,6 +1567,38 @@ closed_test_update_baseline_valid() {
     ' "$state_file" >/dev/null
 }
 
+closed_test_update_product_evidence_baseline_commit() {
+  local game="$1" state_file="$2" key="$3" pointer update historical relative
+  local baseline_commit depth
+  pointer="$(jq -c --arg key "$key" '.evidence[$key] // null' "$state_file")" ||
+    return 1
+  [[ "$pointer" != null ]] || return 1
+  update="$(jq -c '.external.closedTestUpdate // null' "$state_file")" || return 1
+  [[ "$update" != null ]] || return 1
+  baseline_commit="$(jq -r '.baseline.gitCommit // empty' <<<"$update")"
+  [[ "$baseline_commit" =~ ^[0-9a-f]{40}$ ]] || return 1
+  relative="$(jq -r '.baseline.stateFile // empty' <<<"$update")"
+  for ((depth = 0; depth < 32; depth += 1)); do
+    [[ "$relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
+      "$relative" != *..* ]] || return 1
+    historical="$repo_root/$relative"
+    [[ -f "$historical" && ! -L "$historical" &&
+      "$(realpath -e -- "$historical" 2>/dev/null)" == "$historical" ]] || return 1
+    [[ "$(jq -c --arg key "$key" '.evidence[$key] // null' "$historical")" == \
+      "$pointer" ]] || break
+    update="$(jq -c '.external.closedTestUpdate // null' "$historical")" || return 1
+    [[ "$update" != null ]] || break
+    closed_test_update_baseline_valid "$game" "$historical" || return 1
+    [[ "$(jq -c --arg key "$key" '.baseline.productEvidence[$key] // null' \
+      <<<"$update")" == "$pointer" ]] || break
+    baseline_commit="$(jq -r '.baseline.gitCommit // empty' <<<"$update")"
+    [[ "$baseline_commit" =~ ^[0-9a-f]{40}$ ]] || return 1
+    relative="$(jq -r '.baseline.stateFile // empty' <<<"$update")"
+  done
+  ((depth < 32)) || return 1
+  printf '%s\n' "$baseline_commit"
+}
+
 closed_test_update_review_file_valid() {
   local game="$1" state_file="$2" receipt="$3" update baseline baseline_sha
   local baseline_commit receipt_commit receipt_tree current_source expected_paths_sha
@@ -1701,6 +1733,7 @@ validate_release_state() {
   local store_privacy_policy expected_privacy_policy replaceable_review="${2:-}"
   local validation_scope="${3:-}" candidate_review_baseline_commit=''
   local design_baseline_commit='' prototype_baseline_commit=''
+  local prototype_review_baseline_commit='' prototype_disposition_baseline_commit=''
   local closed_update_material=false
   validate_automation_config
   validate_android_capability_policy
@@ -1883,13 +1916,25 @@ validate_release_state() {
   if jq -e '.external.closedTestUpdate != null' "$state_file" >/dev/null; then
     closed_test_update_baseline_valid "$game" "$state_file" ||
       fail "closed-test update baseline is malformed, stale, or not bound to the delivered predecessor"
-    design_baseline_commit="$(jq -r .external.closedTestUpdate.baseline.gitCommit \
-      "$state_file")"
+    design_baseline_commit="$(closed_test_update_product_evidence_baseline_commit \
+      "$game" "$state_file" designDecision)" ||
+      fail "closed-test update design evidence baseline is invalid"
     closed_update_material="$(jq -r \
       '.external.closedTestUpdate.facets | index("material-experience") != null' \
       "$state_file")"
     if [[ "$closed_update_material" != true ]]; then
-      prototype_baseline_commit="$design_baseline_commit"
+      prototype_review_baseline_commit="$(
+        closed_test_update_product_evidence_baseline_commit \
+          "$game" "$state_file" prototypeReview
+      )" || fail "closed-test update prototype-review baseline is invalid"
+      prototype_disposition_baseline_commit="$(
+        closed_test_update_product_evidence_baseline_commit \
+          "$game" "$state_file" prototypeDisposition
+      )" || fail "closed-test update prototype-disposition baseline is invalid"
+      [[ "$prototype_review_baseline_commit" == \
+        "$prototype_disposition_baseline_commit" ]] ||
+        fail "closed-test update prototype evidence baselines diverge"
+      prototype_baseline_commit="$prototype_review_baseline_commit"
     fi
     if jq -e '.evidence.closedTestUpdateReview != null' "$state_file" >/dev/null; then
       validate_closed_test_update_review "$game" "$state_file" \
