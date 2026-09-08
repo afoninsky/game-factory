@@ -282,11 +282,17 @@ error_message="$(sed -n 's/^error:[[:space:]]*//p' "$log_file" | tail -n 1)"
 if [[ -z "$error_message" && -s "$status_error" ]]; then
   error_message="$(sed -n 's/^error:[[:space:]]*//p' "$status_error" | tail -n 1)"
 fi
-[[ -n "$error_message" ]] || error_message="Delivery did not reach a valid terminal state."
 classification=BLOCKED
 action="Inspect the retained log and resolve the reported failure before retrying."
 if ((advance_status != 0)); then
-  doctor_result="$("$release_tool" doctor "$game" --profile closed-test 2>/dev/null || true)"
+  doctor_result="$(jq -s '
+      map(select(type == "object" and has("checks") and has("nextStageReady"))) |
+      last // empty
+    ' "$log_file" 2>/dev/null || true)"
+  if ! jq -e 'type == "object" and (.checks | type == "array")' \
+      >/dev/null 2>&1 <<<"$doctor_result"; then
+    doctor_result="$("$release_tool" doctor "$game" --profile closed-test 2>/dev/null || true)"
+  fi
   if jq -e '.decisionRequired == true' >/dev/null 2>&1 <<<"$doctor_result"; then
     classification=HUMAN_DECISION
     action="Resolve the one reported product decision, then rerun the same delivery command."
@@ -297,6 +303,16 @@ if ((advance_status != 0)); then
     classification=AUTO_PENDING
     action="Complete the reported agent-owned preparation, then rerun the same delivery command."
   fi
+  if [[ -z "$error_message" ]]; then
+    error_message="$(jq -r '
+        [.checks[] | select(.status == "FAIL" or .status == "HUMAN_DECISION" or
+          .status == "HUMAN_ASSIST" or .status == "AUTO_PENDING") |
+          (.name + ": " + .detail)] |
+        if length == 0 then "Delivery did not reach a valid terminal state."
+        else join(" | ") end
+      ' <<<"$doctor_result" 2>/dev/null || true)"
+  fi
 fi
+[[ -n "$error_message" ]] || error_message="Delivery did not reach a valid terminal state."
 fail_result "$classification" "$error_message" "$state" "$version_code" \
   "$log_relative" "$action"

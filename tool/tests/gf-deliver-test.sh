@@ -70,6 +70,10 @@ case "${1:-}" in
         echo 'error: simulated delivery failure' >&2
         exit 1
         ;;
+      readiness)
+        echo '{"nextStageReady":false,"decisionRequired":false,"assistanceRequired":false,"automationPending":true,"checks":[{"name":"play-app-bootstrap","status":"AUTO_PENDING","detail":"create the contract-bound Play app"}]}'
+        exit 1
+        ;;
     esac
     ;;
   *) exit 2 ;;
@@ -153,6 +157,18 @@ jq '.state = "MVP_FROZEN" | del(.external.consoleReadiness)' \
 mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
 git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
 git -C "$repo" commit -qm 'freeze fixture without console readiness'
+printf '%s\n' readiness >"$repo/mode"
+set +e
+readiness_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
+readiness_status=$?
+set -e
+[[ "$readiness_status" == 1 ]]
+jq -e '
+    .classification == "AUTO_PENDING" and
+    .state == "MVP_FROZEN" and
+    (.message | contains("play-app-bootstrap: create the contract-bound Play app"))
+  ' <<<"$readiness_json" >/dev/null
+
 printf '%s\n' pause >"$repo/mode"
 set +e
 pause_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
