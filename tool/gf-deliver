@@ -127,6 +127,20 @@ checkpoint() {
   atomic_write_json "$journal" "$next"
 }
 
+invalidate_checkpoint() {
+  local stage="$1" reason="$2" now next
+  jq -e --arg stage "$stage" '.completedStages[$stage].complete == true' \
+    "$journal" >/dev/null 2>&1 || return 0
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  next="$(jq -cn --argjson current "$(<"$journal")" --arg stage "$stage" \
+    --arg at "$now" --arg reason "$reason" '
+      $current | .updatedAt=$at |
+      .invalidatedStages[$stage]=(.completedStages[$stage] +
+        {invalidatedAt:$at,reason:$reason}) |
+      del(.completedStages[$stage])')"
+  atomic_write_json "$journal" "$next"
+}
+
 run_google() {
   local output_file="$1" error_file="$2"
   shift 2
@@ -220,6 +234,8 @@ ensure_first_publication() {
       $state == "changes_in_review" or $state == "in_review" or
       $state == "submitted_for_review" or $state == "pending_review"
     ' "$attempt_dir/first-release.json" >/dev/null 2>&1; then
+    invalidate_checkpoint complete \
+      "API track status did not prove first-release tester availability while Play review remained pending."
     checkpoint first_publication_submission "$first_release_evidence"
     fail_result PLAY_REVIEW_PENDING WAIT_EXTERNAL \
       "The exact Alpha release was submitted, but Play review is still pending and the tester install link is not published. Rerun the same command after Play finishes review." \

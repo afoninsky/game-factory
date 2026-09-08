@@ -292,6 +292,9 @@ jq -s -e 'last | .code=="PLAY_REVIEW_PENDING" and
   .classification=="WAIT_EXTERNAL" and
   .externalWait=="Google Play first-release review"' \
   "$repo/draft-resumed.out" >/dev/null
+jq -e '.completedStages.complete == null and
+  .completedStages.first_publication_submission.complete == true' \
+  "$repo/.gf/deliveries/com.example.test_game/7/$artifact_sha/journal.json" >/dev/null
 [[ "$(grep -c '^publish-draft$' "$repo/mutations")" == 1 ]]
 rm "$repo/review-pending"
 run_json >"$repo/draft-reviewed.out"
