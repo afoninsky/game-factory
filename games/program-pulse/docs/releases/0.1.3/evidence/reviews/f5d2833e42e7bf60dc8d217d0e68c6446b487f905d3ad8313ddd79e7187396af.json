@@ -1,0 +1,427 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.3",
+  "versionCode": 4,
+  "reviewedOn": "2026-09-08",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/release_gate_fast",
+    "independence": "Read-only independent candidate assessment of clean HEAD a6a042b7101be87546781859fc3491d2bfb620b3; no repository, test, build, device, Play, or release-state mutation.",
+    "role": "independent_agent_reviewer"
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "a6a042b7101be87546781859fc3491d2bfb620b3",
+      "gitTree": "10fcaa5837836d79fe5f1ed0a04024143b839556",
+      "sourceSha256": "5ade789ec9594637e33f3cdf1380964bcc25ed818f044f7fb874d19f8a91bc3a"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "detail": "The accepted Arcade revision implements run-scoped dish variation, advance turntable preparation, smooth bounded cadence acceleration, fixed delivery plus clean-kitchen scoring, and total-only score presentation while retaining Step and the deterministic shared rules. The queued-dish correction normalizes only queued rendering progress during forward/return animation; active movement, queue order, input, scoring, retry, and session rules are unchanged and covered by the exact current 73-test pass.",
+      "id": "spec",
+      "result": "PASS"
+    },
+    {
+      "detail": "Decision, movement, failure return, recovery, clear, next-kitchen, pause/resume, home, game-over and restart transitions remain explicit. Backgrounding freezes timers, visuals, session playback, and music behind the pause overlay; resume restores the bounded remaining phase, while Step never schedules an automatic move. Late preference loads cannot replace a freshly selected or active mode. This review does not claim a new physical-device lifecycle run.",
+      "id": "lifecycle",
+      "result": "PASS"
+    },
+    {
+      "detail": "Gameplay meaning is redundant in text, geometry and semantics: the board names active dish routes and vertically identified target tables; turntables expose direction, held dish and target; failures have distinct labels/icons; actionable controls expose semantic taps. Safe insets, minimum control heights, constrained/scrolling menus and results, modal semantic blocking, enlarged-text/short-layout probes, and the Arcade/Step input distinction remain covered. No screen-reader user study is claimed.",
+      "id": "accessibility",
+      "result": "PASS"
+    },
+    {
+      "detail": "The reviewed product surface uses the permanent One Flip Ahead identity, complete Arcade and Step flows, twelve concrete dish assets, complete local audio, and byte-identical store/web/Android dish icons. A targeted source scan found no unfinished TODO/FIXME, lorem, sample, coming-soon, or unavailable product control; remaining Program Pulse wording is confined to the internal slug/history. Subjective music preference remains human evidence, not a technical claim.",
+      "id": "placeholders",
+      "result": "PASS"
+    },
+    {
+      "detail": "The current 0.1.3 product delta preserves com.polarthread.one_flip_ahead and local_only_no_sdk. Direct production dependencies remain Flutter and Flame; the main Android manifest still declares only VIBRATE; preferences, local scoreboards, audio and optional haptics remain behind local adapters. No ads, billing, account, analytics, backend, collection, network permission, audience, market, pricing, or production-authority expansion appears. Successor release-state construction is separate from this source review.",
+      "id": "capabilities",
+      "result": "PASS"
+    },
+    {
+      "detail": "Generator rejection still retries a versioned known-good seed, re-certifies it, retains requested/effective seed evidence, and fails closed if fallback validation fails. Missing/failed native channels return defaults or swallow optional feedback failures; malformed/unavailable browser storage returns defaults, score writes degrade to the current score, vibration is optional, and rejected autoplay is retried after a later gesture. Deterministic gameplay does not depend on these optional facilities.",
+      "id": "fallbacks",
+      "result": "PASS"
+    }
+  ],
+  "claims": [
+    {
+      "dimension": "spec",
+      "evidence": [
+        {
+          "detail": "KitchenMenuSequence owns the deterministic shuffled bag, within-kitchen uniqueness, and avoidable same-dish/same-destination repeat rule.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/ui/kitchen_food.dart"
+        },
+        {
+          "detail": "Arcade exposes all switches, counts successful non-tutorial deliveries for cadence, credits each dish once, awards 100 per dish and a 200 clean-kitchen bonus, while Step retains streak and efficiency scoring.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart"
+        },
+        {
+          "detail": "The 0.995 per-delivery factor decreases monotonically to the explicit 0.72 floor and applies to decision and movement durations.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_cadence.dart"
+        },
+        {
+          "detail": "Distinguishes seed stability, unique N-dish kitchens, bag exhaustion before reuse, and avoidable destination repeats.",
+          "method": "unit-test",
+          "path": "games/program-pulse/test/ui/kitchen_food_test.dart"
+        },
+        {
+          "detail": "Distinguishes advance Arcade preparation from just-in-time Step, unique retry credit, fixed Arcade totals/clean bonus, and retained Step streak/efficiency scoring.",
+          "method": "unit-test",
+          "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart"
+        },
+        {
+          "detail": "Current tests distinguish cadence monotonicity/floor, Arcade and Step controls, total-only score copy, mode-specific behavior and the queue transition.",
+          "method": "integration-test",
+          "path": "games/program-pulse/test/main_test.dart"
+        },
+        {
+          "detail": "Retained accepted-revision evidence records a healthy same-source preview, deterministic Arcade belt/feeder captures, an Android build, icon parity, 72 tests and clean analysis before the isolated queue correction.",
+          "method": "runtime-observation",
+          "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/targeted-verification.md"
+        }
+      ],
+      "id": "accepted-arcade-behavior",
+      "promise": "Arcade supplies nonrepeating run-scoped dish variation, lets every turntable be prepared before arrival, accelerates smoothly after successful deliveries, awards fixed delivery and clean-kitchen points, and displays only the total while Step remains distinct.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "spec",
+      "evidence": [
+        {
+          "detail": "The real queued render call normalizes service progress to zero only while movement or return owns the frame; active-dish rendering and the unchanged queue membership/order helper remain separate.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart"
+        },
+        {
+          "detail": "The red-capable later-dish regression advances the real session, enters forward movement and failure return, and requires the same belt Offset before and across both boundaries; queue membership/order and due-dish feeder travel are separate assertions.",
+          "method": "integration-test",
+          "path": "games/program-pulse/test/main_test.dart"
+        },
+        {
+          "detail": "Records the original deterministic failure coordinates, root cause, current 73-test and analysis passes, healthy same-source browser proof, and independent no-finding scope review.",
+          "method": "runtime-observation",
+          "path": "games/program-pulse/docs/evidence/workflow/program-pulse-2f5b183ab07cf3ab/targeted-verification.md"
+        }
+      ],
+      "id": "queued-dish-boundary-continuity",
+      "promise": "Starting forward movement or failure return for the current dish does not advance, rewind, duplicate, or reorder any later queued dish.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "spec",
+      "evidence": [
+        {
+          "detail": "The immutable rules engine retains graph validation, command-before-movement order, simultaneous snapshots, failure priority and bounded solving.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart"
+        },
+        {
+          "detail": "Versioned generation retains validity filters, certified minimum plans, collision witnesses and known-good fallbacks.",
+          "method": "generator-trace",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart"
+        },
+        {
+          "detail": "Direct tests distinguish switch persistence, same-beat flips, collision precedence, wrong exits, deadlines, replay immutability, invalid plans/graphs and solver outcomes.",
+          "method": "unit-test",
+          "path": "games/program-pulse/test/game/one_flip_ahead_rules_test.dart"
+        },
+        {
+          "detail": "Every difficulty remains nontrivial and solver-certified, deterministic seed parity varies routes, and named state-blind policies lose.",
+          "method": "unit-test",
+          "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart"
+        }
+      ],
+      "id": "shared-deterministic-routing-rules",
+      "promise": "Arcade and Step continue to share deterministic flip-before-movement routing, simultaneous movement, collision priority, wrong-exit/deadline failures, immutable replay and solver-certified generated boards.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "lifecycle",
+      "evidence": [
+        {
+          "detail": "The phase machine synchronously commits/finishes movement and return, records remaining duration on pause, freezes timers/visuals/session/music, resumes explicitly, and keeps Step decision mode timer-free.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart"
+        },
+        {
+          "detail": "Session guards lock movement input, preserve the visible beat across playback pause, recover only the failed beat, and reset bounded kitchen/shift state deliberately.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart"
+        },
+        {
+          "detail": "Bounded-frame tests cover background pause/explicit resume, Step pause with no automatic move, tutorial trash return, game over/retry, score persistence scopes and late preference races.",
+          "method": "integration-test",
+          "path": "games/program-pulse/test/main_test.dart"
+        }
+      ],
+      "id": "explicit-pause-resume-and-recovery",
+      "promise": "App backgrounding, manual pause, movement completion, failure return/recovery, kitchen transition, game over and retry preserve explicit bounded state without hidden Step advancement.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "accessibility",
+      "evidence": [
+        {
+          "detail": "Flutter semantics name active meal routes, upper/lower turntable direction, held dish/target, service-bell availability and failure details; modal overlays block obscured semantics and menus/results adapt with constraints and scrolling.",
+          "method": "accessibility-inspection",
+          "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart"
+        },
+        {
+          "detail": "Visual rendering repeats food identity at tables, uses persistent table outlines and delivery checks, reserves safe/HUD bounds, and animates active versus queued dishes on separate paths.",
+          "method": "accessibility-inspection",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart"
+        },
+        {
+          "detail": "Tests inspect semantic labels, distinct failures, 320x568 and 800x360 enlarged-text layouts, control presence/bounds/hit-testability, target bounds, and tap/swipe/bell/open-floor behavior.",
+          "method": "integration-test",
+          "path": "games/program-pulse/test/main_test.dart"
+        }
+      ],
+      "id": "redundant-semantics-and-adaptive-controls",
+      "promise": "The playable surface and menus expose current goal, route state, actions and failures without relying on color, audio or vibration, with usable touch/text geometry on supported compact and short layouts.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "placeholders",
+      "evidence": [
+        {
+          "detail": "Documents the implemented deterministic core, both current play modes, Arcade revision, lifecycle, local audio and current identity without advertising an unavailable feature.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/README.md"
+        },
+        {
+          "detail": "Records the bundled generated food and original local audio asset provenance.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/docs/assets/provenance.md"
+        },
+        {
+          "detail": "Installed label is One Flip Ahead and launcher/round icon both resolve to the concrete packaged icon.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml"
+        },
+        {
+          "detail": "Android launcher source is the complete approved 512px dish artwork and hashes identically to store and web copies.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png"
+        },
+        {
+          "detail": "Store icon has the same SHA-256 as the Android and web sources.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/store-assets/icon.png"
+        },
+        {
+          "detail": "Web icon has the same SHA-256 as the Android and store sources.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/web/icon.png"
+        }
+      ],
+      "id": "complete-product-identity-and-assets",
+      "promise": "The reviewed prototype presents complete One Flip Ahead identity, gameplay, food, audio and icon assets without unfinished or sample product surfaces.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "capabilities",
+      "evidence": [
+        {
+          "detail": "Permanent package remains com.polarthread.one_flip_ahead and capability_profile remains local_only_no_sdk.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/game.yaml"
+        },
+        {
+          "detail": "Current version is 0.1.3+4 and direct production dependencies remain only Flutter and Flame.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/pubspec.yaml"
+        },
+        {
+          "detail": "Main release manifest declares only VIBRATE; no network, advertising, billing, account, storage or data permission was added.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml"
+        },
+        {
+          "detail": "The immediately preceding active contract fixes package, free/no-ads/no-special-access/adult/local-only product scope, Alpha/internal bounds and explicit production/package/audience/market/SDK prohibitions; reviewed product commits do not alter those facts.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/docs/releases/0.1.2/release-state.json"
+        },
+        {
+          "detail": "The platform boundary remains limited to on-device preferences, scoped scores, local audio and optional haptics.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart"
+        }
+      ],
+      "id": "unchanged-local-release-contract",
+      "promise": "The 0.1.3 source preserves the permanent package and previously authorized offline, free, ad-free, adult, local-only capability/commercial boundary without broadening Play authority.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "fallbacks",
+      "evidence": [
+        {
+          "detail": "MissingPluginException and PlatformException return null/defaults or complete optional calls without escaping into gameplay.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_native.dart"
+        },
+        {
+          "detail": "Storage parse/write and vibration failures are guarded, recordScore degrades to the current score, and rejected playback is swallowed and retried after later events.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_web.dart"
+        },
+        {
+          "detail": "Null preference and score results resolve to defined app defaults behind an optional adapter.",
+          "method": "source-inspection",
+          "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart"
+        },
+        {
+          "detail": "Browser platform tests distinguish locally persisted preferences and mode/difficulty score scopes.",
+          "method": "unit-test",
+          "path": "games/program-pulse/test/platform/one_flip_ahead_platform_web_test.dart"
+        }
+      ],
+      "id": "optional-platform-failures-are-nonfatal",
+      "promise": "Unavailable native channels, browser storage, vibration or media playback do not prevent deterministic play or basic local results.",
+      "result": "PASS"
+    },
+    {
+      "dimension": "fallbacks",
+      "evidence": [
+        {
+          "detail": "Generation catches rejected candidates, chooses a difficulty-specific fallback seed, re-runs certification and preserves requested/effective seed plus fallback status.",
+          "method": "generator-trace",
+          "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart"
+        },
+        {
+          "detail": "Tests distinguish deterministic reconstruction, solver-certified difficulty invariants and fallback behavior.",
+          "method": "unit-test",
+          "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart"
+        }
+      ],
+      "id": "certified-generator-fallback",
+      "promise": "A rejected generated puzzle deterministically retries a known-good versioned seed and still must pass the full solver/validity contract before play.",
+      "result": "PASS"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/README.md",
+      "sha256": "e332c94da07027008284afb2b58121da20402dddad3b92655b4f9d15c0b136e8"
+    },
+    {
+      "path": "games/program-pulse/docs/assets/provenance.md",
+      "sha256": "19fbc9c8decaba3b76ee24ada48c924b553ff58f2028694f8c08b1f1f937f348"
+    },
+    {
+      "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/targeted-verification.md",
+      "sha256": "8f491eaddaf2c06ef0e481ec120c3563a3c3fe921ca429bc9d01293221e81499"
+    },
+    {
+      "path": "games/program-pulse/docs/evidence/workflow/program-pulse-2f5b183ab07cf3ab/targeted-verification.md",
+      "sha256": "e9ac9dfa080485b017a3ad989deafa54ce3d93983f78dc07ed6658d9941b0f56"
+    },
+    {
+      "path": "games/program-pulse/docs/releases/0.1.2/release-state.json",
+      "sha256": "22eb9a3b0ee46c0bf88c16c45267ea32396ff57a810ef1d2b6e2aabf0a0eaf7a"
+    },
+    {
+      "path": "games/program-pulse/game.yaml",
+      "sha256": "d5b4eaf7f5299fe14cd253c295a4477c69a0bab2be7789d71a79c5ff16c6c417"
+    },
+    {
+      "path": "games/program-pulse/pubspec.yaml",
+      "sha256": "0efbc31b52199b1a93f7ea0fa2bcfa0244082b9d7cc2a475db510bc83d0a3aab"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+      "sha256": "29bd157af0f69f8b18cdb98d7c1d41912afaca147674e89a832603c4c14e8f5d"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png",
+      "sha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc"
+    },
+    {
+      "path": "games/program-pulse/store-assets/icon.png",
+      "sha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc"
+    },
+    {
+      "path": "games/program-pulse/web/icon.png",
+      "sha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_cadence.dart",
+      "sha256": "e0dfe17dc8af6c0af06e7365c27cad1def8572e45883547c76d59976270b0a9a"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart",
+      "sha256": "61f4b1d88a5d014d2c42975a57e920cf43e9201d05d5e06690ab86f263905a8a"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+      "sha256": "a746e039679c0a2f1cfaaf8792ce9d51d6ef1735610f11d9ec8031efc2b3908e"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_rules.dart",
+      "sha256": "6a9a61a264eff001a42723511a01f18bdfcccc0ef578a4a56a39d72789901153"
+    },
+    {
+      "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart",
+      "sha256": "10990a9c39f51d735e428ce062b5fde5bdbdc10448d383fb4abca893bfd08bb8"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform.dart",
+      "sha256": "785a7768894dd98f7930295c07eeb01f965f356d0fcad5de8cfcb26a04d6cb0c"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_native.dart",
+      "sha256": "4e578c28349100261b1344d716e890a3553f309bd567d304bcfe1359f44ae4ae"
+    },
+    {
+      "path": "games/program-pulse/lib/platform/one_flip_ahead_platform_web.dart",
+      "sha256": "3ee56dc7508bbd6dd2b3214717c301f476baf6efee3a0a1f57a3330c899a01e9"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/kitchen_food.dart",
+      "sha256": "79a127d79a22a2139be72b415d5707ff11561e7c9d9f92a26f6e1125667d7ce8"
+    },
+    {
+      "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+      "sha256": "e209f6efec67c3d62c721b7295afceb65b3274a19c2b83eb116c788fbcee37da"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart",
+      "sha256": "fbbac5c1c775cd0c2e65eea56b54827f56ec1fb89023027da59ec6f52477b822"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_rules_test.dart",
+      "sha256": "2afb550bba6e454a9811d631d5fd8f7e69d17da247716ba9e0ad5e5f076c9d62"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+      "sha256": "de65eb2a3f2beeca275da0bde7da148fd4713280fca7dc43f95c072cf39815b6"
+    },
+    {
+      "path": "games/program-pulse/test/main_test.dart",
+      "sha256": "0fb2d838751f1df3dc14a4b691d45a5d0dac2e0af5c892a73290e8cb7eec63ed"
+    },
+    {
+      "path": "games/program-pulse/test/platform/one_flip_ahead_platform_web_test.dart",
+      "sha256": "66169ffa7c8329df363a4c1ff3b3855a2c4b73278e7a1ba4df1f32e258f175fc"
+    },
+    {
+      "path": "games/program-pulse/test/ui/kitchen_food_test.dart",
+      "sha256": "6a85370c9d5ceae1d2ef7509b8b82b4e514b1a8b608cda7b88b79d10cbf86008"
+    }
+  ]
+}
