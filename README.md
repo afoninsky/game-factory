@@ -31,7 +31,7 @@ the reproducible command-line workflow.
 ./tool/gf release status route-puzzle
 ./tool/gf verify route-puzzle --profile candidate \
   --review /absolute/path/to/independent-candidate-assessment.json
-./tool/gf release advance route-puzzle --until closed-testing
+./tool/gf deliver route-puzzle 0.1.2
 ./tool/gf google config
 ./tool/gf google doctor
 ```
@@ -57,8 +57,11 @@ activation without delaying testers. Contract-authorized delivery needs no new
 owner confirmation for every mutation. It must not be unblocked with
 `android/key.properties`; the implemented isolated signing path is defined by
 [ADR 0002](docs/architecture/decisions/0002-isolate-android-release-signing.md).
-`release advance` implements the direct closed transaction and reuses matching
-candidate and transaction evidence when it resumes.
+`deliver <game> <version>` is the owner-facing client for a clean, accepted,
+Console-ready version. It pins the exact version, implements the direct closed
+transaction, reuses matching candidate and transaction evidence when it
+resumes, and rejects preparation work before touching Play. `release advance`
+remains the lower-level diagnostic and recovery interface.
 
 New scaffolds use a publisher-prefix package/name/capability proposal while
 remaining publishing-ineligible. `release init` creates the inactive schema-v2

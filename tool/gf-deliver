@@ -1,0 +1,296 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+release_tool="$repo_root/tool/gf-release"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  ./tool/gf deliver <game> <version> [--json]
+
+Delivers one already accepted, release-ready version to the contract-bound
+Google Play Alpha/closed track. The command is resumable and never targets
+production. Resolve any single reported prerequisite, then run the same command
+again to resume.
+USAGE
+}
+
+json_result() {
+  local outcome="$1" classification="$2" message="$3"
+  local state="${4:-}" version_code="${5:-null}" log="${6:-}"
+  local action="${7:-}"
+  jq -n \
+    --arg game "$game" \
+    --arg version "$version" \
+    --arg outcome "$outcome" \
+    --arg classification "$classification" \
+    --arg message "$message" \
+    --arg state "$state" \
+    --arg versionCode "$version_code" \
+    --arg log "$log" \
+    --arg action "$action" '
+      {
+        schemaVersion: 1,
+        game: $game,
+        version: $version,
+        versionCode: (if $versionCode == "null" then null else ($versionCode | tonumber) end),
+        outcome: $outcome,
+        classification: $classification,
+        state: (if ($state | length) > 0 then $state else null end),
+        message: $message,
+        action: (if ($action | length) > 0 then $action else null end),
+        log: (if ($log | length) > 0 then $log else null end)
+      }'
+}
+
+emit_result() {
+  local outcome="$1" classification="$2" message="$3"
+  local state="${4:-}" version_code="${5:-null}" log="${6:-}"
+  local action="${7:-}"
+  if [[ "$json" == true ]]; then
+    json_result "$outcome" "$classification" "$message" "$state" \
+      "$version_code" "$log" "$action"
+    return
+  fi
+  case "$outcome" in
+    delivered)
+      printf 'Delivered %s %s (code %s) to Google Play Alpha/closed.\n' \
+        "$game" "$version" "$version_code"
+      ;;
+    action-required)
+      printf '%s: %s\n' "$classification" "$message" >&2
+      [[ -z "$action" ]] || printf 'Next: %s\n' "$action" >&2
+      [[ -z "$log" ]] || printf 'Log: %s\n' "$log" >&2
+      ;;
+    *)
+      printf '%s\n' "$message" >&2
+      [[ -z "$log" ]] || printf 'Log: %s\n' "$log" >&2
+      ;;
+  esac
+}
+
+fail_result() {
+  local classification="$1" message="$2"
+  local state="${3:-}" version_code="${4:-null}" log="${5:-}"
+  local action="${6:-}" exit_code="${7:-1}"
+  emit_result action-required "$classification" "$message" "$state" \
+    "$version_code" "$log" "$action"
+  exit "$exit_code"
+}
+
+secure_directory() {
+  local directory="$1" resolved
+  if [[ -e "$directory" || -L "$directory" ]]; then
+    [[ -d "$directory" && ! -L "$directory" ]] ||
+      fail_result BLOCKED "Unsafe delivery working directory: $directory"
+    resolved="$(realpath -e -- "$directory" 2>/dev/null)" ||
+      fail_result BLOCKED "Cannot resolve delivery working directory: $directory"
+    [[ "$resolved" == "$directory" && "$(stat -c %u -- "$directory")" == "$(id -u)" ]] ||
+      fail_result BLOCKED "Delivery working directory is not canonical or owner-controlled: $directory"
+    chmod 0700 -- "$directory"
+    return
+  fi
+  mkdir -p -- "$directory"
+  chmod 0700 -- "$directory"
+}
+
+release_state_valid() {
+  "$release_tool" status "$game" --json >"$status_log" 2>"$status_error"
+}
+
+commit_release_evidence() {
+  local changed outside commit_message
+  changed="$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)"
+  [[ -n "$changed" ]] || return 0
+  outside="$(awk -v prefix="games/$game/docs/releases/$version/" '
+    {
+      path = substr($0, 4)
+      if (index(path, " -> ") > 0) {
+        split(path, renamed, " -> ")
+        path = renamed[2]
+      }
+      if (index(path, prefix) != 1) print path
+    }
+  ' <<<"$changed")"
+  [[ -z "$outside" ]] ||
+    fail_result BLOCKED \
+      "Delivery changed files outside the exact release evidence directory." \
+      "$state" "$version_code" "$log_relative" \
+      "Inspect and resolve: ${outside//$'\n'/, }"
+  git -C "$repo_root" add -- "games/$game/docs/releases/$version"
+  git -C "$repo_root" diff --cached --quiet && return 0
+  commit_message="chore($game): retain $version Play delivery"
+  git -C "$repo_root" commit -m "$commit_message" >/dev/null
+}
+
+game="${1:-}"
+version="${2:-}"
+shift "$(( $# >= 2 ? 2 : $# ))"
+json=false
+while (($# > 0)); do
+  case "$1" in
+    --json) json=true ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+if [[ "$game" == -h || "$game" == --help ]]; then
+  usage
+  exit 0
+fi
+[[ "$game" =~ ^[a-z0-9-]+$ ]] || {
+  usage >&2
+  exit 2
+}
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+  usage >&2
+  exit 2
+}
+for command_name in git jq realpath stat; do
+  command -v "$command_name" >/dev/null 2>&1 || {
+    printf 'error: %s is required\n' "$command_name" >&2
+    exit 1
+  }
+done
+[[ -x "$release_tool" ]] || fail_result BLOCKED "Missing release engine: $release_tool"
+
+game_dir="$repo_root/games/$game"
+state_file="$game_dir/docs/releases/$version/release-state.json"
+pubspec="$game_dir/pubspec.yaml"
+[[ -d "$game_dir" && ! -L "$game_dir" ]] ||
+  fail_result BLOCKED "Unknown game: $game"
+[[ -f "$pubspec" && ! -L "$pubspec" ]] ||
+  fail_result BLOCKED "Missing game manifest: $pubspec"
+[[ -f "$state_file" && ! -L "$state_file" ]] ||
+  fail_result PREPARATION_REQUIRED \
+    "Version $version has no canonical release state and is not ready for delivery." \
+    "" null "" \
+    "Prepare and accept this version before running delivery."
+
+manifest_version="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\)+\([0-9][0-9]*\)[[:space:]]*$/\1/p' "$pubspec")"
+manifest_code="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\)+\([0-9][0-9]*\)[[:space:]]*$/\2/p' "$pubspec")"
+[[ "$manifest_version" == "$version" && "$manifest_code" =~ ^[1-9][0-9]*$ ]] ||
+  fail_result VERSION_MISMATCH \
+    "Requested $version, but $game is currently ${manifest_version:-unversioned}+${manifest_code:-unknown}."
+
+state="$(jq -r '.state // empty' "$state_file")"
+state_version="$(jq -r '.versionName // empty' "$state_file")"
+version_code="$(jq -r '.versionCode // empty' "$state_file")"
+[[ "$state_version" == "$version" && "$version_code" == "$manifest_code" ]] ||
+  fail_result VERSION_MISMATCH \
+    "The manifest and release state do not identify the same exact version." \
+    "$state" "${version_code:-null}"
+
+case "$state" in
+  MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
+    ;;
+  CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
+    ;;
+  DESIGN_PENDING|DESIGN_APPROVED|PROTOTYPE_ACCEPTED)
+    fail_result HUMAN_DECISION \
+      "$game $version is accepted for development but not frozen for release." \
+      "$state" "$version_code" "" \
+      "Complete the existing release approval/candidate gate; delivery will not rerun or invent it."
+    ;;
+  STOPPED)
+    fail_result HUMAN_DECISION \
+      "$game $version has stopped release authority." "$state" "$version_code"
+    ;;
+  *)
+    fail_result PREPARATION_REQUIRED \
+      "$game $version is not in a deliverable state (${state:-unknown})." \
+      "$state" "$version_code"
+    ;;
+esac
+
+if [[ "$state" != CLOSED_TEST_STARTED && "$state" != CLOSED_TEST_OBSERVING &&
+  "$state" != CLOSED_TEST_COMPLETE ]] &&
+  ! jq -e '.external.consoleReadiness.status == "complete"' "$state_file" >/dev/null; then
+  fail_result PREPARATION_REQUIRED \
+    "$game $version still needs its one-time Play Console setup." \
+    "$state" "$version_code" "" \
+    "Complete the contract-bound Console declarations first; this delivery client will not upload a half-prepared release."
+fi
+
+if [[ -n "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]]; then
+  fail_result BLOCKED \
+    "The worktree is not clean; delivery requires one immutable source." \
+    "$state" "$version_code" "" \
+    "Commit or move the existing changes, then rerun the same command."
+fi
+
+delivery_root="$repo_root/.gf/deliveries/$game/$version"
+secure_directory "$repo_root/.gf"
+secure_directory "$repo_root/.gf/locks"
+secure_directory "$repo_root/.gf/releases"
+secure_directory "$repo_root/.gf/releases/$game"
+secure_directory "$repo_root/.gf/releases/$game/$version_code"
+secure_directory "$repo_root/.gf/deliveries"
+secure_directory "$repo_root/.gf/deliveries/$game"
+secure_directory "$delivery_root"
+log_file="$delivery_root/attempt-$(date -u +%Y%m%dT%H%M%SZ)-$$.log"
+log_relative="${log_file#"$repo_root/"}"
+status_log="$delivery_root/status.json"
+status_error="$delivery_root/status.error"
+
+if [[ "$json" == false ]]; then
+  printf 'Delivering %s %s (code %s) to Google Play Alpha/closed...\n' \
+    "$game" "$version" "$version_code"
+fi
+
+advance_status=0
+"$release_tool" advance "$game" --until closed-testing >"$log_file" 2>&1 ||
+  advance_status=$?
+
+state="$(jq -r '.state // empty' "$state_file")"
+if release_state_valid; then
+  state="$(jq -r '.state // empty' "$status_log")"
+  if [[ "$state" == CLOSED_TEST_STARTED || "$state" == CLOSED_TEST_OBSERVING ||
+    "$state" == CLOSED_TEST_COMPLETE ]]; then
+    jq -e --arg version "$version" --argjson code "$version_code" '
+        .versionName == $version and .versionCode == $code and
+        .external.closedTrack.name == "alpha" and
+        .external.closedTrack.status == "completed" and
+        .external.closedTrack.versionCode == $code and
+        .external.closedTrack.testerGroup == .automationContract.testerGroup
+      ' "$status_log" >/dev/null ||
+      fail_result BLOCKED \
+        "Closed testing state does not match the requested version, track, and tester group." \
+        "$state" "$version_code" "$log_relative"
+    commit_release_evidence
+    emit_result delivered AUTO_WITHIN_CONTRACT \
+      "Exact version is live on the contract-bound Alpha/closed track." \
+      "$state" "$version_code" "$log_relative"
+    exit 0
+  fi
+  if [[ "$state" == CLOSED_TEST_PREPARED ]]; then
+    commit_release_evidence
+    fail_result BLOCKED \
+      "Delivery paused at an unexpected Play Console control boundary." \
+      "$state" "$version_code" "$log_relative" \
+      "Inspect the retained log; the preflight accepted complete Console readiness." 1
+  fi
+fi
+
+error_message="$(sed -n 's/^error:[[:space:]]*//p' "$log_file" | tail -n 1)"
+if [[ -z "$error_message" && -s "$status_error" ]]; then
+  error_message="$(sed -n 's/^error:[[:space:]]*//p' "$status_error" | tail -n 1)"
+fi
+[[ -n "$error_message" ]] || error_message="Delivery did not reach a valid terminal state."
+if ((advance_status == 0)) || [[ "$state" == CLOSED_TEST_STARTED ||
+  "$state" == CLOSED_TEST_OBSERVING || "$state" == CLOSED_TEST_COMPLETE ]]; then
+  classification=BLOCKED
+else
+  classification=PREPARATION_REQUIRED
+fi
+fail_result "$classification" "$error_message" "$state" "$version_code" \
+  "$log_relative" "Resolve the reported prerequisite, then rerun the same command."

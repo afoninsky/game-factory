@@ -5,6 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 runner_tool="$repo_root/tool/gf-k8s"
 signer_tool="$repo_root/tool/gf-signer"
 release_tool="$repo_root/tool/gf-release"
+deliver_tool="$repo_root/tool/gf-deliver"
 game_tool="$repo_root/tool/gf-game"
 verify_tool="$repo_root/tool/gf-verify"
 preview_tool="$repo_root/tool/gf-preview"
@@ -133,6 +134,7 @@ Usage:
   ./tool/gf capability-inventory <game>
   ./tool/gf content-rating validate <game> [--require questionnaire|result]
   ./tool/gf release-check <game>
+  ./tool/gf deliver <game> <version> [--json]
   ./tool/gf verify <game> --profile <prototype|candidate|closed-test>
   ./tool/gf preview <game>
   ./tool/gf preview status <game> [--json]
@@ -3500,6 +3502,13 @@ case "$command_name" in
     [[ -x "$release_tool" ]] || fail "missing executable release helper: $release_tool"
     shift
     exec "$release_tool" "$@"
+    ;;
+  deliver)
+    [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
+      fail "Google Play delivery is controlled from the NAS host"
+    [[ -x "$deliver_tool" ]] || fail "missing executable delivery client: $deliver_tool"
+    shift
+    exec "$deliver_tool" "$@"
     ;;
   device)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||

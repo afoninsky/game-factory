@@ -499,6 +499,20 @@ After any `HUMAN_DECISION` or `HUMAN_ASSIST` boundary and the remaining
 `AUTO_PENDING` items are resolved, the preferred resumable path is one command:
 
 ```bash
+./tool/gf deliver <game> <version>
+```
+
+This is the owner-facing delivery client. It accepts only the exact clean,
+accepted release version, pins the version before any Play mutation, resumes
+the canonical closed-track transaction, retains a concise local log, commits
+only validated evidence under that version's release directory, and reports a
+single completion or assistance outcome. It never creates a successor, reruns
+development review, changes the release contract, or targets production.
+
+The lower-level recovery commands remain available to release tooling and
+diagnosis:
+
+```bash
 ./tool/gf release play-bootstrap-record <game> \
   --evidence /absolute/path/to/play-app-bootstrap-observation.json
 ./tool/gf signer provision <game> # idempotent, only when doctor reports AUTO_PENDING
