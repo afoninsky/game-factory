@@ -130,28 +130,29 @@ jq -e '.classification == "HUMAN_DECISION" and .state == "DESIGN_APPROVED"' \
 [[ ! -e "$repo/advance-called" ]]
 
 temporary="$(mktemp)"
+jq '.state = "PROTOTYPE_ACCEPTED" | del(.external.consoleReadiness)' \
+  "$repo/games/test-game/docs/releases/1.2.3/release-state.json" >"$temporary"
+mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
+git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$repo" commit -qm 'reset fixture to accepted prototype'
+set +e
+accepted_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
+accepted_status=$?
+set -e
+[[ "$accepted_status" == 1 ]]
+jq -e '
+    .classification == "AUTO_PENDING" and
+    .state == "PROTOTYPE_ACCEPTED" and
+    (.message | contains("agent-owned candidate preparation"))
+  ' <<<"$accepted_json" >/dev/null
+[[ ! -e "$repo/advance-called" ]]
+
+temporary="$(mktemp)"
 jq '.state = "MVP_FROZEN" | del(.external.consoleReadiness)' \
   "$repo/games/test-game/docs/releases/1.2.3/release-state.json" >"$temporary"
 mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
 git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
-git -C "$repo" commit -qm 'reset fixture to frozen candidate'
-set +e
-console_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
-console_status=$?
-set -e
-[[ "$console_status" == 1 ]]
-jq -e '
-    .classification == "PREPARATION_REQUIRED" and
-    (.message | contains("one-time Play Console setup"))
-  ' <<<"$console_json" >/dev/null
-[[ ! -e "$repo/advance-called" ]]
-
-temporary="$(mktemp)"
-jq '.external.consoleReadiness.status = "complete"' \
-  "$repo/games/test-game/docs/releases/1.2.3/release-state.json" >"$temporary"
-mv "$temporary" "$repo/games/test-game/docs/releases/1.2.3/release-state.json"
-git -C "$repo" add games/test-game/docs/releases/1.2.3/release-state.json
-git -C "$repo" commit -qm 'complete fixture console readiness'
+git -C "$repo" commit -qm 'freeze fixture without console readiness'
 printf '%s\n' pause >"$repo/mode"
 set +e
 pause_json="$(cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json)"
@@ -159,9 +160,9 @@ pause_status=$?
 set -e
 [[ "$pause_status" == 1 ]]
 jq -e '
-    .classification == "BLOCKED" and
+    .classification == "AUTO_PENDING" and
     .state == "CLOSED_TEST_PREPARED" and
-    (.action | contains("Inspect the retained log"))
+    (.action | contains("Console controls"))
   ' <<<"$pause_json" >/dev/null
 [[ -z "$(git -C "$repo" status --porcelain=v1 --untracked-files=all)" ]]
 

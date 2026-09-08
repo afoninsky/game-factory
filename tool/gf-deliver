@@ -195,11 +195,17 @@ case "$state" in
     ;;
   CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
     ;;
-  DESIGN_PENDING|DESIGN_APPROVED|PROTOTYPE_ACCEPTED)
+  DESIGN_PENDING|DESIGN_APPROVED)
     fail_result HUMAN_DECISION \
       "$game $version is accepted for development but not frozen for release." \
       "$state" "$version_code" "" \
       "Complete the existing release approval/candidate gate; delivery will not rerun or invent it."
+    ;;
+  PROTOTYPE_ACCEPTED)
+    fail_result AUTO_PENDING \
+      "$game $version has release authority, but its agent-owned candidate preparation is not complete." \
+      "$state" "$version_code" "" \
+      "Prepare and independently qualify the exact candidate; no owner decision is required."
     ;;
   STOPPED)
     fail_result HUMAN_DECISION \
@@ -211,15 +217,6 @@ case "$state" in
       "$state" "$version_code"
     ;;
 esac
-
-if [[ "$state" != CLOSED_TEST_STARTED && "$state" != CLOSED_TEST_OBSERVING &&
-  "$state" != CLOSED_TEST_COMPLETE ]] &&
-  ! jq -e '.external.consoleReadiness.status == "complete"' "$state_file" >/dev/null; then
-  fail_result PREPARATION_REQUIRED \
-    "$game $version still needs its one-time Play Console setup." \
-    "$state" "$version_code" "" \
-    "Complete the contract-bound Console declarations first; this delivery client will not upload a half-prepared release."
-fi
 
 if [[ -n "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ]]; then
   fail_result BLOCKED \
@@ -274,10 +271,10 @@ if release_state_valid; then
   fi
   if [[ "$state" == CLOSED_TEST_PREPARED ]]; then
     commit_release_evidence
-    fail_result BLOCKED \
-      "Delivery paused at an unexpected Play Console control boundary." \
+    fail_result AUTO_PENDING \
+      "The exact closed release is prepared and awaits its agent-owned first-publication Console controls." \
       "$state" "$version_code" "$log_relative" \
-      "Inspect the retained log; the preflight accepted complete Console readiness." 1
+      "Finish the contract-bound Console controls, then rerun the same delivery command." 1
   fi
 fi
 
@@ -286,11 +283,20 @@ if [[ -z "$error_message" && -s "$status_error" ]]; then
   error_message="$(sed -n 's/^error:[[:space:]]*//p' "$status_error" | tail -n 1)"
 fi
 [[ -n "$error_message" ]] || error_message="Delivery did not reach a valid terminal state."
-if ((advance_status == 0)) || [[ "$state" == CLOSED_TEST_STARTED ||
-  "$state" == CLOSED_TEST_OBSERVING || "$state" == CLOSED_TEST_COMPLETE ]]; then
-  classification=BLOCKED
-else
-  classification=PREPARATION_REQUIRED
+classification=BLOCKED
+action="Inspect the retained log and resolve the reported failure before retrying."
+if ((advance_status != 0)); then
+  doctor_result="$("$release_tool" doctor "$game" --profile closed-test 2>/dev/null || true)"
+  if jq -e '.decisionRequired == true' >/dev/null 2>&1 <<<"$doctor_result"; then
+    classification=HUMAN_DECISION
+    action="Resolve the one reported product decision, then rerun the same delivery command."
+  elif jq -e '.assistanceRequired == true' >/dev/null 2>&1 <<<"$doctor_result"; then
+    classification=HUMAN_ASSIST
+    action="Complete the one reported access step, then rerun the same delivery command."
+  elif jq -e '.automationPending == true' >/dev/null 2>&1 <<<"$doctor_result"; then
+    classification=AUTO_PENDING
+    action="Complete the reported agent-owned preparation, then rerun the same delivery command."
+  fi
 fi
 fail_result "$classification" "$error_message" "$state" "$version_code" \
-  "$log_relative" "Resolve the reported prerequisite, then rerun the same command."
+  "$log_relative" "$action"
