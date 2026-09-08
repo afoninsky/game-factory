@@ -1,5 +1,8 @@
 Production location presentation uses the biome-neutral `LocationRenderer`.
-See [the authoring contract](docs/implementation/location-authoring.md) and
+Field Refuge, Buried Glasshouse and Breached Service Court now share the same
+close, continuous gameplay scene while selecting distinct registered biomes.
+See the [playable prototype contract](docs/design/playable-prototype.md),
+[authoring contract](docs/implementation/location-authoring.md) and
 [framework handoff](docs/implementation/location-presentation-handoff.md).
 Explicit biome selection is required. The atlas study remains diagnostic.
 

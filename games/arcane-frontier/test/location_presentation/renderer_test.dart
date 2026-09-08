@@ -222,6 +222,14 @@ void main() {
         throwsArgumentError,
       );
       expect(
+        productionBiomes.ids,
+        orderedEquals([
+          'field-refuge',
+          'buried-glasshouse',
+          'breached-service-court',
+        ]),
+      );
+      expect(
         () => testBiome(projection: SceneProjection.isometric),
         throwsUnsupportedError,
       );

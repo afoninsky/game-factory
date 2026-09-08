@@ -37,13 +37,18 @@ class GlasshouseCamera {
   }
 }
 
-class GlasshouseGame extends FlameGame {
-  GlasshouseGame(this.session) {
+class CampaignLocationGame extends FlameGame {
+  CampaignLocationGame(this.session) : site = session.state!.site {
     session.addListener(_changed);
     _changed();
   }
   final CampaignSession session;
-  final biome = productionBiomes.require('buried-glasshouse');
+  final CampaignSiteId site;
+  late final biome = productionBiomes.require(switch (site) {
+    CampaignSiteId.refuge => 'field-refuge',
+    CampaignSiteId.glasshouse => 'buried-glasshouse',
+    CampaignSiteId.serviceCourt => 'breached-service-court',
+  });
   final view = GlasshouseCamera();
   final Map<String, ui.Image> _art = {};
   LocationRenderer? _environment;
@@ -53,7 +58,9 @@ class GlasshouseGame extends FlameGame {
         'architecture' => SceneStage.architecture,
         _ => SceneStage.complete,
       };
-  bool get diagnosticEnvironment => environmentStage != SceneStage.complete;
+  bool get diagnosticEnvironment =>
+      site == CampaignSiteId.glasshouse &&
+      environmentStage != SceneStage.complete;
   CampaignState? _previous, _current;
   CampaignPreview? preview;
   CampaignCommand? command;
@@ -91,23 +98,45 @@ class GlasshouseGame extends FlameGame {
 
   Future<void> loadArt() async {
     try {
-      for (final name in [
+      final locationArt = switch (site) {
+        CampaignSiteId.refuge => const [
+          'bench',
+          'crates',
+          'seamless_study/archive_station',
+        ],
+        CampaignSiteId.glasshouse => const [
+          'glasshouse_warden',
+          'glasshouse_sentinel',
+          'mera',
+          'glasshouse_valve',
+          'glasshouse_basin',
+          'glasshouse_record',
+          'specimen',
+          'fuel',
+          'spent',
+        ],
+        CampaignSiteId.serviceCourt => const [
+          'researcher_south',
+          'guardian_south',
+          'glasshouse_sentinel',
+          'glasshouse_warden',
+          'glasshouse_record',
+          'crates',
+          'briar',
+          'seamless_study/lectern',
+          'seamless_study/service_station',
+          'seamless_study/copper_pipe_cluster',
+        ],
+      };
+      for (final name in <String>{
         'researcher_north_motion',
         'researcher_south_motion',
         'researcher_east_motion',
         'researcher_west_motion',
-        'glasshouse_warden',
-        'glasshouse_sentinel',
-        'mera',
-        'glasshouse_valve',
-        'glasshouse_basin',
-        'glasshouse_record',
         'entrance',
-        'specimen',
-        'fuel',
-        'spent',
+        ...locationArt,
         ...biome.assets.keys,
-      ]) {
+      }) {
         if (_art.containsKey(name)) continue;
         final data = await rootBundle.load(
           biome.assets[name]?.path ?? 'assets/images/$name.png',
@@ -121,27 +150,23 @@ class GlasshouseGame extends FlameGame {
         }
         _art[name] = image;
       }
-      final layers = session.pack!.locations[CampaignSiteId.glasshouse]!.layers;
+      final location = session.pack!.locations[site]!;
       _environment?.dispose();
-      _environment = createGlasshousePresentation(
+      _environment = createCampaignLocationPresentation(
         biomeId: biome.id,
-        layers: layers,
+        layers: location.layers,
         images: _art,
         objectFootprints: {
-          for (final p
-              in session
-                  .pack!
-                  .locations[CampaignSiteId.glasshouse]!
-                  .points
-                  .values)
-            p.id: {p.cell},
+          for (final p in location.points.values) p.id: {p.cell},
         },
       );
       assetError = null;
       assetsReady = true;
-    } catch (_) {
+    } catch (error, stack) {
+      debugPrint('Campaign location artwork failed for ${site.name}: $error');
+      debugPrintStack(stackTrace: stack);
       assetError =
-          'The field artwork could not load. Retry or open the journal.';
+          'The location artwork could not load. Retry or open the journal.';
     }
     if (!_released) onReady?.call();
   }
@@ -201,15 +226,17 @@ class GlasshouseGame extends FlameGame {
   }
 
   @override
-  Color backgroundColor() => const Color(0xff283e35);
+  Color backgroundColor() => switch (site) {
+    CampaignSiteId.refuge => const Color(0xff344234),
+    CampaignSiteId.glasshouse => const Color(0xff283e35),
+    CampaignSiteId.serviceCourt => const Color(0xff273438),
+  };
 
   @override
   void render(Canvas canvas) {
     super.render(canvas);
     final state = _current;
-    if (!assetsReady ||
-        state == null ||
-        state.site != CampaignSiteId.glasshouse) {
+    if (!assetsReady || state == null || state.site != site) {
       return;
     }
     final pack = session.pack!;
@@ -254,7 +281,7 @@ class GlasshouseGame extends FlameGame {
           _label(
             c,
             point(location.construction.exit) * 32 + const Offset(0, -26),
-            'REFUGE',
+            site == CampaignSiteId.refuge ? 'FIELD GATE' : 'REFUGE',
             const Color(0xffe9dcac),
           );
         },
@@ -272,11 +299,13 @@ class GlasshouseGame extends FlameGame {
             draw: (c) {
               _sprite(
                 c,
-                actor.kind == 'sentinel'
-                    ? 'glasshouse_sentinel'
-                    : actor.id == 'mera'
-                    ? 'mera'
-                    : 'glasshouse_warden',
+                switch (actor.id) {
+                  'mera' => 'mera',
+                  'sile' => 'researcher_south',
+                  'porter' => 'guardian_south',
+                  _ when actor.kind == 'sentinel' => 'glasshouse_sentinel',
+                  _ => 'glasshouse_warden',
+                },
                 point(actor.cell) * 32,
                 actor.kind == 'sentinel' ? 61 : 57,
               );
@@ -409,6 +438,21 @@ class GlasshouseGame extends FlameGame {
           }
         }
         return;
+    }
+    final siteObject = switch (p.id) {
+      'archive' => ('seamless_study/archive_station', 42.0),
+      'workbench' => ('bench', 38.0),
+      'recovery-cot' => ('crates', 32.0),
+      'service-gate' => ('seamless_study/service_station', 48.0),
+      'fragile-paper' || 'court-history' => ('seamless_study/lectern', 34.0),
+      'root-patch' => ('briar', 35.0),
+      'weight' || 'weight-target' => ('crates', 30.0),
+      'contrast-marker' => ('seamless_study/copper_pipe_cluster', 34.0),
+      _ => null,
+    };
+    if (siteObject != null) {
+      _sprite(c, siteObject.$1, at, siteObject.$2);
+      return;
     }
     _sprite(
       c,

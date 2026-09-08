@@ -13,10 +13,10 @@ import '../input/semantic_input.dart';
 import '../platform/presentation.dart';
 import 'atlas_theme.dart';
 
-/// The representative presentation is deliberately confined to the Glasshouse.
-/// Every paid control uses the same campaign preview/commit boundary.
-class GlasshouseScreen extends StatefulWidget {
-  const GlasshouseScreen({
+/// Shared RPG-scale presentation for every campaign location. Every paid
+/// control uses the same campaign preview/commit boundary.
+class CampaignLocationScreen extends StatefulWidget {
+  const CampaignLocationScreen({
     super.key,
     required this.session,
     required this.preferences,
@@ -28,12 +28,12 @@ class GlasshouseScreen extends StatefulWidget {
   final PresentationPlatform platform;
   final Future<void> Function() onSettings;
   @override
-  State<GlasshouseScreen> createState() => _GlasshouseScreenState();
+  State<CampaignLocationScreen> createState() => _CampaignLocationScreenState();
 }
 
-class _GlasshouseScreenState extends State<GlasshouseScreen> {
-  late final GlasshouseGame game;
-  final FocusNode focus = FocusNode(debugLabel: 'glasshouse-input');
+class _CampaignLocationScreenState extends State<CampaignLocationScreen> {
+  late final CampaignLocationGame game;
+  final FocusNode focus = FocusNode(debugLabel: 'campaign-location-input');
   final PadMapper pad = PadMapper();
   Timer? padTimer;
   CampaignCommand? staged;
@@ -56,7 +56,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
   @override
   void initState() {
     super.initState();
-    game = GlasshouseGame(widget.session)..onReady = refresh;
+    game = CampaignLocationGame(widget.session)..onReady = refresh;
     widget.session.addListener(changed);
     padTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
       for (final action in pad.sample(widget.platform.readPad())) {
@@ -146,7 +146,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
     }
     final actor = livingActor(cell);
     final points = pack.locations[state.site]!.points.values.where(
-      (p) => p.cell == cell && GlasshouseGame.pointPresent(state, p),
+      (p) => p.cell == cell && CampaignLocationGame.pointPresent(state, p),
     );
     if (actor != null || points.isNotEmpty) {
       inspect(cell);
@@ -245,7 +245,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
       onKeyEvent: key,
       child: Scaffold(
         body: Stack(
-          key: const ValueKey('glasshouse-scene'),
+          key: const ValueKey('campaign-location-scene'),
           children: [
             Positioned.fill(child: world()),
             SafeArea(
@@ -257,7 +257,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
                     left: 16,
                     child: IgnorePointer(
                       child: Text(
-                        'BURIED GLASSHOUSE',
+                        state.site.label.toUpperCase(),
                         style: TextStyle(
                           fontSize: 11,
                           letterSpacing: 1.6,
@@ -334,7 +334,9 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
                             else if (!short)
                               eventStrip(),
                             const SizedBox(height: 8),
-                            spellRail(compact: short),
+                            state.site == CampaignSiteId.refuge
+                                ? refugeRail(compact: short)
+                                : spellRail(compact: short),
                           ],
                         ),
                       ),
@@ -346,6 +348,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
             if (!game.assetsReady)
               Positioned.fill(
                 child: ColoredBox(
+                  key: const ValueKey('campaign-location-art-loading'),
                   color: instrumentBase,
                   child: Center(
                     child: game.assetError == null
@@ -431,7 +434,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
           refresh();
         }
       },
-      child: GameWidget<GlasshouseGame>(game: game),
+      child: GameWidget<CampaignLocationGame>(game: game),
     ),
   );
 
@@ -531,8 +534,23 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
       Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12)),
-          Text('$value / $max', style: const TextStyle(fontSize: 13)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '$value / $max',
+              maxLines: 1,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
         ],
       ),
       const SizedBox(height: 3),
@@ -643,6 +661,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
           ),
           if (state.player == pack.locations[state.site]!.construction.exit)
             TextButton.icon(
+              key: const ValueKey('campaign-return'),
               onPressed: () => stage('return'),
               icon: const Icon(Icons.logout),
               label: const Text('Return to refuge'),
@@ -651,9 +670,75 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
       ),
     ),
   );
+
+  Widget refugeRail({required bool compact}) => surface(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!compact)
+            const Text(
+              'Choose the next expedition. Wounds and Focus carry with you.',
+              style: TextStyle(fontSize: 13, color: instrumentMuted),
+            ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('depart-glasshouse'),
+                onPressed: locked
+                    ? null
+                    : () => stage('depart', detail: 'glasshouse'),
+                icon: const Icon(Icons.park_outlined, size: 18),
+                label: const Text('Glasshouse'),
+              ),
+              FilledButton.icon(
+                key: const ValueKey('depart-service-court'),
+                onPressed: locked
+                    ? null
+                    : () => stage('depart', detail: 'serviceCourt'),
+                icon: const Icon(
+                  Icons.precision_manufacturing_outlined,
+                  size: 18,
+                ),
+                label: const Text('Service court'),
+              ),
+              TextButton.icon(
+                onPressed: locked ? null : () => unawaited(preparation()),
+                icon: const Icon(Icons.auto_stories_outlined, size: 18),
+                label: const Text('Prepare'),
+              ),
+              TextButton.icon(
+                onPressed: locked ? null : () => unawaited(refugeActions()),
+                icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                label: const Text('Refuge actions'),
+              ),
+              TextButton.icon(
+                onPressed: locked
+                    ? null
+                    : () {
+                        setState(() {
+                          inspectMode = !inspectMode;
+                          staged = null;
+                          preview = null;
+                        });
+                      },
+                icon: const Icon(Icons.search, size: 18),
+                label: Text(inspectMode ? 'Choose object' : 'Inspect'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget spellButton(String id, bool compact) {
     final recipe = campaignRecipes[id]!;
-    final color = GlasshouseGame.effectColor(recipe.effect);
+    final color = CampaignLocationGame.effectColor(recipe.effect);
     final selected = selectedSpell == id;
     final glyph = switch (recipe.effect) {
       'heat' || 'gentleHeat' => Icons.local_fire_department_outlined,
@@ -733,55 +818,61 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
     final summary = move
         ? 'One step toward the destination. The world responds.'
         : friendly(p.detail);
-    return surface(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              p.valid ? (move ? 'Move one step' : p.title) : 'Cannot act',
-              style: const TextStyle(fontFamily: 'Alegreya', fontSize: 21),
-            ),
-            const SizedBox(height: 4),
-            Text(summary, style: const TextStyle(fontSize: 14)),
-            if (p.recipients.isNotEmpty)
+    return KeyedSubtree(
+      key: const ValueKey('campaign-preview'),
+      child: surface(
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Text(
-                'Affects ${friendly(p.recipients.join(', '))}',
-                style: const TextStyle(fontSize: 14, color: instrumentMuted),
+                p.valid ? (move ? 'Move one step' : p.title) : 'Cannot act',
+                style: const TextStyle(fontFamily: 'Alegreya', fontSize: 21),
               ),
-            if (cast && p.valid)
-              Text(
-                consequence(),
-                style: const TextStyle(fontSize: 14, color: Color(0xffb6e3d4)),
-              ),
-            if (p.losses.isNotEmpty)
-              Text(
-                'At risk: ${p.losses.join(', ')}',
-                style: const TextStyle(color: Color(0xffffb18c)),
-              ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    key: const ValueKey('campaign-commit'),
-                    onPressed: p.valid && !locked ? commit : null,
-                    child: Text(
-                      cast
-                          ? 'Cast · ${p.cost} Focus'
-                          : move
-                          ? 'Step'
-                          : 'Confirm',
-                    ),
+              const SizedBox(height: 4),
+              Text(summary, style: const TextStyle(fontSize: 14)),
+              if (p.recipients.isNotEmpty)
+                Text(
+                  'Affects ${friendly(p.recipients.join(', '))}',
+                  style: const TextStyle(fontSize: 14, color: instrumentMuted),
+                ),
+              if (cast && p.valid)
+                Text(
+                  consequence(),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xffb6e3d4),
                   ),
                 ),
-                const SizedBox(width: 8),
-                TextButton(onPressed: cancel, child: const Text('Cancel')),
-              ],
-            ),
-          ],
+              if (p.losses.isNotEmpty)
+                Text(
+                  'At risk: ${p.losses.join(', ')}',
+                  style: const TextStyle(color: Color(0xffffb18c)),
+                ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      key: const ValueKey('campaign-commit'),
+                      onPressed: p.valid && !locked ? commit : null,
+                      child: Text(
+                        cast
+                            ? 'Cast · ${p.cost} Focus'
+                            : move
+                            ? 'Step'
+                            : 'Confirm',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(onPressed: cancel, child: const Text('Cancel')),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -827,14 +918,14 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
     final points = pack.locations[state.site]!.points.values.where(
       (p) => p.cell == cell,
     );
-    return points.isEmpty ? 'Conservatory floor' : points.first.label;
+    return points.isEmpty ? '${state.site.label} ground' : points.first.label;
   }
 
   Widget inspectionPanel() {
     final cell = inspected!;
     final actor = livingActor(cell);
     final points = pack.locations[state.site]!.points.values.where(
-      (p) => p.cell == cell && GlasshouseGame.pointPresent(state, p),
+      (p) => p.cell == cell && CampaignLocationGame.pointPresent(state, p),
     );
     final near = cell.distance(state.player) <= 1;
     final intent = actor == null ? null : state.intentions[actor.id];
@@ -867,7 +958,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
             if (intent != null)
               Text(
                 intent.kind == 'wait'
-                    ? 'Watching the conservatory.'
+                    ? 'Watching the surroundings.'
                     : friendly(intent.label),
                 style: const TextStyle(fontSize: 14, color: instrumentMuted),
               ),
@@ -900,6 +991,22 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
                     TextButton(
                       onPressed: () => unawaited(valve()),
                       child: const Text('Operate valve'),
+                    )
+                  else if (near && p.id == 'service-gate')
+                    TextButton(
+                      onPressed: () => stage(
+                        'interact',
+                        detail:
+                            'service-gate:${state.gateOpen ? 'close' : 'open'}',
+                      ),
+                      child: Text(state.gateOpen ? 'Close gate' : 'Open gate'),
+                    )
+                  else if (near &&
+                      p.id == 'workbench' &&
+                      state.site == CampaignSiteId.refuge)
+                    TextButton(
+                      onPressed: () => unawaited(preparation()),
+                      child: const Text('Prepare spells'),
                     )
                   else if (near)
                     TextButton(
@@ -1035,6 +1142,113 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
     if (settlement != null) stage('settle', detail: 'spring:$settlement');
   }
 
+  Future<void> preparation() async {
+    String? recipe;
+    final known = campaignRecipes.keys.where(
+      (id) => state.knowledge.contains('recipe:$id'),
+    );
+    await sheet(
+      (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Preparation bench',
+            style: TextStyle(fontFamily: 'Alegreya', fontSize: 26),
+          ),
+          const Text(
+            'Exactly three recipes remain prepared. A change costs no cycle and is saved.',
+          ),
+          for (final id in known)
+            CheckboxListTile(
+              value: state.prepared.contains(id),
+              title: Text(campaignRecipes[id]!.label),
+              subtitle: Text('${campaignRecipes[id]!.cost} Focus'),
+              onChanged: (_) {
+                recipe = id;
+                Navigator.pop(context);
+              },
+            ),
+        ],
+      ),
+    );
+    if (recipe != null) stage('prepare', detail: recipe);
+  }
+
+  Future<void> refugeActions() async {
+    (String, String?)? choice;
+    await sheet(
+      (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Refuge actions',
+            style: TextStyle(fontFamily: 'Alegreya', fontSize: 26),
+          ),
+          if (state.cargo == 'fragile-paper' ||
+              state.fragilePaperStatus == 'secured')
+            ListTile(
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: Text(
+                state.fragilePaperStatus == 'secured'
+                    ? 'Retrieve secured paper'
+                    : 'Secure fragile paper',
+              ),
+              onTap: () {
+                choice = ('interact', 'archive');
+                Navigator.pop(context);
+              },
+            ),
+          if (!state.completedQuests.contains('atlas')) ...[
+            const Eyebrow('Settle the field atlas'),
+            for (final outcome in const [
+              ('private', 'Keep the atlas private'),
+              ('practical', 'Publish practical guidance'),
+              ('custodians', 'Entrust the Custodians'),
+              ('rootbound', 'Entrust the Rootbound'),
+              ('hearth', 'Entrust the Hearth'),
+            ])
+              ListTile(
+                title: Text(outcome.$2),
+                onTap: () {
+                  choice = ('settle', 'atlas:${outcome.$1}');
+                  Navigator.pop(context);
+                },
+              ),
+          ],
+          if (state.level >= 3 &&
+              state.vitalityPoints + state.focusPoints < 2) ...[
+            const Eyebrow('Research development'),
+            ListTile(
+              title: const Text('Develop Vitality'),
+              onTap: () {
+                choice = ('develop', 'vitality');
+                Navigator.pop(context);
+              },
+            ),
+            ListTile(
+              title: const Text('Develop Focus'),
+              onTap: () {
+                choice = ('develop', 'focus');
+                Navigator.pop(context);
+              },
+            ),
+          ],
+          if (state.cargo != 'fragile-paper' &&
+              state.fragilePaperStatus != 'secured' &&
+              state.completedQuests.contains('atlas') &&
+              !(state.level >= 3 &&
+                  state.vitalityPoints + state.focusPoints < 2))
+            const Text('No unresolved refuge action is available.'),
+        ],
+      ),
+    );
+    if (choice case final selected?) {
+      stage(selected.$1, detail: selected.$2);
+    }
+  }
+
   Future<void> character() async {
     var settings = false;
     var leave = false;
@@ -1123,27 +1337,29 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
                 ),
             ],
           ),
-          const Eyebrow('Magic targets'),
-          ListTile(
-            title: const Text('Researcher · self'),
-            trailing: const Icon(Icons.search),
-            onTap: () {
-              chosen = state.player;
-              Navigator.pop(context);
-            },
-          ),
-          for (final direction in Direction.cardinals)
-            if (CampaignRules.visibleCells(
-              state,
-              pack,
-            ).contains(state.player.toward(direction)))
-              ListTile(
-                title: Text('Ground to the ${direction.name}'),
-                onTap: () {
-                  chosen = state.player.toward(direction);
-                  Navigator.pop(context);
-                },
-              ),
+          if (state.site != CampaignSiteId.refuge) ...[
+            const Eyebrow('Magic targets'),
+            ListTile(
+              title: const Text('Researcher · self'),
+              trailing: const Icon(Icons.search),
+              onTap: () {
+                chosen = state.player;
+                Navigator.pop(context);
+              },
+            ),
+            for (final direction in Direction.cardinals)
+              if (CampaignRules.visibleCells(
+                state,
+                pack,
+              ).contains(state.player.toward(direction)))
+                ListTile(
+                  title: Text('Ground to the ${direction.name}'),
+                  onTap: () {
+                    chosen = state.player.toward(direction);
+                    Navigator.pop(context);
+                  },
+                ),
+          ],
           const Eyebrow('Visible inhabitants and objects'),
           for (final actor in state.actors.values.where(
             (a) =>
@@ -1162,7 +1378,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
           for (final p in pack.locations[state.site]!.points.values.where(
             (p) =>
                 CampaignRules.visibleCells(state, pack).contains(p.cell) &&
-                GlasshouseGame.pointPresent(state, p) &&
+                CampaignLocationGame.pointPresent(state, p) &&
                 !['researcher', 'inhabitant', 'sentinel'].contains(p.kind),
           ))
             ListTile(
@@ -1185,7 +1401,7 @@ class _GlasshouseScreenState extends State<GlasshouseScreen> {
     );
     if (movement != null) step(movement!);
     if (chosen != null) {
-      game.view.manualCenter = GlasshouseGame.point(chosen!);
+      game.view.manualCenter = CampaignLocationGame.point(chosen!);
       inspect(chosen!);
     }
   }

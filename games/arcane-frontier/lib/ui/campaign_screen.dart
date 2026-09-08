@@ -124,7 +124,7 @@ final class _CampaignScreenState extends State<CampaignScreen>
     if (!mounted ||
         _session.state == null ||
         _session.busy ||
-        _session.state?.site == CampaignSiteId.glasshouse) {
+        _session.state != null) {
       return;
     }
     for (final action in actions) {
@@ -210,11 +210,12 @@ final class _CampaignScreenState extends State<CampaignScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (_session.state?.site == CampaignSiteId.glasshouse &&
+    if (_session.state != null &&
         !_session.loading &&
         !_session.recoveryRequired &&
         (!widget.beginRequested || _replaceConfirmed)) {
-      return GlasshouseScreen(
+      return CampaignLocationScreen(
+        key: ValueKey(_session.state!.site),
         session: _session,
         preferences: _preferences,
         platform: widget.platform,

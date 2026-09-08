@@ -11,6 +11,25 @@ void main() {
     }
   }
 
+  Future<void> waitForArtwork(WidgetTester tester) async {
+    final loading = find.byKey(const ValueKey('campaign-location-art-loading'));
+    for (
+      var attempt = 0;
+      attempt < 100 && loading.evaluate().isNotEmpty;
+      attempt++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(
+      loading,
+      findsNothing,
+      reason: 'location artwork did not become ready',
+    );
+  }
+
   testWidgets(
     'phone Begin, expedition, persisted Continue, and training stay distinct',
     (tester) async {
@@ -38,28 +57,29 @@ void main() {
       final begin = find.byKey(const ValueKey('campaign-begin'));
       await tester.ensureVisible(begin);
       await tester.tap(begin);
-      await pumpFrames(tester, 3);
-      expect(find.text('Field refuge'), findsWidgets);
+      await pumpFrames(tester, 20);
+      await waitForArtwork(tester);
+      expect(find.text('FIELD REFUGE'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('campaign-location-scene')),
+        findsOneWidget,
+      );
       expect(campaign.value, isNotNull);
       expect(training.value, isNull);
       expect(tester.takeException(), isNull);
 
       final depart = find.byKey(const ValueKey('depart-glasshouse'));
-      await tester.scrollUntilVisible(
-        depart,
-        120,
-        scrollable: find.descendant(
-          of: find.byKey(const ValueKey('campaign-controls')),
-          matching: find.byType(Scrollable),
-        ),
-      );
       await tester.tap(depart);
       await tester.pump(const Duration(milliseconds: 32));
       expect(find.byKey(const ValueKey('campaign-preview')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('campaign-commit')));
       await pumpFrames(tester);
+      await waitForArtwork(tester);
       expect(find.text('BURIED GLASSHOUSE'), findsWidgets);
-      expect(find.byKey(const ValueKey('glasshouse-scene')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('campaign-location-scene')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('campaign-channel')), findsOneWidget);
       expect(find.byKey(const ValueKey('campaign-wait')), findsOneWidget);
       expect(
@@ -78,6 +98,45 @@ void main() {
       await pumpFrames(tester);
       expect(find.text('BURIED GLASSHOUSE'), findsWidgets);
       expect(training.value, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'service court uses the same close gameplay scene and field controls',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        ArcaneFrontierApp(
+          campaignStore: MemorySaveStore(),
+          store: MemorySaveStore(),
+          platform: SilentPlatform(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 64));
+      await tester.tap(find.bySemanticsLabel('Begin a new expedition'));
+      await pumpFrames(tester);
+      await tester.tap(find.byKey(const ValueKey('campaign-begin')));
+      await pumpFrames(tester, 20);
+      await waitForArtwork(tester);
+
+      await tester.tap(find.byKey(const ValueKey('depart-service-court')));
+      await tester.pump(const Duration(milliseconds: 32));
+      await tester.tap(find.byKey(const ValueKey('campaign-commit')));
+      await pumpFrames(tester);
+      await waitForArtwork(tester);
+
+      expect(find.text('BREACHED SERVICE COURT'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('campaign-location-scene')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('campaign-channel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('campaign-wait')), findsOneWidget);
+      expect(find.byKey(const ValueKey('spell-sear-touch')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -105,9 +164,10 @@ void main() {
       final begin = find.byKey(const ValueKey('campaign-begin'));
       await tester.ensureVisible(begin);
       await tester.tap(begin);
-      await pumpFrames(tester, 3);
-      expect(find.byTooltip('Journal and grimoire'), findsOneWidget);
-      expect(find.byTooltip('Presentation settings'), findsOneWidget);
+      await pumpFrames(tester, 20);
+      await waitForArtwork(tester);
+      expect(find.byTooltip('Field journal'), findsOneWidget);
+      expect(find.byTooltip('Recenter on researcher'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
