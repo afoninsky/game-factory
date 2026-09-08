@@ -1,6 +1,8 @@
 # Arcane Frontier artwork index
 
-Start with the [location framework handoff](../docs/implementation/location-framework-handoff.md).
+For a new production location, start with the
+[production authoring guide](../docs/implementation/location-authoring.md), not
+the [historical tiled/study handoff](../docs/implementation/location-framework-handoff.md).
 This index classifies retained files; directory names from earlier experiments do
 not confer acceptance.
 

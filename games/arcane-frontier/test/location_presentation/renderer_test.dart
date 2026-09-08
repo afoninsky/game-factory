@@ -345,6 +345,55 @@ void main() {
     }
     expect(signatures.length, greaterThanOrEqualTo(12));
   });
+  test('test-only salt foundry location explicitly selects its biome and renders semantic content', () async {
+    // This is deliberately a test-local registry: salt-foundry proves the
+    // public compositor seam without becoming production game content.
+    final biome = BiomeRegistry([testBiome()]).require('test-salt-foundry');
+    expect(() => productionBiomes.require(biome.id), throwsArgumentError);
+
+    // Loop/82 differs from the accepted Glasshouse branching/41 baseline.
+    final layers = ConservatoryLayers.generate(
+      family: LocationFamily.loop,
+      seed: 82,
+    );
+    final console = layers.location.fixtures.first;
+    final geometry = sceneGeometryFromGrid(
+      layers.location,
+      objectFootprints: {
+        'salt-survey-console': {console.mount},
+      },
+    );
+    final plan = testPlan(geometry, 82);
+    final renderer = LocationRenderer(
+      geometry: geometry,
+      biome: biome,
+      plan: plan,
+      images: {},
+    );
+    addTearDown(renderer.dispose);
+
+    renderer.updateKnowledge(geometry.cells, {});
+    final raster = await pixels(
+      renderer,
+      content: [
+        SceneContent(
+          supports: [console.approach],
+          draw: (canvas) => canvas.drawCircle(
+            SceneGeometry.center(console.approach),
+            6,
+            ui.Paint()..color = const ui.Color(0xffffee8a),
+          ),
+        ),
+      ],
+    );
+    expect(raster, isNotEmpty);
+    expect(
+      plan.objects['salt-survey-console']!.anchor,
+      SceneGeometry.center(console.mount),
+    );
+    expect(geometry.walk, unorderedEquals(layers.location.walk));
+    expect(geometry.collision, unorderedEquals(layers.location.collision));
+  });
   test('production campaign objects retain anchors and interaction routes', () {
     final manifest = CampaignGenerator.generate(
       'owner-first-expedition-v1',

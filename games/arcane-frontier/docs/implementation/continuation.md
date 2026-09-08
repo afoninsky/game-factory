@@ -83,6 +83,8 @@ capability or additional product scope.
 ## Location framework handoff
 
 The accepted Buried Conservatory foundation is a separate presentation track.
-Use [its implementation handoff](location-framework-handoff.md) for the source,
-assets, immutable acceptance, verification and exact deferred next objective.
+Use the [production presentation handoff](location-presentation-handoff.md) and
+[authoring guide](location-authoring.md) for a new production location. The
+[historical tiled/study handoff](location-framework-handoff.md) remains only for
+source and acceptance provenance; it is not a deferred production objective.
 The study routes do not replace training gameplay or alter the M1/W2/B1 contracts.

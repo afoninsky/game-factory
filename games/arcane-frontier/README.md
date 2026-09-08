@@ -33,9 +33,12 @@ The [A/B/C production captures and capture-time technical record](docs/evidence/
 The current owner disposition, placement debt and scope limits are in
 [continuous Glasshouse acceptance](docs/design/continuous-glasshouse-acceptance.md).
 
-The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
-Use the [reusable authoring guide](docs/implementation/location-authoring.md) to
-use branching, loop or spine geometry with an explicitly selected production biome.
+The [production location-presentation handoff](docs/implementation/location-presentation-handoff.md)
+and [reusable authoring guide](docs/implementation/location-authoring.md) are the
+only starting points for a new production location. Select an explicit registered
+biome, snapshot authoritative geometry, compile that biome's deterministic plan,
+then instantiate `LocationRenderer`. The [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md)
+is retained tiled/study provenance, not a production path.
 `/#/conservatory-study` reproduces the accepted branching seed 41 slice and lets
 agents select the two additional proven families;
 `/#/art-study` exposes neutral branching/loop/spine diagnostics. These isolated
