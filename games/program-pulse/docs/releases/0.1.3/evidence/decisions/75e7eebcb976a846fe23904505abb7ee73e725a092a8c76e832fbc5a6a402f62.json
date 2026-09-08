@@ -1,0 +1,105 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-disposition",
+  "game": "program-pulse",
+  "recordedVersion": "0.1.3",
+  "decidedOn": "2026-09-08",
+  "decisionMaker": {
+    "identity": "Андрей",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "GO",
+  "binding": {
+    "brief": {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "7cec42b8c0a7c9197dd4fd8b02bca5d632c210604e9bb13ebfd6741049b3d43d"
+    },
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "c241ff55e22b59d513cb5672940ad1a01f913e42",
+      "gitTree": "09281bf7b15ece720782641c9d9037b2a7486aed",
+      "sourceSha256": "212b7c68f3baf31d2036224f4354b11c932187ade760f7782ca495dde43c4db3"
+    },
+    "prototypeReview": {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/reviews/703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda.json",
+      "sha256": "703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda"
+    },
+    "reviewedArtifact": {
+      "kind": "debug-apk",
+      "path": ".gf/artifacts/program-pulse/711692d3e299794f27263a4e1f90737583a986c4bc20d3dda84e15752f960f0d/android/app-debug.apk",
+      "sha256": "cad83bf3238d4e063030a8b45856873dba880cc958aeb6ec03103786ac37ab1c",
+      "sourceSha256": "711692d3e299794f27263a4e1f90737583a986c4bc20d3dda84e15752f960f0d",
+      "package": "com.polarthread.one_flip_ahead",
+      "versionName": "0.1.3",
+      "versionCode": 4
+    },
+    "deviceReview": {
+      "deviceId": "39151JEHN14458",
+      "deviceLabel": "Pixel 7a (Google lynx)",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/device-review/cad83bf3238d4e063030a8b45856873dba880cc958aeb6ec03103786ac37ab1c/manifests/97f8e55673db6ae8c8e9915f5575b5fccf03deb682c1184fc2b5b91bc50c9f6c.json",
+          "sha256": "97f8e55673db6ae8c8e9915f5575b5fccf03deb682c1184fc2b5b91bc50c9f6c"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "device_review",
+      "result": "PASS",
+      "detail": "The owner reviewed the exact 0.1.3 build installed on the Pixel 7a and explicitly returned GO."
+    },
+    {
+      "id": "core_loop",
+      "result": "PASS",
+      "detail": "GO accepts the revised Arcade and Step core loop presented by the exact Pixel build."
+    },
+    {
+      "id": "retry_motivation",
+      "result": "PASS",
+      "detail": "GO accepts the short-session score, kitchen-clear, and mastery replay driver."
+    },
+    {
+      "id": "product_identity",
+      "result": "PASS",
+      "detail": "GO retains One Flip Ahead and com.polarthread.one_flip_ahead without an identity change."
+    },
+    {
+      "id": "audience",
+      "result": "PASS",
+      "detail": "GO retains the recorded adult 18+ audience and approved market posture."
+    },
+    {
+      "id": "commercial_model",
+      "result": "PASS",
+      "detail": "GO retains the free, ad-free, purchase-free commercial posture."
+    },
+    {
+      "id": "capability_scope",
+      "result": "PASS",
+      "detail": "GO retains the local-only capability profile with no new SDK, data, or permission scope."
+    },
+    {
+      "id": "closed_test_authority",
+      "result": "PASS",
+      "detail": "GO authorizes delivery through CLOSED_TEST_STARTED for polar-thread-qa@googlegroups.com and does not authorize production."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/design/brief.md",
+      "sha256": "7cec42b8c0a7c9197dd4fd8b02bca5d632c210604e9bb13ebfd6741049b3d43d"
+    },
+    {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/reviews/703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda.json",
+      "sha256": "703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/device-review/cad83bf3238d4e063030a8b45856873dba880cc958aeb6ec03103786ac37ab1c/manifests/97f8e55673db6ae8c8e9915f5575b5fccf03deb682c1184fc2b5b91bc50c9f6c.json",
+      "sha256": "97f8e55673db6ae8c8e9915f5575b5fccf03deb682c1184fc2b5b91bc50c9f6c"
+    }
+  ]
+}
