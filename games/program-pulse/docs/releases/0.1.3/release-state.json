@@ -73,7 +73,10 @@
       "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
     },
     "prototypeDisposition": null,
-    "prototypeReview": null
+    "prototypeReview": {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/reviews/703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda.json",
+      "sha256": "703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda"
+    }
   },
   "external": {
     "appStatus": "published",
@@ -152,7 +155,7 @@
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "PROTOTYPE_READY",
   "versionCode": 4,
   "versionName": "0.1.3"
 }
