@@ -511,6 +511,12 @@ readback. It never builds, checks, reviews, tests, smokes, provisions a signer,
 creates a source snapshot, advances a release workflow, invokes product/design
 work, or repairs infrastructure.
 
+If Play identifies the app as an unpublished draft, delivery commits the same
+validated AAB, Alpha track, and tester group as a draft checkpoint. The agent
+then submits that existing draft through the authenticated Console. Retries
+reconcile the draft or completed release first and never repeat a completed
+upload or Console submission.
+
 `--json` is newline-delimited JSON: named progress records are flushed before
 each potentially long network or browser operation and the final line is the
 result. Missing inputs fail locally with `MISSING_DELIVERY_INPUT`, every exact

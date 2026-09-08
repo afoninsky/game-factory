@@ -162,20 +162,53 @@ capture_evidence() {
     '{path:$path,sha256:$sha256}'
 }
 
-live_matches_delivery() {
-  local status_file="$1" testers_file="$2"
+live_matches_delivery_status() {
+  local status_file="$1" testers_file="$2" release_status="$3"
   jq -e --arg package "$package" --arg track "$track" \
+    --arg releaseStatus "$release_status" \
     --arg versionCode "$version_code" --arg sha "$artifact_sha" '
       .package == $package and
       any(.bundles[]?; ((.versionCode|tostring)==$versionCode) and
         ((.sha256 // "" | ascii_downcase) == $sha)) and
       any(.tracks[]?; .track == $track and
-        any(.releases[]?; .status == "completed" and
+        any(.releases[]?; .status == $releaseStatus and
           ((.versionCodes // []) | map(tostring) | index($versionCode))))
     ' "$status_file" >/dev/null 2>&1 &&
     jq -e --arg group "${tester_group,,}" '
       (.googleGroups // [] | map(ascii_downcase) | sort) == [$group]
     ' "$testers_file" >/dev/null 2>&1
+}
+
+live_matches_delivery() {
+  live_matches_delivery_status "$1" "$2" completed
+}
+
+ensure_first_publication() {
+  emit_progress first_publication started \
+    "Checking the agent-operated first-publication submission for the existing Alpha draft."
+  if jq -e '.completedStages.first_publication.complete == true' "$journal" >/dev/null 2>&1; then
+    emit_progress first_publication complete \
+      "The first-publication submission is already journaled; waiting only for Play readback."
+    return
+  fi
+  [[ -x "$console_tool" ]] ||
+    fail_result CONSOLE_TRANSPORT_UNAVAILABLE BLOCKED \
+      "First publication is Console-only and the agent-operated Console adapter is unavailable."
+  if ! run_console "$attempt_dir/first-release.json" "$attempt_dir/first-release.error" \
+      first-release ensure "$game"; then
+    if grep -Eqi 'auth|sign-in|mfa|verification' "$attempt_dir/first-release.error"; then
+      auth_failure "$attempt_dir/first-release.error"
+    fi
+    fail_result AGENT_ACTION_REQUIRED AUTO_WITHIN_CONTRACT \
+      "The existing Alpha draft must be submitted by the agent in Play Console; no user action is requested: $(tr '\n' ' ' <"$attempt_dir/first-release.error" | cut -c1-360)"
+  fi
+  jq -e '.complete == true' "$attempt_dir/first-release.json" >/dev/null ||
+    fail_result FIRST_PUBLICATION_NOT_CONFIRMED BLOCKED \
+      "The agent-operated Console adapter did not confirm the exact Alpha submission."
+  checkpoint first_publication \
+    "$(capture_evidence first-release "$attempt_dir/first-release.json")"
+  emit_progress first_publication complete \
+    "The exact existing Alpha draft was submitted through Play Console."
 }
 
 require_command jq
@@ -437,24 +470,28 @@ fi
 
 if [[ "$live_available" == true ]]; then
   if run_google "$attempt_dir/testers-before.json" "$attempt_dir/testers-before.error" \
-      play testers status "$game" "$track" &&
-    live_matches_delivery "$attempt_dir/live-before.json" "$attempt_dir/testers-before.json"; then
-    live_evidence="$(capture_evidence live-readback "$attempt_dir/live-before.json")"
-    tester_evidence="$(capture_evidence tester-readback "$attempt_dir/testers-before.json")"
-    checkpoint live_readback "$(jq -cn --argjson play "$live_evidence" \
-      --argjson testers "$tester_evidence" '{play:$play,testers:$testers}')"
-    checkpoint complete "$(jq -cn --argjson play "$live_evidence" \
-      --argjson testers "$tester_evidence" '{verifiedNoOp:true,play:$play,testers:$testers}')"
-    emit_progress readback complete "Play already has the exact completed Alpha release and tester group."
-    emit_result no-op DELIVERY_ALREADY_COMPLETE AUTO_WITHIN_CONTRACT \
-      "Verified no-op: $package $version+$version_code is already active on Alpha for $tester_group." \
-      "$(jq -cn --arg package "$package" --argjson versionCode "$version_code" \
-        --arg sha "$artifact_sha" --arg appId "$(jq -r '.playAppId // empty' "$request")" \
-        --arg track "$track" --arg status completed --arg testerGroup "$tester_group" \
-        '{package:$package,versionCode:$versionCode,artifactSha256:$sha,
-          playAppId:$appId,track:$track,status:$status,testerGroup:$testerGroup,
-          productionMutated:false,manualWait:null,externalWait:null}')"
-    exit 0
+      play testers status "$game" "$track"; then
+    if live_matches_delivery "$attempt_dir/live-before.json" "$attempt_dir/testers-before.json"; then
+      live_evidence="$(capture_evidence live-readback "$attempt_dir/live-before.json")"
+      tester_evidence="$(capture_evidence tester-readback "$attempt_dir/testers-before.json")"
+      checkpoint live_readback "$(jq -cn --argjson play "$live_evidence" \
+        --argjson testers "$tester_evidence" '{play:$play,testers:$testers}')"
+      checkpoint complete "$(jq -cn --argjson play "$live_evidence" \
+        --argjson testers "$tester_evidence" '{verifiedNoOp:true,play:$play,testers:$testers}')"
+      emit_progress readback complete "Play already has the exact completed Alpha release and tester group."
+      emit_result no-op DELIVERY_ALREADY_COMPLETE AUTO_WITHIN_CONTRACT \
+        "Verified no-op: $package $version+$version_code is already active on Alpha for $tester_group." \
+        "$(jq -cn --arg package "$package" --argjson versionCode "$version_code" \
+          --arg sha "$artifact_sha" --arg appId "$(jq -r '.playAppId // empty' "$request")" \
+          --arg track "$track" --arg status completed --arg testerGroup "$tester_group" \
+          '{package:$package,versionCode:$versionCode,artifactSha256:$sha,
+            playAppId:$appId,track:$track,status:$status,testerGroup:$testerGroup,
+            productionMutated:false,manualWait:null,externalWait:null}')"
+      exit 0
+    elif live_matches_delivery_status "$attempt_dir/live-before.json" \
+        "$attempt_dir/testers-before.json" draft; then
+      checkpoint draft_release "$(jq -cn '{recoveredFromLiveReadback:true,status:"draft"}')"
+    fi
   fi
   emit_progress readback complete "The Play app exists; delivery is incomplete and will resume at its first incomplete operation."
 else
@@ -582,30 +619,92 @@ else
   emit_progress console_declarations complete "Console-only declarations and content rating are complete."
 fi
 
-emit_progress closed_release started \
-  "Uploading the retained AAB and committing the exact completed Alpha release with its tester group."
-if ! run_google "$attempt_dir/publish.json" "$attempt_dir/publish.error" \
-    play publish "$game" "$track" completed --artifact "$artifact" \
-    --group "$tester_group" --commit \
-    --confirm "publish:$package:$version_code:$artifact_sha:$track:completed:$tester_group"; then
-  if grep -Eqi 'auth|credential|unauthorized|forbidden|token' "$attempt_dir/publish.error"; then
-    auth_failure "$attempt_dir/publish.error"
-  fi
-  emit_progress reconcile started "The publish result was incomplete or uncertain; reading Play before any retry."
-  if run_google "$attempt_dir/live-after-error.json" "$attempt_dir/live-after-error.error" \
+closed_release_ready=false
+if jq -e '.completedStages.draft_release.complete == true' "$journal" >/dev/null 2>&1; then
+  ensure_first_publication
+  emit_progress reconcile started \
+    "Reading Play after the agent-operated first-publication submission."
+  if run_google "$attempt_dir/live-after-console.json" "$attempt_dir/live-after-console.error" \
       play status "$game" &&
-    run_google "$attempt_dir/testers-after-error.json" "$attempt_dir/testers-after-error.error" \
+    run_google "$attempt_dir/testers-after-console.json" "$attempt_dir/testers-after-console.error" \
       play testers status "$game" "$track" &&
-    live_matches_delivery "$attempt_dir/live-after-error.json" "$attempt_dir/testers-after-error.json"; then
-    checkpoint closed_release "$(jq -cn '{recoveredFromLiveReadback:true}')"
-    emit_progress reconcile complete "The exact Alpha mutation committed before the interruption."
+    live_matches_delivery "$attempt_dir/live-after-console.json" \
+      "$attempt_dir/testers-after-console.json"; then
+    checkpoint closed_release "$(jq -cn '{completedByFirstPublication:true}')"
+    emit_progress reconcile complete \
+      "Play confirms the exact completed Alpha release after first publication."
+    closed_release_ready=true
   else
-    fail_result PLAY_MUTATION_FAILED BLOCKED \
-      "Play did not confirm the exact Alpha release; no production retry was attempted: $(tr '\n' ' ' <"$attempt_dir/publish.error" | cut -c1-360)"
+    fail_result PLAY_REVIEW_PENDING WAIT_EXTERNAL \
+      "The exact Alpha draft was submitted, but Play has not made the completed closed release live yet. Rerun the same command after Play finishes processing or review."
   fi
-else
-  checkpoint closed_release "$(capture_evidence closed-release "$attempt_dir/publish.json")"
-  emit_progress closed_release complete "The exact AAB, Alpha release, and tester group mutation committed."
+fi
+
+if [[ "$closed_release_ready" == false ]]; then
+  emit_progress closed_release started \
+    "Uploading the retained AAB and committing the exact completed Alpha release with its tester group."
+  if ! run_google "$attempt_dir/publish.json" "$attempt_dir/publish.error" \
+      play publish "$game" "$track" completed --artifact "$artifact" \
+      --group "$tester_group" --commit \
+      --confirm "publish:$package:$version_code:$artifact_sha:$track:completed:$tester_group"; then
+    if grep -Eqi 'auth|credential|unauthorized|forbidden|token' "$attempt_dir/publish.error"; then
+      auth_failure "$attempt_dir/publish.error"
+    fi
+    if grep -Fqi 'Only releases with status draft may be created on draft app' \
+        "$attempt_dir/publish.error"; then
+      emit_progress draft_release started \
+        "Play requires a first-publication draft; committing the same AAB and tester group as Alpha draft."
+      if ! run_google "$attempt_dir/publish-draft.json" "$attempt_dir/publish-draft.error" \
+          play publish "$game" "$track" draft --artifact "$artifact" \
+          --group "$tester_group" --commit \
+          --confirm "publish:$package:$version_code:$artifact_sha:$track:draft:$tester_group"; then
+        fail_result PLAY_MUTATION_FAILED BLOCKED \
+          "Play rejected the exact first-publication Alpha draft: $(tr '\n' ' ' <"$attempt_dir/publish-draft.error" | cut -c1-360)"
+      fi
+      checkpoint draft_release "$(capture_evidence alpha-draft "$attempt_dir/publish-draft.json")"
+      emit_progress draft_release complete \
+        "The existing AAB and tester group are committed as the first Alpha draft."
+      ensure_first_publication
+      emit_progress reconcile started \
+        "Reading Play after the agent-operated first-publication submission."
+      if run_google "$attempt_dir/live-after-console.json" "$attempt_dir/live-after-console.error" \
+          play status "$game" &&
+        run_google "$attempt_dir/testers-after-console.json" "$attempt_dir/testers-after-console.error" \
+          play testers status "$game" "$track" &&
+        live_matches_delivery "$attempt_dir/live-after-console.json" \
+          "$attempt_dir/testers-after-console.json"; then
+        checkpoint closed_release "$(jq -cn '{completedByFirstPublication:true}')"
+        emit_progress reconcile complete \
+          "Play confirms the exact completed Alpha release after first publication."
+        closed_release_ready=true
+      else
+        fail_result PLAY_REVIEW_PENDING WAIT_EXTERNAL \
+          "The exact Alpha draft was submitted, but Play has not made the completed closed release live yet. Rerun the same command after Play finishes processing or review."
+      fi
+    else
+      emit_progress reconcile started \
+        "The publish result was incomplete or uncertain; reading Play before any retry."
+      if run_google "$attempt_dir/live-after-error.json" "$attempt_dir/live-after-error.error" \
+          play status "$game" &&
+        run_google "$attempt_dir/testers-after-error.json" "$attempt_dir/testers-after-error.error" \
+          play testers status "$game" "$track" &&
+        live_matches_delivery "$attempt_dir/live-after-error.json" \
+          "$attempt_dir/testers-after-error.json"; then
+        checkpoint closed_release "$(jq -cn '{recoveredFromLiveReadback:true}')"
+        emit_progress reconcile complete \
+          "The exact Alpha mutation committed before the interruption."
+        closed_release_ready=true
+      else
+        fail_result PLAY_MUTATION_FAILED BLOCKED \
+          "Play did not confirm the exact Alpha release; no production retry was attempted: $(tr '\n' ' ' <"$attempt_dir/publish.error" | cut -c1-360)"
+      fi
+    fi
+  else
+    checkpoint closed_release "$(capture_evidence closed-release "$attempt_dir/publish.json")"
+    emit_progress closed_release complete \
+      "The exact AAB, Alpha release, and tester group mutation committed."
+    closed_release_ready=true
+  fi
 fi
 
 emit_progress live_readback started "Reading back package, bundle, Alpha status, and tester group from Play."

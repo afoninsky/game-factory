@@ -97,12 +97,17 @@ case "$*" in
         {package:"com.example.test_game",
          tracks:[{track:"alpha",releases:[{status:"completed",versionCodes:["7"]}]}],
          bundles:[{versionCode:7,sha256:$sha}]}'
+    elif [[ -f "$repo/draft-released" ]]; then
+      jq -n --arg sha "$(jq -r .artifactSha256 "$request")" '
+        {package:"com.example.test_game",
+         tracks:[{track:"alpha",releases:[{status:"draft",versionCodes:["7"]}]}],
+         bundles:[{versionCode:7,sha256:$sha}]}'
     else
       jq -n '{package:"com.example.test_game",tracks:[],bundles:[]}'
     fi
     ;;
   "play testers status test-game alpha")
-    if [[ -f "$repo/published" ]]; then
+    if [[ -f "$repo/published" || -f "$repo/draft-released" ]]; then
       jq -n '{package:"com.example.test_game",track:"alpha",googleGroups:["testers@example.invalid"]}'
     else
       jq -n '{package:"com.example.test_game",track:"alpha",googleGroups:[]}'
@@ -122,6 +127,10 @@ case "$*" in
     ;;
   play\ publish\ test-game\ alpha\ completed*)
     printf 'publish\n' >>"$repo/mutations"
+    if [[ -f "$repo/draft-app" ]]; then
+      echo 'error: Only releases with status draft may be created on draft app.' >&2
+      exit 1
+    fi
     if [[ -f "$repo/fail-publish-once" ]]; then
       rm "$repo/fail-publish-once"
       echo 'error: simulated interrupted publish' >&2
@@ -131,6 +140,14 @@ case "$*" in
     jq -n --arg sha "$(jq -r .artifactSha256 "$request")" \
       '{committed:true,package:"com.example.test_game",versionCode:7,
         track:"alpha",status:"completed",artifactSha256:$sha,
+        testerGroup:"testers@example.invalid"}'
+    ;;
+  play\ publish\ test-game\ alpha\ draft*)
+    printf 'publish-draft\n' >>"$repo/mutations"
+    touch "$repo/draft-released"
+    jq -n --arg sha "$(jq -r .artifactSha256 "$request")" \
+      '{committed:true,package:"com.example.test_game",versionCode:7,
+        track:"alpha",status:"draft",artifactSha256:$sha,
         testerGroup:"testers@example.invalid"}'
     ;;
   *) echo "unexpected Google call: $*" >&2; exit 2 ;;
@@ -147,6 +164,15 @@ case "$*" in
   "app ensure test-game") touch "$repo/app-exists"; jq -n '{complete:true,created:true,playAppId:"123456789"}' ;;
   "app-signing ensure test-game") jq -n '{status:"active",certificateSha256:"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}' ;;
   "declarations ensure test-game") jq -n '{complete:true,contentRating:"complete",declarations:"complete"}' ;;
+  "first-release ensure test-game")
+    if [[ -f "$repo/allow-first-release" ]]; then
+      touch "$repo/published"
+      jq -n '{complete:true,submitted:true,productionMutated:false}'
+    else
+      echo 'error: AGENT_ACTION_REQUIRED: submit existing Alpha draft' >&2
+      exit 1
+    fi
+    ;;
   *) exit 2 ;;
 esac
 EOF
@@ -230,6 +256,28 @@ run_json >"$repo/resumed.out"
 jq -s -e 'last | .outcome=="delivered"' "$repo/resumed.out" >/dev/null
 [[ "$(grep -c '^play listing sync ' "$repo/calls")" == 1 ]]
 [[ "$(grep -c '^publish$' "$repo/mutations")" == 2 ]]
+
+# A draft Play app commits the AAB once, then resumes after the agent-operated
+# first-publication submission without repeating the draft mutation.
+rm -rf "$repo/.gf/deliveries" "$repo/published" "$repo/listing-synced" \
+  "$repo/draft-released"
+: >"$repo/calls"
+: >"$repo/mutations"
+touch "$repo/draft-app"
+set +e
+run_json >"$repo/draft-first.out"
+draft_first_status=$?
+set -e
+[[ "$draft_first_status" == 1 ]]
+jq -s -e 'last | .code=="AGENT_ACTION_REQUIRED" and
+  .classification=="AUTO_WITHIN_CONTRACT"' "$repo/draft-first.out" >/dev/null
+[[ "$(grep -c '^publish-draft$' "$repo/mutations")" == 1 ]]
+touch "$repo/allow-first-release"
+run_json >"$repo/draft-resumed.out"
+jq -s -e 'last | .outcome=="delivered" and .productionMutated==false' \
+  "$repo/draft-resumed.out" >/dev/null
+[[ "$(grep -c '^publish-draft$' "$repo/mutations")" == 1 ]]
+rm "$repo/draft-app" "$repo/allow-first-release" "$repo/draft-released"
 
 # Authentication produces exactly one concise HUMAN_ASSIST result.
 rm -rf "$repo/.gf/deliveries" "$repo/published"

@@ -2729,7 +2729,9 @@ play_publish() {
       fail "direct closed publishing requires one Google Group"
     jq -e --arg track "$track" --arg status "$release_status" --arg group "$tester_group" '
         .requestedTrack == "closed" and .mode == "direct_upload" and
-        .track == $track and .releaseStatus == $status and
+        .track == $track and
+        (.releaseStatus == $status or
+          (.releaseStatus == "completed" and $status == "draft")) and
         .testerGroup == $group and .sourceTrack == null
       ' "$release_plan" >/dev/null ||
       fail "direct closed publishing does not match the immutable release plan"

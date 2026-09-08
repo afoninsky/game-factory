@@ -88,6 +88,11 @@ worker, record the sanitized exact result, and resume the same `deliver`
 command. Only authentication/MFA is owner assistance; Console form operation is
 agent-owned.
 
+For the first publication of a draft Play app, retain the exact Alpha draft
+upload and tester assignment as a delivery checkpoint, submit that existing
+draft through Console, and resume with live readback. Do not re-upload the AAB,
+recreate the release, or treat the Console submission as a new product gate.
+
 Delivery must never invoke builds, `gf check`, `gf verify`, gameplay/unit/widget
 tests, runtime/emulator smoke, signer provisioning, source snapshots, `release
 advance`, product/design workflows, or infrastructure repair. Those producers

@@ -16,8 +16,9 @@ Usage:
   GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console app ensure <game>
   GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console app-signing ensure <game>
   GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console declarations ensure <game>
+  GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console first-release ensure <game>
   GF_DELIVERY_REQUEST=<request.json> ./tool/gf-play-console record \
-    <app|app-signing|declarations> <game> --evidence <absolute-json>
+    <app|app-signing|declarations|first-release> <game> --evidence <absolute-json>
 
 Provides the durable evidence seam for agent-operated Play Console actions.
 When a Console-only action is still incomplete, `ensure` starts the persistent
@@ -139,10 +140,19 @@ ensure_declarations() {
   open_agent_browser "complete the contract-bound category, tags, content rating, audience, ads, app-access, privacy, and first-publication forms"
 }
 
+ensure_first_release() {
+  local game="$1" evidence
+  validate_request "$game"
+  evidence="$(existing_evidence first-release 2>/dev/null || true)"
+  if [[ -n "$evidence" ]]; then printf '%s\n' "$evidence"; return; fi
+  open_agent_browser "submit the existing Alpha draft release for review without changing its artifact, audience, price, or production state"
+}
+
 record_evidence() {
   local role="$1" game="$2" source="$3" root normalized hash destination
   validate_request "$game"
-  [[ "$role" == app || "$role" == app-signing || "$role" == declarations ]] ||
+  [[ "$role" == app || "$role" == app-signing || "$role" == declarations ||
+    "$role" == first-release ]] ||
     fail "unsupported Console evidence role: $role"
   [[ "$source" == /* && -f "$source" && ! -L "$source" &&
     "$(realpath -e -- "$source" 2>/dev/null)" == "$source" ]] ||
@@ -166,7 +176,8 @@ case "${1:-} ${2:-}" in
   "app ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_app "$3" ;;
   "app-signing ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_app_signing "$3" ;;
   "declarations ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_declarations "$3" ;;
-  "record app"|"record app-signing"|"record declarations")
+  "first-release ensure") [[ $# == 3 ]] || { usage >&2; exit 2; }; ensure_first_release "$3" ;;
+  "record app"|"record app-signing"|"record declarations"|"record first-release")
     [[ $# == 5 && "$4" == --evidence ]] || { usage >&2; exit 2; }
     record_evidence "$2" "$3" "$5"
     ;;

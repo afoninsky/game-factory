@@ -182,6 +182,9 @@
   the resumable Play transport. `deliver` must not invoke qualification, builds,
   checks, reviews, tests, runtime smoke, signer provisioning, source snapshots,
   release advance, product/design work, or infrastructure repair.
+  A draft Play app may require an initial Alpha-draft checkpoint followed by
+  agent-operated Console submission; retries reconcile and reuse that exact
+  upload and must not repeat completed mutations.
 - The normal delivery path is `CANDIDATE_QUALIFIED` directly to
   `CLOSED_TEST_STARTED`: one pre-release full check, one signed AAB and runtime
   smoke, one Play edit for upload plus the completed Alpha/closed release and
