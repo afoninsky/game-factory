@@ -193,6 +193,26 @@ try {
   await tapFirstLabel('Confirm');
   await waitForText(destination[2]);
   await capture('07-post-turn-phone');
+  const saveBeforeReload = await evaluate(
+    "localStorage.getItem('arcane_frontier.campaign.v1')",
+  );
+  if (!saveBeforeReload) throw new Error('Campaign save was not persisted');
+  await command('Page.navigate', { url: baseUrl });
+  await waitForText('Arcane Frontier');
+  await tapLabel('Continue the saved expedition');
+  await waitForText(destination[2]);
+  await waitForArtwork();
+  const saveAfterReload = await evaluate(
+    "localStorage.getItem('arcane_frontier.campaign.v1')",
+  );
+  if (saveAfterReload !== saveBeforeReload) {
+    throw new Error('Campaign save changed during cold browser reload');
+  }
+  await capture('08-continued-phone');
+
+  const browserCapabilities = await evaluate(
+    "({secureContext:isSecureContext,webLocks:Boolean(navigator.locks)})",
+  );
 
   const controls = await semanticControls();
   const undersized = controls.filter(
@@ -206,13 +226,16 @@ try {
     site: requestedSite,
     capturedStates: [
       'menu', 'begin', 'refuge', 'departure-preview', 'site-overview',
-      'action-preview', 'post-turn',
+      'action-preview', 'post-turn', 'continued-after-reload',
     ],
+    browserCapabilities,
+    saveRoundTrip: saveAfterReload === saveBeforeReload,
     semanticControlCount: controls.length,
     undersizedSemanticControls: undersized,
     runtimeErrors,
   }, null, 2)}\n`);
-  if (runtimeErrors.length || undersized.length) {
+  if (!browserCapabilities.secureContext || !browserCapabilities.webLocks ||
+      saveAfterReload !== saveBeforeReload || runtimeErrors.length || undersized.length) {
     throw new Error(`Review failed: ${runtimeErrors.length} runtime errors, ${undersized.length} undersized controls`);
   }
 } finally {

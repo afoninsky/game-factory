@@ -20,7 +20,14 @@ function browser(shared = {storage: new Map(), locks: new Set()}) {
     getItem: key => shared.storage.get(key) ?? null,
     setItem: (key, value) => shared.storage.set(key, value),
   };
-  vm.runInNewContext(source, {window, navigator, localStorage, Map, Promise});
+  vm.runInNewContext(source, {
+    window,
+    navigator,
+    localStorage,
+    Map,
+    Promise,
+    setTimeout,
+  });
   return {window, navigator, shared};
 }
 
@@ -98,6 +105,20 @@ test('campaign save has independent bytes and exclusive writer ownership', async
   assert.equal(await second.window.campaignBridge.acquire(), 'ready');
   assert.equal(second.window.campaignBridge.read(), 'first-expedition');
   second.window.campaignBridge.release();
+});
+
+test('campaign ownership tolerates a transient same-tab reload race', async () => {
+  const tab = browser();
+  tab.shared.locks.add('arcane_frontier.campaign.writer');
+  setTimeout(
+    () => tab.shared.locks.delete('arcane_frontier.campaign.writer'),
+    25,
+  );
+
+  assert.equal(await tab.window.campaignBridge.acquire(), 'ready');
+  tab.window.campaignBridge.write('reloaded-expedition');
+  assert.equal(tab.window.campaignBridge.read(), 'reloaded-expedition');
+  tab.window.campaignBridge.release();
 });
 
 test('unsupported locks fail closed without altering any save', async () => {

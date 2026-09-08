@@ -14,12 +14,25 @@
         if (unlock) return Promise.resolve('ready');
         if (acquisition) return acquisition;
         if (!navigator.locks) return Promise.resolve('unsupported');
-        acquisition = new Promise(resolve => {
-          navigator.locks.request(lockKey, {ifAvailable: true}, lock => {
-            if (!lock) { resolve('elsewhere'); return; }
-            return new Promise(release => { unlock = release; resolve('ready'); });
-          }).catch(() => resolve('unsupported'));
-        }).finally(() => { acquisition = null; });
+        const attempt = () => new Promise(resolve => {
+          try {
+            navigator.locks.request(lockKey, {ifAvailable: true}, lock => {
+              if (!lock) { resolve('elsewhere'); return; }
+              return new Promise(release => { unlock = release; resolve('ready'); });
+            }).catch(() => resolve('unsupported'));
+          } catch (_) { resolve('unsupported'); }
+        });
+        acquisition = (async () => {
+          // A same-tab navigation can start the replacement document a few
+          // milliseconds before the browser releases the old document's lock.
+          // Retry only the atomic ifAvailable request; never share ownership.
+          for (let retry = 0; retry < 5; retry++) {
+            const status = await attempt();
+            if (status !== 'elsewhere' || retry === 4) return status;
+            await new Promise(resolve => setTimeout(resolve, 50));
+          }
+          return 'elsewhere';
+        })().finally(() => { acquisition = null; });
         return acquisition;
       },
       release() { const release = unlock; unlock = null; if (release) release(); },
