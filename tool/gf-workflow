@@ -4,6 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 schema="$repo_root/schemas/game-workflow-goal.schema.json"
 decision_schema="$repo_root/schemas/game-workflow-decision.schema.json"
+authority_schema="$repo_root/schemas/game-workflow-authority.schema.json"
 feedback_schema="$repo_root/schemas/game-workflow-feedback.schema.json"
 verification_schema="$repo_root/schemas/game-workflow-verification.schema.json"
 preview_tool="$repo_root/tool/gf-preview"
@@ -24,6 +25,7 @@ Usage:
   ./tool/gf workflow begin <game> --intent <create|improve|deliver> --request-summary <text> [--request-sha256 <sha256>] [--goal <outcome>] [--change-class <class>] [--validation-mode <normal|workflow-smoke>] [--constraint <text>]... [--release-version <semver+code>] [--json]
   ./tool/gf workflow extend <game> --goal closed-test-delivered --request-summary <text> [--json]
   ./tool/gf workflow classify <game> --change-class <class> --facets <comma-list> --success-criteria-sha256 <sha256> [--json]
+  ./tool/gf workflow delegate-development <game> --authorization-text <text> [--authorization-sha256 <sha256>] [--json]
   ./tool/gf workflow progress <game> --phase <phase> [--evidence <kind>:<relative-path>:<sha256>]... [--json]
   ./tool/gf workflow record-decision <game> --outcome APPROVE --observation <text> [--proposal-note-id <id>] [--json]
   ./tool/gf workflow record-feedback <game> --outcome <PASS|ITERATE|PIVOT|KILL> --provenance <game-owner|target-player|agent-review|mixed> --observation <text> [--note-id <id>] [--json]
@@ -98,6 +100,7 @@ activate_workflow_test_overrides() {
     repo_root="$GF_WORKFLOW_REPO_ROOT"
     schema="$repo_root/schemas/game-workflow-goal.schema.json"
     decision_schema="$repo_root/schemas/game-workflow-decision.schema.json"
+    authority_schema="$repo_root/schemas/game-workflow-authority.schema.json"
     feedback_schema="$repo_root/schemas/game-workflow-feedback.schema.json"
     verification_schema="$repo_root/schemas/game-workflow-verification.schema.json"
     preview_tool="$repo_root/tool/gf-preview"
@@ -164,6 +167,7 @@ command -v realpath >/dev/null 2>&1 || fail "realpath is required"
 command -v sha256sum >/dev/null 2>&1 || fail "sha256sum is required"
 [[ -r "$schema" ]] || fail "missing workflow schema: $schema"
 [[ -r "$decision_schema" ]] || fail "missing decision receipt schema: $decision_schema"
+[[ -r "$authority_schema" ]] || fail "missing delegated-development authority schema: $authority_schema"
 [[ -r "$feedback_schema" ]] || fail "missing feedback receipt schema: $feedback_schema"
 [[ -r "$verification_schema" ]] || fail "missing verification receipt schema: $verification_schema"
 
@@ -391,7 +395,7 @@ validate_evidence_semantics() {
   local goal_json="$5" preview_json="$6" release_json="$7" file
   local goal_id occurrence request actual_sha product_binding preview_binding current_product preview_product
   local current_web
-  local criteria check_path check_sha decision_knowledge proposal feedback_knowledge note
+  local criteria check_path check_sha decision_knowledge proposal feedback_knowledge note authority
   file="$repo_root/$path"
   actual_sha="$(sha256sum "$file" | awk '{print $1}')"
   goal_id="$(jq -r .id <<<"$goal_json")"
@@ -414,16 +418,37 @@ validate_evidence_semantics() {
         ' <<<"$decision_knowledge" >/dev/null 2>&1 ||
         fail "core decision no longer binds the current approved proposal"
       criteria="$(jq -c .change.successCriteriaSha256 <<<"$goal_json")"
+      authority=""
+      if jq -e '.delegatedDevelopmentAuthority != null' <<<"$goal_json" >/dev/null; then
+        authority="$(delegated_authority_for_goal "$game" "$goal_json")" ||
+          fail "delegated goal authority is missing, stale, or invalid"
+      fi
+      if [[ -n "$authority" &&
+        "$(jq -r '.provenance // empty' "$file")" != native-delegated ]]; then
+        fail "a delegated goal requires an agent decision with native-delegated provenance"
+      fi
+      if [[ "$(jq -r '.provenance // empty' "$file")" == native-delegated ]]; then
+        [[ -n "$authority" ]] ||
+          fail "delegated core decision requires this goal's current development authority"
+        jq -e --argjson authority "$authority" '.workflowAuthority == $authority' "$file" >/dev/null ||
+          fail "delegated core decision does not bind this goal's development authority"
+      fi
       jq -e --arg game "$game" --arg goal "$goal_id" --arg request "$request" \
         --argjson occurrence "$occurrence" \
         --argjson facets "$(jq -c '.change.facets | sort' <<<"$goal_json")" \
         --argjson criteria "$criteria" '
-          (keys | sort) == (["checks","facets","game","goalId","kind",
-            "observation","observedAt","occurrence","outcome","ownerRole",
-            "proposal","requestSha256","schemaVersion",
-            "successCriteriaSha256"] | sort) and
+          (((keys | sort) == (["checks","facets","game","goalId","kind",
+              "observation","observedAt","occurrence","outcome","ownerRole",
+              "proposal","requestSha256","schemaVersion",
+              "successCriteriaSha256"] | sort) and .ownerRole == "game-owner") or
+           ((keys | sort) == (["checks","decisionMaker","facets","game","goalId",
+              "kind","observation","observedAt","occurrence","outcome","proposal",
+              "provenance","requestSha256","schemaVersion","successCriteriaSha256",
+              "workflowAuthority"] | sort) and
+            .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+            .provenance == "native-delegated")) and
           .schemaVersion == 1 and .kind == "workflow-core-design-decision" and
-          .ownerRole == "game-owner" and .game == $game and .goalId == $goal and
+          .game == $game and .goalId == $goal and
           .occurrence == $occurrence and .requestSha256 == $request and
           .outcome == "APPROVE" and (.facets | sort) == $facets and
           .successCriteriaSha256 == $criteria and
@@ -863,10 +888,15 @@ validate_journal() {
         ([$goals[].occurrence] | length == (unique | length)) and
         (([$goals[].occurrence] | max // 0) < .nextOccurrence)) and
       all(([.activeGoal] + .history)[]; . == null or (
-        ((keys | sort) == (["beginParameters","change","constraints","evidence",
+        (((keys | sort) == (["beginParameters","change","constraints","evidence",
           "extensions","id","intent","occurrence","outcome","reason",
           "releaseBaseline","releaseTarget","requestSha256","requestSummary",
-          "startedAt","status","target","updatedAt"] | sort)) and
+          "startedAt","status","target","updatedAt"] | sort)) or
+         ((keys | sort) == (["beginParameters","change","constraints",
+          "delegatedDevelopmentAuthority","evidence","extensions","id","intent",
+          "occurrence","outcome","reason","releaseBaseline","releaseTarget",
+          "requestSha256","requestSummary","startedAt","status","target",
+          "updatedAt"] | sort))) and
         (.id | test("^[a-z0-9-]+-[0-9a-f]{16}$")) and
         (.occurrence | type == "number" and . >= 1 and floor == .) and
         (.intent as $intent | ["create","improve","deliver"] | index($intent) != null) and
@@ -884,6 +914,15 @@ validate_journal() {
           (.beginParameters.releaseTarget | keys | sort) == (["versionCode","versionName"] | sort) and
           (.beginParameters.releaseTarget.versionName | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and
           (.beginParameters.releaseTarget.versionCode | type == "number" and . >= 1 and floor == .))) and
+        ((.delegatedDevelopmentAuthority // null) == null or (
+          ((.delegatedDevelopmentAuthority | keys | sort) ==
+            (["authorizationSha256","authorizedAt","path","sha256","target"] | sort)) and
+          (.delegatedDevelopmentAuthority.path | test("^[A-Za-z0-9._/-]+$")) and
+          (.delegatedDevelopmentAuthority.sha256 | test("^[0-9a-f]{64}$")) and
+          (.delegatedDevelopmentAuthority.authorizationSha256 | test("^[0-9a-f]{64}$")) and
+          (.delegatedDevelopmentAuthority.target as $target |
+            ["design-approved","web-feedback-ready","playable-verified"] | index($target) != null) and
+          (.delegatedDevelopmentAuthority.authorizedAt | type == "string" and length > 0))) and
         (.extensions | type == "array" and all(.[];
           (keys | sort) == (["extendedAt","fromTarget","requestSha256",
             "requestSummary","toTarget"] | sort) and
@@ -972,6 +1011,41 @@ write_content_addressed_receipt() {
     mv -f -- "$temporary" "$file"
   fi
   jq -cn --arg path "$path" --arg sha "$digest" '{path:$path,sha256:$sha}'
+}
+
+delegated_authority_for_goal() {
+  local game="$1" goal_json="$2" binding path file expected_sha authorization_sha actual_sha
+  binding="$(jq -c '.delegatedDevelopmentAuthority // null' <<<"$goal_json")"
+  [[ "$binding" != null ]] || return 1
+  path="$(jq -r .path <<<"$binding")"
+  expected_sha="$(jq -r .sha256 <<<"$binding")"
+  authorization_sha="$(jq -r .authorizationSha256 <<<"$binding")"
+  [[ "$path" == "games/$game/docs/evidence/workflow/$(jq -r .id <<<"$goal_json")/authority-$expected_sha.json" ]] ||
+    return 1
+  validate_evidence_ref "$path" "$expected_sha" >/dev/null 2>&1 || return 1
+  file="$repo_root/$path"
+  actual_sha="$(printf '%s' "$(jq -r .authorizationText "$file")" | sha256sum | awk '{print $1}')"
+  [[ "$actual_sha" == "$authorization_sha" ]] || return 1
+  jq -e --arg game "$game" --arg goal "$(jq -r .id <<<"$goal_json")" \
+    --argjson occurrence "$(jq -r .occurrence <<<"$goal_json")" \
+    --arg request "$(jq -r .requestSha256 <<<"$goal_json")" \
+    --arg target "$(jq -r .target <<<"$goal_json")" \
+    --arg authorizationSha "$authorization_sha" '
+      (keys | sort) == (["authorizationSha256","authorizationText","authorizedAt",
+        "authorizedByRole","delegatedToRole","game","goalId","kind","occurrence",
+        "requestSha256","schemaVersion","scope"] | sort) and
+      .schemaVersion == 1 and .kind == "workflow-delegated-development-authority" and
+      .game == $game and .goalId == $goal and .occurrence == $occurrence and
+      .requestSha256 == $request and .authorizationSha256 == $authorizationSha and
+      (.authorizationText | type == "string" and length > 0 and length <= 2000 and
+        (explode | all(. >= 32 and . != 127))) and
+      .authorizedByRole == "game-owner" and .delegatedToRole == "agent" and
+      .scope == {target:$target,coreDesignDecision:true,browserFeedbackRequired:false,
+        playerExperience:"unknown",androidDisposition:false,releaseContract:false,
+        externalMutation:false} and
+      (.authorizedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$file" >/dev/null 2>&1 || return 1
+  jq -c '{path,sha256}' <<<"$binding"
 }
 
 read_or_initialize_journal() {
@@ -1738,6 +1812,7 @@ begin_goal() {
         requestSha256:$request,
         requestSummary:$requestSummary,
         beginParameters:$beginParameters,
+        delegatedDevelopmentAuthority:null,
         extensions:[],
         status:"ACTIVE",outcome:null,reason:null,
         change:(if ($class | length) == 0 then null else {
@@ -1825,6 +1900,113 @@ extend_goal() {
   render_status "$game" "$target" "$as_json"
 }
 
+delegate_development() {
+  local game="$1"
+  shift
+  local authorization_text="" authorization_sha="" as_json=false
+  while (($# > 0)); do
+    case "$1" in
+      --authorization-text)
+        (($# >= 2)) || fail "--authorization-text requires text"
+        authorization_text="$2"
+        shift 2
+        ;;
+      --authorization-sha256)
+        (($# >= 2)) || fail "--authorization-sha256 requires a value"
+        authorization_sha="$2"
+        shift 2
+        ;;
+      --json) as_json=true; shift ;;
+      *) fail "unknown workflow delegate-development option: $1" ;;
+    esac
+  done
+  [[ -n "$authorization_text" && ${#authorization_text} -le 2000 &&
+    ! "$authorization_text" =~ [[:cntrl:]] ]] ||
+    fail "authorization text must be 1..2000 characters without control characters"
+  local derived_sha
+  derived_sha="$(printf '%s' "$authorization_text" | sha256sum | awk '{print $1}')"
+  if [[ -n "$authorization_sha" ]]; then
+    validate_sha "$authorization_sha" authorization-sha256
+    [[ "$authorization_sha" == "$derived_sha" ]] ||
+      fail "authorization-sha256 does not match the exact authorization text"
+  else
+    authorization_sha="$derived_sha"
+  fi
+
+  lock_game "$game"
+  local file goal target intent existing now payload receipt path receipt_sha directory temporary
+  file="$(read_or_initialize_journal "$game")"
+  jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE"' "$file" >/dev/null ||
+    fail "delegate-development requires an active workflow goal"
+  goal="$(jq -c .activeGoal "$file")"
+  target="$(jq -r .target <<<"$goal")"
+  intent="$(jq -r .intent <<<"$goal")"
+  case "$target" in
+    design-approved|web-feedback-ready|playable-verified) ;;
+    *) fail "delegated development authority is limited to targets through playable-verified" ;;
+  esac
+  [[ "$intent" == create || "$intent" == improve ]] ||
+    fail "delegated development authority is valid only for create or improve goals"
+  [[ -d "$repo_root/games/$game" ]] ||
+    fail "delegate-development requires the game scaffold before authority can be retained"
+  jq -e '
+      (.beginParameters.validationMode // "normal") == "normal" and
+      .releaseTarget == null and .beginParameters.releaseTarget == null and
+      (.evidence | length) == 0 and
+      (.change.phase == "RECEIVED" or .change.phase == "ASSESSED")
+    ' <<<"$goal" >/dev/null ||
+    fail "delegate-development requires a normal local goal before any evidence is recorded"
+  existing="$(jq -c '.delegatedDevelopmentAuthority // null' <<<"$goal")"
+  if [[ "$existing" != null ]]; then
+    jq -e --arg authorizationSha "$authorization_sha" --arg target "$target" '
+        .authorizationSha256 == $authorizationSha and .target == $target
+      ' <<<"$existing" >/dev/null ||
+      fail "this goal already has different delegated development authority"
+    delegated_authority_for_goal "$game" "$goal" >/dev/null ||
+      fail "the recorded delegated development authority is missing or invalid"
+    flock -u "$lock_fd"
+    render_status "$game" "$target" "$as_json"
+    return
+  fi
+
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  payload="$(jq -cnS --arg game "$game" --arg goal "$(jq -r .id <<<"$goal")" \
+    --argjson occurrence "$(jq -r .occurrence <<<"$goal")" \
+    --arg request "$(jq -r .requestSha256 <<<"$goal")" \
+    --arg text "$authorization_text" --arg authorizationSha "$authorization_sha" \
+    --arg target "$target" --arg authorizedAt "$now" '
+      {schemaVersion:1,kind:"workflow-delegated-development-authority",game:$game,
+       goalId:$goal,occurrence:$occurrence,requestSha256:$request,
+       authorizationText:$text,authorizationSha256:$authorizationSha,
+       authorizedByRole:"game-owner",delegatedToRole:"agent",
+       scope:{target:$target,coreDesignDecision:true,browserFeedbackRequired:false,
+         playerExperience:"unknown",androidDisposition:false,releaseContract:false,
+         externalMutation:false},authorizedAt:$authorizedAt}
+    ')"
+  directory="games/$game/docs/evidence/workflow/$(jq -r .id <<<"$goal")"
+  receipt="$(write_content_addressed_receipt "$directory" authority "$payload")"
+  path="$(jq -r .path <<<"$receipt")"
+  receipt_sha="$(jq -r .sha256 <<<"$receipt")"
+  temporary="$(mktemp "$(dirname "$file")/.workflow-delegate.tmp.XXXXXXXX")"
+  jq --arg path "$path" --arg sha "$receipt_sha" \
+    --arg authorizationSha "$authorization_sha" --arg target "$target" --arg now "$now" '
+      .activeGoal.delegatedDevelopmentAuthority = {
+        path:$path,sha256:$sha,authorizationSha256:$authorizationSha,
+        target:$target,authorizedAt:$now
+      } |
+      .activeGoal.change.facets = (.activeGoal.change.facets - ["feedback-required"]) |
+      .activeGoal.updatedAt = $now
+    ' "$file" | jq -S . > "$temporary"
+  chmod 0600 "$temporary"
+  validate_journal "$temporary" "$game"
+  mv -f -- "$temporary" "$file"
+  goal="$(jq -c .activeGoal "$file")"
+  delegated_authority_for_goal "$game" "$goal" >/dev/null ||
+    fail "could not persist delegated development authority"
+  flock -u "$lock_fd"
+  render_status "$game" "$target" "$as_json"
+}
+
 classify_goal() {
   local game="$1"
   shift
@@ -1866,6 +2048,12 @@ classify_goal() {
     ' <<<"$knowledge")"
   [[ -n "$criteria_note" ]] ||
     fail "success-criteria-sha256 must identify exactly one current high-level note"
+  if jq -e '.activeGoal.delegatedDevelopmentAuthority != null' "$file" >/dev/null; then
+    local classified_goal
+    classified_goal="$(jq -c .activeGoal "$file")"
+    delegated_authority_for_goal "$game" "$classified_goal" >/dev/null ||
+      fail "delegated goal authority is missing, stale, or invalid"
+  fi
   if jq -e --arg class "$class" '
       .activeGoal.change.classification == $class and
       ((.activeGoal.change.facets | length) == 0 or
@@ -1875,7 +2063,8 @@ classify_goal() {
   fi
   facets_json="$(jq -Rn --arg value "$facets" '$value | split(",") | unique')"
   if [[ "$class" == core-mechanic ]]; then
-    if jq -e '.activeGoal.beginParameters.validationMode == "workflow-smoke"' "$file" >/dev/null; then
+    if jq -e '.activeGoal.beginParameters.validationMode == "workflow-smoke" or
+        .activeGoal.delegatedDevelopmentAuthority != null' "$file" >/dev/null; then
       facets_json="$(jq -c '. - ["feedback-required"] + ["material-experience","player-promise","rules"] | unique' <<<"$facets_json")"
     else
       facets_json="$(jq -c '. + ["feedback-required","material-experience","player-promise","rules"] | unique' <<<"$facets_json")"
@@ -2234,7 +2423,8 @@ record_decision() {
       *) fail "unknown workflow record-decision option: $1" ;;
     esac
   done
-  [[ "$outcome" == APPROVE ]] || fail "record-decision currently accepts only APPROVE"
+  [[ "$outcome" == APPROVE || "$outcome" == REJECT ]] ||
+    fail "record-decision accepts APPROVE or delegated REJECT"
   [[ -n "$observation" && ${#observation} -le 500 &&
     ! "$observation" =~ [[:cntrl:]] ]] ||
     fail "decision observation must be 1..500 characters without control characters"
@@ -2242,7 +2432,7 @@ record_decision() {
     proposal_note_id="games-factory:$game:design-brief"
 
   lock_game "$game"
-  local file goal goal_id occurrence request facets criteria knowledge proposal
+  local file goal goal_id occurrence request facets criteria knowledge proposal authority
   local payload directory receipt path sha observed_at
   file="$(read_or_initialize_journal "$game")"
   jq -e '.activeGoal != null and .activeGoal.status == "ACTIVE" and
@@ -2253,6 +2443,14 @@ record_decision() {
     "$file" >/dev/null ||
     fail "record-decision requires a completely classified active core goal at ASSESSED"
   goal="$(jq -c .activeGoal "$file")"
+  authority=""
+  if jq -e '.delegatedDevelopmentAuthority != null' <<<"$goal" >/dev/null; then
+    authority="$(delegated_authority_for_goal "$game" "$goal")" ||
+      fail "delegated goal authority is missing, stale, or invalid"
+  fi
+  if [[ "$outcome" == REJECT && -z "$authority" ]]; then
+    fail "REJECT requires current delegated development authority"
+  fi
   goal_id="$(jq -r .id <<<"$goal")"
   occurrence="$(jq -r .occurrence <<<"$goal")"
   request="$(jq -r .requestSha256 <<<"$goal")"
@@ -2272,22 +2470,44 @@ record_decision() {
   [[ -n "$proposal" ]] ||
     fail "record-decision requires one current proposal note: $proposal_note_id"
   observed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
-    --argjson occurrence "$occurrence" --arg request "$request" \
-    --arg observation "$observation" --arg criteria "$criteria" \
-    --arg observedAt "$observed_at" --argjson facets "$facets" \
-    --argjson proposal "$proposal" '
-      {schemaVersion:1,kind:"workflow-core-design-decision",
-       ownerRole:"game-owner",game:$game,goalId:$goal,occurrence:$occurrence,
-       requestSha256:$request,outcome:"APPROVE",observation:$observation,
-       facets:$facets,successCriteriaSha256:$criteria,proposal:$proposal,
-       checks:[
-         {id:"player-promise",result:"APPROVED"},
-         {id:"core-rules",result:"APPROVED"},
-         {id:"prototype-scope",result:"APPROVED"},
-         {id:"success-pivot-kill-criteria",result:"APPROVED"}
-       ],observedAt:$observedAt}
-    ')"
+  if [[ -n "$authority" ]]; then
+    payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+      --argjson occurrence "$occurrence" --arg request "$request" \
+      --arg outcome "$outcome" --arg observation "$observation" \
+      --arg criteria "$criteria" --arg observedAt "$observed_at" \
+      --argjson facets "$facets" --argjson proposal "$proposal" \
+      --argjson authority "$authority" '
+        {schemaVersion:1,kind:"workflow-core-design-decision",
+         decisionMaker:{identity:"Games Factory development agent",role:"agent"},
+         provenance:"native-delegated",workflowAuthority:$authority,
+         game:$game,goalId:$goal,occurrence:$occurrence,
+         requestSha256:$request,outcome:$outcome,observation:$observation,
+         facets:$facets,successCriteriaSha256:$criteria,proposal:$proposal,
+         checks:[
+           {id:"player-promise",result:(if $outcome == "APPROVE" then "APPROVED" else "REJECTED" end)},
+           {id:"core-rules",result:(if $outcome == "APPROVE" then "APPROVED" else "REJECTED" end)},
+           {id:"prototype-scope",result:(if $outcome == "APPROVE" then "APPROVED" else "REJECTED" end)},
+           {id:"success-pivot-kill-criteria",result:(if $outcome == "APPROVE" then "APPROVED" else "REJECTED" end)}
+         ],observedAt:$observedAt}
+      ')"
+  else
+    payload="$(jq -cnS --arg game "$game" --arg goal "$goal_id" \
+      --argjson occurrence "$occurrence" --arg request "$request" \
+      --arg observation "$observation" --arg criteria "$criteria" \
+      --arg observedAt "$observed_at" --argjson facets "$facets" \
+      --argjson proposal "$proposal" '
+        {schemaVersion:1,kind:"workflow-core-design-decision",
+         ownerRole:"game-owner",game:$game,goalId:$goal,occurrence:$occurrence,
+         requestSha256:$request,outcome:"APPROVE",observation:$observation,
+         facets:$facets,successCriteriaSha256:$criteria,proposal:$proposal,
+         checks:[
+           {id:"player-promise",result:"APPROVED"},
+           {id:"core-rules",result:"APPROVED"},
+           {id:"prototype-scope",result:"APPROVED"},
+           {id:"success-pivot-kill-criteria",result:"APPROVED"}
+         ],observedAt:$observedAt}
+      ')"
+  fi
   directory="games/$game/docs/evidence/workflow/$goal_id"
   receipt="$(write_content_addressed_receipt "$directory" decision "$payload")"
   path="$(jq -r .path <<<"$receipt")"
@@ -2628,6 +2848,7 @@ case "$command_name" in
   begin) begin_goal "$game" "$@" ;;
   extend) extend_goal "$game" "$@" ;;
   classify) classify_goal "$game" "$@" ;;
+  delegate-development) delegate_development "$game" "$@" ;;
   invalidate) invalidate_goal "$game" "$@" ;;
   progress) progress_goal "$game" "$@" ;;
   record-decision) record_decision "$game" "$@" ;;

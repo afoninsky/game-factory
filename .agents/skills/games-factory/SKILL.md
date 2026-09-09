@@ -34,6 +34,15 @@ constraints:
 
 When the user explicitly requests a route or deployment smoke test and authorizes delegated continuation, add `--validation-mode workflow-smoke`. This removes the intermediate browser-feedback requirement for core work while preserving mechanic approval, implementation, verification, runtime-scenario, Android, and release transitions. It grants no player evidence: comprehension, fun, replay pull, and retention remain `unknown` unless someone actually observes them. Never infer this mode from urgency alone.
 
+When the user explicitly delegates selection of the mechanic and prototype for
+a local target through `playable-verified`, retain the exact authorization with
+`workflow delegate-development <game> --authorization-text '<exact text>'` on
+the active pre-evidence goal. This is a normal-mode, goal-bound authority for an
+agent core-design decision and omission of the intermediate browser-feedback
+gate. It grants no player evidence, Android disposition, release contract, or
+external mutation authority. Do not use it for a farther target or infer it
+from general requests for autonomy.
+
 Use these default targets unless the user sets a nearer stop:
 
 | Intent | Target |

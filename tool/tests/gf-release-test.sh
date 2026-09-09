@@ -6,11 +6,11 @@ release_tool="$repo_root/tool/gf-release"
 focus=all
 if [[ $# -gt 0 ]]; then
   [[ $# -eq 2 && "$1" == --focus ]] || {
-    echo 'Usage: gf-release-test.sh [--focus receipt-reuse]' >&2
+    echo 'Usage: gf-release-test.sh [--focus receipt-reuse|delegated-authority]' >&2
     exit 2
   }
   focus="$2"
-  [[ "$focus" == receipt-reuse ]] || {
+  [[ "$focus" == receipt-reuse || "$focus" == delegated-authority ]] || {
     echo "unknown release-test focus: $focus" >&2
     exit 2
   }
@@ -1282,6 +1282,78 @@ assert_fails 'release-state support email does not match game.yaml' \
 mv -f -- "$fixture/.gf/init-game.valid.yaml" "$fixture/games/init-game/game.yaml"
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: initialize proposed game contract'
+
+if [[ "$focus" == delegated-authority ]]; then
+  delegated_goal='init-game-0123456789abcdef'
+  delegated_dir="$fixture/games/init-game/docs/evidence/workflow/$delegated_goal"
+  mkdir -p "$delegated_dir"
+  delegated_text='Choose the exact mechanic and local prototype; stop before owner APK review.'
+  delegated_text_sha="$(printf '%s' "$delegated_text" | sha256sum | awk '{print $1}')"
+  delegated_authority_pending="$delegated_dir/authority-pending.json"
+  jq -nS --arg game init-game --arg goal "$delegated_goal" \
+    --arg text "$delegated_text" --arg textSha "$delegated_text_sha" '
+      {schemaVersion:1,kind:"workflow-delegated-development-authority",game:$game,
+       goalId:$goal,occurrence:1,requestSha256:("b" * 64),
+       authorizationText:$text,authorizationSha256:$textSha,
+       authorizedByRole:"game-owner",delegatedToRole:"agent",
+       scope:{target:"playable-verified",coreDesignDecision:true,
+         browserFeedbackRequired:false,playerExperience:"unknown",
+         androidDisposition:false,releaseContract:false,externalMutation:false},
+       authorizedAt:"2026-09-01T00:00:00Z"}
+    ' > "$delegated_authority_pending"
+  delegated_authority_sha="$(sha256sum "$delegated_authority_pending" | awk '{print $1}')"
+  delegated_authority_relative="games/init-game/docs/evidence/workflow/$delegated_goal/authority-$delegated_authority_sha.json"
+  delegated_authority="$fixture/$delegated_authority_relative"
+  mv -f -- "$delegated_authority_pending" "$delegated_authority"
+  delegated_workflow_pending="$delegated_dir/decision-pending.json"
+  jq -nS --arg goal "$delegated_goal" --arg authority "$delegated_authority_relative" \
+    --arg authoritySha "$delegated_authority_sha" '
+      {schemaVersion:1,kind:"workflow-core-design-decision",
+       decisionMaker:{identity:"Games Factory development agent",role:"agent"},
+       provenance:"native-delegated",
+       workflowAuthority:{path:$authority,sha256:$authoritySha},
+       game:"init-game",goalId:$goal,occurrence:1,requestSha256:("b" * 64),
+       outcome:"APPROVE",observation:"Agent approves the exact bounded local design.",
+       facets:["material-experience","player-promise","rules"],
+       successCriteriaSha256:("a" * 64),
+       proposal:{noteId:"games-factory:init-game:design-brief",
+         pointer:"games/init-game/docs/design/brief.md",bodySha256:("a" * 64)},
+       checks:[
+         {id:"player-promise",result:"APPROVED"},
+         {id:"core-rules",result:"APPROVED"},
+         {id:"prototype-scope",result:"APPROVED"},
+         {id:"success-pivot-kill-criteria",result:"APPROVED"}],
+       observedAt:"2026-09-01T00:00:00Z"}
+    ' > "$delegated_workflow_pending"
+  delegated_workflow_sha="$(sha256sum "$delegated_workflow_pending" | awk '{print $1}')"
+  delegated_workflow="$delegated_dir/decision-$delegated_workflow_sha.json"
+  mv -f -- "$delegated_workflow_pending" "$delegated_workflow"
+  git -C "$fixture" add games/init-game/docs/evidence/workflow
+  git -C "$fixture" commit -qm 'test: retain delegated local design authority'
+
+  delegated_import="$(run_release decision-import init-game \
+    --workflow-evidence "$delegated_workflow")"
+  delegated_release_receipt="$fixture/$(jq -r .evidence <<<"$delegated_import")"
+  jq -e --arg authority "$delegated_authority_relative" \
+    --arg authoritySha "$delegated_authority_sha" '
+      .state == "DESIGN_APPROVED" and .outcome == "APPROVE" and
+      .importedWorkflowDecision.goalId == "init-game-0123456789abcdef"
+    ' <<<"$delegated_import" >/dev/null
+  jq -e --arg authority "$delegated_authority_relative" \
+    --arg authoritySha "$delegated_authority_sha" '
+      .kind == "core-design-decision" and
+      .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+      .provenance == "native-delegated" and
+      .binding.workflowAuthority == {path:$authority,sha256:$authoritySha} and
+      any(.evidence[]; .path == $authority and .sha256 == $authoritySha)
+    ' "$delegated_release_receipt" >/dev/null ||
+    fail 'delegated workflow decision was not imported with its exact authority'
+  jq -e '.state == "DESIGN_APPROVED" and .automationContract.active == false' \
+    <<<"$(run_release status init-game --json)" >/dev/null ||
+    fail 'delegated core approval activated release authority'
+  printf 'gf release focused delegated-authority tests passed\n'
+  exit 0
+fi
 
 fixture_review_digest() {
   local selected_game="$1"

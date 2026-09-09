@@ -16,6 +16,8 @@ mkdir -p "$repo/tool" "$repo/schemas" "$repo/games" "$state_root"
 cp "$source_root/tool/gf-workflow" "$repo/tool/gf-workflow"
 cp "$source_root/schemas/game-workflow-goal.schema.json" \
   "$repo/schemas/game-workflow-goal.schema.json"
+cp "$source_root/schemas/game-workflow-authority.schema.json" \
+  "$repo/schemas/game-workflow-authority.schema.json"
 cp "$source_root/schemas/game-workflow-decision.schema.json" \
   "$repo/schemas/game-workflow-decision.schema.json"
 cp "$source_root/schemas/game-workflow-feedback.schema.json" \
@@ -393,6 +395,115 @@ $workflow progress smoke-route --phase VERIFIED \
   --evidence "$(verification_evidence_for smoke-route)" --json >/dev/null
 result="$($workflow status smoke-route --json)"
 assert_route "$result" games-factory-development obtain-android-experience-acceptance
+
+# Explicit owner delegation is a distinct normal-mode authority. It records the
+# exact grant, permits an agent core decision, and stops at local verification
+# without manufacturing player feedback or Android/release authority.
+make_game delegated-route DESIGN_PENDING
+result="$($workflow begin delegated-route --intent create --goal playable-verified \
+  --request-summary 'Create a local playable chosen by the delegated agent.' --json)"
+authorization='Choose the exact mechanic and prototype without intermediate decisions; stop at the first owner APK review.'
+authorization_sha="$(printf '%s' "$authorization" | sha256sum | awk '{print $1}')"
+result="$($workflow delegate-development delegated-route \
+  --authorization-text "$authorization" --authorization-sha256 "$authorization_sha" --json)"
+jq -e --arg authorizationSha "$authorization_sha" '
+    .activeGoal.beginParameters.validationMode == "normal" and
+    .activeGoal.target == "playable-verified" and
+    .activeGoal.delegatedDevelopmentAuthority.authorizationSha256 == $authorizationSha and
+    (.activeGoal.change.facets | index("feedback-required") | not)
+  ' <<<"$result" >/dev/null
+authority_path="$(jq -r .activeGoal.delegatedDevelopmentAuthority.path <<<"$result")"
+authority_receipt_sha="$(jq -r .activeGoal.delegatedDevelopmentAuthority.sha256 <<<"$result")"
+[[ "$(sha256sum "$repo/$authority_path" | awk '{print $1}')" == "$authority_receipt_sha" ]]
+jq -e --arg authorization "$authorization" --arg authorizationSha "$authorization_sha" '
+    .authorizationText == $authorization and .authorizationSha256 == $authorizationSha and
+    .authorizedByRole == "game-owner" and .delegatedToRole == "agent" and
+    .scope == {target:"playable-verified",coreDesignDecision:true,
+      browserFeedbackRequired:false,playerExperience:"unknown",
+      androidDisposition:false,releaseContract:false,externalMutation:false}
+  ' "$repo/$authority_path" >/dev/null
+result="$(classify_for delegated-route core-mechanic rules,controls,feedback-required)"
+jq -e '.activeGoal.beginParameters.validationMode == "normal" and
+  (.activeGoal.change.facets | index("feedback-required") | not)' <<<"$result" >/dev/null
+delegated_decision="$($workflow record-decision delegated-route --outcome APPROVE \
+  --observation 'Agent approves the exact current mechanic and bounded prototype contract.')"
+delegated_decision_path="$(cut -d: -f2 <<<"$delegated_decision")"
+jq -e --arg authorityPath "$authority_path" --arg authoritySha "$authority_receipt_sha" '
+    .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+    .provenance == "native-delegated" and .outcome == "APPROVE" and
+    .workflowAuthority == {path:$authorityPath,sha256:$authoritySha} and
+    all(.checks[]; .result == "APPROVED")
+  ' "$repo/$delegated_decision_path" >/dev/null
+$workflow progress delegated-route --phase DECISION_APPROVED \
+  --evidence "$delegated_decision" --json >/dev/null
+$workflow progress delegated-route --phase IMPLEMENTED --json >/dev/null
+$workflow progress delegated-route --phase WEB_VALIDATED \
+  --evidence "$(preview_evidence_for delegated-route)" --json >/dev/null
+result="$($workflow status delegated-route --json)"
+assert_route "$result" games-factory-development verify-revision
+$workflow progress delegated-route --phase VERIFIED \
+  --evidence "$(verification_evidence_for delegated-route)" --json >/dev/null
+result="$($workflow status delegated-route --json)"
+jq -e '.targetReached == true and
+  ([.activeGoal.evidence[].conclusion] | index("FEEDBACK_REVIEWED") | not)' \
+  <<<"$result" >/dev/null
+
+make_game delegated-too-far DESIGN_PENDING
+$workflow begin delegated-too-far --intent create --goal android-accepted \
+  --request-summary 'Try to delegate through Android acceptance.' --json >/dev/null
+if $workflow delegate-development delegated-too-far \
+  --authorization-text "$authorization" --json >/dev/null 2>&1; then
+  echo 'workflow delegated authority beyond playable-verified' >&2
+  exit 1
+fi
+
+make_game delegated-reject DESIGN_PENDING
+$workflow begin delegated-reject --intent create --goal design-approved \
+  --request-summary 'Let the delegated agent reject an unsuitable design.' --json >/dev/null
+$workflow delegate-development delegated-reject \
+  --authorization-text "$authorization" --json >/dev/null
+classify_for delegated-reject core-mechanic rules >/dev/null
+delegated_reject="$($workflow record-decision delegated-reject --outcome REJECT \
+  --observation 'Agent rejects the current design against its bounded criteria.')"
+delegated_reject_path="$(cut -d: -f2 <<<"$delegated_reject")"
+jq -e '.decisionMaker.role == "agent" and .provenance == "native-delegated" and
+  .outcome == "REJECT" and all(.checks[]; .result == "REJECTED")' \
+  "$repo/$delegated_reject_path" >/dev/null
+if $workflow progress delegated-reject --phase DECISION_APPROVED \
+  --evidence "$delegated_reject" --json >/dev/null 2>&1; then
+  echo 'workflow treated a delegated REJECT as design approval' >&2
+  exit 1
+fi
+
+# A journal that claims delegation must never fall back to owner provenance when
+# the bound authority receipt has drifted or disappeared.
+make_game delegated-invalid-classify DESIGN_PENDING
+$workflow begin delegated-invalid-classify --intent create --goal playable-verified \
+  --request-summary 'Reject stale authority while classifying.' --json >/dev/null
+invalid_result="$($workflow delegate-development delegated-invalid-classify \
+  --authorization-text "$authorization" --json)"
+invalid_authority="$(jq -r .activeGoal.delegatedDevelopmentAuthority.path <<<"$invalid_result")"
+jq '.scope.externalMutation = true' "$repo/$invalid_authority" > "$repo/$invalid_authority.tmp"
+mv "$repo/$invalid_authority.tmp" "$repo/$invalid_authority"
+if classify_for delegated-invalid-classify core-mechanic rules >/dev/null 2>&1; then
+  echo 'workflow classified a goal with invalid delegated authority' >&2
+  exit 1
+fi
+
+make_game delegated-invalid-decision DESIGN_PENDING
+$workflow begin delegated-invalid-decision --intent create --goal playable-verified \
+  --request-summary 'Reject stale authority while recording a decision.' --json >/dev/null
+invalid_result="$($workflow delegate-development delegated-invalid-decision \
+  --authorization-text "$authorization" --json)"
+classify_for delegated-invalid-decision core-mechanic rules >/dev/null
+invalid_authority="$(jq -r .activeGoal.delegatedDevelopmentAuthority.path <<<"$invalid_result")"
+jq '.scope.externalMutation = true' "$repo/$invalid_authority" > "$repo/$invalid_authority.tmp"
+mv "$repo/$invalid_authority.tmp" "$repo/$invalid_authority"
+if $workflow record-decision delegated-invalid-decision --outcome APPROVE \
+  --observation 'This must fail instead of fabricating an owner decision.' >/dev/null 2>&1; then
+  echo 'workflow fell back to owner provenance for invalid delegated authority' >&2
+  exit 1
+fi
 result="$($workflow transition early-pivot --status FEEDBACK_REQUESTED \
   --outcome web-feedback-ready --reason 'Review the represented mechanic in browser.' \
   --json)"

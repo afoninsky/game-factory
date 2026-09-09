@@ -139,7 +139,7 @@ Usage:
   ./tool/gf preview status <game> [--json]
   ./tool/gf preview stop <game>
   ./tool/gf browser <start|status|probe|access|restart|stop|with-session>
-  ./tool/gf workflow <begin|extend|classify|progress|record-decision|record-feedback|record-verification|invalidate|transition|resume|status> ...
+  ./tool/gf workflow <begin|extend|classify|delegate-development|progress|record-decision|record-feedback|record-verification|invalidate|transition|resume|status> ...
   ./tool/gf knowledge verify <game> [--json]
   ./tool/gf game create <slug> [--title <display-name>]
   ./tool/gf worktree bind <game>
