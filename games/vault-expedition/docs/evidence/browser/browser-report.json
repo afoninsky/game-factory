@@ -1,0 +1,51 @@
+{
+  "kind": "knellburrow-browser-smoke",
+  "date": "2026-09-09T14:14:09.734Z",
+  "url": "http://192.168.1.110:43198/",
+  "viewport": {
+    "width": 412,
+    "height": 892
+  },
+  "scenarios": [
+    "title-chart-first-run-guide-start",
+    "pause-rejects-input-and-cold-reload-preserves-exact-turn",
+    "four-depths-three-upgrades-bellheart-victory-through-normal-controls",
+    "permadeath-pressure-loss-and-same-chart-retry",
+    "settings-persist-across-cold-reload"
+  ],
+  "screenshots": [
+    "title.png",
+    "start.png",
+    "threat-depth-1.png",
+    "combat.png",
+    "paused.png",
+    "cold-resumed.png",
+    "upgrade-1.png",
+    "threat-depth-2.png",
+    "upgrade-2.png",
+    "threat-depth-3.png",
+    "upgrade-3.png",
+    "threat-depth-4.png",
+    "victory.png",
+    "defeat.png",
+    "layout-320x568.png",
+    "layout-800x360.png"
+  ],
+  "errors": [],
+  "victory": {
+    "seed": 1,
+    "turns": 312,
+    "stats": {
+      "turns": 312,
+      "floorsCleared": 4,
+      "kills": 19,
+      "damageDealt": 122,
+      "damageTaken": 32,
+      "pulses": 12,
+      "guards": 9,
+      "salvesUsed": 2,
+      "shards": 11,
+      "upgrades": 3
+    }
+  }
+}

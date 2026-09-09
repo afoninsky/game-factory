@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "kind": "games-factory-debug-apk-host-qualification",
+  "producer": "gf-device-host",
+  "game": "vault-expedition",
+  "sourceSha256": "1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2",
+  "artifactPath": "vault-expedition/1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2/android/app-debug.apk",
+  "artifactSha256": "045d599dec733b3491b709057e08951775ac2af76526430f53632d321f3a0a1e",
+  "package": "com.polarthread.vault_expedition",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "debugSignerCertificateSha256": "f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf",
+  "buildToolsRevision": "36.0.0",
+  "qualifiedAt": "2026-09-09T14:12:02Z"
+}

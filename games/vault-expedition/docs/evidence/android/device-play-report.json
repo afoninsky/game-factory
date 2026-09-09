@@ -1,0 +1,36 @@
+{
+  "kind": "knellburrow-device-play-smoke",
+  "date": "2026-09-09T14:16:20Z",
+  "device": "192.168.1.72:45373",
+  "package": "com.polarthread.vault_expedition",
+  "scenarios": [
+    "background-pause-and-process-death-preserve-exact-run",
+    "native-touch-and-keyboard-tactical-play",
+    "four-depths-three-upgrades-bellheart-victory",
+    "victory-same-chart-retry",
+    "pressure-permadeath-and-new-expedition-retry"
+  ],
+  "victory": {
+    "seed": 1,
+    "turns": 312,
+    "stats": {
+      "turns": 312,
+      "floorsCleared": 4,
+      "kills": 19,
+      "damageDealt": 122,
+      "damageTaken": 32,
+      "pulses": 12,
+      "guards": 9,
+      "salvesUsed": 2,
+      "shards": 11,
+      "upgrades": 3
+    }
+  },
+  "defeat": {
+    "turns": 193,
+    "cause": "pressure"
+  },
+  "passed": true,
+  "completedAt": "2026-09-09T14:19:10Z",
+  "driverNote": "Final result phase continued after correcting the measured retry-button coordinate; all actions used normal touch/keyboard input."
+}

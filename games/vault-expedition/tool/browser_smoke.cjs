@@ -8,9 +8,10 @@ const policyFile = path.resolve(process.argv[3] || '.gf/policy-report.json');
 const url = process.argv[4] || 'http://192.168.1.110:43198/';
 const keys = {'move:0,1':'ArrowDown','move:0,-1':'ArrowUp','move:1,0':'ArrowRight','move:-1,0':'ArrowLeft',guard:'Space',pulse:'q',heal:'h',interact:'e'};
 const upgrades = {damage:'Grave Edge',hp:'Deep Breath',pulse:'Clear Tone',guard:'Iron Refrain',healing:'Rich Salve',pressure:'Stillness Room'};
+let browser;
 (async()=>{
 fs.mkdirSync(output,{recursive:true});
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 const page=await browser.newPage({viewport:{width:412,height:892},deviceScaleFactor:1});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const results={kind:'knellburrow-browser-smoke',date:new Date().toISOString(),url,viewport:{width:412,height:892},scenarios:[],screenshots:[],errors};
@@ -56,4 +57,4 @@ for(const size of [{width:320,height:568},{width:800,height:360}]){
 }
 assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'browser-report.json'),JSON.stringify(results,null,2)+'\n');
 console.log(JSON.stringify({passed:true,scenarios:results.scenarios,victory:results.victory,screenshots:results.screenshots},null,2));await browser.close();
-})().catch(e=>{console.error(e);process.exit(1);});
+})().catch(async e=>{console.error(e);if(browser) await browser.close();process.exitCode=1;});

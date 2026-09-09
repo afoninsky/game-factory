@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "kind": "knellburrow-technical-verification",
+  "game": "vault-expedition",
+  "verifiedAt": "2026-09-09T14:21:16Z",
+  "result": "PASS",
+  "ownerPlayed": false,
+  "playerExperience": "unknown",
+  "androidDisposition": null,
+  "publishingAuthorized": false,
+  "productCommit": "3544f2e",
+  "checkGame": {
+    "result": "PASS",
+    "tests": 23,
+    "analysis": "No issues found",
+    "formatting": "PASS",
+    "evidence": {
+      "path": "games/vault-expedition/docs/evidence/check-game.log",
+      "sha256": "25754aaeb650629ae5918893c22df920cbf5c587593901253a579d60d701a287"
+    }
+  },
+  "policyEvidence": {
+    "path": "games/vault-expedition/docs/evidence/policy-report.json",
+    "sha256": "4003da7d80ffff14a85ddb493ca180b3c5945986896e69a2a48138b34945b094"
+  },
+  "preview": {
+    "archiveSourceCurrent": true,
+    "artifact": {
+      "health": "verified",
+      "path": "/home/codex/projects/games-factory-vault-expedition/.gf/artifacts/vault-expedition/1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2/web/web-release.tar.gz",
+      "sha256": "84a44caabc7a9c3a93771cef75bd3bea5394f6e18893fdc090be42edafa9fc32"
+    },
+    "bindAddress": "192.168.1.110",
+    "checks": {
+      "flutterRuntime": "passed",
+      "http": "passed"
+    },
+    "container": {
+      "contentRoot": "/home/codex/projects/games-factory/.git/games-factory/previews/vault-expedition/content/84a44caabc7a9c3a93771cef75bd3bea5394f6e18893fdc090be42edafa9fc32/web",
+      "image": "nginxinc/nginx-unprivileged:1.30.4-alpine@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83",
+      "name": "games-factory-preview-vault-expedition",
+      "present": true,
+      "running": true
+    },
+    "currentProductSourceSha256": "30a324b0e6b597338d9be76d593994f9cec788ac7ff7a55728466d5e4b15271b",
+    "currentSourceSha256": "1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2",
+    "game": "vault-expedition",
+    "health": "healthy",
+    "port": 43198,
+    "productSourceSha256": "30a324b0e6b597338d9be76d593994f9cec788ac7ff7a55728466d5e4b15271b",
+    "schemaVersion": 1,
+    "sourceCurrent": true,
+    "sourceSha256": "1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2",
+    "startedAt": "2026-09-09T14:13:44Z",
+    "state": "running",
+    "url": "http://192.168.1.110:43198/"
+  },
+  "browser": {
+    "result": "PASS",
+    "evidence": {
+      "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+      "sha256": "dedf4fdb9458179990d0d68020ff0339da019f3cf0d84447b3f06c9b75694c55"
+    },
+    "scenarios": [
+      "title-chart-first-run-guide-start",
+      "pause-rejects-input-and-cold-reload-preserves-exact-turn",
+      "four-depths-three-upgrades-bellheart-victory-through-normal-controls",
+      "permadeath-pressure-loss-and-same-chart-retry",
+      "settings-persist-across-cold-reload"
+    ],
+    "victory": {
+      "seed": 1,
+      "turns": 312,
+      "stats": {
+        "turns": 312,
+        "floorsCleared": 4,
+        "kills": 19,
+        "damageDealt": 122,
+        "damageTaken": 32,
+        "pulses": 12,
+        "guards": 9,
+        "salvesUsed": 2,
+        "shards": 11,
+        "upgrades": 3
+      }
+    },
+    "errors": []
+  },
+  "android": {
+    "result": "PASS",
+    "device": "Pixel 7a / Android 17 API 37",
+    "display": "1080x2400 / 420dpi / font scale1.15 (existing setting preserved)",
+    "evidence": {
+      "path": "games/vault-expedition/docs/evidence/android/device-play-report.json",
+      "sha256": "e3518458d309eacff778bb3bd792575349b3a7e60380c0fff784f0955d157eb6"
+    },
+    "scenarios": [
+      "background-pause-and-process-death-preserve-exact-run",
+      "native-touch-and-keyboard-tactical-play",
+      "four-depths-three-upgrades-bellheart-victory",
+      "victory-same-chart-retry",
+      "pressure-permadeath-and-new-expedition-retry"
+    ],
+    "buildLog": {
+      "path": ".gf/android-input-build.log",
+      "sha256": "5af27912a3036e077b3256349225aa1537eb03cef07171533f35a723ff04c42d"
+    },
+    "qualification": {
+      "path": "games/vault-expedition/docs/evidence/android/host-qualification.json",
+      "sha256": "a2cdcb7922695074ce066d01072c46dcb8eb7ae18eebae65c30231086e6921f6"
+    },
+    "independentInspection": {
+      "path": "games/vault-expedition/docs/evidence/android/independent-apk-inspection.json",
+      "sha256": "74c3f3efa88f497f80a2fba2ca01255827c396a86e22895ee5bc44626e443dad"
+    },
+    "artifact": ".gf/artifacts/vault-expedition/1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2/android/app-debug.apk",
+    "artifactSha256": "045d599dec733b3491b709057e08951775ac2af76526430f53632d321f3a0a1e",
+    "note": "Technical agent exercise with normal touch and WASD input. No owner acceptance. Final metadata-only source snapshot will be rebuilt and qualified separately under .gf."
+  },
+  "assets": {
+    "path": "games/vault-expedition/docs/evidence/asset-provenance.json",
+    "sha256": "7d1e94f1827b1598de222d8628ad9d8162c6918aff8cf173b992426129b3fd1b"
+  },
+  "toolingChecks": {
+    "provenance": "delegated workflow agent reported tool exit results; principal independently inspected diff and exercised the real delegated import/progress path",
+    "passed": [
+      "tool/tests/gf-workflow-test.sh",
+      "tool/tests/gf-release-test.sh --focus delegated-authority",
+      "bash syntax and touched JSON schema checks"
+    ],
+    "notCompleted": "Optional full legacy gf-release-test.sh reached executor time limit (143) after about16minutes without failure output. Focused changed-path tests passed."
+  },
+  "limitations": [
+    "Enjoyment, first-time comprehension, voluntary replay, retention, and session length require owner or target-player observation.",
+    "Only the configured Pixel was physically exercised. Small browser layouts scroll when needed; widget tests cover text scale1.3.",
+    "First injected Android DPAD navigation can leave touch mode before delivery to Flutter; native replay used advertised WASD controls and touch. Browser/widget arrow mappings passed.",
+    "No signing, Play, AAB, monetization, store submission, or production release work was performed."
+  ]
+}

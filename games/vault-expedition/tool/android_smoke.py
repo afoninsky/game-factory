@@ -68,7 +68,8 @@ try:
         capture('title')
         tap(540,1534)  # Continue, verified native title geometry.
     capture('start')
-    codes = {'move:0,1':20,'move:0,-1':19,'move:1,0':22,'move:-1,0':21,'guard':62,'pulse':45,'heal':36,'interact':33}
+    # WASD avoids Android's first injected D-pad navigation entering focus mode.
+    codes = {'move:0,1':47,'move:0,-1':51,'move:1,0':32,'move:-1,0':29,'guard':62,'pulse':45,'heal':36,'interact':33}
     if QUICK:
         actions = ['guard']*8+['pulse']+['guard']*36
     else:
@@ -114,7 +115,7 @@ try:
         report['victory'] = {'seed':1,'turns':victory['turn'],'stats':victory['stats']}
         capture('victory')
         report['scenarios'].append('four-depths-three-upgrades-bellheart-victory')
-        tap(540,1635)  # Retry this chart on the victory result.
+        tap(540,1870)  # Retry this chart on the victory result.
         assert save()['run']['turn'] == 0
     for count in range(250):
         if save()['run']['status'] == 'lost':
