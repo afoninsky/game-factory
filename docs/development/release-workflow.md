@@ -387,8 +387,8 @@ the other merely to preserve a linear checklist.
 
 ## Capability profiles
 
-Each game declares the smallest truthful capability profile. Route Forge uses
-`local_only_no_sdk`: no account, network service, ads, billing, analytics,
+Each game declares the smallest truthful capability profile. A game using
+`local_only_no_sdk` has no account, network service, ads, billing, analytics,
 attribution, remote configuration, or personal-data collection. Ads, billing,
 network, account, analytics, or child-directed SDK behavior are opt-in
 capabilities with their own adapters, inventory, failure-path tests, declarations,

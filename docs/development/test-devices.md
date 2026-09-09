@@ -32,10 +32,10 @@ endpoints, SDK roots, and artifact roots are not production escape hatches.
 ```bash
 ./tool/gf device status
 ./tool/gf device status review
-./tool/gf device install route-puzzle
-./tool/gf device smoke route-puzzle
-./tool/gf device review route-puzzle
-./tool/gf device review route-puzzle \
+./tool/gf device install <slug>
+./tool/gf device smoke <slug>
+./tool/gf device review <slug>
+./tool/gf device review <slug> \
   --artifact /absolute/path/to/app-debug.apk
 ```
 
@@ -148,7 +148,7 @@ then qualify the exact signed candidate:
 
 ```bash
 ./tool/gf runtime-smoke-16k bootstrap
-./tool/gf runtime-smoke-16k run route-puzzle \
+./tool/gf runtime-smoke-16k run <slug> \
   --artifact /absolute/path/to/app-release.aab
 ```
 
@@ -166,7 +166,7 @@ After closed activation, the release orchestrator may download the exact
 Play-generated universal APK and run the same path as delivery diagnostics:
 
 ```bash
-./tool/gf runtime-smoke-16k run-apk route-puzzle \
+./tool/gf runtime-smoke-16k run-apk <slug> \
   --artifact /absolute/path/to/play-generated/universal.apk
 ```
 

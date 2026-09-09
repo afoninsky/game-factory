@@ -24,7 +24,7 @@ environment:
   sdk: ^3.13.2
 
 workspace:
-  - games/route-puzzle
+  - games/river-path
   - framework/core
   - games/stone-path
 EOF
@@ -101,7 +101,7 @@ mapfile -t workspace_members < <(
   sed -n 's/^  - \(.*\)$/\1/p' "$fixture_one/pubspec.yaml"
 )
 [[ "${workspace_members[*]}" == \
-  'framework/core games/moon-path games/route-puzzle games/stone-path' ]]
+  'framework/core games/moon-path games/river-path games/stone-path' ]]
 
 pubspec_before="$(sha256sum "$fixture_one/pubspec.yaml" | awk '{print $1}')"
 if GF_GAME_VERIFY_TEST_SENTINEL="$test_sentinel" GF_GAME_REPO_ROOT="$fixture_one" \

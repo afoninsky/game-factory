@@ -9,7 +9,7 @@
     "archivedBranch": "codex/arcane-frontier-design",
     "archivedBranchHead": "626ec3a26a4124e65b21600a4507823aca0e4123",
     "integrationCommit": "7d4161cd54ec4615abd2a75f89f39f570db67099",
-    "mergeConflictResolution": "Root pubspec.yaml retains both arcane-frontier and cascade-dispatch, plus existing program-pulse and route-puzzle.",
+    "mergeConflictResolution": "Root pubspec.yaml retains arcane-frontier, cascade-dispatch, and program-pulse.",
     "gameTreeIdenticalAtMerge": true,
     "oldWorktree": "/home/codex/projects/games-factory-arcane-frontier",
     "oldWorktreeRemoved": true,

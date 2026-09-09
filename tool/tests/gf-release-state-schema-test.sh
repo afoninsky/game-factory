@@ -4,7 +4,6 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 schema="$repo_root/schemas/release-state.schema.json"
 direct_state="$repo_root/games/program-pulse/docs/releases/0.1.1/release-state.json"
-diagnostic_state="$repo_root/games/route-puzzle/docs/releases/0.1.2/release-state.json"
 
 fail() {
   echo "FAIL: $*" >&2
@@ -45,15 +44,5 @@ jq -e '
   .external.closedTrack.status == "completed"
 ' "$direct_state" >/dev/null ||
   fail "canonical direct-closed evidence no longer matches the direct alternative"
-
-jq -e '
-  .state == "CLOSED_TEST_STARTED" and
-  .external.internalTrack.status == "completed" and
-  .external.generatedApks.status == "verified" and
-  .external.generatedApks.runtimeStatus == "passed" and
-  .external.closedTrack.name == "alpha" and
-  .external.closedTrack.status == "completed"
-' "$diagnostic_state" >/dev/null ||
-  fail "canonical internal diagnostic evidence no longer matches its alternative"
 
 echo "release-state schema direct-closed alternatives: PASS"

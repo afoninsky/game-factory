@@ -160,6 +160,18 @@ jq '
   .state = "CLOSED_TEST_PREPARED" |
   .currentHumanDecision = null |
   .humanAssist = [] |
+  .automationContract.active = true |
+  .automationContract.allowedActions = [
+    "build_sign_and_qualify_candidate",
+    "update_play_listing",
+    "submit_evidence_derived_test_declarations",
+    "record_observed_console_readiness",
+    "upload_internal",
+    "verify_play_generated_apks",
+    "assign_configured_tester_group",
+    "start_closed_test",
+    "monitor_internal_and_closed_tracks"
+  ] |
   .automationContract.package = "com.polarthread.legacygame" |
   .automationContract.productProfile.appName = "Legacy Game" |
   .automationContract.productProfile.supportEmail = "play@example.com" |
@@ -175,7 +187,7 @@ jq '
     internalTrack:{name:"internal",status:"completed",versionCode:4},
     closedTrack:{name:"alpha",status:"draft",versionCode:4}
   }
-' "$repo_root/games/route-puzzle/docs/releases/0.1.0/release-state.json" > \
+' "$repo_root/games/program-pulse/docs/releases/0.1.0/release-state.json" > \
   "$fixture/games/legacy-game/docs/releases/0.9.0/release-state.json"
 
 cat > "$fixture/games/test-game/publishing/play/store.json" <<'EOF'
@@ -226,6 +238,18 @@ jq '
   .schemaVersion = 2 |
   .state = "MVP_FROZEN" |
   .humanAssist = [] |
+  .automationContract.active = true |
+  .automationContract.allowedActions = [
+    "build_sign_and_qualify_candidate",
+    "update_play_listing",
+    "submit_evidence_derived_test_declarations",
+    "record_observed_console_readiness",
+    "upload_internal",
+    "verify_play_generated_apks",
+    "assign_configured_tester_group",
+    "start_closed_test",
+    "monitor_internal_and_closed_tracks"
+  ] |
   .automationContract.package = "com.polarthread.testgame" |
   .automationContract.productProfile.appName = "Test Game" |
   .automationContract.productProfile.supportEmail = "play@example.com" |
@@ -235,7 +259,7 @@ jq '
   .evidence = {designDecision:null,prototypeReview:null,
     prototypeDisposition:null,candidateReview:null} |
   .external = {appStatus: "draft", playAppId: "123456789"}
-' "$repo_root/games/route-puzzle/docs/releases/0.1.0/release-state.json" > \
+' "$repo_root/games/program-pulse/docs/releases/0.1.0/release-state.json" > \
   "$fixture/games/test-game/docs/releases/1.2.3/release-state.json"
 
 create_product_evidence() {
@@ -1013,7 +1037,7 @@ assert_fails 'GF_RELEASE_REPO_ROOT must be the isolated release test root' \
 assert_fails 'release test hooks require an isolated GF_RELEASE_REPO_ROOT' \
   env GF_RELEASE_TOOLS_TEST_SENTINEL="$test_sentinel" \
   GF_RELEASE_TEST_INSPECTION_JSON='{"forged":true}' \
-  "$release_tool" status route-puzzle --json
+  "$release_tool" status program-pulse --json
 
 run_release() {
   GF_RELEASE_TOOLS_TEST_SENTINEL="$test_sentinel" \
@@ -1805,7 +1829,7 @@ assert_fails 'accepted prototype lacks an exact content-bound owner disposition 
   fail 'mutable device evidence rejection changed release state'
 chmod 0444 "$fixture/$legacy_raw_evidence"
 
-# Historical Route Forge-style migrations may have a truthful retrospective
+# Historical migrations may have a truthful retrospective
 # agent review dated after the already-recorded owner decision. Raw legacy
 # device evidence identifies that one-time migration; native/structured
 # handoffs remain subject to strict review -> device capture -> decision order.

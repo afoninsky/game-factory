@@ -94,60 +94,6 @@
         }
       ]
     },
-    "route-puzzle": {
-      "version": 1,
-      "coverage": "launch-play-result-replay",
-      "steps": [
-        {
-          "id": "launch-ready",
-          "phase": "launch",
-          "action": "assert-semantic",
-          "value": "Route Forge game ready",
-          "timeoutSeconds": 30
-        },
-        {
-          "id": "start-tutorial",
-          "phase": "play",
-          "action": "tap-semantic",
-          "value": "Try the route",
-          "waitFor": "Choose the straight piece",
-          "timeoutSeconds": 20
-        },
-        {
-          "id": "select-tutorial-piece",
-          "phase": "play",
-          "action": "tap-semantic",
-          "value": "Straight route piece 1",
-          "waitFor": "Rotate if needed",
-          "timeoutSeconds": 20
-        },
-        {
-          "id": "place-tutorial-piece",
-          "phase": "result",
-          "action": "tap-normalized",
-          "xPermille": 500,
-          "yPermille": 450,
-          "waitFor": "Route complete",
-          "timeoutSeconds": 20
-        },
-        {
-          "id": "replay-tutorial",
-          "phase": "replay",
-          "action": "tap-semantic",
-          "value": "Replay tutorial",
-          "waitFor": "Try the route",
-          "timeoutSeconds": 20
-        },
-        {
-          "id": "resume-replayed-tutorial",
-          "phase": "replay",
-          "action": "tap-semantic",
-          "value": "Try the route",
-          "waitFor": "Choose the straight piece",
-          "timeoutSeconds": 20
-        }
-      ]
-    },
     "program-pulse": {
       "version": 1,
       "coverage": "launch-play-result-replay",

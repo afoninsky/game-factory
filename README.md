@@ -22,16 +22,17 @@ the reproducible command-line workflow.
 ./tool/gf release init <slug>
 ./tool/gf deps
 ./tool/gf tooling-test
-./tool/gf verify route-puzzle --profile prototype \
+./tool/gf verify <slug> --profile prototype \
   --review /absolute/path/to/independent-prototype-assessment.json
-./tool/gf check route-puzzle
-./tool/gf build route-puzzle android
-./tool/gf device review route-puzzle
-./tool/gf release doctor route-puzzle --profile closed-test
-./tool/gf release status route-puzzle
-./tool/gf verify route-puzzle --profile candidate \
+./tool/gf check <slug>
+./tool/gf build <slug> android
+./tool/gf device review <slug>
+./tool/gf release doctor <slug> --profile closed-test
+./tool/gf release status <slug>
+./tool/gf verify <slug> --profile candidate \
   --review /absolute/path/to/independent-candidate-assessment.json
-./tool/gf deliver route-puzzle 0.1.2
+./tool/gf deliver <slug> <version>
+./tool/gf release advance <slug> --until closed-testing
 ./tool/gf google config
 ./tool/gf google doctor
 ```
@@ -80,9 +81,8 @@ See [the toolchain guide](docs/development/toolchain.md),
 [ADR 0001](docs/architecture/decisions/0001-use-flutter-and-flame.md), and
 [ADR 0004](docs/architecture/decisions/0004-compose-game-development-and-delivery-skills.md).
 
-Route Forge is the first permanent game. Candidate provenance, last-verified
-Play tracks, assistance, external waits, and the next release action are
-volatile; read them from
+Candidate provenance, last-verified Play tracks, assistance, external waits,
+and the next release action are volatile; read them from
 `games/<slug>/docs/releases/<version>/release-state.json` through
 `./tool/gf release status <slug>`, not from this overview. Mutations revalidate
 the relevant live external state rather than trusting an old observation.

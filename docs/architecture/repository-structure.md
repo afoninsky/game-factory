@@ -295,8 +295,8 @@ The top-level ownership model remains the same. Engine-specific build infrastruc
 
 ## Vertical-slice result and next seam
 
-The first vertical slice now includes real gameplay, a killed prototype, the
-accepted Route Forge successor, permanent Play identity, isolated signing,
+The first vertical slice now includes real gameplay, a killed prototype, an
+accepted successor, permanent Play identity, isolated signing,
 internal upload, and a prepared closed track. It proved the Flutter/Flame,
 Kubernetes, physical-device, signing, and Android Publisher seams, while also
 showing that copied release state and per-mutation human gates do not scale.
