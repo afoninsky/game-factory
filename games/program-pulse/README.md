@@ -58,6 +58,14 @@ board reserves the system inset and HUD area above its destination tables.
 Targets show full-color dishes, stack shared orders, and mark delivery with a
 check. Pause and result overlays hide the obscured board from accessibility.
 
+The cosmetic review revision uses quiet warm tiles, enamel turntables with
+directional arrows, and consistent intact/cracked plate marks. Home keeps its
+three equal-sized buttons with Play emphasized; submenu headings clear the
+awning. Pause and results share cream panels, with the final score emphasized
+above the existing local leaderboard. Score displays fit constrained widths
+while preserving their complete semantic labels. Rules, timing, input geometry,
+food identities, audio, and platform behavior are unchanged.
+
 The original music uses aligned sixteen-second 120 BPM stems with soft chord
 and brush textures. Each decoded mono stem is 705,600 bytes. Music continues
 across kitchen clears; settings and lifecycle still control it independently

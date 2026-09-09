@@ -167,11 +167,27 @@ final class _StartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget menuButton(Key key, String label, VoidCallback action) {
+    Widget menuButton(
+      Key key,
+      String label,
+      VoidCallback action, {
+      bool primary = false,
+    }) {
       return SizedBox(
         width: 300,
         height: 60,
-        child: FilledButton(key: key, onPressed: action, child: Text(label)),
+        child: FilledButton(
+          key: key,
+          onPressed: action,
+          style: primary
+              ? null
+              : FilledButton.styleFrom(
+                  backgroundColor: KitchenColors.paper,
+                  foregroundColor: KitchenColors.woodDark,
+                  side: const BorderSide(color: KitchenColors.wood, width: 1.5),
+                ),
+          child: Text(label),
+        ),
       );
     }
 
@@ -197,8 +213,8 @@ final class _StartScreen extends StatelessWidget {
                           key: const Key('game-title'),
                           style: Theme.of(context).textTheme.headlineLarge
                               ?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -1.8,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.6,
                                 color: KitchenColors.ink,
                               ),
                         ),
@@ -213,7 +229,12 @@ final class _StartScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: compact ? 20 : 30),
-                      menuButton(const Key('play-button'), 'PLAY', onPlay),
+                      menuButton(
+                        const Key('play-button'),
+                        'PLAY',
+                        onPlay,
+                        primary: true,
+                      ),
                       const SizedBox(height: 12),
                       menuButton(
                         const Key('difficulty-button'),
@@ -290,8 +311,8 @@ final class _MenuPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = KitchenColors.tile);
     final tile = Paint()
-      ..color = Colors.white.withAlpha(55)
-      ..strokeWidth = 1.2;
+      ..color = KitchenColors.grout
+      ..strokeWidth = 1;
     for (var x = 0.0; x < size.width; x += 44) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), tile);
     }
@@ -1073,23 +1094,31 @@ final class _GameHud extends StatelessWidget {
           label: 'Pause kitchen',
           onTap: onPause,
         ),
-        const Spacer(),
-        Semantics(
-          label: '${session.score} points',
-          child: ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: _hudDecoration,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                child: Text(
-                  '${session.score}',
-                  key: const Key('score'),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: KitchenColors.ink,
+        const SizedBox(width: 8),
+        Expanded(
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Semantics(
+              label: '${session.score} points',
+              child: ExcludeSemantics(
+                child: DecoratedBox(
+                  decoration: _hudDecoration,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${session.score}',
+                        key: const Key('score'),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: KitchenColors.ink,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1138,7 +1167,7 @@ final class _GameHud extends StatelessWidget {
               child: SizedBox(
                 height: 48,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
@@ -1147,14 +1176,13 @@ final class _GameHud extends StatelessWidget {
                         index < session.maximumPlates;
                         index += 1
                       )
-                        Icon(
-                          index < session.platesRemaining
-                              ? Icons.dinner_dining_rounded
-                              : Icons.heart_broken_rounded,
-                          size: session.maximumPlates > 3 ? 17 : 22,
-                          color: index < session.platesRemaining
-                              ? KitchenColors.tomato
-                              : KitchenColors.beltDark.withAlpha(100),
+                        SizedBox.square(
+                          dimension: 20,
+                          child: CustomPaint(
+                            painter: _PlatePainter(
+                              intact: index < session.platesRemaining,
+                            ),
+                          ),
                         ),
                     ],
                   ),
@@ -1166,6 +1194,45 @@ final class _GameHud extends StatelessWidget {
       ],
     );
   }
+}
+
+final class _PlatePainter extends CustomPainter {
+  const _PlatePainter({required this.intact});
+
+  final bool intact;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide * .4;
+    final outline = Paint()
+      ..color = intact ? KitchenColors.mintDark : KitchenColors.muted
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()..color = intact ? KitchenColors.paper : KitchenColors.cream,
+    );
+    canvas.drawCircle(center, radius, outline);
+    if (intact) {
+      canvas.drawCircle(center, radius * .62, outline..strokeWidth = 1);
+    } else {
+      canvas.drawPath(
+        Path()
+          ..moveTo(center.dx + 1, center.dy - radius)
+          ..lineTo(center.dx - 3, center.dy - 1)
+          ..lineTo(center.dx + 3, center.dy + 1)
+          ..lineTo(center.dx - 1, center.dy + radius),
+        outline,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PlatePainter oldDelegate) => intact != oldDelegate.intact;
 }
 
 const BoxDecoration _hudDecoration = BoxDecoration(
@@ -1479,6 +1546,14 @@ final class _TurntableCue extends StatelessWidget {
   }
 }
 
+const BoxDecoration _menuPanelDecoration = BoxDecoration(
+  color: KitchenColors.paper,
+  borderRadius: BorderRadius.all(Radius.circular(28)),
+  boxShadow: <BoxShadow>[
+    BoxShadow(color: Color(0x286C4034), blurRadius: 16, offset: Offset(0, 6)),
+  ],
+);
+
 final class _PauseOverlay extends StatelessWidget {
   const _PauseOverlay({
     required this.onResume,
@@ -1498,64 +1573,58 @@ final class _PauseOverlay extends StatelessWidget {
       child: ColoredBox(
         color: KitchenColors.ink.withAlpha(205),
         child: SafeArea(
-          minimum: const EdgeInsets.all(28),
+          minimum: const EdgeInsets.all(20),
           child: Center(
             child: SingleChildScrollView(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 300),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      'KITCHEN PAUSED',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(color: Colors.white),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        key: const Key('resume-button'),
-                        onPressed: onResume,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: const Text('RESUME'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        key: const Key('restart-button'),
-                        onPressed: onRestart,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white70),
+                constraints: const BoxConstraints(maxWidth: 352),
+                child: DecoratedBox(
+                  decoration: _menuPanelDecoration,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          'KITCHEN PAUSED',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineMedium,
                         ),
-                        child: const Text('RESTART'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: onSettings,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white70),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            key: const Key('resume-button'),
+                            onPressed: onResume,
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: const Text('RESUME'),
+                          ),
                         ),
-                        child: const Text('SETTINGS'),
-                      ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            key: const Key('restart-button'),
+                            onPressed: onRestart,
+                            child: const Text('RESTART'),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: onSettings,
+                            child: const Text('SETTINGS'),
+                          ),
+                        ),
+                        TextButton(
+                          key: const Key('home-button'),
+                          onPressed: onHome,
+                          child: const Text('HOME'),
+                        ),
+                      ],
                     ),
-                    TextButton(
-                      key: const Key('home-button'),
-                      onPressed: onHome,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                      ),
-                      child: const Text('HOME'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -1595,21 +1664,12 @@ final class _GameOverOverlay extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: KitchenColors.paper,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
+                  decoration: _menuPanelDecoration,
                   child: Padding(
                     padding: const EdgeInsets.all(26),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        const Icon(
-                          Icons.dinner_dining_rounded,
-                          size: 58,
-                          color: KitchenColors.tomato,
-                        ),
-                        const SizedBox(height: 10),
                         Text(
                           'SHIFT OVER',
                           style: Theme.of(context).textTheme.headlineMedium,
@@ -1621,9 +1681,35 @@ final class _GameOverOverlay extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(color: KitchenColors.mintDark),
                         ),
-                        const SizedBox(height: 8),
-                        Text('$score points'),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 18),
+                        Semantics(
+                          label: '$score points',
+                          child: ExcludeSemantics(
+                            child: Column(
+                              children: <Widget>[
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '$score',
+                                    key: const Key('final-score'),
+                                    style: const TextStyle(
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -1,
+                                      color: KitchenColors.ink,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  'POINTS',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
                         Semantics(
                           label: 'Top scores: ${topScores.join(', ')}',
                           child: ExcludeSemantics(
@@ -1642,15 +1728,21 @@ final class _GameOverOverlay extends StatelessWidget {
                                   index++
                                 )
                                   SizedBox(
-                                    width: 170,
+                                    width: double.infinity,
                                     child: Row(
                                       children: <Widget>[
                                         Text('${index + 1}.'),
-                                        const Spacer(),
-                                        Text(
-                                          '${topScores[index]}',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerRight,
+                                            child: Text(
+                                              '${topScores[index]}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -1846,7 +1938,7 @@ final class _GameMenuScreen extends StatelessWidget {
         children: <Widget>[
           const Positioned.fill(child: CustomPaint(painter: _MenuPainter())),
           SafeArea(
-            minimum: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+            minimum: const EdgeInsets.fromLTRB(18, 46, 18, 18),
             child: Column(
               children: <Widget>[
                 Row(
