@@ -17,7 +17,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Start first shift",
-          "waitFor": "Tap the glowing A",
+          "waitFor": "Tap glowing A",
           "timeoutSeconds": 20
         },
         {
@@ -25,7 +25,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Suitcase A, row 1, column 1, arrow left",
-          "waitFor": "A is blocked",
+          "waitFor": "Move C aside to free A",
           "timeoutSeconds": 20
         },
         {
@@ -33,7 +33,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Suitcase C, row 1, column 2, arrow up",
-          "waitFor": "Now tap A",
+          "waitFor": "Send A",
           "timeoutSeconds": 20
         },
         {

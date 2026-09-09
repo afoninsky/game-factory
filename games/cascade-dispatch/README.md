@@ -21,8 +21,8 @@ number of parcels.
 - `lib/game/dispatch_rules.dart`: deterministic rules, bounded generator, search.
 - `lib/game/dispatch_session.dart`: replayable action history, recovery, and
   serialized local saves. Android uses private preferences; web uses localStorage.
-- `lib/game/dispatch_board.dart`: original Flame suitcase rendering and brief
-  delivery/rejection feedback. Flutter widgets own semantic hit targets and UI.
+- `lib/game/dispatch_board.dart`: original Flame airport/suitcase rendering and
+  connected collection, holding and boarding feedback. Flutter widgets own semantic hit targets and UI.
 - Android and browser feedback use original local PCM effects and a quiet looping
   melody, with independent toggles and background suspension. Android uses view
   haptics; the browser requests vibration only where supported. Audio failures
@@ -63,9 +63,20 @@ bundled Nunito. Nine local
 sound effects and a four-phrase music loop are reproducible from
 `tool/make_audio.py`. See `docs/assets.md` for provenance and licensing.
 
-The default portrait screen is an edge-to-edge baggage scene: the order strip,
-guidance, holding slots, Undo, and Restart float over the full safe canvas while
-the board spans its width. Compact, landscape, and large-text layouts scroll
-without hiding recovery controls. Restart asks for confirmation only when it
-would discard an active shift. Settings and help are dismissible sheets;
-progress never depends on animation or sound.
+The portrait game is one continuous airport apron. A collection conveyor follows
+the arrow-grid perimeter, three independent holding pockets connect to the
+loading trunk, and fixed A/B/C aircraft receive matching suitcases. The complete
+loading manifest advances on each visible arrival. Every cascade retains and
+animates the identities of previously held bags. A bounded journey temporarily
+disables further bag taps; Undo, Restart and settings remain available. Reduced
+motion immediately presents the committed state; backgrounding cancels travel
+and restores the correct state. Rules and saves never depend on animation.
+
+`dispatch_scene_layout.dart` shares geometry between Flame and semantic targets;
+`dispatch_transfer.dart` derives ordered presentation identities from the atomic
+before/after states. Flutter keeps the manifest text scalable, with a taller
+layout for large text. Standard portrait play fits without scrolling; compact,
+landscape and large-text screens have a deliberate scroll fallback. The welcome
+appears over the airport and three real guided moves demonstrate a delivery,
+holding a blocker, then the waiting bag joining a cascade. Owner-reviewable
+redesign criteria are located by `docs/design/airport-redesign.md`.
