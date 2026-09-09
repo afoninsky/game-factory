@@ -223,6 +223,7 @@ class _ExpeditionHomeState extends State<ExpeditionHome>
 
   void _act(ActionResult Function(KnellburrowGame) action) {
     if (_screen != _Screen.playing || _run == null) return;
+    _focusControls();
     final result = action(_run!);
     if (!result.accepted) {
       setState(

@@ -110,6 +110,40 @@ void main() {
     expect(find.text('T0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('touch movement hands keyboard direction back to gameplay', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final services = MemoryGameServices();
+    await tester.pumpWidget(
+      VaultExpeditionApp(services: services, initialSeed: 1),
+    );
+    await frames(tester);
+    await start(tester);
+    for (final label in [
+      'Move south',
+      'Move south',
+      'Move east',
+      'Move east',
+    ]) {
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == label,
+        ),
+      );
+      await frames(tester);
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await frames(tester);
+    final saved = jsonDecode((await services.load())!) as Map<String, dynamic>;
+    expect(saved['run']['turn'], 5);
+    expect(saved['run']['player']['position'], {'x': 2, 'y': 3});
+    expect(saved['run']['player']['hp'], 18);
+  });
+
   testWidgets('valid JSON with impossible saved position recovers safely', (
     tester,
   ) async {
