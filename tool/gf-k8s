@@ -410,6 +410,9 @@ return_build_artifact() {
   mkdir -p "$artifacts_root/$game"
   atomic_write_text "$artifacts_root/$game/latest-$platform" \
     "${destination#"$repo_root"/}"
+  if [[ "$platform" == web ]]; then
+    "$repo_root/tool/gf-catalogue-record" artifact "$game" web "$destination"
+  fi
   printf '%s\n' "$destination"
 }
 

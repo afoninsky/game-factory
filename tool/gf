@@ -12,6 +12,7 @@ preview_tool="$repo_root/tool/gf-preview"
 browser_tool="$repo_root/tool/gf-browser"
 workflow_tool="$repo_root/tool/gf-workflow"
 knowledge_tool="$repo_root/tool/gf-knowledge"
+catalogue_record_tool="$repo_root/tool/gf-catalogue-record"
 device_config="$repo_root/config/test-devices.yaml"
 device_config_section="default_android"
 device_artifact_root="$repo_root/.gf/artifacts"
@@ -260,6 +261,7 @@ bind_worktree_game() {
     chmod 0600 "$temporary"
     mv -f -- "$temporary" "$marker"
   fi
+  "$catalogue_record_tool" bind "$game"
   printf 'worktree-game: %s\n' "$game"
 }
 
@@ -1164,6 +1166,7 @@ write_device_artifact_qualification() {
     ' > "$temporary"
   chmod 0444 "$temporary"
   mv -f -- "$temporary" "$receipt"
+  "$catalogue_record_tool" artifact "$game" android "$artifact"
 }
 
 validate_device_artifact() {
