@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../game/dispatch_board.dart';
 import '../game/dispatch_rules.dart';
 import '../game/dispatch_session.dart';
+import '../game/dispatch_scene_layout.dart';
 import 'dispatch_theme.dart';
 
 class DispatchScreen extends StatefulWidget {
@@ -39,6 +40,7 @@ class _DispatchScreenState extends State<DispatchScreen>
     final active = state == AppLifecycleState.resumed;
     session.setActive(active);
     game.pressedParcel = null;
+    game.cancelTravel();
     if (active) {
       game.resumeEngine();
     } else {
@@ -56,6 +58,7 @@ class _DispatchScreenState extends State<DispatchScreen>
   @override
   Widget build(BuildContext context) {
     game.reducedMotion = reduceMotion;
+    game.largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
     game.guideParcel = session.tutorialParcel;
     return Scaffold(
       body: DecoratedBox(
@@ -63,12 +66,12 @@ class _DispatchScreenState extends State<DispatchScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xfff9f2e3), Color(0xffe9dcc4)],
+            colors: [DispatchTheme.apron, DispatchTheme.apron],
           ),
         ),
         child: SafeArea(
           child: ListenableBuilder(
-            listenable: session,
+            listenable: Listenable.merge([session, game.presentation]),
             builder: (context, _) {
               game.guideParcel = session.tutorialParcel;
               if (!session.ready) {
@@ -79,9 +82,24 @@ class _DispatchScreenState extends State<DispatchScreen>
                 explicitChildNodes: true,
                 label: 'Cascade Dispatch game ready',
                 child: LayoutBuilder(
-                  builder: (context, constraints) => session.welcomed
-                      ? _gameSurface(constraints)
-                      : _welcome(constraints),
+                  builder: (context, constraints) => Stack(
+                    children: [
+                      ExcludeSemantics(
+                        excluding: !session.welcomed,
+                        child: IgnorePointer(
+                          ignoring: !session.welcomed,
+                          child: _gameSurface(constraints),
+                        ),
+                      ),
+                      if (!session.welcomed)
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: const Color(0xb3203b50),
+                            child: _welcome(constraints),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -95,51 +113,57 @@ class _DispatchScreenState extends State<DispatchScreen>
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
     final adaptiveScroll =
         largeText ||
-        constraints.maxHeight < 640 ||
+        constraints.maxHeight < 740 ||
         constraints.maxWidth > constraints.maxHeight;
-    final surfaceHeight = adaptiveScroll
-        ? math.max(720.0, constraints.maxHeight)
+    final width = math.min(constraints.maxWidth, 460.0);
+    final height = adaptiveScroll
+        ? math.max(largeText ? 1100.0 : 760.0, constraints.maxHeight)
         : constraints.maxHeight;
-    final size = Size(constraints.maxWidth, surfaceHeight);
-    final yardRect = _yardRect(size);
+    final layout = DispatchSceneLayout(
+      Size(width, height),
+      largeText: largeText,
+    );
     final surface = SizedBox(
-      width: size.width,
-      height: size.height,
+      width: width,
+      height: height,
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: ExcludeSemantics(
-              child: CustomPaint(painter: _RunwayPainter()),
+              child: IgnorePointer(child: GameWidget(game: game)),
             ),
           ),
-          Positioned.fromRect(rect: yardRect, child: _yard(yardRect.width)),
-          Positioned(top: 8, left: 10, right: 10, child: _hud()),
+          Positioned.fromRect(
+            rect: layout.yard,
+            child: _yard(layout.yard.size),
+          ),
+          Positioned(top: 0, left: 14, right: 14, child: _hud()),
+          Positioned.fromRect(rect: layout.manifest, child: _manifest()),
           Positioned(
-            top: yardRect.bottom + 8,
-            left: 12,
-            right: 12,
+            top: layout.guidanceY,
+            left: 25,
+            right: 25,
             child: _guidance(),
           ),
-          Positioned(bottom: 10, left: 10, right: 10, child: _dock(largeText)),
+          Positioned(
+            top: layout.bayY - 26,
+            left: width / 2 - 93,
+            width: 186,
+            height: 52,
+            child: Semantics(
+              key: const Key('holding-dock'),
+              label:
+                  'Holding bay, ${session.state.tray.length} of 3 slots occupied. ${session.state.tray.map((id) => session.puzzle.parcels[id].destination.label).join(', ')}',
+              child: const SizedBox.expand(),
+            ),
+          ),
+          Positioned(bottom: 9, left: 18, right: 18, child: _dock(largeText)),
         ],
       ),
     );
-    if (!adaptiveScroll) return surface;
-    return SingleChildScrollView(child: surface);
-  }
-
-  Rect _yardRect(Size size) {
-    const topLimit = 106.0;
-    final bottomLimit = size.height - 190;
-    final available = math.max(250.0, bottomLimit - topLimit);
-    final side = math.min(size.width, available);
-    final breathingRoom = math.max(0.0, available - side);
-    return Rect.fromLTWH(
-      (size.width - side) / 2,
-      topLimit + breathingRoom * .44,
-      side,
-      side,
+    return Align(
+      alignment: Alignment.topCenter,
+      child: adaptiveScroll ? SingleChildScrollView(child: surface) : surface,
     );
   }
 
@@ -148,8 +172,13 @@ class _DispatchScreenState extends State<DispatchScreen>
       child: SingleChildScrollView(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+          child: Container(
+            margin: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            decoration: BoxDecoration(
+              color: const Color(0xfffff8e9),
+              borderRadius: BorderRadius.circular(22),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -183,13 +212,17 @@ class _DispatchScreenState extends State<DispatchScreen>
                   ],
                 ),
                 const SizedBox(height: 12),
-                const _IntroSuitcase(),
-                const SizedBox(height: 16),
+                const Icon(
+                  Icons.flight_takeoff_rounded,
+                  size: 46,
+                  color: DispatchTheme.ink,
+                ),
+                const SizedBox(height: 12),
                 const Text(
-                  'Route every suitcase.',
+                  'Get every bag aboard.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 31,
+                    fontSize: 27,
                     height: 1.05,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -1,
@@ -216,13 +249,13 @@ class _DispatchScreenState extends State<DispatchScreen>
                   number: '2',
                   icon: Icons.airplane_ticket_rounded,
                   title: 'Match the ticket order',
-                  body: 'The highlighted destination must leave next.',
+                  body: 'Bags board A, B or C in the order shown above.',
                 ),
                 const _IntroRule(
                   number: '3',
                   icon: Icons.luggage_rounded,
                   title: 'Keep a holding slot open',
-                  body: 'Early bags wait below. Fill all three and you jam.',
+                  body: 'Early bags park below, then board automatically. Three still waiting? Undo is free.',
                 ),
                 const SizedBox(height: 17),
                 FilledButton.icon(
@@ -245,194 +278,154 @@ class _DispatchScreenState extends State<DispatchScreen>
     );
   }
 
-  Widget _hud() {
-    final remaining = session.puzzle.orders
-        .skip(session.state.delivered)
-        .toList();
-    return Container(
-      key: const Key('delivery-ticket'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 9),
-      decoration: _overlayDecoration(radius: 19),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    children: [
-                      const Text(
-                        'CASCADE DISPATCH',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: DispatchTheme.ink,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'SHIFT ${session.shift + 1}',
-                          style: const TextStyle(
-                            color: Color(0xfffff8e9),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: .6,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '${session.state.delivered}/${session.puzzle.orders.length}',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w900,
-                  color: DispatchTheme.muted,
-                ),
-              ),
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: IconButton(
-                  tooltip: 'How to play',
-                  onPressed: _help,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    visualDensity: VisualDensity.standard,
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                  ),
-                  icon: const Icon(Icons.help_outline_rounded, size: 21),
-                ),
-              ),
-              SizedBox(
-                width: 48,
-                height: 48,
-                child: IconButton(
-                  tooltip: 'Settings',
-                  onPressed: _settings,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    visualDensity: VisualDensity.standard,
-                    tapTargetSize: MaterialTapTargetSize.padded,
-                  ),
-                  icon: const Icon(Icons.tune_rounded, size: 21),
-                ),
-              ),
-            ],
+  Widget _hud() => Row(
+    children: [
+      Expanded(
+        child: Text(
+          'SHIFT ${session.shift + 1}  /  BAGGAGE CREW',
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .6,
           ),
-          const SizedBox(height: 1),
-          Row(
+        ),
+      ),
+      IconButton(
+        tooltip: 'How to play',
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          visualDensity: VisualDensity.standard,
+        ),
+        onPressed: _help,
+        icon: const Icon(Icons.help_outline_rounded, size: 23),
+      ),
+      IconButton(
+        tooltip: 'Settings',
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          visualDensity: VisualDensity.standard,
+        ),
+        onPressed: _settings,
+        icon: const Icon(Icons.tune_rounded, size: 23),
+      ),
+    ],
+  );
+
+  Widget _manifest() {
+    final delivered = game.displayedDelivered;
+    final remaining = session.puzzle.orders.skip(delivered).toList();
+    return Semantics(
+      key: const Key('delivery-ticket'),
+      label: 'Delivery order: ${remaining.map((d) => d.label).join(', ')}',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: DispatchTheme.ink,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                remaining.isEmpty ? 'ALL SENT' : 'NEXT',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.1,
-                  color: remaining.isEmpty
-                      ? DispatchTheme.ink
-                      : DispatchTheme.accent,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'LOAD IN ORDER →',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xfffff8e9),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$delivered/${session.puzzle.orders.length}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xfffff8e9),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: remaining.isEmpty
-                    ? const Text(
-                        'Every suitcase reached its flight.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      )
-                    : Semantics(
-                        label:
-                            'Delivery order: ${remaining.map((d) => d.label).join(', ')}',
-                        child: ExcludeSemantics(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              children: [
-                                for (var i = 0; i < remaining.length; i++) ...[
-                                  if (i > 0) const SizedBox(width: 4),
-                                  _badge(remaining[i], next: i == 0),
-                                ],
-                              ],
+              const SizedBox(height: 4),
+              if (remaining.isEmpty)
+                const Text(
+                  'ALL BAGS ABOARD',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xfffff8e9),
+                  ),
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = game.largeText ? 7 : 10;
+                    return Wrap(
+                      spacing: 3,
+                      runSpacing: 3,
+                      children: [
+                        for (var i = 0; i < remaining.length; i++)
+                          Container(
+                            width:
+                                ((constraints.maxWidth - (columns - 1) * 3) /
+                                        columns)
+                                    .floorToDouble(),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: i == 0
+                                  ? DispatchTheme.gold
+                                  : DispatchTheme.parcel(remaining[i]),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Text(
+                              remaining[i].label,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                height: 1.3,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-              ),
+                      ],
+                    );
+                  },
+                ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _badge(Destination destination, {bool next = false}) {
-    return Container(
-      width: next ? 34 : 22,
-      height: next ? 27 : 22,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: next
-            ? DispatchTheme.ink
-            : DispatchTheme.parcel(destination).withValues(alpha: .68),
-        borderRadius: BorderRadius.circular(next ? 9 : 7),
-      ),
-      child: Text(
-        destination.label,
-        style: TextStyle(
-          fontSize: next ? 16 : 12,
-          fontWeight: FontWeight.w900,
-          color: next ? const Color(0xfffff8e9) : DispatchTheme.ink,
         ),
       ),
     );
   }
 
   void _activate(int id) {
+    if (!_canActivate(id)) return;
     if (session.tutorialParcel != null && id != session.tutorialParcel) return;
     session.remove(id);
   }
 
   bool _canActivate(int id) =>
+      session.welcomed &&
+      !game.travelling &&
       session.status == DispatchStatus.playing &&
       (session.tutorialParcel == null || session.tutorialParcel == id);
 
-  Widget _yard(double width) {
-    final cell = (width - 20) / session.puzzle.size;
+  Widget _yard(Size size) {
+    final cell = (size.width - 8) / session.puzzle.size;
+    final rowHeight = (size.height - 8) / session.puzzle.size;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
         key: const Key('dispatch-yard'),
         children: [
-          ExcludeSemantics(
-            child: IgnorePointer(child: GameWidget(game: game)),
-          ),
           for (final suitcase in session.puzzle.parcels)
             if (session.state.removed & (1 << suitcase.id) == 0)
               Positioned(
-                left: 10 + suitcase.column * cell,
-                top: 10 + suitcase.row * cell,
+                left: 4 + suitcase.column * cell,
+                top: 4 + suitcase.row * rowHeight,
                 width: cell,
-                height: cell,
+                height: rowHeight,
                 child: Semantics(
                   excludeSemantics: true,
                   button: true,
@@ -475,7 +468,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                   ),
                 ),
               ),
-          if (session.status != DispatchStatus.playing)
+          if (session.status != DispatchStatus.playing && !game.travelling)
             Positioned.fill(child: _result()),
         ],
       ),
@@ -485,19 +478,75 @@ class _DispatchScreenState extends State<DispatchScreen>
   Widget _guidance() {
     final tutorial = session.tutorialParcel != null;
     const tutorialMessages = [
-      'Tap the glowing A. Its arrow has a clear lane.',
-      'A is blocked. Move C into the holding bay.',
-      'Now tap A. A and C dispatch together!',
+      'Tap glowing A. Follow its clear arrow lane to the flight.',
+      'Move C aside to free A. C waits below until its turn.',
+      'Send A. The waiting C will follow automatically!',
     ];
-    final message = tutorial
+    final message = game.travelling
+        ? session.lastEvent == 'hold'
+              ? 'Early bag: watch it park in holding.'
+              : session.lastDeliveryCount > 1
+              ? 'Watch the waiting bags board in order!'
+              : 'Follow your bag to its aircraft.'
+        : tutorial
         ? tutorialMessages[session.tutorialStep]
+        : session.lastEvent == 'start'
+        ? 'No timer. Clear a lane. Keep a holding space free.'
         : session.message;
+    if (game.largeText) {
+      return Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (tutorial)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'GUIDED MOVE ${session.tutorialStep + 1} OF 3',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: DispatchTheme.accent,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 64,
+                    height: 48,
+                    child: TextButton(
+                      key: const Key('skip-tips'),
+                      onPressed: session.skipTutorial,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(64, 48),
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: const Text('Skip', style: TextStyle(fontSize: 11)),
+                    ),
+                  ),
+                ],
+              ),
+            Text(
+              message,
+              key: const Key('dispatch-message'),
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       liveRegion: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
-        decoration: _overlayDecoration(radius: 17),
+
         child: Row(
           children: [
             Container(
@@ -525,7 +574,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (tutorial)
+                  if (tutorial && !game.travelling)
                     Text(
                       'GUIDED MOVE ${session.tutorialStep + 1} OF 3',
                       style: const TextStyle(
@@ -538,8 +587,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                   Text(
                     message,
                     key: const Key('dispatch-message'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+
                     style: const TextStyle(
                       fontSize: 12,
                       height: 1.2,
@@ -571,180 +619,52 @@ class _DispatchScreenState extends State<DispatchScreen>
     );
   }
 
-  Widget _dock(bool largeText) {
-    final jammed = session.status == DispatchStatus.jammed;
-    final cleared = session.status == DispatchStatus.cleared;
-    final slots = Semantics(
-      label:
-          'Holding bay, ${session.state.tray.length} of 3 slots occupied. ${session.state.tray.map((id) => session.puzzle.parcels[id].destination.label).join(', ')}',
-      child: ExcludeSemantics(
-        child: Row(
-          children: [
-            for (var i = 0; i < 3; i++) ...[
-              if (i > 0) const SizedBox(width: 5),
-              Expanded(child: _holdingSlot(i, jammed)),
-            ],
-          ],
-        ),
-      ),
-    );
-    final undo = SizedBox(
-      width: 56,
-      height: 48,
-      child: Semantics(
-        label: 'Undo last move',
-        button: true,
-        enabled: session.canUndo,
-        child: ExcludeSemantics(
-          child: FilledButton(
-            key: const Key('undo'),
-            onPressed: session.canUndo ? session.undo : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: DispatchTheme.ink,
-              foregroundColor: DispatchTheme.paper,
-              minimumSize: const Size(56, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              elevation: 0,
-              visualDensity: VisualDensity.standard,
-              tapTargetSize: MaterialTapTargetSize.padded,
-            ),
-            child: const Icon(Icons.undo_rounded, size: 21),
+  Widget _dock(bool largeText) => Row(
+    children: [
+      SizedBox(
+        width: 56,
+        height: 48,
+        child: FilledButton(
+          key: const Key('undo'),
+          onPressed: session.canUndo ? session.undo : null,
+          style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+          child: const Tooltip(
+            message: 'Undo last move',
+            child: Icon(Icons.undo_rounded, semanticLabel: 'Undo last move'),
           ),
         ),
       ),
-    );
-    final restart = SizedBox(
-      width: 48,
-      height: 48,
-      child: IconButton.filledTonal(
-        key: const Key('restart'),
-        tooltip: 'Restart shift',
-        onPressed: _restart,
-        style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          backgroundColor: const Color(0xffe8dfcc),
-          visualDensity: VisualDensity.standard,
-          tapTargetSize: MaterialTapTargetSize.padded,
-        ),
-        icon: const Icon(Icons.refresh_rounded, size: 23),
-      ),
-    );
-    return Container(
-      key: const Key('holding-dock'),
-      padding: const EdgeInsets.fromLTRB(10, 7, 9, 8),
-      decoration: _overlayDecoration(radius: 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    jammed
-                        ? 'BAY JAMMED'
-                        : cleared
-                        ? 'SHIFT CLEAR'
-                        : 'HOLDING BAY',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1,
-                      color: jammed
-                          ? DispatchTheme.accent
-                          : DispatchTheme.muted,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '${session.state.tray.length} / 3',
+      const SizedBox(width: 12),
+      Expanded(
+        child: session.status == DispatchStatus.cleared && !game.travelling
+            ? FilledButton.icon(
+                key: const Key('next-shift'),
+                onPressed: session.next,
+                icon: const Icon(Icons.arrow_forward_rounded),
+                label: const Text('Next shift'),
+              )
+            : Text(
+                game.travelling ? 'BAGS ON THE MOVE' : 'UNDO IS ALWAYS FREE',
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          if (cleared)
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    key: const Key('next-shift'),
-                    onPressed: session.next,
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-                    label: const Text('Next shift'),
-                  ),
-                ),
-                const SizedBox(width: 7),
-                undo,
-                const SizedBox(width: 7),
-                restart,
-              ],
-            )
-          else if (largeText)
-            Column(
-              children: [
-                slots,
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(child: undo),
-                    const SizedBox(width: 7),
-                    restart,
-                  ],
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                Expanded(child: slots),
-                const SizedBox(width: 8),
-                undo,
-                const SizedBox(width: 7),
-                restart,
-              ],
-            ),
-        ],
       ),
-    );
-  }
-
-  Widget _holdingSlot(int index, bool jammed) {
-    final occupied = index < session.state.tray.length;
-    final destination = occupied
-        ? session.puzzle.parcels[session.state.tray[index]].destination
-        : null;
-    return AnimatedContainer(
-      duration: reduceMotion
-          ? Duration.zero
-          : const Duration(milliseconds: 220),
-      height: 43,
-      decoration: BoxDecoration(
-        color: occupied
-            ? DispatchTheme.parcel(destination!).withValues(alpha: .22)
-            : const Color(0x88e4dcc9),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: jammed ? DispatchTheme.accent : const Color(0xffcfc2aa),
-          width: jammed ? 2 : 1,
+      const SizedBox(width: 12),
+      IconButton(
+        key: const Key('restart'),
+        tooltip: 'Restart shift',
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          visualDensity: VisualDensity.standard,
         ),
+        onPressed: _restart,
+        icon: const Icon(Icons.refresh_rounded),
       ),
-      child: occupied
-          ? _MiniSuitcase(destination: destination!)
-          : const Icon(
-              Icons.more_horiz_rounded,
-              color: Color(0xffaa9d86),
-              size: 22,
-            ),
-    );
-  }
+    ],
+  );
 
   Widget _result() {
     final clear = session.status == DispatchStatus.cleared;
@@ -1032,67 +952,6 @@ class _DispatchScreenState extends State<DispatchScreen>
   );
 }
 
-class _IntroSuitcase extends StatelessWidget {
-  const _IntroSuitcase();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 132,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 132,
-            height: 108,
-            decoration: BoxDecoration(
-              color: DispatchTheme.parcel(Destination.a),
-              borderRadius: BorderRadius.circular(25),
-              border: Border.all(color: DispatchTheme.ink, width: 3),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x33294b43),
-                  offset: Offset(0, 7),
-                  blurRadius: 12,
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.luggage_rounded,
-              size: 78,
-              color: DispatchTheme.ink,
-            ),
-          ),
-          const Positioned(
-            right: 52,
-            child: Icon(
-              Icons.east_rounded,
-              size: 44,
-              color: DispatchTheme.accent,
-            ),
-          ),
-          Positioned(
-            left: 50,
-            bottom: 2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xfffff8e9),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: DispatchTheme.ink),
-              ),
-              child: const Text(
-                'A',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _IntroRule extends StatelessWidget {
   const _IntroRule({
     required this.number,
@@ -1166,73 +1025,4 @@ class _IntroRule extends StatelessWidget {
       ),
     );
   }
-}
-
-class _MiniSuitcase extends StatelessWidget {
-  const _MiniSuitcase({required this.destination});
-
-  final Destination destination;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Icon(
-          Icons.luggage_rounded,
-          color: DispatchTheme.parcel(destination),
-          size: 34,
-          shadows: const [
-            Shadow(color: Color(0x55294b43), offset: Offset(0, 2)),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 3),
-          color: const Color(0xddfff8e9),
-          child: Text(
-            destination.label,
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RunwayPainter extends CustomPainter {
-  const _RunwayPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint();
-    final center = size.width / 2;
-    canvas.drawRect(
-      Rect.fromLTWH(
-        center - size.width * .19,
-        0,
-        size.width * .38,
-        size.height,
-      ),
-      paint..color = const Color(0x22ffffff),
-    );
-    for (double y = 118; y < size.height - 80; y += 42) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(center - 2, y, 4, 22),
-          const Radius.circular(2),
-        ),
-        paint..color = const Color(0x28a89675),
-      );
-    }
-    canvas.drawLine(
-      Offset(20, size.height - 31),
-      Offset(size.width - 20, size.height - 31),
-      paint
-        ..color = const Color(0x27928162)
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

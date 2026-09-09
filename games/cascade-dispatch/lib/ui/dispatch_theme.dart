@@ -3,16 +3,19 @@ import 'package:flutter/material.dart';
 import '../game/dispatch_rules.dart';
 
 abstract final class DispatchTheme {
-  static const paper = Color(0xfff8f3e8);
-  static const ink = Color(0xff294b43);
-  static const muted = Color(0xff56675c);
-  static const accent = Color(0xffa84424);
-  static const line = Color(0xffddd4bf);
-  static const gold = Color(0xffefbe60);
+  static const apron = Color(0xfff3e9d8);
+  static const machinery = Color(0xff45667c);
+  static const holdingRail = Color(0xffb77b30);
+  static const paper = Color(0xfffff7ec);
+  static const ink = Color(0xff203b50);
+  static const muted = Color(0xff526574);
+  static const accent = Color(0xffb83f34);
+  static const line = Color(0xffcfdae0);
+  static const gold = Color(0xffffc857);
   static Color parcel(Destination destination) => switch (destination) {
-    Destination.a => const Color(0xffed9471),
-    Destination.b => const Color(0xff8cb9a4),
-    Destination.c => const Color(0xffb5a4cc),
+    Destination.a => const Color(0xffff927c),
+    Destination.b => const Color(0xff63cfcc),
+    Destination.c => const Color(0xffc1a1f1),
   };
   static BoxDecoration panel({Color? color, double radius = 24}) =>
       BoxDecoration(
