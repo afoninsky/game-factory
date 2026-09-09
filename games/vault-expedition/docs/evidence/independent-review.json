@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 2,
+  "reviewedOn": "2026-09-09",
+  "reviewer": {
+    "identity": "Codex independent game-source reviewer",
+    "role": "independent_agent_reviewer",
+    "independence": "Reviewed the game source, retained evidence, and runtime captures without authoring or modifying any game source, asset, test, runtime driver, or game/release state."
+  },
+  "result": "PASS",
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The deterministic rules, generated four-depth progression, telegraphed combat, resource trade-offs, finale, loss, and retry paths match the delegated brief. Tests and normal-control browser/Pixel runs cover the distinguishing paths; player appeal remains unknown."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Pause and background transitions spend no turn, active state and settings persist, process death resumes the exact turn, and completed loss/retry boundaries behave as specified on browser and the configured Pixel."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The Flame canvas is paired with semantic controls, textual survey and live warning output; targets are at least 48 logical pixels, scrolling layouts pass at 320x568 and 800x360 with text scale 1.3, and Pixel smoke passed with its existing 1.15 font scale."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Reviewed captures show a coherent Knellburrow identity through title, combat, upgrades, victory, defeat, and adaptive layouts. Rendering, icon, launch surface, fonts, and synthesized audio are custom or license/provenance bound; no template copy or default white launch surface remains."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Production dependencies are Flutter and Flame only, the main Android manifest requests no permissions, and platform services are local storage/audio/haptics. The post-design-import publishing eligibility marker is true; release signing remains unconfigured and the release contract remains inactive with no owner disposition."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Invalid actions are free, pressure defeats guard-only and pulse-mash policies, corrupt snapshots recover to a fresh run with an honest notice, save failure is visible, optional platform-service failure does not block gameplay, and loss offers same-chart or fresh retry."
+    }
+  ],
+  "claims": [
+    {
+      "id": "turn-order-and-actions",
+      "dimension": "spec",
+      "promise": "Orthogonal move or bump attack, guard, pulse, salve, and interaction use the deterministic player/enemy turn contract; invalid actions spend no turn.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/model/knellburrow_game.dart",
+          "method": "source-inspection",
+          "detail": "Action methods funnel accepted actions through one turn finalizer; invalid results are free."
+        },
+        {
+          "path": "games/vault-expedition/test/model_test.dart",
+          "method": "unit-test",
+          "detail": "The deterministic turn suite distinguishes invalid movement, one-turn actions, telegraphs, guard, pulse, and salve/resource effects."
+        }
+      ]
+    },
+    {
+      "id": "telegraphed-combat-and-resources",
+      "dimension": "spec",
+      "promise": "Enemy attacks are marked before resolution; dodge, guard, and pulse produce distinct outcomes, while pulse trades charge for disruption and pressure.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/model/knellburrow_game.dart",
+          "method": "source-inspection",
+          "detail": "Enemy intents retain locked cells until the following enemy phase; pulse clears nearby visible intents, spends charge, and adds seven pressure."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+          "method": "runtime-observation",
+          "detail": "The current-source run captured threats on all four depths and completed combat through normal controls without page errors."
+        }
+      ]
+    },
+    {
+      "id": "four-depth-progression",
+      "dimension": "spec",
+      "promise": "Connected seeded floors contain reachable objectives, three upgrade choices separate early depths, and Bellheart plus final-seal recovery gates victory on depth four.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/test/model_test.dart",
+          "method": "generator-trace",
+          "detail": "Seeds 0 through 39 cover connected walkable terrain and reachable objectives; the finale and upgrade transitions have distinguishing assertions."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+          "method": "runtime-observation",
+          "detail": "Seed 1 reached victory in 312 turns with four floors cleared and three upgrades through the shipped UI."
+        }
+      ]
+    },
+    {
+      "id": "replay-and-policy-resistance",
+      "dimension": "spec",
+      "promise": "Seeds provide reproducible variation and records/retry boundaries, while state-aware play beats guard-only and pulse-mash policies.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/docs/evidence/policy-report.json",
+          "method": "generator-trace",
+          "detail": "Visible-state policies win seeds 1, 7, and 42; guard-only and pulse-mash lose with zero shards."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/android/device-play-report.json",
+          "method": "runtime-observation",
+          "detail": "The Pixel run completes victory, same-chart retry, pressure loss at turn 193, and a new expedition retry."
+        }
+      ]
+    },
+    {
+      "id": "source-checks",
+      "dimension": "spec",
+      "promise": "Current game source formats, analyzes, and passes its complete targeted test suite.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/docs/evidence/check-game.txt",
+          "method": "integration-test",
+          "detail": "Retained remote check reports formatting PASS, analysis with no issues, and all 23 tests passing."
+        }
+      ]
+    },
+    {
+      "id": "pause-and-background",
+      "dimension": "lifecycle",
+      "promise": "Pause, backgrounding, and process death do not advance the current turn and resume the exact active snapshot.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/test/main_test.dart",
+          "method": "unit-test",
+          "detail": "Widget lifecycle tests assert background pause and unchanged turn."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/android/device-play-report.json",
+          "method": "cold-launch",
+          "detail": "Configured-Pixel evidence records background pause and process-death restoration of the exact run."
+        }
+      ]
+    },
+    {
+      "id": "cold-save-and-settings",
+      "dimension": "lifecycle",
+      "promise": "Active run state and local settings persist across a true cold browser reload.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+          "method": "cold-launch",
+          "detail": "The browser report records exact pause/cold-reload preservation and settings persistence."
+        },
+        {
+          "path": "games/vault-expedition/lib/ui/expedition_app.dart",
+          "method": "source-inspection",
+          "detail": "Serialized settings, records, and deterministic run state share the ordered local save path."
+        }
+      ]
+    },
+    {
+      "id": "terminal-run-boundaries",
+      "dimension": "lifecycle",
+      "promise": "Death is permanent for the ended run; the result screen offers same-chart and fresh-expedition restarts, and no completed run is presented as resumable.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/ui/expedition_app.dart",
+          "method": "source-inspection",
+          "detail": "Only playing/upgrade states count as active; terminal states render result and retry actions rather than Continue."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/android/device-play-report.json",
+          "method": "runtime-observation",
+          "detail": "The Pixel run observes victory retry, pressure loss, and fresh-expedition retry through normal UI/input."
+        }
+      ]
+    },
+    {
+      "id": "semantic-alternative-to-canvas",
+      "dimension": "accessibility",
+      "promise": "Gameplay remains operable without interpreting the Flame canvas alone through named direction/action controls, a textual local survey, meters, and a live attack readout.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/ui/expedition_app.dart",
+          "method": "accessibility-inspection",
+          "detail": "GameWidget visuals are excluded from semantics while direction/action buttons, survey descriptions, named enemies, meters, and live warning text supply semantic equivalents."
+        },
+        {
+          "path": "games/vault-expedition/tool/android_smoke.py",
+          "method": "accessibility-inspection",
+          "detail": "Native smoke consumes rendered UI and ordinary touch/WASD input while reading save state only for assertions."
+        }
+      ]
+    },
+    {
+      "id": "input-focus-and-repeat",
+      "dimension": "accessibility",
+      "promise": "Touch actions return focus to game controls; held/repeat keyboard events do not spend extra turns, and advertised touch plus keyboard paths remain usable.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/test/main_test.dart",
+          "method": "unit-test",
+          "detail": "Tests distinguish key-down from repeat and cover touch south/south/east/east followed by a keyboard move at the exact fifth turn."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/android/device-play-report.json",
+          "method": "runtime-observation",
+          "detail": "Pixel smoke completes the full policy using ordinary touch and advertised WASD input."
+        }
+      ]
+    },
+    {
+      "id": "adaptive-readable-layout",
+      "dimension": "accessibility",
+      "promise": "Phone portrait and landscape layouts scroll without overflow, use 48-pixel control targets, and tolerate enlarged text.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget tests pass at 320x568 and 800x360 with text scale 1.3 and exercise the play controls."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/verification-summary.json",
+          "method": "runtime-observation",
+          "detail": "The retained summary records Pixel 1080x2400 at its preserved 1.15 font scale and reviewed browser layout captures."
+        }
+      ]
+    },
+    {
+      "id": "distinct-game-identity",
+      "dimension": "placeholders",
+      "promise": "Title, chamber map, enemies, attacks, upgrades, and result screens use a consistent Knellburrow visual language without scaffold copy.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/rendering/dungeon_scene.dart",
+          "method": "source-inspection",
+          "detail": "Custom geometric rendering defines fog, etched terrain, hazards, telegraphs, characters, enemies, and Bellheart."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+          "method": "runtime-observation",
+          "detail": "Retained captures cover title, start, threats on all depths, three upgrades, victory, defeat, and two adaptive layouts."
+        }
+      ]
+    },
+    {
+      "id": "asset-provenance",
+      "dimension": "placeholders",
+      "promise": "Bundled fonts and synthesized audio have retained licenses or hashes, and no external game material is claimed.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/docs/evidence/asset-provenance.json",
+          "method": "source-inspection",
+          "detail": "Every declared font/audio file hash matched the corresponding bundled file during review; the receipt identifies original local visuals/audio and licensed fonts."
+        }
+      ]
+    },
+    {
+      "id": "android-launch-identity",
+      "dimension": "placeholders",
+      "promise": "Android launches on the midnight-ink surface and uses the original Knellburrow icon, including the API 31 splash path.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/android/app/src/main/res/values/styles.xml",
+          "method": "source-inspection",
+          "detail": "Base launch and normal themes use the ink background with dark system bars."
+        },
+        {
+          "path": "games/vault-expedition/android/app/src/main/res/values-v31/styles.xml",
+          "method": "source-inspection",
+          "detail": "API 31 splash binds the ink background and original knell icon."
+        },
+        {
+          "path": "games/vault-expedition/android/app/src/main/res/drawable/launch_background.xml",
+          "method": "source-inspection",
+          "detail": "Legacy launch drawable uses the same named ink color rather than the Flutter white scaffold."
+        }
+      ]
+    },
+    {
+      "id": "local-only-dependencies",
+      "dimension": "capabilities",
+      "promise": "The playable uses Flutter and Flame without ads, billing, analytics, accounts, backend, or network-play SDK dependencies.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Direct production dependencies are exactly Flutter and Flame."
+        },
+        {
+          "path": "games/vault-expedition/game.yaml",
+          "method": "source-inspection",
+          "detail": "Manifest declares local_only_no_sdk and publishing_eligible true as a post-design-import technical marker; release signing is unconfigured, and the marker grants no publishing authority."
+        }
+      ]
+    },
+    {
+      "id": "android-permission-and-package",
+      "dimension": "capabilities",
+      "promise": "The main Android app uses the proposed Knellburrow package and requests no production permissions; the current debug APK identity and signer were independently inspected.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Main manifest has the Knellburrow label and contains no uses-permission entry."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/android/independent-apk-inspection.json",
+          "method": "runtime-observation",
+          "detail": "Retained inspection binds current debug APK package, version, checksum, and pinned debug signer."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/android/host-qualification.json",
+          "method": "runtime-observation",
+          "detail": "Host qualification binds the canonical current-source debug artifact before device exercise."
+        }
+      ]
+    },
+    {
+      "id": "no-release-authority",
+      "dimension": "capabilities",
+      "promise": "Technical verification creates no release-signing, Play, AAB, store, publishing, or Android disposition authority; canonical debug signing remains technical build evidence.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/docs/evidence/release-scope-at-review.json",
+          "method": "source-inspection",
+          "detail": "Immutable state snapshot captured for this review is DESIGN_APPROVED with automationContract.active false and no prototype disposition."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/verification-summary.json",
+          "method": "source-inspection",
+          "detail": "Summary states ownerPlayed false, playerExperience unknown, androidDisposition null, and publishingAuthorized false."
+        }
+      ]
+    },
+    {
+      "id": "corrupt-save-recovery",
+      "dimension": "fallbacks",
+      "promise": "Syntactically invalid and structurally valid but semantically impossible snapshots are rejected before gameplay reads them and recover with an honest fresh-run notice.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/model/knellburrow_game.dart",
+          "method": "source-inspection",
+          "detail": "fromJson wraps type failures and validates dimensions, bounds, objectives, counters, actors, visibility, progression, and terminal-state invariants."
+        },
+        {
+          "path": "games/vault-expedition/test/main_test.dart",
+          "method": "unit-test",
+          "detail": "Widget tests cover malformed JSON and a valid JSON snapshot with an impossible player position; both recover without a Continue action or framework exception."
+        }
+      ]
+    },
+    {
+      "id": "save-and-platform-failure",
+      "dimension": "fallbacks",
+      "promise": "A failed save is reported to the player, while unavailable audio, haptics, or method-channel services do not block deterministic gameplay.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/lib/ui/expedition_app.dart",
+          "method": "source-inspection",
+          "detail": "Save operations are serialized and expose a visible warning when persistence returns false or throws."
+        },
+        {
+          "path": "games/vault-expedition/lib/platform/game_services_native.dart",
+          "method": "source-inspection",
+          "detail": "Native optional service calls contain MissingPluginException and PlatformException; load/save return safe fallback values."
+        },
+        {
+          "path": "games/vault-expedition/lib/platform/game_services_web.dart",
+          "method": "source-inspection",
+          "detail": "Web storage failures return false/null and rejected audio playback is contained."
+        }
+      ]
+    },
+    {
+      "id": "dominant-policy-and-retry-fallbacks",
+      "dimension": "fallbacks",
+      "promise": "Waiting and pulse mashing terminate in pressure loss, and both same-chart and fresh retry recover to a clean turn-zero run.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/vault-expedition/test/model_test.dart",
+          "method": "unit-test",
+          "detail": "Pressure, deterministic retry, guard-only loss, and pulse-mash loss are asserted."
+        },
+        {
+          "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+          "method": "runtime-observation",
+          "detail": "Browser smoke reaches pressure defeat and exercises same-chart plus fresh retry through result controls."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/vault-expedition/docs/evidence/verification-summary.json",
+      "sha256": "d188dd8c8db04063efcf6c6701f7e0dada87ebe9e12bdc1e95dd465b25f5445d"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/check-game.txt",
+      "sha256": "25754aaeb650629ae5918893c22df920cbf5c587593901253a579d60d701a287"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/policy-report.json",
+      "sha256": "4003da7d80ffff14a85ddb493ca180b3c5945986896e69a2a48138b34945b094"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/browser/browser-report.json",
+      "sha256": "dedf4fdb9458179990d0d68020ff0339da019f3cf0d84447b3f06c9b75694c55"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/android/device-play-report.json",
+      "sha256": "e3518458d309eacff778bb3bd792575349b3a7e60380c0fff784f0955d157eb6"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/android/host-qualification.json",
+      "sha256": "a2cdcb7922695074ce066d01072c46dcb8eb7ae18eebae65c30231086e6921f6"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/android/independent-apk-inspection.json",
+      "sha256": "74c3f3efa88f497f80a2fba2ca01255827c396a86e22895ee5bc44626e443dad"
+    },
+    {
+      "path": "games/vault-expedition/lib/model/knellburrow_game.dart",
+      "sha256": "2181527476462d290be8c80094305deb0d219c8b9bf02ababa48340aa9669984"
+    },
+    {
+      "path": "games/vault-expedition/lib/ui/expedition_app.dart",
+      "sha256": "2e08299a29d788b5dc6cb84ecb26e15cb6f71892b6035c70728f9b63ef7e7a37"
+    },
+    {
+      "path": "games/vault-expedition/lib/rendering/dungeon_scene.dart",
+      "sha256": "b2cedc0eb6412fe4778736b5e6980aa9dab4e7bcf1cc5b23e51a101236b96749"
+    },
+    {
+      "path": "games/vault-expedition/lib/platform/game_services.dart",
+      "sha256": "d4365167cc9a417bb30e15cc5b1c6da0e78da400cbb09f64c017f31a86ce43ad"
+    },
+    {
+      "path": "games/vault-expedition/lib/platform/game_services_native.dart",
+      "sha256": "a109e321fe6946123600bc3ecc50c484f6f7d8060937ae458d09625abbd0e74b"
+    },
+    {
+      "path": "games/vault-expedition/lib/platform/game_services_web.dart",
+      "sha256": "0ce2bbe4b724114c6832c0f3c1e380b029a92a9c706279f8ea4d27eb3f8a240f"
+    },
+    {
+      "path": "games/vault-expedition/test/model_test.dart",
+      "sha256": "21b9d78c654ca6aa57e66666dae4bbbc48746c12ed3872782b51474ca1e80764"
+    },
+    {
+      "path": "games/vault-expedition/test/main_test.dart",
+      "sha256": "efd230a65c29f1bc169c7f9feff8aceb69be4e8e2abf81870cfffae84882793c"
+    },
+    {
+      "path": "games/vault-expedition/tool/android_smoke.py",
+      "sha256": "711842f60fd6a771d84a01ef39c421d33a776d635aac22e8fb65b2635546144b"
+    },
+    {
+      "path": "games/vault-expedition/tool/browser_smoke.cjs",
+      "sha256": "e828b2a1c7b7d900820ac1038a2762ce6058e73e106ddffdbb5a83416ff3b3a4"
+    },
+    {
+      "path": "games/vault-expedition/android/app/src/main/AndroidManifest.xml",
+      "sha256": "39d0c3765efaa93170750a391316931dde7c3f2b29860f56a3874935ed00f263"
+    },
+    {
+      "path": "games/vault-expedition/android/app/src/main/kotlin/com/polarthread/vault_expedition/MainActivity.kt",
+      "sha256": "16e705325f68ec684757ad5e14055297ebc6224ded1ddb242e19f404f73b9de9"
+    },
+    {
+      "path": "games/vault-expedition/android/app/src/main/res/values/styles.xml",
+      "sha256": "8293c8d8da1add0893ec4809a7dd3023c061c03ae9d26488133abfc24cccd036"
+    },
+    {
+      "path": "games/vault-expedition/android/app/src/main/res/values-v31/styles.xml",
+      "sha256": "ee8dfb5b12f823f4fa3dd03b72f7de3cf7279f0c1b800e991d4b07af73f6234c"
+    },
+    {
+      "path": "games/vault-expedition/android/app/src/main/res/drawable/launch_background.xml",
+      "sha256": "1ea2aed92eb6ae13bfd066c9e7778744b5e4c8354a9401c1b8dba5ebddcccab8"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/asset-provenance.json",
+      "sha256": "7d1e94f1827b1598de222d8628ad9d8162c6918aff8cf173b992426129b3fd1b"
+    },
+    {
+      "path": "games/vault-expedition/game.yaml",
+      "sha256": "47b4a0589633b25ac237562f666f866f6380108b34d83217f36f582c9fcda78f"
+    },
+    {
+      "path": "games/vault-expedition/pubspec.yaml",
+      "sha256": "857d0c9a031e8c8dfbe4fa46ba92399b416927bedfc89b1e79174cb9b0ff2d8f"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/release-scope-at-review.json",
+      "sha256": "ffa6ffabbcdd474b0c2278db9f7e57b4bbb2252f59a3d868286d1dd7b4f02b55"
+    }
+  ]
+}
