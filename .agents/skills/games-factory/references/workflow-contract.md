@@ -65,7 +65,9 @@ authorizes only its closed-testing contract.
 
 - Player, promise, core loop, rules, prototype boundary, success/PIVOT/KILL
   criteria, replay supply, cost, and commercial fit are explicit.
-- The exact mechanic/prototype contract has an owner decision receipt.
+- The exact mechanic/prototype contract has either an owner decision receipt or
+  an agent decision bound to explicit goal-scoped delegated-development
+  authority.
 
 `web-feedback-ready`
 

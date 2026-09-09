@@ -7,7 +7,6 @@
   "required": [
     "schemaVersion",
     "kind",
-    "ownerRole",
     "game",
     "goalId",
     "occurrence",
@@ -24,11 +23,22 @@
     "schemaVersion": { "const": 1 },
     "kind": { "const": "workflow-core-design-decision" },
     "ownerRole": { "const": "game-owner" },
+    "decisionMaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "role"],
+      "properties": {
+        "identity": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "const": "agent" }
+      }
+    },
+    "provenance": { "const": "native-delegated" },
+    "workflowAuthority": { "$ref": "#/$defs/fileBinding" },
     "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "goalId": { "type": "string", "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$" },
     "occurrence": { "type": "integer", "minimum": 1 },
     "requestSha256": { "$ref": "#/$defs/sha256" },
-    "outcome": { "const": "APPROVE" },
+    "outcome": { "enum": ["APPROVE", "REJECT"] },
     "observation": {
       "type": "string",
       "minLength": 1,
@@ -70,7 +80,7 @@
               "success-pivot-kill-criteria"
             ]
           },
-          "result": { "const": "APPROVED" }
+          "result": { "enum": ["APPROVED", "REJECTED"] }
         }
       }
     },
@@ -79,8 +89,34 @@
       "format": "date-time"
     }
   },
+  "oneOf": [
+    {
+      "required": ["ownerRole"],
+      "not": {
+        "anyOf": [
+          { "required": ["decisionMaker"] },
+          { "required": ["provenance"] },
+          { "required": ["workflowAuthority"] }
+        ]
+      },
+      "properties": { "outcome": { "const": "APPROVE" } }
+    },
+    {
+      "required": ["decisionMaker", "provenance", "workflowAuthority"],
+      "not": { "required": ["ownerRole"] }
+    }
+  ],
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "safePath": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" }
+    "safePath": { "type": "string", "pattern": "^[A-Za-z0-9._/-]+$" },
+    "fileBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/safePath" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
   }
 }

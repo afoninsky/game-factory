@@ -942,6 +942,52 @@ receipt_evidence_contains() {
   return 1
 }
 
+delegated_workflow_authority_valid() {
+  local game="$1" receipt="$2" authority path sha file actual authorization_sha goal_id
+  authority="$(jq -c '.binding.workflowAuthority // null' "$receipt" 2>/dev/null)"
+  [[ "$authority" != null ]] || return 1
+  path="$(jq -r .path <<<"$authority")"
+  sha="$(jq -r .sha256 <<<"$authority")"
+  [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || return 1
+  [[ "$path" =~ ^games/$game/docs/evidence/workflow/([a-z0-9-]+-[0-9a-f]{16})/authority-$sha\.json$ ]] ||
+    return 1
+  goal_id="${BASH_REMATCH[1]}"
+  file="$repo_root/$path"
+  [[ -f "$file" && ! -L "$file" &&
+    "$(sha256sum "$file" | awk '{print $1}')" == "$sha" ]] || return 1
+  authorization_sha="$(jq -r '.authorizationSha256 // empty' "$file")"
+  actual="$(printf '%s' "$(jq -r '.authorizationText // empty' "$file")" |
+    sha256sum | awk '{print $1}')"
+  [[ "$actual" == "$authorization_sha" ]] || return 1
+  jq -e --arg game "$game" --arg goal "$goal_id" '
+      (keys | sort) == (["authorizationSha256","authorizationText","authorizedAt",
+        "authorizedByRole","delegatedToRole","game","goalId","kind","occurrence",
+        "requestSha256","schemaVersion","scope"] | sort) and
+      .schemaVersion == 1 and .kind == "workflow-delegated-development-authority" and
+      .game == $game and .goalId == $goal and
+      (.occurrence | type == "number" and . >= 1 and floor == .) and
+      (.requestSha256 | test("^[0-9a-f]{64}$")) and
+      (.authorizationSha256 | test("^[0-9a-f]{64}$")) and
+      (.authorizationText | type == "string" and length > 0 and length <= 2000 and
+        (explode | all(. >= 32 and . != 127))) and
+      .authorizedByRole == "game-owner" and .delegatedToRole == "agent" and
+      (.scope.target == "design-approved" or .scope.target == "web-feedback-ready" or
+        .scope.target == "playable-verified") and
+      .scope.coreDesignDecision == true and
+      .scope.browserFeedbackRequired == false and
+      .scope.playerExperience == "unknown" and
+      .scope.androidDisposition == false and .scope.releaseContract == false and
+      .scope.externalMutation == false and
+      (.scope | keys | sort) == (["androidDisposition","browserFeedbackRequired",
+        "coreDesignDecision","externalMutation","playerExperience","releaseContract",
+        "target"] | sort) and
+      (.authorizedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$file" >/dev/null 2>&1 || return 1
+  jq -e --arg path "$path" --arg sha "$sha" '
+      any(.evidence[]; .path == $path and .sha256 == $sha)
+    ' "$receipt" >/dev/null 2>&1
+}
+
 supersession_chain_contains_version() {
   supersession_chain_state_file "$@" >/dev/null
 }
@@ -1216,10 +1262,14 @@ decision_receipt_file_valid() {
       (.decidedOn | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and
       (.decisionMaker | keys | sort) == (["identity","role"] | sort) and
       (.decisionMaker.identity | type == "string" and length > 0 and length <= 120) and
-      .decisionMaker.role == "product_owner" and
-      (.provenance == "native" or .provenance == "legacy-migration") and
-      (.binding | keys | sort) == (["brief","contractSha256","deviceReview",
-        "prototypeReview","reviewedArtifact","source"] | sort) and
+      (.provenance == "native" or .provenance == "native-delegated" or
+        .provenance == "legacy-migration") and
+      ((.provenance == "native-delegated" and .decisionMaker.role == "agent") or
+       (.provenance != "native-delegated" and .decisionMaker.role == "product_owner")) and
+      (((.binding | keys | sort) == (["brief","contractSha256","deviceReview",
+          "prototypeReview","reviewedArtifact","source"] | sort)) or
+       ((.binding | keys | sort) == (["brief","contractSha256","deviceReview",
+          "prototypeReview","reviewedArtifact","source","workflowAuthority"] | sort))) and
       (.binding.source | keys | sort) == (["gitCommit","gitTree","sourceSha256"] | sort) and
       (.binding.source.sourceSha256 | test("^[0-9a-f]{64}$")) and
       ((.binding.source.gitCommit == null) or
@@ -1255,7 +1305,12 @@ decision_receipt_file_valid() {
         ((.checks | map(.id) | sort) ==
           (["core_mechanic","originality_assets","prototype_scope","success_pivot_kill"] | sort))
       ' "$receipt" >/dev/null || return 1
-      if [[ "$provenance" == native ]]; then
+      if [[ "$provenance" == native-delegated ]]; then
+        delegated_workflow_authority_valid "$game" "$receipt" || return 1
+      else
+        jq -e '.binding.workflowAuthority == null' "$receipt" >/dev/null || return 1
+      fi
+      if [[ "$provenance" == native || "$provenance" == native-delegated ]]; then
         current_contract="$(inactive_contract_sha "$state_file")"
         jq -e --arg contract "$current_contract" '
           .binding.contractSha256 == $contract and
@@ -1272,6 +1327,9 @@ decision_receipt_file_valid() {
       fi
       ;;
     prototype-disposition)
+      [[ "$provenance" != native-delegated ]] || return 1
+      jq -e '.decisionMaker.role == "product_owner" and
+        .binding.workflowAuthority == null' "$receipt" >/dev/null || return 1
       jq -e '
         (.outcome == "GO" or .outcome == "PIVOT" or .outcome == "KILL") and
         (.binding.prototypeReview | type == "object") and
@@ -2758,8 +2816,10 @@ record_decision_evidence() {
   require_current_game_knowledge "$game"
   validate_release_state "$game"
   state_file="$active_release_state_file"
-  [[ "$(jq -r '.provenance // empty' "$evidence" 2>/dev/null)" == native ]] ||
-    fail "decision-record accepts only a current native owner-decision receipt"
+  case "$(jq -r '.provenance // empty' "$evidence" 2>/dev/null)" in
+    native|native-delegated) ;;
+    *) fail "decision-record accepts only a current native decision receipt" ;;
+  esac
   kind="$(jq -r '.kind // empty' "$evidence" 2>/dev/null)"
   outcome="$(jq -r '.outcome // empty' "$evidence" 2>/dev/null)"
   if [[ "$kind" == core-design-decision ]]; then
@@ -2825,12 +2885,12 @@ record_decision_evidence() {
     core-design-decision)
       require_release_state_one_of "$state_file" "core-design decision" DESIGN_PENDING
       decision_receipt_file_valid "$game" "$state_file" "$evidence" "$kind" ||
-        fail "core-design decision does not bind the exact current brief/source and required owner checks"
+        fail "core-design decision does not bind the exact current brief/source, authority, and required checks"
       if [[ "$outcome" == APPROVE ]]; then
         jq -e 'all(.checks[];
           .result == "PASS" or .result == "ACCEPTED_LIMITATION")' \
           "$evidence" >/dev/null ||
-          fail "core-design APPROVE cannot contain a failed owner check"
+          fail "core-design APPROVE cannot contain a failed decision-maker check"
       fi
       commit="$(jq -r .binding.source.gitCommit "$evidence")"
       tree="$(jq -r .binding.source.gitTree "$evidence")"
@@ -2932,6 +2992,7 @@ import_workflow_core_decision() {
   local game="$1" workflow_evidence="$2" state_file workflow_relative workflow_sha
   local goal_id knowledge proposal brief_relative brief_sha current_commit current_tree
   local current_source contract_sha observed_at decided_on predecessor_relative predecessor
+  local workflow_provenance workflow_authority authority_path initial_design=false
   local stable_predecessor_contract stable_successor_contract temporary result
   [[ "$workflow_evidence" == /* && -f "$workflow_evidence" &&
     ! -L "$workflow_evidence" &&
@@ -2954,12 +3015,21 @@ import_workflow_core_decision() {
     "games/$game/docs/evidence/workflow/$goal_id/decision-$workflow_sha.json" ]] ||
     fail "workflow decision evidence must use its canonical goal-scoped content-addressed path"
   jq -e --arg game "$game" '
-      (keys | sort) == (["checks","facets","game","goalId","kind",
-        "observation","observedAt","occurrence","outcome","ownerRole",
-        "proposal","requestSha256","schemaVersion",
-        "successCriteriaSha256"] | sort) and
+      (((keys | sort) == (["checks","facets","game","goalId","kind",
+          "observation","observedAt","occurrence","outcome","ownerRole",
+          "proposal","requestSha256","schemaVersion","successCriteriaSha256"] | sort) and
+        .ownerRole == "game-owner") or
+       ((keys | sort) == (["checks","decisionMaker","facets","game","goalId",
+          "kind","observation","observedAt","occurrence","outcome","proposal",
+          "provenance","requestSha256","schemaVersion","successCriteriaSha256",
+          "workflowAuthority"] | sort) and
+        .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+        .provenance == "native-delegated" and
+        (.workflowAuthority | keys | sort) == (["path","sha256"] | sort) and
+        (.workflowAuthority.path | test("^[A-Za-z0-9._/-]+$")) and
+        (.workflowAuthority.sha256 | test("^[0-9a-f]{64}$")))) and
       .schemaVersion == 1 and .kind == "workflow-core-design-decision" and
-      .ownerRole == "game-owner" and .game == $game and
+      .game == $game and
       (.goalId | test("^[a-z0-9-]+-[0-9a-f]{16}$")) and
       (.occurrence | type == "number" and . >= 1 and floor == .) and
       (.requestSha256 | test("^[0-9a-f]{64}$")) and .outcome == "APPROVE" and
@@ -2997,6 +3067,20 @@ import_workflow_core_decision() {
   receipt_timestamp_valid "$observed_at" ||
     fail "workflow decision evidence has an invalid or future observation time"
   require_tracked_unchanged "$workflow_evidence"
+  workflow_provenance="$(jq -r '.provenance // "native"' "$workflow_evidence")"
+  workflow_authority="$(jq -c '.workflowAuthority // null' "$workflow_evidence")"
+  if [[ "$workflow_provenance" == native-delegated ]]; then
+    authority_path="$(jq -r .path <<<"$workflow_authority")"
+    temporary="$(mktemp)"
+    jq -n --argjson authority "$workflow_authority" \
+      '{binding:{workflowAuthority:$authority},evidence:[$authority]}' > "$temporary"
+    delegated_workflow_authority_valid "$game" "$temporary" || {
+      rm -f -- "$temporary"
+      fail "workflow decision does not reference valid delegated development authority"
+    }
+    rm -f -- "$temporary"
+    require_tracked_unchanged "$repo_root/$authority_path"
+  fi
 
   proposal="$(jq -c .proposal "$workflow_evidence")"
   brief_relative="games/$game/docs/design/brief.md"
@@ -3012,40 +3096,49 @@ import_workflow_core_decision() {
     ' <<<"$knowledge" >/dev/null ||
     fail "workflow decision no longer matches the current high-level proposal"
 
+  if jq -e '
+      .state == "DESIGN_PENDING" and .automationContract.active == false and
+      all(.evidence[]; . == null) and .external == {}
+    ' "$state_file" >/dev/null; then
+    initial_design=true
+  fi
   jq -e '
       .state == "DESIGN_PENDING" and .automationContract.active == false and
       all(.evidence[]; . == null) and
-      (.external.closedTestUpdate == null) and
-      (.external.supersededFrom.reason |
-        startswith("core-mechanic change requires renewed design and prototype approval: "))
+      (.external == {} or
+       ((.external.closedTestUpdate == null) and
+        (.external.supersededFrom.reason |
+          startswith("core-mechanic change requires renewed design and prototype approval: "))))
     ' "$state_file" >/dev/null ||
-    fail "workflow decision import requires an untouched core-mechanic successor"
-  predecessor_relative="$(jq -r '.external.supersededFrom.stateFile // empty' \
-    "$state_file")"
-  [[ "$predecessor_relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
-    "$predecessor_relative" != *..* ]] ||
-    fail "core successor has no safe delivered predecessor"
-  predecessor="$repo_root/$predecessor_relative"
-  [[ -f "$predecessor" && ! -L "$predecessor" &&
-    "$(realpath -e -- "$predecessor" 2>/dev/null)" == "$predecessor" ]] ||
-    fail "core successor delivered predecessor is unavailable"
-  require_tracked_unchanged "$predecessor"
-  jq -e --argjson superseded "$(jq -c .external.supersededFrom "$state_file")" '
-      (.state == "CLOSED_TEST_STARTED" or .state == "CLOSED_TEST_OBSERVING" or
-       .state == "CLOSED_TEST_COMPLETE") and
-      .state == $superseded.state and .versionName == $superseded.versionName and
-      .versionCode == $superseded.versionCode and
-      .candidate.reproducible == true and
-      .candidate.gitCommit == $superseded.sourceCommit and
-      .automationContract.active == true
-    ' "$predecessor" >/dev/null ||
-    fail "core successor does not identify its exact delivered candidate predecessor"
-  stable_predecessor_contract="$(jq -cS '.automationContract | .active = false' \
-    "$predecessor")"
-  stable_successor_contract="$(jq -cS '.automationContract | .active = false' \
-    "$state_file")"
-  [[ "$stable_predecessor_contract" == "$stable_successor_contract" ]] ||
-    fail "workflow decision cannot import across a changed release contract"
+    fail "workflow decision import requires an untouched initial design or core-mechanic successor"
+  if [[ "$initial_design" != true ]]; then
+    predecessor_relative="$(jq -r '.external.supersededFrom.stateFile // empty' \
+      "$state_file")"
+    [[ "$predecessor_relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
+      "$predecessor_relative" != *..* ]] ||
+      fail "core successor has no safe delivered predecessor"
+    predecessor="$repo_root/$predecessor_relative"
+    [[ -f "$predecessor" && ! -L "$predecessor" &&
+      "$(realpath -e -- "$predecessor" 2>/dev/null)" == "$predecessor" ]] ||
+      fail "core successor delivered predecessor is unavailable"
+    require_tracked_unchanged "$predecessor"
+    jq -e --argjson superseded "$(jq -c .external.supersededFrom "$state_file")" '
+        (.state == "CLOSED_TEST_STARTED" or .state == "CLOSED_TEST_OBSERVING" or
+         .state == "CLOSED_TEST_COMPLETE") and
+        .state == $superseded.state and .versionName == $superseded.versionName and
+        .versionCode == $superseded.versionCode and
+        .candidate.reproducible == true and
+        .candidate.gitCommit == $superseded.sourceCommit and
+        .automationContract.active == true
+      ' "$predecessor" >/dev/null ||
+      fail "core successor does not identify its exact delivered candidate predecessor"
+    stable_predecessor_contract="$(jq -cS '.automationContract | .active = false' \
+      "$predecessor")"
+    stable_successor_contract="$(jq -cS '.automationContract | .active = false' \
+      "$state_file")"
+    [[ "$stable_predecessor_contract" == "$stable_successor_contract" ]] ||
+      fail "workflow decision cannot import across a changed release contract"
+  fi
 
   brief_sha="$(sha256sum "$repo_root/$brief_relative" | awk '{print $1}')"
   current_commit="$(git -C "$repo_root" rev-parse HEAD)"
@@ -3059,15 +3152,19 @@ import_workflow_core_decision() {
     --arg briefSha "$brief_sha" --arg contract "$contract_sha" \
     --arg commit "$current_commit" --arg tree "$current_tree" \
     --arg source "$current_source" --arg workflow "$workflow_relative" \
-    --arg workflowSha "$workflow_sha" --arg goal "$goal_id" '
+    --arg workflowSha "$workflow_sha" --arg goal "$goal_id" \
+    --arg provenance "$workflow_provenance" --argjson authority "$workflow_authority" '
       {"$schema":"../../../../../../../schemas/release-decision-receipt.schema.json",
        schemaVersion:1,kind:"core-design-decision",game:$game,
        recordedVersion:$version,decidedOn:$decidedOn,
-       decisionMaker:{identity:"Workflow-confirmed game owner",role:"product_owner"},
-       provenance:"native",outcome:"APPROVE",
-       binding:{brief:{path:$brief,sha256:$briefSha},contractSha256:$contract,
+       decisionMaker:(if $provenance == "native-delegated"
+         then {identity:"Games Factory development agent",role:"agent"}
+         else {identity:"Workflow-confirmed game owner",role:"product_owner"} end),
+       provenance:$provenance,outcome:"APPROVE",
+       binding:({brief:{path:$brief,sha256:$briefSha},contractSha256:$contract,
          source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},
-         prototypeReview:null,reviewedArtifact:null,deviceReview:null},
+         prototypeReview:null,reviewedArtifact:null,deviceReview:null} +
+         (if $provenance == "native-delegated" then {workflowAuthority:$authority} else {} end)),
        checks:[
          {id:"core_mechanic",result:"PASS",
           detail:("Goal " + $goal + " approves the exact current player promise and core rules.")},
@@ -3078,8 +3175,9 @@ import_workflow_core_decision() {
          {id:"originality_assets",result:"PASS",
           detail:("Goal " + $goal + " approves the exact current proposal, including its originality and asset boundary.")}
        ],
-       evidence:[{path:$brief,sha256:$briefSha},
-         {path:$workflow,sha256:$workflowSha}]}
+       evidence:([{path:$brief,sha256:$briefSha},
+         {path:$workflow,sha256:$workflowSha}] +
+         (if $provenance == "native-delegated" then [$authority] else [] end))}
     ' > "$temporary"
   if ! decision_receipt_file_valid "$game" "$state_file" "$temporary" \
       core-design-decision; then

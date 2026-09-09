@@ -426,6 +426,16 @@ must follow `schemas/release-decision-receipt.schema.json` and bind the exact
 brief and owner outcome; the recorder stores it content-addressed and never
 infers approval from a state label.
 
+A `native-delegated` decision is accepted only for a core-design `APPROVE` or
+`REJECT`, with `decisionMaker.role: agent` and an exact
+`binding.workflowAuthority` reference to a valid content-addressed workflow
+authority receipt. It can move an inactive `DESIGN_PENDING` record to
+`DESIGN_APPROVED` or `STOPPED`; it cannot serve as a prototype disposition,
+activate the automation contract, authorize Android acceptance, or authorize
+any external action. `release decision-import` derives this receipt from the
+goal-scoped workflow decision for both an untouched initial design and an
+untouched core-mechanic successor.
+
 After recording, keep the approved brief byte-stable. Do not edit a Markdown
 status line to mirror lifecycle progress: `release-state.json` and immutable
 receipts own that state. A changed mechanic/contract brief deliberately

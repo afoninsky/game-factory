@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://games-factory.local/schemas/release-decision-receipt.schema.json",
-  "title": "Games Factory immutable human product-decision receipt",
+  "title": "Games Factory immutable product-decision receipt",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -41,10 +41,10 @@
       "required": ["identity", "role"],
       "properties": {
         "identity": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "role": { "const": "product_owner" }
+        "role": { "enum": ["product_owner", "agent"] }
       }
     },
-    "provenance": { "enum": ["native", "legacy-migration"] },
+    "provenance": { "enum": ["native", "native-delegated", "legacy-migration"] },
     "outcome": { "enum": ["APPROVE", "REJECT", "GO", "PIVOT", "KILL"] },
     "binding": {
       "type": "object",
@@ -95,7 +95,8 @@
               }
             }
           ]
-        }
+        },
+        "workflowAuthority": { "$ref": "#/$defs/fileBinding" }
       }
     },
     "checks": {
@@ -135,6 +136,29 @@
       "items": { "$ref": "#/$defs/fileBinding" }
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "provenance": { "const": "native-delegated" } } },
+      "then": {
+        "properties": {
+          "kind": { "const": "core-design-decision" },
+          "outcome": { "enum": ["APPROVE", "REJECT"] },
+          "decisionMaker": {
+            "properties": { "role": { "const": "agent" } }
+          },
+          "binding": { "required": ["workflowAuthority"] }
+        }
+      },
+      "else": {
+        "properties": {
+          "decisionMaker": {
+            "properties": { "role": { "const": "product_owner" } }
+          },
+          "binding": { "not": { "required": ["workflowAuthority"] } }
+        }
+      }
+    }
+  ],
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "fileBinding": {

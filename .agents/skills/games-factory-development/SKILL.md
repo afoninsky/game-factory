@@ -60,8 +60,11 @@ Use `game-design` for new games and core changes. The approved brief needs:
 
 Research only uncertainty that can change the design: category conventions,
 competitors, originality, naming, or commercial fit. Before game-specific
-implementation, new/core work needs a durable owner decision on the exact
-mechanic, prototype boundary, and success/PIVOT/KILL criteria.
+implementation, new/core work needs either a durable owner decision on the exact
+mechanic, prototype boundary, and success/PIVOT/KILL criteria, or an agent
+decision bound to explicit goal-scoped delegated-development authority. The
+delegated form is limited to local work through `playable-verified` and carries
+no player evidence, Android disposition, release contract, or external action.
 
 When `nextAction.action` is `scaffold-game`, first resolve enough concept and
 naming evidence to choose a viable proposed public name and permanent publisher-
@@ -97,6 +100,10 @@ the exact question, response or observed behavior, and artifact. If the active
 goal uses `validationMode: workflow-smoke`, omit the intermediate browser
 feedback gate and leave comprehension, appeal, replay pull, and retention
 unknown unless they were actually observed.
+If the active goal instead has a valid delegated-development authority receipt,
+omit the same intermediate feedback gate while its target remains through
+`playable-verified`; keep validation mode `normal` and the player-experience
+claims unknown.
 
 Once the model stabilizes, finish the affected presentation, audio/haptics,
 accessibility, lifecycle/save/recovery, fallbacks, variation, deterministic
