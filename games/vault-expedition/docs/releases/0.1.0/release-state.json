@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "designDecision": null,
+    "designDecision": {
+      "path": "games/vault-expedition/docs/releases/0.1.0/evidence/decisions/5f186d57794197960d4863af6a94d956b5913bbc4dc5bbf354bfb486852fc2fa.json",
+      "sha256": "5f186d57794197960d4863af6a94d956b5913bbc4dc5bbf354bfb486852fc2fa"
+    },
     "prototypeDisposition": null,
     "prototypeReview": null
   },
@@ -76,7 +79,7 @@
   "game": "vault-expedition",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_PENDING",
+  "state": "DESIGN_APPROVED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
