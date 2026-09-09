@@ -15,7 +15,7 @@
     "analysis": "No issues found",
     "formatting": "PASS",
     "evidence": {
-      "path": "games/vault-expedition/docs/evidence/check-game.log",
+      "path": "games/vault-expedition/docs/evidence/check-game.txt",
       "sha256": "25754aaeb650629ae5918893c22df920cbf5c587593901253a579d60d701a287"
     }
   },
