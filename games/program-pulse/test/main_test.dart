@@ -845,6 +845,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'result replay stays reachable with a full leaderboard and double text',
+    (tester) async {
+      await _setSurface(tester, const Size(320, 568), textScale: 2);
+      final session = OneFlipAheadSession(
+        initialDifficulty: PulseDifficulty.easy,
+        preferredDifficulty: PulseDifficulty.easy,
+        initialSeed: 200,
+      );
+      _reduceToOnePlate(session);
+      addTearDown(session.dispose);
+      final platform = _RecordingPlatform(
+        initialScores: <int>[999999, 99999, 9999, 999, 99],
+      );
+      await tester.pumpWidget(
+        OneFlipAheadApp(
+          session: session,
+          cycleInterval: const Duration(milliseconds: 100),
+          platform: platform,
+        ),
+      );
+      await _pumpFrames(tester);
+      await _startGame(tester, OneFlipAheadMode.arcade);
+      await tester.pump(const Duration(milliseconds: 110));
+      await tester.pump(const Duration(milliseconds: 1550));
+      await tester.pump();
+
+      expect(session.isGameOver, isTrue);
+      expect(find.text('999999'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Top scores:')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byKey(const Key('again-button')));
+      _expectControlsInsideViewport(tester, const <Key>[Key('again-button')]);
+      await tester.tap(find.byKey(const Key('again-button')));
+      await tester.pump();
+      expect(session.isGameOver, isFalse);
+      expect(find.byKey(const Key('top-scores')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('small screen and enlarged text remain non-scrolling', (
     tester,
   ) async {

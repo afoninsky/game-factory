@@ -216,8 +216,8 @@ final class OneFlipAheadGame extends FlameGame {
     final bounds = Rect.fromLTWH(0, 0, size.x, size.y);
     canvas.drawRect(bounds, Paint()..color = KitchenColors.tile);
     final grout = Paint()
-      ..color = Colors.white.withAlpha(72)
-      ..strokeWidth = 1.4;
+      ..color = KitchenColors.grout
+      ..strokeWidth = 1;
     final tileSize = 38 * _scale;
     for (var x = 0.0; x < size.x; x += tileSize) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.y), grout);
@@ -518,38 +518,34 @@ final class OneFlipAheadGame extends FlameGame {
             Paint()
               ..color = failed ? KitchenColors.tomato : KitchenColors.paper,
           );
-        for (var index = 0; index < 12; index += 1) {
-          canvas.drawArc(
-            Rect.fromCircle(center: center, radius: 26 * _scale),
-            index * math.pi / 6,
-            math.pi / 12,
-            true,
-            Paint()
-              ..color = index.isEven
-                  ? KitchenColors.tomato
-                  : KitchenColors.mustard,
-          );
-        }
         canvas.drawCircle(
           center,
-          14 * _scale,
-          Paint()..color = KitchenColors.paper,
+          26 * _scale,
+          Paint()
+            ..color = KitchenColors.mintDark
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * _scale,
         );
-        final arrowEnd =
-            center + Offset(math.cos(angle), math.sin(angle)) * 22 * _scale;
+        canvas.save();
+        canvas.translate(center.dx, center.dy);
+        canvas.rotate(angle);
         canvas.drawLine(
-          center,
-          arrowEnd,
+          Offset(-11 * _scale, 0),
+          Offset(14 * _scale, 0),
           Paint()
             ..color = KitchenColors.tomatoDark
-            ..strokeWidth = 4 * _scale
+            ..strokeWidth = 5 * _scale
             ..strokeCap = StrokeCap.round,
         );
-        canvas.drawCircle(
-          arrowEnd,
-          4.2 * _scale,
+        canvas.drawPath(
+          Path()
+            ..moveTo(23 * _scale, 0)
+            ..lineTo(10 * _scale, -8 * _scale)
+            ..lineTo(10 * _scale, 8 * _scale)
+            ..close(),
           Paint()..color = KitchenColors.tomatoDark,
         );
+        canvas.restore();
         if (failed) _drawCross(canvas, center, 23 * _scale);
       case ExitNode():
         final targetPulses = level.puzzle.pulses
