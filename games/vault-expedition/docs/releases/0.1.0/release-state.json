@@ -72,14 +72,17 @@
       "sha256": "5f186d57794197960d4863af6a94d956b5913bbc4dc5bbf354bfb486852fc2fa"
     },
     "prototypeDisposition": null,
-    "prototypeReview": null
+    "prototypeReview": {
+      "path": "games/vault-expedition/docs/releases/0.1.0/evidence/reviews/02bb348b4ddb51a80b6a4123f5859c50429c087b7ea9c5ce52b1093d853f2c3f.json",
+      "sha256": "02bb348b4ddb51a80b6a4123f5859c50429c087b7ea9c5ce52b1093d853f2c3f"
+    }
   },
   "external": {},
   "externalWait": null,
   "game": "vault-expedition",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "PROTOTYPE_READY",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
