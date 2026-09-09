@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "game": "Knellburrow",
+  "createdOn": "2026-09-09",
+  "visuals": "Original vector drawings in lib/rendering/dungeon_scene.dart and Android knell_icon.xml.",
+  "audio": "Original deterministic standard-library synthesis; tool/generate_audio.py.",
+  "fonts": "Lato and Liberation Serif; bundled licenses.",
+  "externalGameMaterialUsed": false,
+  "files": [
+    {
+      "path": "android/app/src/main/res/raw/knell_heal.wav",
+      "sha256": "eea5aeb124ae4b73801b13d464921a2bfd8745877a5d3eec9faa2e9354002bca"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_hurt.wav",
+      "sha256": "7d1b0d5c219397c7c376202af4284949f9f79257487f73e624b7b20e5bb9885a"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_loss.wav",
+      "sha256": "4f2d8fddbe1c1f911a057f2a701453c5e8abf541179d71c83517ec3595433d5b"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_music_base.wav",
+      "sha256": "3f7bc1d29c1210fff7fd22058e63c2be3082902b42ad56a532b24a0b7ebc0d4f"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_music_danger.wav",
+      "sha256": "d47fb0eeabdf12fdf217ad2dacaa8b13ea409727c76b106b27175698b67b6dfe"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_pickup.wav",
+      "sha256": "0ad645940c57a96e0e979a7a746faaf4030a5e052ae41beaf56eadf637d70e25"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_pulse.wav",
+      "sha256": "7a83d6468a390ccc4ad6e7455b58e3a38afbad28c8e6dd6ef5e9df52f8c5b3d4"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_seal.wav",
+      "sha256": "4c2dc788aa696fd654224b99d6a789e169a2e79056fba547a3d25168cfe570d4"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_step.wav",
+      "sha256": "4bfc9f1fdff45f7509da24804b9b6bee2c622be83ce7509a9202222d60b1eb33"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_strike.wav",
+      "sha256": "5fd74e8330e9cb541618a0b181707f5158ca36793cf4e1d860200a80f1df810b"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_ui.wav",
+      "sha256": "b5286db26baa87f8a88223735802930b39d183ae41ef8641461cbaa053d17bff"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_upgrade.wav",
+      "sha256": "d368253e283d62442d41793a224284d607950d7fcc3b75a0a17f25dbe5355d47"
+    },
+    {
+      "path": "android/app/src/main/res/raw/knell_win.wav",
+      "sha256": "499ea372ab3b8e0cf31672d83e5d8234cab63e9c2a2a779cfbb29e7e04da98b2"
+    },
+    {
+      "path": "assets/fonts/Etched.ttf",
+      "sha256": "9caef765d2e891c10dd73658894f01e660fe0c1c83e0bda7d6edf561d8f623d4"
+    },
+    {
+      "path": "assets/fonts/LATO-LICENSE.txt",
+      "sha256": "1e6ccc54aa0b0aa4188cda121174f17cf1c28bac9734749bbe1128bb6dd89a97"
+    },
+    {
+      "path": "assets/fonts/Lato-Bold.ttf",
+      "sha256": "bf1b8130069b44b9148eeece35e5423bedac49777ba746615b826b8276574a7b"
+    },
+    {
+      "path": "assets/fonts/Lato-Regular.ttf",
+      "sha256": "6f6940be0835c3ddec9199e5fc42be4cbc61ebcfd58c623fdf719366253f1780"
+    },
+    {
+      "path": "assets/fonts/SERIF-LICENSE.txt",
+      "sha256": "f32df582a2aab128c07b2f7e36e7b928dc5f6bd82657b905c04f91459f9e5cf9"
+    }
+  ]
+}
