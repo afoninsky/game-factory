@@ -63,9 +63,13 @@ bundled Nunito. Nine local
 sound effects and a four-phrase music loop are reproducible from
 `tool/make_audio.py`. See `docs/assets.md` for provenance and licensing.
 
-The portrait game is one continuous airport apron. A collection conveyor follows
+The portrait game is one continuous ivory airport apron with navy machinery,
+coral/teal/violet baggage and amber holding equipment. The rectangular grid uses
+the available height and holding sits immediately below it. A collection conveyor follows
 the arrow-grid perimeter, three independent holding pockets connect to the
-loading trunk, and fixed A/B/C aircraft receive matching suitcases. The complete
+separate upper return, and fixed A/B/C aircraft receive matching suitcases.
+Direct deliveries bypass holding and use lower aircraft loading ports. The two
+routes do not cross. Rounded rails, shadows and rollers show the belt surfaces. The complete
 loading manifest advances on each visible arrival. Every cascade retains and
 animates the identities of previously held bags. A bounded journey temporarily
 disables further bag taps; Undo, Restart and settings remain available. Reduced

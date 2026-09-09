@@ -125,8 +125,8 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsNothing);
       final yard = tester.getRect(find.byKey(const Key('dispatch-yard')));
       final dock = tester.getRect(find.byKey(const Key('holding-dock')));
-      expect(yard.left, 24);
-      expect(yard.width, size.width - 48);
+      expect(yard.left, 36);
+      expect(yard.width, size.width - 72);
       expect(yard.bottom, lessThanOrEqualTo(dock.top));
       expect(dock.bottom, lessThanOrEqualTo(size.height));
       expect(
@@ -389,6 +389,38 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     }
   });
+
+  testWidgets(
+    'guided onboarding at narrow doubled text never overlaps recovery',
+    (tester) async {
+      final s = await showGame(
+        tester,
+        size: const Size(320, 568),
+        scale: 2,
+        firstLaunch: true,
+      );
+      await tester.ensureVisible(find.byKey(const Key('start-playing')));
+      await tester.tap(find.byKey(const Key('start-playing')));
+      await tester.pump();
+      for (final id in [0, 1, 4]) {
+        final message = tester.getRect(
+          find.byKey(const Key('dispatch-message')),
+        );
+        final undo = tester.getRect(find.byKey(const Key('undo')));
+        expect(
+          message.bottom,
+          lessThanOrEqualTo(undo.top),
+          reason: 'Guided move $id: $message must end above $undo',
+        );
+        await tester.ensureVisible(find.byKey(Key('parcel-$id')));
+        await tester.tap(find.byKey(Key('parcel-$id')));
+        await finishJourney(tester);
+      }
+      expect(s.onboardingDone, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   testWidgets('help and settings are dismissible without changing the puzzle', (
     tester,

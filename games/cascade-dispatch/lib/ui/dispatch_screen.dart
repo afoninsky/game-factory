@@ -66,7 +66,7 @@ class _DispatchScreenState extends State<DispatchScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xffdbe3ce), Color(0xffdbe3ce)],
+            colors: [DispatchTheme.apron, DispatchTheme.apron],
           ),
         ),
         child: SafeArea(
@@ -94,7 +94,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                       if (!session.welcomed)
                         Positioned.fill(
                           child: ColoredBox(
-                            color: const Color(0xb3294b43),
+                            color: const Color(0xb3203b50),
                             child: _welcome(constraints),
                           ),
                         ),
@@ -113,7 +113,7 @@ class _DispatchScreenState extends State<DispatchScreen>
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
     final adaptiveScroll =
         largeText ||
-        constraints.maxHeight < 700 ||
+        constraints.maxHeight < 740 ||
         constraints.maxWidth > constraints.maxHeight;
     final width = math.min(constraints.maxWidth, 460.0);
     final height = adaptiveScroll
@@ -135,12 +135,12 @@ class _DispatchScreenState extends State<DispatchScreen>
           ),
           Positioned.fromRect(
             rect: layout.yard,
-            child: _yard(layout.yard.width),
+            child: _yard(layout.yard.size),
           ),
           Positioned(top: 0, left: 14, right: 14, child: _hud()),
           Positioned.fromRect(rect: layout.manifest, child: _manifest()),
           Positioned(
-            top: layout.yard.bottom + 29,
+            top: layout.guidanceY,
             left: 25,
             right: 25,
             child: _guidance(),
@@ -411,8 +411,9 @@ class _DispatchScreenState extends State<DispatchScreen>
       session.status == DispatchStatus.playing &&
       (session.tutorialParcel == null || session.tutorialParcel == id);
 
-  Widget _yard(double width) {
-    final cell = (width - 20) / session.puzzle.size;
+  Widget _yard(Size size) {
+    final cell = (size.width - 8) / session.puzzle.size;
+    final rowHeight = (size.height - 8) / session.puzzle.size;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
@@ -421,10 +422,10 @@ class _DispatchScreenState extends State<DispatchScreen>
           for (final suitcase in session.puzzle.parcels)
             if (session.state.removed & (1 << suitcase.id) == 0)
               Positioned(
-                left: 10 + suitcase.column * cell,
-                top: 10 + suitcase.row * cell,
+                left: 4 + suitcase.column * cell,
+                top: 4 + suitcase.row * rowHeight,
                 width: cell,
-                height: cell,
+                height: rowHeight,
                 child: Semantics(
                   excludeSemantics: true,
                   button: true,
@@ -492,6 +493,54 @@ class _DispatchScreenState extends State<DispatchScreen>
         : session.lastEvent == 'start'
         ? 'No timer. Clear a lane. Keep a holding space free.'
         : session.message;
+    if (game.largeText) {
+      return Semantics(
+        liveRegion: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (tutorial)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'GUIDED MOVE ${session.tutorialStep + 1} OF 3',
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: DispatchTheme.accent,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 64,
+                    height: 48,
+                    child: TextButton(
+                      key: const Key('skip-tips'),
+                      onPressed: session.skipTutorial,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(64, 48),
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: const Text('Skip', style: TextStyle(fontSize: 11)),
+                    ),
+                  ),
+                ],
+              ),
+            Text(
+              message,
+              key: const Key('dispatch-message'),
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       liveRegion: true,
       child: Container(
