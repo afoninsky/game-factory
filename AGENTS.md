@@ -89,6 +89,17 @@
   release target; web is a required feedback surface where the core interaction
   is representable, but a web-only defect blocks Android only when it exposes a
   shared defect or the requested preview outcome fails. Linux remains optional.
+- The private game catalogue is an explicit artifact publication target, not a
+  worktree scanner and not Google Play delivery. When catalogue publication is
+  requested, run `game-catalogue help publish`, then publish the exact retained
+  `.gf/artifacts/<game>/<source-sha256>` directory with `game-catalogue publish`.
+  The client owns manifest inspection, checksum and receipt validation, build
+  declaration, and all platform uploads; do not assemble catalogue HTTP calls
+  or `build.json` manually. Use `game-catalogue list/show` for reads. Remove a
+  release only for an explicit exact target with `game-catalogue remove <game>
+  <full-source-sha256> --yes`. `gf-catalogue-record` is deprecated and must not
+  be used. The client reads `CATALOGUE_URL` and `CATALOGUE_TOKEN` from the
+  environment and never accepts the token as a command-line argument.
 - The NAS-hosted VM owns Git source, agent orchestration, formatting, cheap
   manifest checks, artifact inspection, and physical-device ADB. Kubernetes is
   the mandatory default for dependency resolution, analysis, tests, `check`,

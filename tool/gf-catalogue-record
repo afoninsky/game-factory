@@ -1,102 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cat >&2 <<'EOF'
+error: gf-catalogue-record is deprecated and no longer records catalogue state
 
-fail() {
-  echo "error: $*" >&2
-  exit 1
-}
+The catalogue no longer scans Games Factory worktrees. Publish a retained
+release explicitly with:
 
-[[ $# -ge 2 ]] || fail "usage: gf-catalogue-record <bind|artifact> <game> [web|android <artifact>]"
-action="$1"
-game="$2"
-[[ "$game" =~ ^[a-z0-9-]+$ && -f "$repo_root/games/$game/game.yaml" ]] ||
-  fail "unknown game: $game"
+  game-catalogue publish .gf/artifacts/<game>/<source-sha256>
 
-git_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-dir)"
-common_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
-[[ "$git_dir" != "$common_dir" ]] || exit 0
-
-registered_path="$(git -C "$repo_root" rev-parse --show-toplevel)"
-key="$(printf '%s' "$registered_path" | sha256sum | awk '{print $1}')"
-registry_dir="$common_dir/games-factory/catalogue-worktrees"
-registry="$registry_dir/$key.json"
-name="$(sed -n 's/^play_app_name:[[:space:]]*//p' "$repo_root/games/$game/game.yaml" | head -1)"
-status="$(sed -n 's/^status:[[:space:]]*//p' "$repo_root/games/$game/game.yaml" | head -1)"
-name="${name#\"}"; name="${name%\"}"
-status="${status#\"}"; status="${status%\"}"
-branch="$(git -C "$repo_root" branch --show-current)"
-commit="$(git -C "$repo_root" rev-parse HEAD)"
-mkdir -p "$registry_dir"
-chmod 0700 "$common_dir/games-factory" "$registry_dir"
-
-existing='{"releases":[]}'
-if [[ -f "$registry" && ! -L "$registry" ]] &&
-  jq -e --arg path "$registered_path" --arg game "$game" \
-    '.schemaVersion == 1 and .registeredPath == $path and .game == $game and (.releases | type == "array")' \
-    "$registry" >/dev/null; then
-  existing="$(<"$registry")"
-fi
-
-temporary="$(mktemp "$registry_dir/.$key.tmp.XXXXXXXX")"
-cleanup() {
-  rm -f -- "$temporary"
-}
-trap cleanup EXIT
-
-case "$action" in
-  bind)
-    [[ $# -eq 2 ]] || fail "bind takes a game"
-    jq -n --argjson existing "$existing" --arg path "$registered_path" \
-      --arg game "$game" --arg name "${name:-$game}" --arg status "${status:-unknown}" \
-      --arg branch "$branch" --arg commit "$commit" '
-        {schemaVersion:1, registeredPath:$path, game:$game, name:$name,
-         status:$status, branch:(if ($branch | length) > 0 then $branch else null end), gitCommit:$commit,
-         releases:($existing.releases // [])}
-      ' > "$temporary"
-    ;;
-  artifact)
-    [[ $# -eq 4 ]] || fail "artifact requires a game, platform, and artifact path"
-    platform="$3"
-    artifact="$4"
-    [[ "$artifact" == "$repo_root/.gf/artifacts/$game/"* && -s "$artifact" && ! -L "$artifact" ]] ||
-      fail "artifact is outside the expected game artifact root"
-    case "$platform" in
-      web)
-        metadata="$(tar -xOf "$artifact" web/version.json)"
-        version="$(jq -er '.version | select(type == "string")' <<<"$metadata")"
-        version_code="$(jq -er '.build_number | tonumber | select(. >= 1 and floor == .)' <<<"$metadata")"
-        built_at="$(date -u -d "@$(stat -c %Y -- "$artifact")" +%Y-%m-%dT%H:%M:%SZ)"
-        ;;
-      android)
-        receipt="$artifact.receipt.json"
-        [[ -f "$receipt" && ! -L "$receipt" ]] || fail "qualified APK receipt is missing"
-        version="$(jq -er '.versionName | select(type == "string")' "$receipt")"
-        version_code="$(jq -er '.versionCode | select(type == "number" and . >= 1 and floor == .)' "$receipt")"
-        built_at="$(jq -er '.qualifiedAt | select(type == "string")' "$receipt")"
-        ;;
-      *) fail "platform must be web or android" ;;
-    esac
-    jq -n --argjson existing "$existing" --arg path "$registered_path" \
-      --arg game "$game" --arg name "${name:-$game}" --arg status "${status:-unknown}" \
-      --arg branch "$branch" --arg commit "$commit" --arg version "$version" \
-      --argjson versionCode "$version_code" --arg builtAt "$built_at" \
-      --arg platform "$( [[ "$platform" == android ]] && printf apk || printf web )" '
-        ($existing.releases // []) as $releases |
-        ($releases | map(select(.version == $version and .gitCommit == $commit)) | first // {}) as $old |
-        {schemaVersion:1, registeredPath:$path, game:$game, name:$name,
-         status:$status, branch:(if ($branch | length) > 0 then $branch else null end), gitCommit:$commit,
-         releases:(($releases | map(select(.version != $version or .gitCommit != $commit))) + [{
-           version:$version, versionCode:$versionCode, gitCommit:$commit,
-           builtAt:(if ($old.builtAt // "") > $builtAt then $old.builtAt else $builtAt end),
-           platforms:((($old.platforms // []) + [$platform]) | unique)
-         }])}
-      ' > "$temporary"
-    ;;
-  *) fail "action must be bind or artifact" ;;
-esac
-
-chmod 0600 "$temporary"
-mv -f -- "$temporary" "$registry"
-trap - EXIT
+Run `game-catalogue help publish` for validation, environment, and retry
+instructions.
+EOF
+exit 2

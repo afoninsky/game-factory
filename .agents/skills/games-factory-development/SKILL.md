@@ -165,6 +165,19 @@ or an AAB build.
 
 ## Completion
 
+If the requested handoff includes the private game catalogue, publish only the
+exact retained Games Factory artifact directory after its required build and
+device qualification are complete:
+
+```bash
+game-catalogue help publish
+game-catalogue publish .gf/artifacts/<game>/<source-sha256>
+```
+
+Catalogue publication is independent of browser preview hosting and Google Play
+delivery. The client performs its own preflight and is safe to rerun after an
+interrupted upload.
+
 The worker is done when every affected facet and requested success criterion
 has current evidence, required feedback has a disposition, and the exact target
 conclusion is accepted by the workflow. For delivery, the immutable accepted-

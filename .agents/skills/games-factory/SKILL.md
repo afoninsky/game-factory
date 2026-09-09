@@ -78,6 +78,13 @@ re-read only when routing selects a different skill, the file changed, or a
 specific referenced section is needed. A status-loop iteration alone is not a
 reason to reload the same instructions.
 
+Private catalogue publication is outside the workflow-worker routing table. If
+the user asks to publish or remove a retained catalogue release, first read
+`game-catalogue help <publish|remove>` and use that client on the exact
+`.gf/artifacts/<game>/<source-sha256>` identity. Do not use the deprecated
+`gf-catalogue-record`, hand-written HTTP requests, a semantic version as an
+identity, or an automatically guessed newest directory.
+
 After each result:
 
 1. Record its typed evidence or exact pause in the workflow journal.

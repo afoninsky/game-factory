@@ -167,6 +167,14 @@ Runtime assets and code tests use the selected framework's canonical locations i
 
 Publishing files remain beside the game that owns them. Central publishing tooling understands their layout, but a root `publishing/<game>` mirror is not introduced.
 
+The private artifact catalogue is owned by the separate `catalogue` repository.
+Games Factory retains source-bound outputs under
+`.gf/artifacts/<game>/<source-sha256>`; the PATH-installed `game-catalogue`
+client consumes exactly one such directory and pushes it through the catalogue
+interface. Games Factory does not maintain a parallel catalogue index or
+worktree registration. The former `gf-catalogue-record` command is retained
+only as a deprecation diagnostic.
+
 Each release version has one schema-validated `release-state.json`. The active
 contract explicitly names `HUMAN_DECISION`, `HUMAN_ASSIST`,
 `AUTO_WITHIN_CONTRACT`, and `WAIT_EXTERNAL` boundaries through
