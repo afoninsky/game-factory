@@ -438,6 +438,13 @@ jq -e '.status == "COMPLETED" and .activeGoal.occurrence == 1' <<<"$result" >/de
 printf 'corrupted artifact\n' > "$catalogue_dir/artifact"
 result="$($workflow status catalogue-route --json)"
 jq -e '.status == "BLOCKED" and .targetReached == false' <<<"$result" >/dev/null
+printf 'qualified catalogue artifact\n' > "$catalogue_dir/artifact"
+jq '.elapsedMs = 1' "$catalogue_dir/publication.json" > "$catalogue_dir/publication.next.json"
+mv "$catalogue_dir/publication.next.json" "$catalogue_dir/publication.json"
+result="$($workflow transition catalogue-route --status COMPLETED --outcome catalogue-published \
+  --evidence "$(typed_ref catalogue-receipt "${catalogue_dir#"$repo"/}/publication.json")" --json)"
+jq -e '.status == "COMPLETED" and .activeGoal.occurrence == 1 and
+  ([.activeGoal.evidence[] | select(.conclusion == "CATALOGUE_PUBLISHED")] | length == 1)' <<<"$result" >/dev/null
 make_game catalogue-version-drift CANDIDATE_QUALIFIED
 $workflow begin catalogue-version-drift --intent deliver --goal catalogue-published \
   --request-summary 'Publish exact qualified catalogue candidate.' --json >/dev/null
