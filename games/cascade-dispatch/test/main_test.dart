@@ -67,10 +67,22 @@ void main() {
       expect(find.text('Follow the suitcase arrow'), findsOneWidget);
       expect(find.text('Match the ticket order'), findsOneWidget);
       expect(find.text('Keep a holding slot open'), findsOneWidget);
+      expect(find.text('Pack the planes!'), findsOneWidget);
+      expect(find.text('Get every bag aboard.'), findsNothing);
+      expect(
+        find.text('Your first three moves are guided on the real board.'),
+        findsNothing,
+      );
       await tester.pump(const Duration(milliseconds: 350));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await tester.tap(find.byKey(const Key('start-playing')));
       await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Shift 1'), findsOneWidget);
+      expect(find.text('Boarding order'), findsOneWidget);
+      expect(find.text('0 / 3 waiting'), findsOneWidget);
+      expect(find.textContaining('BAGGAGE CREW'), findsNothing);
+      expect(find.text('LOAD IN ORDER →'), findsNothing);
+      expect(find.text('UNDO IS ALWAYS FREE'), findsNothing);
       final help = await expectAccessibleTarget(
         tester,
         find.byTooltip('How to play'),
@@ -140,6 +152,31 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }
+  });
+  testWidgets('compact tutorial coaching stays above the controls', (
+    tester,
+  ) async {
+    final s = await showGame(
+      tester,
+      size: const Size(360, 640),
+      firstLaunch: true,
+    );
+    await expectAccessibleTarget(
+      tester,
+      find.byKey(const Key('start-playing')),
+    );
+    await tester.tap(find.byKey(const Key('start-playing')));
+    await tester.pump();
+    for (final id in [0, 1, 4]) {
+      final message = tester.getRect(find.byKey(const Key('guidance-card')));
+      final undo = tester.getRect(find.byKey(const Key('undo')));
+      expect(message.bottom, lessThanOrEqualTo(undo.top));
+      await tester.tap(find.byKey(Key('parcel-$id')));
+      await finishJourney(tester);
+    }
+    expect(s.onboardingDone, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('cancelled and backgrounded touches never dispatch a parcel', (
     tester,

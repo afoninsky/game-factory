@@ -18,7 +18,7 @@ class DispatchSceneLayout {
   Offset pocket(int index) => Offset(size.width / 2 + (index - 1) * 54, bayY);
   Offset gate(int index) => Offset(size.width * (index + .5) / 3, belt.top);
   Offset get dispatchEntry => belt.topRight;
-  Rect get manifest => Rect.fromLTWH(18, 51, size.width - 36, 68 + headerExtra);
+  Rect get manifest => Rect.fromLTWH(18, 51, size.width - 36, 78 + headerExtra);
 
   List<Offset> holdingLoading(int slot, int destination) => [
     pocket(slot),

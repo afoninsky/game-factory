@@ -176,33 +176,27 @@ class _Yard extends Component {
       const Radius.circular(24),
     );
     paint.shader = ui.Gradient.linear(Offset.zero, Offset(0, height), [
-      const Color(0xff45667c),
-      const Color(0xff203b50),
+      const Color(0xff428d99),
+      const Color(0xff2d6575),
     ]);
     canvas.drawRRect(outer, paint);
     paint.shader = null;
     canvas.drawRRect(
       outer.deflate(2),
       paint
-        ..color = const Color(0xaafff5dc)
+        ..color = const Color(0xccfff9e9)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5,
     );
     paint.style = PaintingStyle.fill;
-    for (double y = 12; y < height - 12; y += 17) {
+    for (double y = 14; y < height - 12; y += 22) {
       canvas.drawLine(
         Offset(12, y),
         Offset(width - 12, y),
         paint
-          ..color = const Color(0x18203b50)
-          ..strokeWidth = 7,
-      );
-      canvas.drawLine(
-        Offset(12, y - 2),
-        Offset(width - 12, y - 2),
-        paint
-          ..color = const Color(0x225d879c)
-          ..strokeWidth = 1,
+          ..color = const Color(0x1ffff9e9)
+          ..strokeWidth = 5
+          ..strokeCap = StrokeCap.round,
       );
     }
     for (var r = 0; r < s.puzzle.size; r++) {
@@ -216,13 +210,13 @@ class _Yard extends Component {
         canvas.drawRRect(
           RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
           paint
-            ..color = const Color(0x22fff8e8)
+            ..color = const Color(0x20fff9e9)
             ..style = PaintingStyle.fill,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
           paint
-            ..color = const Color(0x337ba4b6)
+            ..color = const Color(0x407ed0d2)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1,
         );
@@ -269,7 +263,10 @@ class _Yard extends Component {
           0.0,
           1.0,
         );
-        rect = rect.shift(Offset(0, (1 - t) * 8));
+        final back = t - 1;
+        final spring =
+            1 + 2.70158 * math.pow(back, 3) + 1.70158 * math.pow(back, 2);
+        rect = rect.shift(Offset(0, (1 - spring) * 10));
       }
       if (!board.reducedMotion &&
           _event == 'blocked' &&
@@ -306,7 +303,7 @@ class _Yard extends Component {
   }
 
   void _belt(Canvas canvas, List<Offset> points, {double width = 12}) {
-    // Rounded centerline is shared by the rails and tread, avoiding square elbows.
+    // One chunky toy conveyor loops from the yard past holding and every plane.
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length - 1; i++) {
       final previous = points[i - 1], corner = points[i], next = points[i + 1];
@@ -332,65 +329,45 @@ class _Yard extends Component {
     canvas.drawPath(
       path.shift(const Offset(0, 2)),
       paint
-        ..color = const Color(0x55203b50)
-        ..strokeWidth = width + 7,
+        ..color = const Color(0x4d243747)
+        ..strokeWidth = width + 9,
     );
     canvas.drawPath(
       path,
       paint
-        ..color = const Color(0xff69889b)
-        ..strokeWidth = width + 5,
+        ..color = DispatchTheme.ink
+        ..strokeWidth = width + 6,
     );
     canvas.drawPath(
       path,
       paint
-        ..color = const Color(0xffe8eef0)
+        ..color = DispatchTheme.machinery
         ..strokeWidth = width + 2,
-    );
-    canvas.drawPath(
-      path,
-      paint
-        ..color = const Color(0xff233e52)
-        ..strokeWidth = width,
     );
     final metric = path.computeMetrics().first;
     final shift = board.travelling && !board.reducedMotion
         ? (_time * 36) % 8
         : 0.0;
-    for (double d = shift; d < metric.length; d += 8) {
-      final t = metric.getTangentForOffset(d)!;
-      final n = Offset(-t.vector.dy, t.vector.dx) * (width / 2 - 1);
-      canvas.drawLine(
-        t.position - n,
-        t.position + n,
-        paint
-          ..color = const Color(0xff7fadc0)
-          ..strokeWidth = 2.5,
-      );
-      canvas.drawLine(
-        t.position - n + t.vector,
-        t.position + n + t.vector,
-        paint
-          ..color = const Color(0x55203b50)
-          ..strokeWidth = 1,
+    paint.style = PaintingStyle.fill;
+    for (double d = shift; d < metric.length; d += 12) {
+      final marker = metric.getTangentForOffset(d)!;
+      canvas.drawCircle(
+        marker.position,
+        2.2,
+        paint..color = const Color(0xccfff4cf),
       );
     }
   }
 
   void _airport(Canvas canvas, DispatchSceneLayout l) {
     final paint = Paint();
-    canvas.drawRect(
-      Offset.zero & l.size,
-      paint..color = const Color(0xfff3e9d8),
-    );
-    // Ground seams and apron markings share one continuous world.
-    for (double y = 0; y < l.size.height; y += 48) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(l.size.width, y),
-        paint
-          ..color = const Color(0x12203b50)
-          ..strokeWidth = 1,
+    canvas.drawRect(Offset.zero & l.size, paint..color = DispatchTheme.apron);
+    // Sparse painted dots keep the apron playful without competing with play.
+    for (double x = 18; x < l.size.width; x += 36) {
+      canvas.drawCircle(
+        Offset(x, l.yard.center.dy),
+        2,
+        paint..color = DispatchTheme.paper.withValues(alpha: .65),
       );
     }
     final b = l.belt;
@@ -410,13 +387,20 @@ class _Yard extends Component {
       height: 48,
     );
     canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        holdingBay.shift(const Offset(0, 3)),
+        const Radius.circular(14),
+      ),
+      paint..color = const Color(0x4d243747),
+    );
+    canvas.drawRRect(
       RRect.fromRectAndRadius(holdingBay, const Radius.circular(12)),
-      paint..color = const Color(0xff69889b),
+      paint..color = DispatchTheme.ink,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(holdingBay.deflate(3), const Radius.circular(9)),
       paint
-        ..color = const Color(0xff233e52)
+        ..color = DispatchTheme.machinery
         ..style = PaintingStyle.fill,
     );
     for (var i = 1; i < 3; i++) {
@@ -425,7 +409,7 @@ class _Yard extends Component {
         Offset(x, holdingBay.top + 5),
         Offset(x, holdingBay.bottom - 5),
         paint
-          ..color = const Color(0xff7fadc0)
+          ..color = DispatchTheme.paper.withValues(alpha: .55)
           ..strokeWidth = 2,
       );
     }
@@ -457,16 +441,16 @@ class _Yard extends Component {
         ..quadraticBezierTo(-6, -28, 0, -31)
         ..close();
       canvas.drawPath(
-        plane.shift(const Offset(2, 3)),
-        paint..color = const Color(0x33203b50),
+        plane.shift(const Offset(3, 4)),
+        paint..color = const Color(0x45243747),
       );
-      canvas.drawPath(plane, paint..color = const Color(0xfff9f3df));
+      canvas.drawPath(plane, paint..color = DispatchTheme.paper);
       canvas.drawPath(
         plane,
         paint
-          ..color = const Color(0xff6d8898)
+          ..color = DispatchTheme.ink
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
+          ..strokeWidth = 2.2,
       );
       paint.style = PaintingStyle.fill;
       canvas.drawRRect(
@@ -482,14 +466,21 @@ class _Yard extends Component {
         canvas.drawCircle(
           gate,
           22,
-          paint..color = DispatchTheme.gold.withValues(alpha: .5),
+          paint
+            ..color = DispatchTheme.gold.withValues(alpha: .75)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5,
         );
+        paint.style = PaintingStyle.fill;
         _text(canvas, '+1', gate + const Offset(22, -14), 16);
       }
       canvas.drawCircle(
         gate + const Offset(18, 9),
         4,
-        paint..color = next == d ? DispatchTheme.gold : const Color(0xff9badb4),
+        paint
+          ..color = next == d
+              ? DispatchTheme.gold
+              : DispatchTheme.ink.withValues(alpha: .30),
       );
     }
     for (var i = 0; i < 3; i++) {
