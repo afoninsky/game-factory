@@ -2621,8 +2621,9 @@ if run_release apply "$plan_file" >/dev/null 2>&1; then
   exit 1
 fi
 mv -f -- "$state_backup" "$state_file"
-git -C "$fixture" add "${state_file#"$fixture"/}"
-git -C "$fixture" commit -qm 'test: commit candidate qualification progress'
+# The qualified predecessor was committed before exercising its successor.
+git -C "$fixture" diff --exit-code HEAD -- "${state_file#"$fixture"/}" >/dev/null ||
+  fail 'restored candidate qualification differs from the committed predecessor'
 qualification_head="$(git -C "$fixture" rev-parse HEAD)"
 qualification_authorization="$(run_release authorize test-game upload_internal \
   --plan "$plan_file")"
