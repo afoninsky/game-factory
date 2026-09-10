@@ -36,6 +36,7 @@ cp "$repo_root/config/release-automation.json" "$fixture/config/"
 cp "$repo_root/config/android-release-policy.json" "$fixture/config/"
 cp "$repo_root/tool/gf-runtime-16k" "$fixture/tool/"
 cp "$repo_root/tool/gf-release" "$fixture/tool/"
+cp "$repo_root/tool/gf-review-digest.py" "$fixture/tool/"
 cp "$repo_root/tool/gf-content-rating" "$fixture/tool/"
 cp -a "$repo_root/tools/k8s/runtime-16k" "$fixture/tools/k8s/"
 chmod 0755 "$fixture/tool/gf-runtime-16k" "$fixture/tool/gf-release" \
