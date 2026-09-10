@@ -273,6 +273,19 @@ lock_start="$(date +%s)"
 run_release >/dev/null
 (( $(date +%s)-lock_start < 120 ))
 
+other_lock="$fixture/.git/games-factory/catalogue/other-game.lock"
+(
+  exec 9>"$other_lock"
+  flock 9
+  sleep 4
+) &
+other_holder=$!
+sleep 0.2
+run_release >/dev/null
+kill -0 "$other_holder" 2>/dev/null ||
+  { echo 'another game lock unexpectedly serialized this release' >&2; exit 1; }
+wait "$other_holder"
+
 # The retained journal uses the published schema location and records a
 # completed, source-bound run with typed phase outcomes and nonnegative timing.
 journal="$fixture/.gf/releases/test-game/7/catalogue-release.json"
