@@ -66,7 +66,10 @@
   "candidate": null,
   "currentHumanDecision": null,
   "evidence": {
-    "candidateReview": null,
+    "candidateReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.1/evidence/reviews/15131a6246b41e41278222012d135b06564a1c111213c22b349a875ce7c0a9fa.json",
+      "sha256": "15131a6246b41e41278222012d135b06564a1c111213c22b349a875ce7c0a9fa"
+    },
     "designDecision": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
       "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
@@ -129,7 +132,7 @@
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "PROTOTYPE_ACCEPTED",
+  "state": "MVP_FROZEN",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
