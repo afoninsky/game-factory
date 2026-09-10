@@ -89,6 +89,14 @@
   release target; web is a required feedback surface where the core interaction
   is representable, but a web-only defect blocks Android only when it exposes a
   shared defect or the requested preview outcome fails. Linux remains optional.
+- A new-build publication request is bound to its requested source in the shared
+  workflow journal. Allocate a monotonic successor after verification; never
+  substitute an older qualified candidate. Identical retries reuse that version
+  and its valid artifacts. Web, APK, AAB, and Play must agree on the frozen source.
+  An explicit owner waiver of repeated physical review for an in-contract update
+  is recorded with `release supersede --closed-test-update ...
+  --device-review-waiver '<exact owner text>'`; technical qualification remains
+  required and current player experience remains unknown.
 - The private game catalogue is an artifact target, not a product-review stage
   and not Google Play delivery. For an unchanged independently reviewed source
   with owner GO, run one operation:
@@ -96,7 +104,8 @@
   approval, tests, artifacts, signing proof, and 16-KB evidence already present;
   creates only missing AAB/APK/web artifacts; qualifies a newly signed AAB once;
   publishes the exact content-addressed directory; and verifies API readback
-  with `playEligible: true` and `playPublicationAction.enabled: true`.
+  with `playEligible: true` and either an enabled publication action or an exact
+  matching, already-completed Play publication.
   It must not invoke gameplay/UX review, screenshots, broad tests, a browser,
   a device, or any Google Play read/write. A changed source exits before
   infrastructure work and returns to the normal review/acceptance workflow.

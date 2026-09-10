@@ -283,6 +283,11 @@ manifest_version_code="${BASH_REMATCH[2]}"
   fail_result DELIVERY_INPUT_INVALID BLOCKED \
     "Requested $version but the retained game identity names $manifest_version_name."
 
+if ! intent_error="$("$repo_root/tool/gf-workflow" assert-release-target \
+    "$game" "$manifest_version" 2>&1)"; then
+  fail_result RELEASE_TARGET_MISMATCH PREPARATION_REQUIRED "$intent_error"
+fi
+
 package="$(manifest_value "$game_manifest" android_application_id)"
 upload_certificate="$(manifest_value "$game_manifest" android_upload_certificate_sha256)"
 capability_profile="$(manifest_value "$game_manifest" capability_profile)"

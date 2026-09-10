@@ -295,8 +295,9 @@ phase is not repeated after interruption. The local unapplied closed-track plan
 binds source, version, package, upload certificate, AAB checksum, and runtime
 receipt but grants no Play mutation. Catalogue publication uses only the
 `game-catalogue` API and finishes with exact-source readback:
-`playEligible: true` and `playPublicationAction.enabled: true` for the exact
-**Publish to Google Play** action. The JSON completion report includes phase
+`playEligible: true` and either `playPublicationAction.enabled: true` for the
+exact **Publish to Google Play** action or a completed publication matching the
+source, version, package, Alpha track, and AAB checksum. The JSON report includes phase
 outcomes/timings and all artifact locations/checksums.
 
 The command accepts only the latest locally allocated version and rejects any
@@ -864,6 +865,14 @@ runbook steps.
 
 ## Closed-test replacement updates
 
+A request to publish a new build remains bound to that revision across
+worktrees. Start or extend its workflow before publication; the shared journal
+retains a product fingerprint that excludes version-only changes. Catalogue
+and Play delivery run the read-only `workflow assert-release-target` check
+before external access. An older qualified or already-published candidate
+cannot complete the new revision's request. An exact-version retry must use
+the existing goal and candidate.
+
 Tester feedback starts a new bounded update task under the same active contract.
 For a defect that does not change the approved mechanic or contract, the agent
 first implements and verifies the playable revision without allocating a Play
@@ -904,6 +913,29 @@ independent Android prototype review plus owner GO before the targeted update
 and candidate receipts can freeze the release. Contract-changing facets and a
 changed player promise use their dedicated decision paths, not this bounded
 successor.
+
+When the owner explicitly authorizes releasing this in-contract revision
+without another physical-device review, add
+`--device-review-waiver '<exact owner authorization>'` to the closed-test
+supersession command. The successor retains the existing contract and historical
+acceptance, records a source-bound waiver with current player experience
+`unknown`, and still requires the current delta review, independent candidate
+review/full check, signing, and Android runtime qualification. This exception
+does not cover new apps, core-mechanic approval, or contract changes.
+The same option can record this authority after a material successor has
+already been allocated, without allocating another version. Later retries may
+omit the option and reuse the recorded waiver.
+
+Supersession records the requested source independently of the version bump.
+An identical retry reuses the allocated successor without consulting Play or
+increasing the version again. A new revision gets a patch successor and a code
+above the live inventory; a partially qualified successor must be resumed or
+explicitly resolved before allocating another. Freeze the final version and
+source once, build the catalogue web/APK/AAB from that snapshot, and transport
+that exact signed AAB to Play. Reuse each valid artifact and qualification
+receipt on retry. Catalogue readback accepts either an enabled publication
+action or an exact, already-completed Play publication with matching source,
+version, package, track, and AAB checksum.
 
 A core-mechanic change deliberately invalidates the earlier product approval.
 The development workflow records its goal-scoped owner approval and implements,

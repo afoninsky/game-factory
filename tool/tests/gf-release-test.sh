@@ -2855,9 +2855,57 @@ jq -e '
   .external.closedTrack == {name:"alpha",status:"pending",versionCode:8}
 ' "$closed_update_successor" >/dev/null ||
   fail 'closed-test feedback successor did not preserve the exact active contract and reset candidate tracks'
+# An identical retry reuses its version before consulting Play again.
+mkdir -p "$fixture/games/test-game/docs/evidence/workflow/retry-proof"
+printf '{"kind":"verification"}\n' > "$fixture/games/test-game/docs/evidence/workflow/retry-proof/check.json"
+: > "$fixture/.gf/gf-calls.log"
+retry_update="$(run_release supersede test-game \
+  --closed-test-update 'tester reported restart-state regression' \
+  --change-class defect-presentation \
+  --facets platform-lifecycle-save,product-source)"
+jq -e '.changed == false and .successor.versionName == "1.2.4" and
+  .successor.versionCode == 8' <<<"$retry_update" >/dev/null ||
+  fail 'identical update allocated another version'
+[[ ! -s "$fixture/.gf/gf-calls.log" ]] || fail 'identical allocation retry accessed Play'
+rm -r "$fixture/games/test-game/docs/evidence/workflow/retry-proof"
 rm -rf -- "$(dirname "$closed_update_successor")"
 mv -f -- "$closed_update_state_backup" "$fixture_state"
 mv -f -- "$closed_update_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+
+# Explicit owner authority skips a repeated physical review, while preserving
+# the original observed evidence and requiring current delta/candidate proof.
+for waiver_timing in initial after-allocation; do
+waiver_pubspec="$fixture/.gf/waiver-pubspec.yaml"
+cp "$fixture/games/test-game/pubspec.yaml" "$waiver_pubspec"
+if [[ "$waiver_timing" == after-allocation ]]; then
+  run_release supersede test-game \
+    --closed-test-update 'publish the reviewed new design' \
+    --change-class defect-presentation --facets presentation-assets,material-experience >/dev/null
+fi
+waived_update="$(run_release supersede test-game \
+  --closed-test-update 'publish the reviewed new design' \
+  --change-class defect-presentation --facets presentation-assets,material-experience \
+  --device-review-waiver 'Already tested; publish this revision without another physical device review.')"
+waived_state="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '.successor.state == "PROTOTYPE_ACCEPTED"' <<<"$waived_update" >/dev/null
+jq -e '.automationContract.active == true and .candidate == null and
+  .evidence.closedTestUpdateReview == null and
+  .external.closedTestUpdate.deviceReviewWaiver.playerExperience == "unknown" and
+  .external.closedTestUpdate.deviceReviewWaiver.authorizedByRole == "product_owner"' \
+  "$waived_state" >/dev/null
+run_release status test-game --json >/dev/null
+waived_retry="$(run_release supersede test-game \
+  --closed-test-update 'publish the reviewed new design' \
+  --change-class defect-presentation --facets presentation-assets,material-experience \
+  --device-review-waiver 'Already tested; publish this revision without another physical device review.')"
+jq -e '.changed == false and .successor.versionCode == 8' <<<"$waived_retry" >/dev/null
+printf 'changed after authorization\n' > "$fixture/games/test-game/lib/waiver-drift.dart"
+assert_fails 'closed-test update baseline is malformed' run_release status test-game --json
+rm "$fixture/games/test-game/lib/waiver-drift.dart"
+rm -r "$(dirname "$waived_state")"
+mv "$waiver_pubspec" "$fixture/games/test-game/pubspec.yaml"
+
+done
 
 assert_fails 'requires a reason, --change-class, and --facets' \
   run_release supersede test-game \

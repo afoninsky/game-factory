@@ -10,6 +10,13 @@ mkdir -p "$repo/tool" "$repo/config" \
 cp "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/gf-deliver" \
   "$repo/tool/gf-deliver"
 chmod 0755 "$repo/tool/gf-deliver"
+cat >"$repo/tool/gf-workflow" <<'EOF'
+#!/usr/bin/env bash
+[[ "$*" == 'assert-release-target test-game 1.2.3+7' ]] || exit 1
+[[ "${GF_TEST_WRONG_REVISION:-false}" != true ]] || { echo wrong-requested-revision >&2; exit 1; }
+EOF
+chmod 0755 "$repo/tool/gf-workflow"
+
 
 cat >"$repo/config/release-automation.json" <<'EOF'
 {"publisherProfile":{"closedTrack":"alpha","testerGroup":"testers@example.invalid"}}
@@ -346,6 +353,12 @@ jq -s -e 'last | .code=="MISSING_DELIVERY_INPUT" and
     .producerCommand=="./tool/gf build test-game android-bundle")' \
   "$repo/missing.out" >/dev/null
 mv "$artifact.missing" "$artifact"
+
+# A valid older candidate cannot satisfy the newer requested revision.
+before_calls="$(wc -l <"$repo/calls")"
+if GF_TEST_WRONG_REVISION=true run_json >"$repo/wrong-revision.out"; then exit 1; fi
+jq -s -e 'last | .code=="RELEASE_TARGET_MISMATCH"' "$repo/wrong-revision.out" >/dev/null
+[[ "$(wc -l <"$repo/calls")" == "$before_calls" ]]
 
 # Production is unavailable and rejected before auth or any mutation.
 jq '.publisherProfile.closedTrack="production"' \

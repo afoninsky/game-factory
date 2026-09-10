@@ -23,6 +23,9 @@ certificate='CF:40:D4:F9:E1:AB:77:47:7E:C5:F7:DE:11:FC:A8:50:82:4E:9E:51:F0:53:2
 mkdir -p "$root/.gf"
 printf '%s\n' "$*" >>"$root/.gf/calls"
 case "$*" in
+  'workflow assert-release-target test-game 1.2.3+7')
+    [[ "${GF_TEST_WRONG_REVISION:-false}" != true ]] || { echo wrong-requested-revision >&2; exit 1; }
+    ;;
   'release catalogue-status test-game --json'|'release catalogue-status test-game --json --allow-release-state-dirty')
     [[ "${GF_TEST_CONSUMED:-false}" != true ]] ||
       { echo 'error: version code 7 is already consumed; next: allocate a successor' >&2; exit 1; }
@@ -124,9 +127,14 @@ case "$*" in
     cert='CF:40:D4:F9:E1:AB:77:47:7E:C5:F7:DE:11:FC:A8:50:82:4E:9E:51:F0:53:29:5D:7B:C7:E7:44:04:EC:A0:15'
     jq -n --arg source "$source" --arg aab "$aab" --arg apk "$apk" --arg web "$web" --arg cert "$cert" \
       --argjson eligible "$([[ "${GF_TEST_READBACK_BAD:-false}" == true ]] && echo false || echo true)" \
+      --argjson published "$([[ "${GF_TEST_ALREADY_PUBLISHED:-false}" == true ]] && echo true || echo false)" \
       '{ok:true,release:{sourceSha256:$source,version:"1.2.3",versionCode:7,
-        playEligible:true,playPublication:null,
-        playPublicationAction:{enabled:$eligible,label:"Publish to Google Play",reason:null},
+        playEligible:true,
+        playPublication:(if $published then {status:"succeeded",sourceSha256:$source,
+          artifactSha256:$aab,packageName:"com.example.test",versionName:"1.2.3",
+          versionCode:7,track:"alpha",releaseStatus:"completed"} else null end),
+        playPublicationAction:{enabled:($eligible and ($published|not)),
+          label:(if $published then "Published to Google Play" else "Publish to Google Play" end),reason:null},
         playArtifact:{sha256:$aab,packageName:"com.example.test",versionName:"1.2.3",
           versionCode:7,uploadCertificateSha256:$cert},
         apk:{sha256:$apk},web:{sha256:$web}}}'
@@ -158,6 +166,7 @@ run_release() {
 reset_case
 cold="$(run_release)"
 jq -e '.ok and .catalogue.playEligible and .catalogue.publishToGooglePlayEnabled and
+  (.catalogue.alreadyPublished|not) and
   .catalogue.playAccessed==false and (.phaseTimings|length>=10) and
   (.elapsedMs|type=="number") and .version=="1.2.3" and .versionCode==7 and
   (.sourceSha256|test("^[0-9a-f]{64}$")) and
@@ -216,6 +225,12 @@ for mode in CHANGED_SOURCE CONSUMED; do
   grep -Fq 'next:' "$fixture/$mode.out"
 done
 
+# A wrong requested revision stops before catalogue reads, writes or builds.
+reset_case
+if GF_TEST_WRONG_REVISION=true run_release >"$fixture/wrong-revision.out" 2>&1; then exit 1; fi
+grep -Fq 'wrong-requested-revision' "$fixture/wrong-revision.out"
+[[ ! -e "$fixture/.gf/catalogue-calls" && ! -e "$fixture/.gf/build-calls" ]]
+
 # Stale exact-source evidence is rejected, not overwritten.
 reset_case
 jq '.state="MVP_FROZEN"' "$fixture/games/test-game/docs/releases/1.2.3/release-state.json" >"$fixture/state"
@@ -236,10 +251,10 @@ for mode in SIGNING_FAIL RUNNER_FAIL; do
   grep -Fq 'next: repair the named blocker' "$fixture/$mode.out"
 done
 
-# Catalogue credential failure is the first blocker.
+# Local revision validation precedes catalogue authentication.
 reset_case
 if GF_TEST_CATALOGUE_DOCTOR_FAIL=true run_release >"$fixture/catalogue-doctor.out" 2>&1; then exit 1; fi
-[[ ! -f "$fixture/.gf/calls" ]]
+! grep -Eq '^(build|runner|signer|runtime-smoke-16k)' "$fixture/.gf/calls"
 grep -Fq 'next: restore the approved catalogue credential binding' "$fixture/catalogue-doctor.out"
 
 # Catalogue readback must prove both eligibility and an enabled publication
@@ -248,6 +263,14 @@ reset_case
 if GF_TEST_READBACK_BAD=true run_release >"$fixture/readback.out" 2>&1; then exit 1; fi
 grep -Fq 'readback lacks the exact Play-eligible build or enabled action' "$fixture/readback.out"
 grep -Fq 'next: inspect catalogue state' "$fixture/readback.out"
+
+# A matching completed Play publication is a stronger terminal readback than
+# an enabled action and must make retries idempotently succeed.
+reset_case
+published="$(GF_TEST_ALREADY_PUBLISHED=true run_release)"
+jq -e '.ok and .catalogue.playEligible and
+  (.catalogue.publishToGooglePlayEnabled|not) and .catalogue.alreadyPublished' \
+  <<<"$published" >/dev/null
 
 # Preview/device lock files are intentionally outside this command's lock set.
 # A live same-game catalogue lock is bounded; once its owner exits, the

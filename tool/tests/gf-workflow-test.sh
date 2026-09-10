@@ -309,6 +309,105 @@ assert_route() {
     <<<"$json" >/dev/null
 }
 
+# A fresh delivery request starts a successor, and all worktrees must retain its revision.
+make_game new-release CLOSED_TEST_STARTED
+result="$($workflow begin new-release --intent deliver --request-summary 'Publish the new design.' --json)"
+jq -e '.activeGoal.change.classification == "unclassified" and
+  .activeGoal.releaseTarget == null and
+  (.activeGoal.requestedProductSourceSha256 | test("^[0-9a-f]{64}$"))' <<<"$result" >/dev/null
+original_product="$(cat "$repo/games/new-release/.product-source-sha")"
+if $workflow assert-release-target new-release 0.2.0+2 >/dev/null 2>&1; then
+  echo 'new release accepted its consumed predecessor version' >&2; exit 1
+fi
+if $workflow assert-release-target new-release 0.2.1+3 >/dev/null 2>&1; then
+  echo 'publication accepted an unbound successor' >&2; exit 1
+fi
+# Represent the target binding that HANDOFF_READY records after qualification.
+jq '.activeGoal.releaseTarget = {versionName:"0.2.1",versionCode:3}' \
+  "$state_root/new-release.json" > "$state_root/new-release.tmp"
+mv "$state_root/new-release.tmp" "$state_root/new-release.json"
+$workflow assert-release-target new-release 0.2.1+3
+printf '%s\n' "$(sha 999)" > "$repo/games/new-release/.product-source-sha"
+if $workflow assert-release-target new-release 0.2.1+3 >/dev/null 2>&1; then
+  echo 'new release accepted another worktree source' >&2; exit 1
+fi
+result="$($workflow status new-release --json)"
+jq -e '.nextAction.action == "restore-requested-revision" and .targetReached == false' <<<"$result" >/dev/null
+printf '%s\n' "$original_product" > "$repo/games/new-release/.product-source-sha"
+$workflow assert-release-target new-release 0.2.1+3
+# A manifest-only version bump does not replace the goal or bind the old version.
+sed -i 's/version: 0.2.0+2/version: 0.2.1+3/' "$repo/games/new-release/pubspec.yaml"
+retry="$($workflow begin new-release --intent deliver --request-summary 'Publish the new design.' --json)"
+jq -e --arg id "$(jq -r .activeGoal.id <<<"$result")" '.activeGoal.id == $id and .activeGoal.releaseTarget == {versionName:"0.2.1",versionCode:3}' <<<"$retry" >/dev/null
+echo 'workflow release revision guard tests passed'
+
+# Repeating a completed publication request is a no-op; a different explicit
+# version must still be validated rather than silently returning the old goal.
+make_game new-release CLOSED_TEST_STARTED 0.2.1 3
+jq '.activeGoal.status = "COMPLETED" | .activeGoal.outcome = "closed-test-delivered"' \
+  "$state_root/new-release.json" > "$state_root/new-release.tmp"
+mv "$state_root/new-release.tmp" "$state_root/new-release.json"
+completed_retry="$($workflow begin new-release --intent deliver --request-summary 'Publish the new design.' --json)"
+jq -e --arg id "$(jq -r .activeGoal.id <<<"$retry")" '.activeGoal.id == $id and .status == "COMPLETED"' <<<"$completed_retry" >/dev/null
+if $workflow begin new-release --intent deliver --request-summary 'Publish the new design.' \
+  --release-version 0.2.2+4 --json >/dev/null 2>&1; then
+  echo 'completed retry ignored a different explicitly requested version' >&2; exit 1
+fi
+
+# Delivery extensions retain their own idempotency identity after completion.
+jq '.activeGoal.extensions = [{requestSha256:("Publish the verified revision." | @base64),
+  requestSummary:"Publish the verified revision.",fromTarget:"playable-verified",
+  toTarget:"closed-test-delivered",extendedAt:.activeGoal.startedAt}]' \
+  "$state_root/new-release.json" > "$state_root/new-release.tmp"
+extension_sha="$(printf 'Publish the verified revision.' | sha256sum | awk '{print $1}')"
+jq --arg sha "$extension_sha" '.activeGoal.extensions[0].requestSha256=$sha' \
+  "$state_root/new-release.tmp" > "$state_root/new-release.json"
+result="$($workflow extend new-release --goal closed-test-delivered \
+  --request-summary 'Publish the verified revision.' --json)"
+jq -e '.status == "COMPLETED"' <<<"$result" >/dev/null
+result="$($workflow begin new-release --intent deliver \
+  --request-summary 'Publish the verified revision.' --json)"
+jq -e --arg id "$(jq -r .activeGoal.id <<<"$completed_retry")" \
+  '.activeGoal.id == $id and .status == "COMPLETED"' <<<"$result" >/dev/null
+
+# A first-release scaffold is not pinned before gameplay has been implemented.
+make_game first-delivery DESIGN_PENDING
+result="$($workflow begin first-delivery --intent deliver --request-summary 'Develop and release the approved game.' --json)"
+jq -e '.activeGoal.requestedProductSourceSha256 == null and .activeGoal.releaseTarget == null' <<<"$result" >/dev/null
+
+# A material replacement with validated owner waiver routes to handoff, while
+# the same change without a waiver still requires Android acceptance.
+make_game waived-routing PROTOTYPE_ACCEPTED
+$workflow begin waived-routing --intent improve --goal closed-test-delivered \
+  --change-class defect-presentation --request-summary 'Release the new airport design.' --json >/dev/null
+classify_for waived-routing defect-presentation presentation-assets,material-experience >/dev/null
+$workflow progress waived-routing --phase IMPLEMENTED --json >/dev/null
+$workflow progress waived-routing --phase WEB_VALIDATED \
+  --evidence "$(preview_evidence_for waived-routing)" --json >/dev/null
+result="$($workflow progress waived-routing --phase VERIFIED \
+  --evidence "$(verification_evidence_for waived-routing)" --json)"
+assert_route "$result" games-factory-development obtain-android-experience-acceptance
+waived_path="$repo/games/waived-routing/docs/releases/0.2.0/release-state.json"
+jq '.external.closedTestUpdate.deviceReviewWaiver = {authorizedByRole:"product_owner"}' \
+  "$waived_path" > "$waived_path.tmp"
+mv "$waived_path.tmp" "$waived_path"
+result="$($workflow status waived-routing --json)"
+assert_route "$result" games-factory-development prepare-delivery-handoff
+
+# A stale baseline must be repaired and superseded before asking for a device
+# build. Restoring its canonical evidence does not switch the requested source.
+jq '.state="INVALID"' "$waived_path" > "$waived_path.tmp"
+mv "$waived_path.tmp" "$waived_path"
+result="$($workflow status waived-routing --json)"
+assert_route "$result" games-factory-delivery repair-release-state
+jq '.activeGoal.releaseBaseline.state="INVALID"' "$state_root/waived-routing.json" > "$state_root/waived-routing.tmp"
+mv "$state_root/waived-routing.tmp" "$state_root/waived-routing.json"
+make_game waived-routing CLOSED_TEST_STARTED
+result="$($workflow status waived-routing --json)"
+assert_route "$result" games-factory-development open-bounded-successor
+
+if [[ "${1:-}" == --release-intent-only ]]; then exit 0; fi
+
 # New game: the create default continues to closed testing, starting at scaffold.
 result="$($workflow begin new-path --intent create \
   --request-summary 'Create a compact replayable game and deliver it to closed testing.' --json)"

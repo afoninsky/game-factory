@@ -17,6 +17,12 @@ The graph is conditional, not a checklist. New and core-mechanic work needs
 material Android delivery needs `ANDROID_ACCEPTED`. Changed inputs reopen only
 dependent conclusions.
 
+For an in-contract replacement, an explicit source-bound owner waiver of a
+repeated physical-device review permits the verified revision to proceed to
+handoff using historical acceptance plus current independent delta/candidate
+review and runtime qualification. This does not satisfy an `android-accepted`
+device target or create current owner-play evidence.
+
 Goal execution status is orthogonal:
 
 ```text
@@ -91,6 +97,8 @@ authorizes only its closed-testing contract.
 `closed-test-delivered`
 
 - The accepted handoff and immutable candidate are current and mutually bound.
+- The candidate version and requested product revision match the shared delivery
+  goal; an older already-delivered candidate cannot satisfy a new-build request.
 - Review, full check, signing, inspection, and runtime proof cover that candidate.
 - The exact AAB/version and tester group are live on Alpha/closed and readback
   agrees. Provider-controlled waiting is reported separately.

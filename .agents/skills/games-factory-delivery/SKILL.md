@@ -110,8 +110,10 @@ is `WAIT_EXTERNAL` and does not undo delivery.
 ## Subsequent releases
 
 Development first classifies, implements, previews, gathers required feedback,
-and verifies the new revision. Delivery then creates the appropriate monotonic
-successor and resets proof only downstream of changed inputs:
+and verifies the new revision, then allocates its monotonic successor before
+handoff. Allocation retries reuse that version. Delivery transports the exact
+handed-off candidate and never selects an older eligible build or allocates
+another version. Only proof downstream of changed inputs is reset:
 
 - A bounded defect, content/balance, or minor-mechanic change retains core
   approval, unrelated Android/store facts, identity, signing, declarations, and
