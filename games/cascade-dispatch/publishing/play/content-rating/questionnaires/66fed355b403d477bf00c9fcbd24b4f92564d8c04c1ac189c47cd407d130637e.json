@@ -7,7 +7,7 @@
   "versionName": "0.1.1",
   "versionCode": 2,
   "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
-  "preparedAt": "2026-09-10T12:38:54Z",
+  "preparedAt": "2026-09-10T13:33:05Z",
   "questionnaire": {
     "authority": "IARC",
     "surface": "Google Play Console",
@@ -31,7 +31,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "Cascade Dispatch is an interactive deterministic luggage-routing puzzle game."
@@ -50,7 +50,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "Gameplay routes illustrated suitcases through a baggage desk and contains no combat, weapons, injury, blood, or gore."
@@ -69,7 +69,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The bright luggage puzzle has no horror imagery, threats, frightening themes, or disturbing content."
@@ -88,7 +88,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "No sexual content, nudity, or sexual themes are present."
@@ -107,7 +107,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "There are no gambling mechanics, betting, wagering, or casino imagery."
@@ -126,7 +126,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "Player-facing text consists of neutral luggage-puzzle instructions, controls, progress, and failure explanations."
@@ -145,7 +145,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The luggage puzzle contains no alcohol, tobacco, drugs, or controlled-substance references."
@@ -164,7 +164,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The game contains no bodily-function depictions, references, sounds, or humor."
@@ -183,7 +183,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The app is free and has no purchases, billing dependency, cash rewards, cryptocurrency, or digital assets."
@@ -202,7 +202,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The game is offline and has no social, chat, multiplayer, content-sharing, or communication feature."
@@ -240,7 +240,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The luggage puzzle contains no political, extremist, Nazi, or prohibited-symbol content."
@@ -259,7 +259,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The abstract luggage puzzle contains no political, national, or historical subject matter."
@@ -278,7 +278,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The luggage puzzle contains no terrorism, advocacy, political violence, or related subject matter."
@@ -297,7 +297,7 @@
         "repositoryEvidence": [
           {
             "path": "games/cascade-dispatch/README.md",
-            "sha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+            "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
           }
         ],
         "factualBasis": "The luggage puzzle contains no crime descriptions, depictions, or instructional techniques."
