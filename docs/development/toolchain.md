@@ -16,7 +16,7 @@
 | Android CMake | 3.22.1 |
 | `bundletool` | 1.18.3 |
 | 16-KB emulator | API 35 `google_apis_ps16k` x86_64 revision 5; emulator 37.1.11; platform-tools 37.0.1 |
-| Bundle/publishing inspection helpers | jq 1.7, Python 3 (standard-library CSV parser), GNU readelf 2.44, sha256sum 9.7, unzip 6.00, JDK keytool |
+| Bundle/publishing inspection helpers | jq 1.7, Python 3 (standard-library CSV parser and review digests), GNU readelf 2.44, sha256sum 9.7, unzip 6.00, JDK keytool |
 
 The current host installs Flutter under
 `~/.local/share/flutter/3.47.2` and exposes `flutter` and `dart` through

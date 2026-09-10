@@ -360,40 +360,10 @@ validate_android_capability_policy() {
 }
 
 review_source_sha() {
-  local game="$1" normalize_version="${2:-false}" file_sha
-  (
-    cd "$repo_root"
-    git ls-files --cached --others --exclude-standard -z -- \
-      "games/$game" framework pubspec.yaml pubspec.lock |
-      LC_ALL=C sort -z |
-      while IFS= read -r -d '' path; do
-        case "$path" in
-          "games/$game/docs/releases/"*) continue ;;
-        esac
-        if [[ "$normalize_version" == true ]]; then
-          # Allocation/waiver identity excludes release paperwork and catalogue
-          # metadata; the independent review digest above remains unchanged.
-          case "$path" in
-            "games/$game/docs/"*|"games/$game/publishing/"*|"games/$game/store-assets/"*|"games/$game/README.md"|"games/$game/game.yaml") continue ;;
-          esac
-        fi
-        if [[ -L "$path" ]]; then
-          echo "error: independent review source contains a symlink: $path" >&2
-          exit 1
-        fi
-        [[ -f "$path" ]] || {
-          echo "error: independent review source is not a regular file: $path" >&2
-          exit 1
-        }
-        if [[ "$normalize_version" == true && "$path" == "games/$game/pubspec.yaml" ]]; then
-          file_sha="$(sed 's/^version:.*/version: 0.0.0+0/' "$path" | sha256sum | awk '{print $1}')"
-        else
-          file_sha="$(sha256sum "$path" | awk '{print $1}')"
-        fi
-        printf '%s  %s\n' "$file_sha" "$path"
-      done |
-      sha256sum | awk '{print $1}'
-  )
+  local game="$1" normalize_version="${2:-false}"
+  local -a options=()
+  [[ "$normalize_version" != true ]] || options+=(--normalize-version)
+  python3 "$script_root/tool/gf-review-digest.py" "$repo_root" "$game" "${options[@]}"
 }
 
 prototype_review_manifest_sha() {
@@ -1229,32 +1199,10 @@ review_receipt_matches_current_source() {
 }
 
 review_source_sha_at_commit() {
-  local game="$1" commit="$2" normalize_version="${3:-false}" file_sha
-  (
-    cd "$repo_root"
-    git ls-tree -r -z --name-only "$commit" -- \
-      "games/$game" framework pubspec.yaml pubspec.lock |
-      LC_ALL=C sort -z |
-      while IFS= read -r -d '' path; do
-        case "$path" in
-          "games/$game/docs/releases/"*) continue ;;
-        esac
-        if [[ "$normalize_version" == true ]]; then
-          # Allocation/waiver identity excludes release paperwork and catalogue
-          # metadata; the independent review digest above remains unchanged.
-          case "$path" in
-            "games/$game/docs/"*|"games/$game/publishing/"*|"games/$game/store-assets/"*|"games/$game/README.md"|"games/$game/game.yaml") continue ;;
-          esac
-        fi
-        if [[ "$normalize_version" == true && "$path" == "games/$game/pubspec.yaml" ]]; then
-          file_sha="$(git show "$commit:$path" | sed 's/^version:.*/version: 0.0.0+0/' | sha256sum | awk '{print $1}')"
-        else
-          file_sha="$(git show "$commit:$path" | sha256sum | awk '{print $1}')"
-        fi
-        printf '%s  %s\n' "$file_sha" "$path"
-      done |
-      sha256sum | awk '{print $1}'
-  )
+  local game="$1" commit="$2" normalize_version="${3:-false}"
+  local -a options=(--commit "$commit")
+  [[ "$normalize_version" != true ]] || options+=(--normalize-version)
+  python3 "$script_root/tool/gf-review-digest.py" "$repo_root" "$game" "${options[@]}"
 }
 
 candidate_review_allows_release_metadata_delta() {

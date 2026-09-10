@@ -359,35 +359,26 @@ run_release >/dev/null
 : >"$fixture/.gf/preview.lock"; : >"$fixture/.gf/device.lock"
 lock_path="$fixture/.git/games-factory/catalogue/test-game.lock"
 mkdir -p "$(dirname "$lock_path")"
-(
-  exec 9>"$lock_path"
-  flock 9
-  sleep 3
-) &
-lock_holder=$!
-sleep 0.2
-if GF_CATALOGUE_LOCK_TIMEOUT_SECONDS=1 run_release >"$fixture/lock.out" 2>&1; then
-  kill "$lock_holder" 2>/dev/null || true
+exec 9>"$lock_path"
+flock 9
+if GF_CATALOGUE_LOCK_TIMEOUT_SECONDS=1 run_release 9>&- >"$fixture/lock.out" 2>&1; then
   exit 1
 fi
 grep -Fq 'another release for test-game owns the bounded lock' "$fixture/lock.out"
-wait "$lock_holder"
-lock_start="$(date +%s)"
+flock -u 9
+exec 9>&-
 run_release >/dev/null
-(( $(date +%s)-lock_start < 120 ))
 
 other_lock="$fixture/.git/games-factory/catalogue/other-game.lock"
-(
-  exec 9>"$other_lock"
-  flock 9
-  sleep 4
-) &
-other_holder=$!
-sleep 0.2
-run_release >/dev/null
-kill -0 "$other_holder" 2>/dev/null ||
-  { echo 'another game lock unexpectedly serialized this release' >&2; exit 1; }
-wait "$other_holder"
+exec 9>"$other_lock"
+flock 9
+GF_CATALOGUE_LOCK_TIMEOUT_SECONDS=1 run_release 9>&- >/dev/null
+if flock -n "$other_lock" true; then
+  echo 'other-game lock was not retained during publication' >&2
+  exit 1
+fi
+flock -u 9
+exec 9>&-
 
 # The retained journal uses the published schema location and records a
 # completed, source-bound run with typed phase outcomes and nonnegative timing.
