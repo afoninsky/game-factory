@@ -278,6 +278,10 @@
         "updatedAt"
       ],
       "properties": {
+        "requestedProductSourceSha256": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$"
+        },
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$"

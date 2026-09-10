@@ -146,6 +146,13 @@ scenario. New or materially changed experiences require owner GO/PIVOT/KILL on
 that exact reviewed artifact. A routine minor change reuses acceptance unless
 impact analysis marks `material-experience`.
 
+For an in-contract closed-test replacement, explicit owner authorization to
+publish without another physical-device review may be recorded with the
+successor's `--device-review-waiver` option. Follow the resulting acceptance
+route; do not install on the phone or request repeated feedback for that gate.
+Retain the independent changed-source review and candidate/runtime qualification.
+The waiver conveys authority, not observed player experience.
+
 Delivery-scoped development completes by validating release state at
 `MVP_FROZEN` and recording `HANDOFF_READY` against its exact path and SHA-256.
 The handoff binds accepted source, design note and decision, applicable product
@@ -176,7 +183,8 @@ operation:
 Do not insert another gameplay, UX, screenshot, device, candidate-review, or
 broad-test cycle. The operation builds only missing formats, retains release
 integrity proof, never accesses Google Play, resumes from exact receipts, and
-requires `playEligible: true` plus an enabled publication action on readback.
+requires `playEligible: true` plus either an enabled publication action or an
+exact matching completed Play publication on readback.
 
 The worker is done when every affected facet and requested success criterion
 has current evidence, required feedback has a disposition, and the exact target

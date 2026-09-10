@@ -109,7 +109,7 @@ Usage:
   ./tool/gf release snapshot <game>
   ./tool/gf release authorize <game> <allowed-action> [--plan <absolute-plan>]
   ./tool/gf release console-record <game> --evidence <absolute-observation-json>
-  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> | --core-mechanic-change <reason>]
+  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> [--device-review-waiver <exact-owner-authorization>] | --core-mechanic-change <reason>]
   ./tool/gf release plan <game> --track internal --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed  (diagnostic/recovery promotion only)
@@ -359,7 +359,7 @@ validate_android_capability_policy() {
 }
 
 review_source_sha() {
-  local game="$1"
+  local game="$1" normalize_version="${2:-false}" file_sha
   (
     cd "$repo_root"
     git ls-files --cached --others --exclude-standard -z -- \
@@ -369,6 +369,13 @@ review_source_sha() {
         case "$path" in
           "games/$game/docs/releases/"*) continue ;;
         esac
+        if [[ "$normalize_version" == true ]]; then
+          # Allocation/waiver identity excludes release paperwork and catalogue
+          # metadata; the independent review digest above remains unchanged.
+          case "$path" in
+            "games/$game/docs/"*|"games/$game/publishing/"*|"games/$game/store-assets/"*|"games/$game/README.md"|"games/$game/game.yaml") continue ;;
+          esac
+        fi
         if [[ -L "$path" ]]; then
           echo "error: independent review source contains a symlink: $path" >&2
           exit 1
@@ -377,7 +384,12 @@ review_source_sha() {
           echo "error: independent review source is not a regular file: $path" >&2
           exit 1
         }
-        printf '%s  %s\n' "$(sha256sum "$path" | awk '{print $1}')" "$path"
+        if [[ "$normalize_version" == true && "$path" == "games/$game/pubspec.yaml" ]]; then
+          file_sha="$(sed 's/^version:.*/version: 0.0.0+0/' "$path" | sha256sum | awk '{print $1}')"
+        else
+          file_sha="$(sha256sum "$path" | awk '{print $1}')"
+        fi
+        printf '%s  %s\n' "$file_sha" "$path"
       done |
       sha256sum | awk '{print $1}'
   )
@@ -1216,7 +1228,7 @@ review_receipt_matches_current_source() {
 }
 
 review_source_sha_at_commit() {
-  local game="$1" commit="$2"
+  local game="$1" commit="$2" normalize_version="${3:-false}" file_sha
   (
     cd "$repo_root"
     git ls-tree -r -z --name-only "$commit" -- \
@@ -1226,8 +1238,19 @@ review_source_sha_at_commit() {
         case "$path" in
           "games/$game/docs/releases/"*) continue ;;
         esac
-        printf '%s  %s\n' \
-          "$(git show "$commit:$path" | sha256sum | awk '{print $1}')" "$path"
+        if [[ "$normalize_version" == true ]]; then
+          # Allocation/waiver identity excludes release paperwork and catalogue
+          # metadata; the independent review digest above remains unchanged.
+          case "$path" in
+            "games/$game/docs/"*|"games/$game/publishing/"*|"games/$game/store-assets/"*|"games/$game/README.md"|"games/$game/game.yaml") continue ;;
+          esac
+        fi
+        if [[ "$normalize_version" == true && "$path" == "games/$game/pubspec.yaml" ]]; then
+          file_sha="$(git show "$commit:$path" | sed 's/^version:.*/version: 0.0.0+0/' | sha256sum | awk '{print $1}')"
+        else
+          file_sha="$(git show "$commit:$path" | sha256sum | awk '{print $1}')"
+        fi
+        printf '%s  %s\n' "$file_sha" "$path"
       done |
       sha256sum | awk '{print $1}'
   )
@@ -1403,8 +1426,8 @@ decision_receipt_file_valid() {
       receipt_artifact_valid "$game" "$state_file" "$receipt" \
         .binding.reviewedArtifact debug-apk || return 1
       if jq -e '
-          .external.closedTestUpdate.facets |
-            index("material-experience") != null
+          .external.closedTestUpdate |
+            (.facets | index("material-experience") != null) and .deviceReviewWaiver == null
         ' "$state_file" >/dev/null 2>&1; then
         jq -e --arg versionName "$release_version_name" \
           --argjson versionCode "$release_version_code" '
@@ -1565,6 +1588,25 @@ closed_test_update_scope_valid() {
     ' >/dev/null <<<"$facets"
 }
 
+update_device_waiver_valid() {
+  local game="$1" state_file="$2" source
+  if [[ "${validation_scope:-}" == delivered-successor &&
+    "$(jq -r .state "$state_file")" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
+    source="$(review_source_sha_at_commit "$game" "$(jq -r .candidate.gitCommit "$state_file")" true)" || return 1
+  else
+    source="$(review_source_sha "$game" true)" || return 1
+  fi
+  jq -e --arg source "$source" '
+    .external.closedTestUpdate as $update |
+    $update.deviceReviewWaiver |
+    (keys | sort) == (["authorizationText","authorizedByRole","playerExperience","sourceSha256"] | sort) and
+    .authorizedByRole == "product_owner" and .playerExperience == "unknown" and
+    (.authorizationText | type == "string" and length > 0 and length <= 2000 and
+      (explode | all(. >= 32 and . != 127))) and
+    .sourceSha256 == $source and .sourceSha256 == $update.requestSourceSha256
+  ' "$state_file" >/dev/null
+}
+
 closed_test_update_baseline_valid() {
   local game="$1" state_file="$2" update baseline historical relative
   local expected_state_sha actual_state_sha committed_state_sha baseline_commit
@@ -1572,7 +1614,8 @@ closed_test_update_baseline_valid() {
   update="$(jq -c '.external.closedTestUpdate // null' "$state_file")"
   [[ "$update" != null ]] || return 1
   jq -e --arg game "$game" '
-      (keys | sort) == (["baseline","changeClass","facets","reason","schemaVersion"] | sort) and
+      (del(.requestSourceSha256,.deviceReviewWaiver) | keys | sort) == (["baseline","changeClass","facets","reason","schemaVersion"] | sort) and
+      (.requestSourceSha256 == null or (.requestSourceSha256 | test("^[0-9a-f]{64}$"))) and
       .schemaVersion == 1 and
       (.reason | type == "string" and length > 0 and length <= 200 and
         (test("[\\r\\n]") | not)) and
@@ -1633,6 +1676,10 @@ closed_test_update_baseline_valid() {
     "$(jq -r .contractSha256 <<<"$baseline")" ]] || return 1
   material_experience="$(jq -r '.facets | index("material-experience") != null' \
     <<<"$update")"
+  if jq -e '.deviceReviewWaiver != null' <<<"$update" >/dev/null; then
+    update_device_waiver_valid "$game" "$state_file" || return 1
+    material_experience=false
+  fi
   if [[ "$material_experience" == true ]]; then
     historical_stable_contract="$(jq -cS '.automationContract | del(.active)' \
       "$historical")" || return 1
@@ -1991,6 +2038,10 @@ validate_release_state() {
     closed_update_material="$(jq -r \
       '.external.closedTestUpdate.facets | index("material-experience") != null' \
       "$state_file")"
+    if jq -e '.external.closedTestUpdate.deviceReviewWaiver != null' "$state_file" >/dev/null; then
+      update_device_waiver_valid "$game" "$state_file" || fail "device-review waiver does not bind the current revision"
+      closed_update_material=false
+    fi
     if [[ "$closed_update_material" != true ]]; then
       prototype_baseline_commit="$design_baseline_commit"
     fi
@@ -3724,7 +3775,7 @@ release_status() {
   local game="$1" output_mode="${2:-human}" state_file head dirty changes tester_group
   validate_automation_config
   require_current_game_knowledge "$game"
-  validate_release_state "$game"
+  validate_release_state "$game" '' "${3:-}"
   state_file="$active_release_state_file"
   tester_group="$(resolved_tester_group "$state_file")"
   head="$(git -C "$repo_root" rev-parse HEAD)"
@@ -6424,8 +6475,56 @@ release_supersede() {
   local classification=AUTO_PENDING supersession_reason action
   local predecessor_tree previous_state_sha predecessor_source_sha previous_contract_sha
   local baseline_product_evidence
+  local waiver_text="${7:-}" request_source
   validate_automation_config
   require_current_game_knowledge "$game"
+  directory="$(game_directory "$game")"
+  version_fields "$directory"
+  state_file="$(release_state_file "$game")"
+  request_source="$(review_source_sha "$game" true)"
+  if [[ -n "$waiver_text" ]]; then
+    [[ ${#waiver_text} -le 2000 && ! "$waiver_text" =~ [[:cntrl:]] &&
+      "$(jq -r 'index("material-experience") != null' <<<"$update_facets")" == true ]] ||
+      fail "device-review waiver requires a material in-contract update and exact single-line owner authorization"
+  fi
+  if [[ -n "$update_reason" ]] && jq -e --arg reason "$update_reason" \
+      --arg class "$update_class" --argjson facets "$update_facets" \
+      --arg source "$request_source" '
+      .external.closedTestUpdate |
+      .reason == $reason and .changeClass == $class and .facets == $facets and
+      .requestSourceSha256 == $source
+    ' "$state_file" >/dev/null; then
+    validate_release_state "$game"
+    local waiver_recorded=false existing_waiver
+    existing_waiver="$(jq -r '.external.closedTestUpdate.deviceReviewWaiver.authorizationText // ""' "$state_file")"
+    if [[ -n "$waiver_text" && "$waiver_text" != "$existing_waiver" ]]; then
+      [[ -z "$existing_waiver" && "$(jq -r .state "$state_file")" =~ ^(DESIGN_APPROVED|PROTOTYPE_READY)$ ]] ||
+        fail "allocated successor already has different acceptance authority; resume its recorded decision"
+      temporary="$(mktemp "$(dirname "$state_file")/.waiver.XXXXXXXX")"
+      jq --arg text "$waiver_text" --arg source "$request_source" \
+        --arg internal "$(jq -r .publisherProfile.internalTrack "$automation_config")" \
+        --arg closed "$(jq -r .publisherProfile.closedTrack "$automation_config")" '
+        .state = "PROTOTYPE_ACCEPTED" | .automationContract.active = true |
+        .humanAssist = [] | .currentHumanDecision = null |
+        .evidence.prototypeReview = .external.closedTestUpdate.baseline.productEvidence.prototypeReview |
+        .evidence.prototypeDisposition = .external.closedTestUpdate.baseline.productEvidence.prototypeDisposition |
+        .external.internalTrack = {name:$internal,status:"pending",versionCode:.versionCode} |
+        .external.closedTrack = {name:$closed,status:"pending",versionCode:.versionCode} |
+        .external.closedTestUpdate.deviceReviewWaiver = {
+          authorizationText:$text,authorizedByRole:"product_owner",
+          playerExperience:"unknown",sourceSha256:$source}
+      ' "$state_file" | jq -S . > "$temporary"
+      mv -f -- "$temporary" "$state_file"
+      validate_release_state "$game"
+      waiver_recorded=true
+    fi
+    jq --arg stateFile "${state_file#"$repo_root"/}" --argjson changed "$waiver_recorded" \
+      '{game,changed:$changed,classification:"AUTO_PENDING",
+      previousVersion:(.external.supersededFrom | {versionName,versionCode}),
+      successor:{versionName,versionCode,state,stateFile:$stateFile},
+      action:"Resume workflow status for this allocated successor; do not allocate another version."}' "$state_file"
+    return
+  fi
   validate_release_state "$game" '' delivered-successor
   directory="$(game_directory "$game")"
   state_file="$active_release_state_file"
@@ -6473,6 +6572,12 @@ release_supersede() {
           fail "--closed-test-update requires an in-contract --change-class and nonempty validated --facets"
         material_experience="$(jq -r 'index("material-experience") != null' \
           <<<"$update_facets")"
+        if [[ -n "$waiver_text" ]]; then
+          [[ "$material_experience" == true && ${#waiver_text} -le 2000 &&
+            ! "$waiver_text" =~ [[:cntrl:]] ]] ||
+            fail "device-review waiver requires a material in-contract update and exact single-line owner authorization"
+          material_experience=false
+        fi
       fi
       jq -e '
           .automationContract.active == true and
@@ -6577,6 +6682,7 @@ release_supersede() {
     --arg previousContractSha "$previous_contract_sha" \
     --argjson baselineProductEvidence "$baseline_product_evidence" \
     --arg updateReason "$update_reason" \
+    --arg requestSource "$request_source" --arg waiver "$waiver_text" \
     --arg updateClass "$update_class" --argjson updateFacets "$update_facets" \
     --argjson materialExperience "$material_experience" \
     --arg supersessionReason "$supersession_reason" \
@@ -6608,6 +6714,7 @@ release_supersede() {
         .evidence.closedTestUpdateReview = null |
         .external.closedTestUpdate = {
           schemaVersion: 1,
+          requestSourceSha256: $requestSource,
           changeClass: $updateClass,
           facets: $updateFacets,
           reason: $updateReason,
@@ -6622,6 +6729,12 @@ release_supersede() {
             contractSha256: $previousContractSha,
             productEvidence: $baselineProductEvidence
           }
+        }
+      else . end |
+      if ($waiver | length) > 0 then
+        .external.closedTestUpdate.deviceReviewWaiver = {
+          authorizationText:$waiver,authorizedByRole:"product_owner",
+          playerExperience:"unknown",sourceSha256:$requestSource
         }
       else . end |
       if $materialExperience then
@@ -6698,6 +6811,7 @@ release_supersede() {
 
 release_supersede_command() {
   local game="${1:-}" mode="${2:-}" reason="${3:-}"
+  local waiver_text=""
   local change_class='' facets_csv='' facets_json='[]'
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "supersede requires a game"
   if (($# == 1)); then
@@ -6735,6 +6849,10 @@ release_supersede_command() {
             facets_csv="$2"
             shift 2
             ;;
+          --device-review-waiver)
+            (($# >= 2)) && [[ -n "$2" && -z "$waiver_text" ]] || fail "--device-review-waiver requires exact owner authorization once"
+            waiver_text="$2"; shift 2
+            ;;
           *) fail "unknown closed-test update option: $1" ;;
         esac
       done
@@ -6746,7 +6864,7 @@ release_supersede_command() {
       closed_test_update_scope_valid "$change_class" "$facets_json" ||
         fail "closed-test update class/facets are invalid or exceed the unchanged release contract"
       acquire_release_lock "$game"
-      release_supersede "$game" '' "$reason" '' "$change_class" "$facets_json"
+      release_supersede "$game" '' "$reason" '' "$change_class" "$facets_json" "$waiver_text"
       ;;
     *)
       fail "supersede requires optional --qualified-remediation, --closed-test-update, or --core-mechanic-change mode"
@@ -6993,6 +7111,10 @@ main() {
       else
         release_status "$2"
       fi
+      ;;
+    successor-status)
+      [[ $# -eq 3 && "$3" == --json ]] || fail "successor-status requires a game and --json"
+      release_status "$2" json delivered-successor
       ;;
     catalogue-status)
       [[ ( $# -eq 3 || $# -eq 4 ) && "$3" == --json &&
