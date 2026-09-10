@@ -145,6 +145,7 @@ Usage:
   ./tool/gf knowledge verify <game> [--json]
   ./tool/gf game create <slug> [--title <display-name>]
   ./tool/gf worktree bind <game>
+  ./tool/gf worktree sync-tools <game> [--worktree <path>] [--source-ref <ref>] [--json]
   ./tool/gf release <init|doctor|status|catalogue-status|decision-record|decision-import|review-record|freeze-approved-source|play-bootstrap-record|validate-build-receipt|snapshot|authorize|console-record|supersede|plan|apply|advance> ...
   ./tool/gf inspect-bundle <game> <aab-path> [--release] [--unsigned]
   ./tool/gf runner <apply|status>
@@ -3287,6 +3288,10 @@ case "$command_name" in
   worktree)
     [[ "${GF_EXECUTION_CONTEXT:-}" != "kubernetes" ]] ||
       fail "worktree affinity is controlled from the NAS host"
+    if [[ "${2:-}" == sync-tools ]]; then
+      shift 2
+      exec "$repo_root/tool/gf-worktree-sync" "$@"
+    fi
     [[ $# -eq 3 && "$2" == bind ]] || fail "worktree requires bind <game>"
     bind_worktree_game "$3"
     ;;

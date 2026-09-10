@@ -75,8 +75,10 @@
   commands require an explicit slug and a linked worktree rejects another
   game's slug. Keep the worktree until its retained `.gf` release evidence has
   reached closed testing or has been deliberately archived.
-- Use `./tool/gf` as the repository entry point. Start or resume outcome work
-  through `./tool/gf workflow status <game> --json`. During development
+- Use `./tool/gf` as the repository entry point. Catalogue deployment follows
+  `.agents/skills/games-factory/references/catalogue-deployment.md` first;
+  unchanged approved candidates skip broad workflow discovery. Start or resume
+  other outcome work through `./tool/gf workflow status <game> --json`. During development
   iteration, run only the distinguishing game tests, analysis, and affected
   review needed by the current change; do not run signing, Play, or the full
   candidate suite. Use `./tool/gf preview <game>` for the early shared-source
@@ -97,6 +99,11 @@
   is recorded with `release supersede --closed-test-update ...
   --device-review-waiver '<exact owner text>'`; technical qualification remains
   required and current player experience remains unknown.
+- Catalogue goals use `catalogue-published`; Google Play goals use
+  `closed-test-delivered`. Refresh stale factory tooling in the intended game
+  worktree with `worktree sync-tools`, preserving game source and `.gf` evidence.
+  The publisher loads the primary worktree's approved direnv environment and
+  skips upload when exact remote source/version/artifact readback already matches.
 - The private game catalogue is an artifact target, not a product-review stage
   and not Google Play delivery. For an unchanged independently reviewed source
   with owner GO, run one operation:
