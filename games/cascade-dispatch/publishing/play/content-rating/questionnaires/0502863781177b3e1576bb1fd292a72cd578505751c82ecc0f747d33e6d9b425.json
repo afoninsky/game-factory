@@ -1,0 +1,307 @@
+{
+  "$schema": "../../../../../../schemas/play-content-rating-questionnaire.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-iarc-questionnaire-declaration",
+  "game": "cascade-dispatch",
+  "package": "com.polarthread.cascade_dispatch",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+  "preparedAt": "2026-09-10T12:38:54Z",
+  "questionnaire": {
+    "authority": "IARC",
+    "surface": "Google Play Console",
+    "locale": "en-US",
+    "revisionReference": "Prepared from the exact Game questionnaire captured for a delivered Games Factory release on 6 September 2026; Cascade Dispatch source facts were rechecked for 0.1.1 (2). Confirm displayed prompts in the authenticated Console before any later Play submission."
+  },
+  "supportEmail": "play@afoninsky.xyz",
+  "answers": [
+    {
+      "questionId": "category",
+      "consoleQuestionId": null,
+      "prompt": "Questionnaire category",
+      "answer": {
+        "kind": "single_choice",
+        "selected": {
+          "optionId": null,
+          "label": "Game"
+        }
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "Cascade Dispatch is an interactive deterministic luggage-routing puzzle game."
+      }
+    },
+    {
+      "questionId": "violence",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain inferences of, references to or depictions of violence, blood or gory images? This includes violence directed at the player's character. Please note that this question does not refer to user-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "Gameplay routes illustrated suitcases through a baggage desk and contains no combat, weapons, injury, blood, or gore."
+      }
+    },
+    {
+      "questionId": "fear-horror",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain pictures or sounds likely to be scary, horrifying or disturbing? Please note that this question does not refer to user-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The bright luggage puzzle has no horror imagery, threats, frightening themes, or disturbing content."
+      }
+    },
+    {
+      "questionId": "sexual-content",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain inferences of, references to, or depictions of sexuality, sexual violence, suggestiveness, dating games, revealing attire or nudity? Please note that this question does not refer to user-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "No sexual content, nudity, or sexual themes are present."
+      }
+    },
+    {
+      "questionId": "gambling",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain gambling, simulations of casino gambling/bingo or gambling themes? Please note that this question does not refer to user-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "There are no gambling mechanics, betting, wagering, or casino imagery."
+      }
+    },
+    {
+      "questionId": "offensive-language",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain any potentially offensive language? Please note that this question does not refer to User-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "Player-facing text consists of neutral luggage-puzzle instructions, controls, progress, and failure explanations."
+      }
+    },
+    {
+      "questionId": "controlled-substances",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain any reference to or use of drugs, alcohol or tobacco? Please note that this question does not refer to User-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The luggage puzzle contains no alcohol, tobacco, drugs, or controlled-substance references."
+      }
+    },
+    {
+      "questionId": "bodily-functions-humor",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain any bodily functions such as belching, flatulence or vomiting when used for humorous purposes? Please note that this question does not refer to User-generated content.",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The game contains no bodily-function depictions, references, sounds, or humor."
+      }
+    },
+    {
+      "questionId": "digital-goods",
+      "consoleQuestionId": null,
+      "prompt": "Does the game include the purchase or sale of digital goods, cash rewards, gift cards, play-to-earn features, convertible cryptocurrency rewards or the issuance of transferable digital assets (e.g. NFTs)?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The app is free and has no purchases, billing dependency, cash rewards, cryptocurrency, or digital assets."
+      }
+    },
+    {
+      "questionId": "user-interaction",
+      "consoleQuestionId": null,
+      "prompt": "Does the game natively allow users to interact or exchange content with other users through voice communication, text or sharing images or audio?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The game is offline and has no social, chat, multiplayer, content-sharing, or communication feature."
+      }
+    },
+    {
+      "questionId": "precise-location",
+      "consoleQuestionId": null,
+      "prompt": "Does the game share the user's current and precise physical location with other users?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+            "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+          }
+        ],
+        "factualBasis": "The release manifest requests no location permission and the app does not collect or share location data."
+      }
+    },
+    {
+      "questionId": "germany-prohibited-symbols",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain any swastikas, other Nazi symbols or propaganda deemed unconstitutional in Germany?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The luggage puzzle contains no political, extremist, Nazi, or prohibited-symbol content."
+      }
+    },
+    {
+      "questionId": "korea-national-identity",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain any content that can substantially erode the national identity of the Republic of Korea by describing anti-national acts or distorting historical facts?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The abstract luggage puzzle contains no political, national, or historical subject matter."
+      }
+    },
+    {
+      "questionId": "terrorism",
+      "consoleQuestionId": null,
+      "prompt": "Does the game advocate committing acts of terrorism?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The luggage puzzle contains no terrorism, advocacy, political violence, or related subject matter."
+      }
+    },
+    {
+      "questionId": "realistic-crime",
+      "consoleQuestionId": null,
+      "prompt": "Does the game contain realistic descriptions of crimes (e.g. robbery, kidnapping) or techniques that can be used in criminal offences?",
+      "answer": {
+        "kind": "boolean",
+        "value": false,
+        "displayedValue": "No"
+      },
+      "basis": {
+        "repositoryEvidence": [
+          {
+            "path": "games/cascade-dispatch/README.md",
+            "sha256": "4f226f1af514199d746608b1227eb4df5a6cef7fcce1180546fb90656c1eab56"
+          }
+        ],
+        "factualBasis": "The luggage puzzle contains no crime descriptions, depictions, or instructional techniques."
+      }
+    }
+  ]
+}
