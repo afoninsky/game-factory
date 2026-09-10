@@ -67,10 +67,22 @@ void main() {
       expect(find.text('Follow the suitcase arrow'), findsOneWidget);
       expect(find.text('Match the ticket order'), findsOneWidget);
       expect(find.text('Keep a holding slot open'), findsOneWidget);
+      expect(find.text('Pack the planes!'), findsOneWidget);
+      expect(find.text('Get every bag aboard.'), findsNothing);
+      expect(
+        find.text('Your first three moves are guided on the real board.'),
+        findsNothing,
+      );
       await tester.pump(const Duration(milliseconds: 350));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await tester.tap(find.byKey(const Key('start-playing')));
       await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Shift 1'), findsOneWidget);
+      expect(find.text('Boarding order'), findsOneWidget);
+      expect(find.text('0 / 3 waiting'), findsOneWidget);
+      expect(find.textContaining('BAGGAGE CREW'), findsNothing);
+      expect(find.text('LOAD IN ORDER →'), findsNothing);
+      expect(find.text('UNDO IS ALWAYS FREE'), findsNothing);
       final help = await expectAccessibleTarget(
         tester,
         find.byTooltip('How to play'),
@@ -113,7 +125,11 @@ void main() {
   testWidgets('portrait board and thumb controls fit without scrolling', (
     tester,
   ) async {
-    for (final size in [const Size(360, 800), const Size(390, 844)]) {
+    for (final size in [
+      const Size(360, 640),
+      const Size(360, 800),
+      const Size(390, 844),
+    ]) {
       final s = await showGame(tester, size: size, phoneInsets: true);
       for (var i = 0; i < 4; i++) {
         for (final id in solve(s.puzzle)!) {
@@ -127,7 +143,7 @@ void main() {
       final dock = tester.getRect(find.byKey(const Key('holding-dock')));
       expect(yard.left, 36);
       expect(yard.width, size.width - 72);
-      expect(yard.bottom, lessThanOrEqualTo(dock.top));
+      expect(dock.center.dy, yard.bottom + 10);
       expect(dock.bottom, lessThanOrEqualTo(size.height));
       expect(
         tester.getSize(find.byKey(const Key('parcel-0'))).width,
@@ -136,6 +152,31 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }
+  });
+  testWidgets('compact tutorial coaching stays above the controls', (
+    tester,
+  ) async {
+    final s = await showGame(
+      tester,
+      size: const Size(360, 640),
+      firstLaunch: true,
+    );
+    await expectAccessibleTarget(
+      tester,
+      find.byKey(const Key('start-playing')),
+    );
+    await tester.tap(find.byKey(const Key('start-playing')));
+    await tester.pump();
+    for (final id in [0, 1, 4]) {
+      final message = tester.getRect(find.byKey(const Key('guidance-card')));
+      final undo = tester.getRect(find.byKey(const Key('undo')));
+      expect(message.bottom, lessThanOrEqualTo(undo.top));
+      await tester.tap(find.byKey(Key('parcel-$id')));
+      await finishJourney(tester);
+    }
+    expect(s.onboardingDone, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets('cancelled and backgrounded touches never dispatch a parcel', (
     tester,
@@ -275,7 +316,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets(
-    'rapid callbacks cannot replace a journey; undo and background recover',
+    'rapid callbacks keep independent journeys; undo and background recover',
     (tester) async {
       final s = await showGame(tester);
       final board =
@@ -291,9 +332,14 @@ void main() {
           .onPressed!;
       first();
       second();
-      expect(s.actions, [0]);
+      expect(s.actions, [0, 1]);
       expect(board.travelling, isTrue);
+      expect(board.activeJourneyCount, 2);
       await tester.pump();
+      await tester.tap(find.byKey(const Key('undo')));
+      await tester.pump();
+      expect(s.actions, [0]);
+      expect(board.travelling, isFalse);
       await tester.tap(find.byKey(const Key('undo')));
       await tester.pump();
       expect(s.actions, isEmpty);
@@ -311,6 +357,35 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('rapid legal moves complete every visual journey', (
+    tester,
+  ) async {
+    final s = await showGame(tester);
+    final board =
+        (tester.widget(
+              find.byWidgetPredicate((w) => w is GameWidget),
+            ) as GameWidget).game
+            as DispatchBoardGame;
+    final first = tester
+        .widget<TextButton>(find.byKey(const Key('parcel-0')))
+        .onPressed!;
+    final second = tester
+        .widget<TextButton>(find.byKey(const Key('parcel-1')))
+        .onPressed!;
+
+    first();
+    second();
+
+    expect(s.actions, [0, 1]);
+    expect(board.activeJourneyCount, 2);
+    await finishJourney(tester);
+    expect(board.activeJourneyCount, 0);
+    expect(board.displayedDelivered, s.state.delivered);
+    expect(s.state.delivered, 1);
+    expect(s.state.tray, [1]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('arrival stays visible after input resumes', (tester) async {
     await showGame(tester);
