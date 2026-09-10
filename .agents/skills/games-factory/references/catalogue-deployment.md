@@ -58,6 +58,12 @@ release GO and a changed release contract remain owner decisions. When one
 game in a batch lacks that authority, give its exact blocker and continue the
 other games without building an ineligible candidate.
 
+When publication rejects a missing initial release state or acceptance, inspect
+only the selected version and retained release authority needed to explain the
+failure. If there is no owner GO or active contract, report that boundary and
+stop that game's deployment. A broad workflow/preview status or another build
+cannot supply the missing authority.
+
 ## Prove completion
 
 Publication succeeds only when the requested version and source have matching
