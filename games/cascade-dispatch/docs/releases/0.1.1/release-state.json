@@ -94,17 +94,23 @@
     }
   },
   "external": {
-    "appStatus": "draft",
+    "appStatus": "published",
     "closedTrack": {
       "name": "alpha",
-      "status": "pending",
+      "status": "completed",
+      "testerGroup": "polar-thread-qa@googlegroups.com",
       "versionCode": 2
+    },
+    "deliveryReadback": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.1/evidence/delivery/dcdc4c5d998a06c73b0936de84663343f1e7c819479c5aff73a3eb79a23facb9.json",
+      "sha256": "dcdc4c5d998a06c73b0936de84663343f1e7c819479c5aff73a3eb79a23facb9"
     },
     "internalTrack": {
       "name": "internal",
       "status": "pending",
       "versionCode": 2
     },
+    "lastVerified": "2026-09-10",
     "playAppId": "4975885660875840656",
     "playAppSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
     "playAppSigningStatus": "active",
@@ -138,11 +144,11 @@
       "versionName": "0.1.0"
     }
   },
-  "externalWait": null,
+  "externalWait": "Closed-test participation, required elapsed time, and Google review are external waits; automation cannot manufacture tester evidence.",
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "CANDIDATE_QUALIFIED",
+  "state": "CLOSED_TEST_STARTED",
   "versionCode": 2,
   "versionName": "0.1.1"
 }
