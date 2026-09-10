@@ -63,7 +63,17 @@
     ],
     "testerGroup": "polar-thread-qa@googlegroups.com"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSha256": "c4ab1ed0a9064744c151d7b5c49f5c797edb7fea45e5915a129c3de4543018e7",
+    "gitCommit": "c646b43d92cb48b0ffd4f3f7fc97356044821989",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "9e4b34b308e10646bff890abdc58fd06f9a9cca81cc99d412669468819803266",
+    "runtimeEvidence": ".gf/evidence/program-pulse/runtime-16k/c4ab1ed0a9064744c151d7b5c49f5c797edb7fea45e5915a129c3de4543018e7/9e4b34b308e10646bff890abdc58fd06f9a9cca81cc99d412669468819803266",
+    "runtimeReceiptSha256": "044d3aad34ca2b615e03a351e06fe08e7d91d5b6d40a1c72c474885048651301",
+    "runtimeScenarioSha256": "9213861fc998f011fd01eb26493c405b783d8d16453111fde59a721146d063f2",
+    "sourceSha256": "228b387e4b5a0f88ce2fefcfc2b6951b709fb8e67f9ce72d58de31b161b12d7b"
+  },
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
@@ -127,6 +137,22 @@
       "reason": "Accepted Arcade progression and queued-dish transition revisions replace the unuploaded 0.1.2 candidate",
       "schemaVersion": 1
     },
+    "closedTrack": {
+      "name": "alpha",
+      "status": "completed",
+      "testerGroup": "polar-thread-qa@googlegroups.com",
+      "versionCode": 4
+    },
+    "deliveryReadback": {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/delivery/7990d8d72fe938cb14a7b970b47a12645ffd54d6c86bf4a84940e85274a0b12c.json",
+      "sha256": "7990d8d72fe938cb14a7b970b47a12645ffd54d6c86bf4a84940e85274a0b12c"
+    },
+    "internalTrack": {
+      "name": "internal",
+      "status": "pending",
+      "versionCode": 4
+    },
+    "lastVerified": "2026-09-10",
     "playAppId": "4975012747391510692",
     "playAppSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
     "playAppSigningStatus": "active",
@@ -160,11 +186,11 @@
       "versionName": "0.1.2"
     }
   },
-  "externalWait": null,
+  "externalWait": "Closed-test participation, required elapsed time, and Google review are external waits; automation cannot manufacture tester evidence.",
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "CLOSED_TEST_STARTED",
   "versionCode": 4,
   "versionName": "0.1.3"
 }
