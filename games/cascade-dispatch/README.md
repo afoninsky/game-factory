@@ -32,10 +32,13 @@ number of parcels.
 
 The canonical brief, naming screen, phone-polish direction, and mobile-review
 feedback are Obsidian notes
-located by the pointers under `docs/design/`. The prototype identity is
-`com.polarthread.cascade_dispatch`, version 0.1.0+1. Its release contract stays
-inactive until an actual reviewed-device owner decision. No ads, purchases,
-accounts, backend, runtime analytics, or external publication are included.
+located by the pointers under `docs/design/`. The approved permanent identity is
+`com.polarthread.cascade_dispatch`; the current candidate is version 0.1.1+2.
+Its active release contract authorizes automated preparation through closed
+testing, while production publication remains prohibited. The Play app remains
+a draft, and catalogue candidate publication does not mutate Play. No ads,
+purchases, accounts, backend, runtime analytics, or data collection are
+included.
 
 ## Verification
 
@@ -45,7 +48,7 @@ Run from the linked game worktree:
 ./tool/gf check-game cascade-dispatch
 ./tool/gf preview cascade-dispatch
 ./tool/gf build cascade-dispatch android
-./tool/gf verify cascade-dispatch --profile prototype --review /absolute/assessment.json
+./tool/gf verify cascade-dispatch --profile candidate --review /absolute/assessment.json
 ```
 
 The focused tests cover atomic cascades, blocking rays, jams, duplicate input,

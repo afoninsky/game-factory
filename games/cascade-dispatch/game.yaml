@@ -3,9 +3,8 @@ status: prototype
 engine: flame
 publishing_eligible: true
 
-# Proposed permanent identity derived from the configured publisher namespace.
-# It is local and publishing-ineligible until the owner approves the design
-# packet and the inactive release contract; never create Play state before then.
+# Permanent identity approved by the owner and bound to the active release
+# contract. The matching Play app exists in Draft status.
 android_application_id: com.polarthread.cascade_dispatch
 play_app_name: Cascade Dispatch
 play_console_app_id: "4975885660875840656"
@@ -14,8 +13,8 @@ android_app_signing_classical_certificate_sha256: 13:76:05:72:60:99:4E:41:6E:C2:
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 
-# `gf signer provision` replaces this with the verified public upload-key
-# identity and 1Password references after the active contract and Play app exist.
+# Verified public upload-key identity and secret-store references. Signing stays
+# isolated from the normal build runner.
 release_signing_configured: true
 android_upload_keystore_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/upload-keystore
 android_upload_store_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/puo4mnvpwtf72fi5drnkzp7iem/store-password

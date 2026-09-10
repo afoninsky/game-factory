@@ -28,8 +28,8 @@ android {
     }
 
     defaultConfig {
-        // This proposed package has no release authority while the game
-        // manifest remains publishing-ineligible and the contract is inactive.
+        // Permanent package identity approved by the owner and bound to the
+        // active release contract; production publication remains prohibited.
         applicationId = "com.polarthread.cascade_dispatch"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
