@@ -18,6 +18,20 @@ enum Destination {
   c;
 
   String get label => name.toUpperCase();
+
+  String get marker => switch (this) {
+    Destination.a => '●',
+    Destination.b => '▲',
+    Destination.c => '■',
+  };
+
+  String get markerName => switch (this) {
+    Destination.a => 'circle',
+    Destination.b => 'triangle',
+    Destination.c => 'square',
+  };
+
+  String get accessibleLabel => '$label $markerName';
 }
 
 class Parcel {

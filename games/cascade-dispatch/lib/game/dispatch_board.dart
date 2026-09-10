@@ -469,7 +469,7 @@ class _Yard extends Component {
         ),
         paint..color = DispatchTheme.parcel(d),
       );
-      _text(canvas, d.label, const Offset(0, -1), 16);
+      _text(canvas, '${d.label}${d.marker}', const Offset(0, -1), 12);
       canvas.restore();
       if (_arrived == d) {
         canvas.drawCircle(
@@ -768,7 +768,12 @@ class _Yard extends Component {
         ..strokeWidth = 1,
     );
     paint.style = PaintingStyle.fill;
-    _text(canvas, p.destination.label, tag.center, rect.width * .2);
+    _text(
+      canvas,
+      '${p.destination.label}${p.destination.marker}',
+      tag.center,
+      rect.width * .14,
+    );
     canvas.restore();
     for (final x in [
       body.left + body.width * .2,

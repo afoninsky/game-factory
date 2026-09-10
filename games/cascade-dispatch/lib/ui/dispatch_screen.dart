@@ -316,7 +316,8 @@ class _DispatchScreenState extends State<DispatchScreen>
     final remaining = session.puzzle.orders.skip(delivered).toList();
     return Semantics(
       key: const Key('delivery-ticket'),
-      label: 'Delivery order: ${remaining.map((d) => d.label).join(', ')}',
+      label:
+          'Delivery order: ${remaining.map((d) => d.accessibleLabel).join(', ')}',
       child: ExcludeSemantics(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -379,12 +380,15 @@ class _DispatchScreenState extends State<DispatchScreen>
                                   : DispatchTheme.parcel(remaining[i]),
                               borderRadius: BorderRadius.circular(3),
                             ),
-                            child: Text(
-                              remaining[i].label,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                height: 1.3,
-                                fontWeight: FontWeight.w900,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${remaining[i].label}${remaining[i].marker}',
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
@@ -431,7 +435,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                   button: true,
                   enabled: _canActivate(suitcase.id),
                   label:
-                      'Suitcase ${suitcase.destination.label}, row ${suitcase.row + 1}, column ${suitcase.column + 1}, arrow ${suitcase.direction.name}',
+                      'Suitcase ${suitcase.destination.accessibleLabel}, row ${suitcase.row + 1}, column ${suitcase.column + 1}, arrow ${suitcase.direction.name}',
                   value:
                       session.tutorialParcel != null &&
                           session.tutorialParcel != suitcase.id
@@ -716,6 +720,20 @@ class _DispatchScreenState extends State<DispatchScreen>
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${session.state.delivered} delivered · '
+                    'Peak held ${session.state.peakHeld} · '
+                    '${session.undos == 0 ? 'No undos' : '${session.undos} ${session.undos == 1 ? 'undo' : 'undos'}'}',
+                    key: const Key('dispatch-result-metrics'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      height: 1.25,
+                      color: DispatchTheme.ink,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -818,7 +836,7 @@ class _DispatchScreenState extends State<DispatchScreen>
         _helpRow(
           Icons.airplane_ticket_rounded,
           'Read the flight ticket',
-          'The highlighted letter is the destination that must dispatch next.',
+          'The highlighted letter and shape mark the destination that must dispatch next.',
         ),
         _helpRow(
           Icons.luggage_rounded,

@@ -167,6 +167,7 @@ void main() {
       }
       await finishJourney(tester);
       expect(find.text('Let’s make room.'), findsOneWidget);
+      expect(find.text('0 delivered · Peak held 3 · No undos'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('undo')));
       await tester.tap(find.byKey(const Key('undo')));
       await tester.pump();
@@ -184,6 +185,14 @@ void main() {
         await finishJourney(tester);
       }
       expect(find.text('Beautifully\ndispatched!'), findsOneWidget);
+      expect(find.byKey(const Key('dispatch-result-metrics')), findsOneWidget);
+      expect(
+        find.text(
+          '${s.state.delivered} delivered · '
+          'Peak held ${s.state.peakHeld} · No undos',
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.byKey(const Key('next-shift')));
       await tester.tap(find.byKey(const Key('next-shift')));
       await tester.pump(const Duration(milliseconds: 100));
@@ -272,6 +281,32 @@ void main() {
     await tester.tap(find.byKey(const Key('next-shift')));
     await tester.pump();
     expect(s.shift, 1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('result feedback reports deliveries, peak held and undo use', (
+    tester,
+  ) async {
+    final s = await showGame(tester);
+    for (final id in [1, 2, 7]) {
+      s.remove(id);
+    }
+    await finishJourney(tester);
+    expect(s.status, DispatchStatus.jammed);
+    expect(find.text('0 delivered · Peak held 3 · No undos'), findsOneWidget);
+    s.undo();
+    for (final id in solve(s.puzzle, start: s.state)!) {
+      s.remove(id);
+    }
+    await finishJourney(tester);
+    expect(s.status, DispatchStatus.cleared);
+    expect(
+      find.text(
+        '${s.puzzle.orders.length} delivered · '
+        'Peak held ${s.state.peakHeld} · 1 undo',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
   testWidgets(
@@ -376,7 +411,12 @@ void main() {
       final entries = find.descendant(
         of: manifest,
         matching: find.byWidgetPredicate(
-          (w) => w is Text && ['A', 'B', 'C'].contains(w.data),
+          (w) =>
+              w is Text &&
+              Destination.values.any(
+                (destination) =>
+                    w.data == '${destination.label}${destination.marker}',
+              ),
         ),
       );
       expect(entries, findsNWidgets(20));
