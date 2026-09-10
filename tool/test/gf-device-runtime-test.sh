@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+source_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 temporary="$(mktemp -d /tmp/gf-device-runtime-test.XXXXXXXX)"
 trap 'rm -rf -- "$temporary"' EXIT
 chmod 0700 "$temporary"
 git init -q "$temporary"
 git -C "$temporary" config user.name 'Games Factory Device Test'
 git -C "$temporary" config user.email 'device-test@games-factory.invalid'
+
+# Device protocol fixtures own their release identity. A portfolio version bump
+# must not change the APK expected by this synthetic device test.
+repo_root="$temporary/repo"
+mkdir -p "$repo_root/tool" "$repo_root/games/program-pulse" "$repo_root/config" "$repo_root/schemas"
+cp "$source_root/tool/gf" "$repo_root/tool/gf"
+cp "$source_root/games/program-pulse/game.yaml" "$repo_root/games/program-pulse/game.yaml"
+cp "$source_root/config/android-release-policy.json" "$repo_root/config/android-release-policy.json"
+cp "$source_root/schemas/device-review-handoff.schema.json" "$repo_root/schemas/device-review-handoff.schema.json"
+printf 'name: program_pulse\nversion: 0.1.2+3\n' > "$repo_root/games/program-pulse/pubspec.yaml"
 
 sdk_root="$temporary/sdk"
 build_tools="$sdk_root/build-tools/36.0.0"
