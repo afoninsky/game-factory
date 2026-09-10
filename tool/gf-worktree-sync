@@ -11,7 +11,7 @@ usage() {
 game="${1:-}"
 [[ "$game" =~ ^[a-z0-9-]+$ ]] || { usage >&2; exit 2; }
 shift
-destination='' source_ref=main json=false
+destination='' source_ref=HEAD json=false
 while (($#)); do
   case "$1" in
     --worktree|--source-ref)

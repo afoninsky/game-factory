@@ -18,6 +18,8 @@ git -C "$primary" config user.name Fixture
 git -C "$primary" add .
 git -C "$primary" commit -qm initial
 git -C "$primary" worktree add -qb game "$linked"
+# The current integration task branch can contain fixes not yet merged to main.
+git -C "$primary" checkout -qb tooling-fixes
 mkdir -p "$linked/.gf"
 printf 'test-game\n' >"$linked/.gf/worktree-game"
 printf 'retained evidence\n' >"$linked/.gf/evidence"
