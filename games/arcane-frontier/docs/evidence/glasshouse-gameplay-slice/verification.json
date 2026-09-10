@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "game": "arcane-frontier",
+  "scope": "Buried Glasshouse production presentation only",
+  "classification": "defect-presentation",
+  "ownerDisposition": "pending",
+  "productSourceSha256": "6c9048d5695f4cb626efb619f412795fcee04d92ddb68ae5fa088d635ba5f42a",
+  "preview": {
+    "archiveSourceCurrent": true,
+    "artifact": {
+      "health": "verified",
+      "path": "/home/codex/projects/games-factory-arcane-frontier-locations/.gf/artifacts/arcane-frontier/0653a43e78faaa9b44f5ea3f19aba2440fad4ae13a88d42358baef25c935b427/web/web-release.tar.gz",
+      "sha256": "dc4a559a334e357e5f936093b2b9a4d5f67d368ef00d103734559c76ad138549"
+    },
+    "bindAddress": "192.168.1.110",
+    "checks": {
+      "flutterRuntime": "passed",
+      "http": "passed"
+    },
+    "container": {
+      "contentRoot": "/home/codex/projects/games-factory/.git/games-factory/previews/arcane-frontier/content/dc4a559a334e357e5f936093b2b9a4d5f67d368ef00d103734559c76ad138549/web",
+      "image": "nginxinc/nginx-unprivileged:1.30.4-alpine@sha256:9b87ad3dd9f431c733f19dfb278c7eb3dba9dca381942c79818bb42f1a566a83",
+      "name": "games-factory-preview-arcane-frontier",
+      "present": true,
+      "running": true
+    },
+    "currentProductSourceSha256": "6c9048d5695f4cb626efb619f412795fcee04d92ddb68ae5fa088d635ba5f42a",
+    "currentSourceSha256": "0653a43e78faaa9b44f5ea3f19aba2440fad4ae13a88d42358baef25c935b427",
+    "game": "arcane-frontier",
+    "health": "healthy",
+    "port": 48591,
+    "productSourceSha256": "6c9048d5695f4cb626efb619f412795fcee04d92ddb68ae5fa088d635ba5f42a",
+    "schemaVersion": 1,
+    "sourceCurrent": true,
+    "sourceSha256": "0653a43e78faaa9b44f5ea3f19aba2440fad4ae13a88d42358baef25c935b427",
+    "startedAt": "2026-09-08T07:07:11Z",
+    "state": "running",
+    "url": "http://192.168.1.110:48591/"
+  },
+  "frames": [
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/01-exploration.png",
+      "sha256": "6aa81c4025fabf7ec4b98ea03021e5c48f4307c00b677071fd7b8ee89e9d2491",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/02-nearby-interaction.png",
+      "sha256": "3f8d4eb90f81a4b96398c73ddb9a7427b9bb12311a49246f9d8edd7cd870ed9e",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/03-movement-preview.png",
+      "sha256": "4d90ecf3deadfc2a5087d499f626d25f2dfea0053033eca871f7f6584bf2aed1",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/04-spell-preview.png",
+      "sha256": "dc8fa25db0d635b2b10175a7a73a3a46766e6d92379d2b97d2a8942073b12387",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/05-hostile-intention.png",
+      "sha256": "3acd30f25b54e4b0372f08c19959539645b485fccd9f62176943802759cae240",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/06-cast-result.png",
+      "sha256": "9b4310bcd560e3659d64e04181f503796a922dd4ad8e95b1d73e3c554ff57896",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/07-move-follow.png",
+      "sha256": "aa09f120dcf44b137e6da07a6424affcf3474cd4501df6da17a3ba1eac0cac5a",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/browser/08-manual-camera.png",
+      "sha256": "ec4052aebae7975b7376b39aaab16a7aa47dd14789ee2883a8900d6907ef0920",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "checks": [
+    {
+      "id": "game-tests",
+      "status": "passed",
+      "sourceArchiveSha256": "589c2c0414a5b72c0c185c9217b495b4b1189a9bdce571fa3d23ca31bcb86d64",
+      "runner": "gf-20260908T070142Z-3469109-230",
+      "logSha256": "1e2fa76a8647f1a4ff320025b8b0e4d64dd7a446fbd5aada29fba1983155502c",
+      "result": "314 tests passed"
+    },
+    {
+      "id": "static-analysis",
+      "status": "passed",
+      "sourceArchiveSha256": "0653a43e78faaa9b44f5ea3f19aba2440fad4ae13a88d42358baef25c935b427",
+      "runner": "gf-20260908T070721Z-3525347-26613",
+      "logSha256": "1333d976e1a122256091d2724848664d4c8eddfaacbd7f3c315211accab77158",
+      "result": "No issues found!"
+    },
+    {
+      "id": "android-debug-build",
+      "status": "passed",
+      "sourceArchiveSha256": "0653a43e78faaa9b44f5ea3f19aba2440fad4ae13a88d42358baef25c935b427",
+      "runner": "gf-20260908T070738Z-3527544-15859",
+      "logSha256": "70f7d0cead60917044e2b987304bf47a8f3bb1499d432a960d5a548bd2989ede",
+      "result": "app-debug.apk"
+    }
+  ],
+  "preservedSource": [
+    {
+      "path": "games/arcane-frontier/lib/campaign/campaign_model.dart",
+      "sha256": "8dfd0ddff0c4c115d75fec5980f4200b4b5ebd60fdb240b0eeb0c02cd3b2311a",
+      "unchangedFrom": "ef839e7"
+    },
+    {
+      "path": "games/arcane-frontier/lib/campaign/campaign_session.dart",
+      "sha256": "09622458fc44b990e66086443c383152e238e5f69810750fddca8b24357ee815",
+      "unchangedFrom": "ef839e7"
+    },
+    {
+      "path": "games/arcane-frontier/lib/campaign/campaign_content.dart",
+      "sha256": "4ffeeb5ece1246548be66e50a5fd2de145a2239141ae9ae22c3a07669066c472",
+      "unchangedFrom": "ef839e7"
+    },
+    {
+      "path": "games/arcane-frontier/lib/campaign/campaign_renderer.dart",
+      "sha256": "95366653d7f2222d8689c1efd6f7326822344d932c0f42fa39a4077354b4d8c5",
+      "unchangedFrom": "ef839e7"
+    },
+    {
+      "path": "games/arcane-frontier/lib/platform/campaign_save_store.dart",
+      "sha256": "8e102ac1cc585b7af446d1289e487633d444f39051f0581fc5daab9012a50c52",
+      "unchangedFrom": "ef839e7"
+    },
+    {
+      "path": "games/arcane-frontier/lib/platform/campaign_save_store_native.dart",
+      "sha256": "3ec3e62d4a5b1209ca76eeae189f00c0cca93a6e74a7764ada281de0e95f1462",
+      "unchangedFrom": "ef839e7"
+    },
+    {
+      "path": "games/arcane-frontier/lib/platform/campaign_save_store_web.dart",
+      "sha256": "56d7648dafbce9ad55f3095451b544be837f3d4d4017b4baf4312a1148be260f",
+      "unchangedFrom": "ef839e7"
+    }
+  ],
+  "browserAssertions": {
+    "cameraDidNotMutateSave": true,
+    "movementCommittedExactlyOneStep": true,
+    "castCommittedExactlyOnce": true,
+    "runtimeErrors": []
+  },
+  "captureCleanup": {
+    "initial": "ENOTEMPTY during Chromium profile shutdown after all captures/assertions completed",
+    "recovered": true,
+    "harnessFix": "bounded fs.rm retries; node --check passed"
+  },
+  "comparisonReferences": [
+    "games/arcane-frontier/docs/evidence/conservatory-ordered/arena-phone.png",
+    "games/arcane-frontier/art/explorations/2026-09-07/03-inhabitants.png"
+  ],
+  "notEstablished": [
+    "owner acceptance",
+    "Android device visual/lifecycle/performance acceptance",
+    "other-location presentation acceptance",
+    "release readiness"
+  ],
+  "testScopeNote": "314-test suite covers unchanged campaign rules and current scene/camera changes; subsequent label normalization/dead-actor display correction additionally compiled, analyzed and exercised in final browser/Android builds.",
+  "independentReview": {
+    "path": "games/arcane-frontier/docs/evidence/glasshouse-gameplay-slice/independent-review.json",
+    "sha256": "0e3443831945b1c85d84b76ca66de9e3ed301d95d019a587f670dc8ef8a2caf5",
+    "verdict": "READY_FOR_OWNER_REVIEW",
+    "retainedFrameMapping": "Original /tmp review frame basenames map to browser/ with identical SHA-256."
+  }
+}

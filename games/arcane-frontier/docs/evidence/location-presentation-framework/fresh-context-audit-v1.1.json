@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "kind": "fresh-context-location-presentation-audit",
+  "goalId": "arcane-frontier-e4fb01001f926815",
+  "frameworkVersion": "1.1",
+  "result": "PASS",
+  "scope": "Repository-only validation of the reusable presentation handoff; no production location, gameplay, generic compositor, Android device, or release change.",
+  "auditIterations": [
+    {
+      "iteration": 1,
+      "result": "REPAIR",
+      "finding": "Active entry documents could still route a fresh author to the retained tiled Conservatory framework.",
+      "resolution": "Production entry documents and historical seams now name location-authoring.md and location_presentation/production.dart as the production path and label tiled/atlas routes historical or diagnostic."
+    },
+    {
+      "iteration": 2,
+      "result": "REPAIR",
+      "finding": "The new semantic test and version 1.1 handoff were not bound by the immutable version 1.0 verification receipt.",
+      "resolution": "This separate version 1.1 receipt binds every current authoring, test, public-entry, and unchanged-core file; the workflow verification consumes its exact hash."
+    },
+    {
+      "iteration": 3,
+      "result": "REPAIR",
+      "finding": "A lower handoff section still described version 1.0 source bindings as current and copied the prior mutable workflow goal ID.",
+      "resolution": "The handoff now distinguishes historical version 1.0 evidence from current version 1.1 evidence and routes exact workflow status through the documented command."
+    },
+    {
+      "iteration": 4,
+      "result": "REPAIR",
+      "finding": "The version 1.0 checks paragraph still reported 327 tests without explicitly distinguishing it from the current 328-test audit.",
+      "resolution": "The handoff now labels the 327-test checks as version 1.0 historical evidence and names 328 tests in the current version 1.1 audit."
+    }
+  ],
+  "discovery": {
+    "path": [
+      "AGENTS.md",
+      "games/arcane-frontier/AGENTS.md",
+      "./tool/gf workflow status arcane-frontier --json",
+      "games/arcane-frontier/docs/implementation/location-authoring.md",
+      "games/arcane-frontier/lib/location_presentation/production.dart",
+      "games/arcane-frontier/docs/implementation/location-presentation-handoff.md"
+    ],
+    "productionRenderer": "games/arcane-frontier/lib/location_presentation/core/renderer.dart:LocationRenderer",
+    "publicEntryPoint": "games/arcane-frontier/lib/location_presentation/production.dart",
+    "registry": "productionBiomes",
+    "acceptedProductionBiomes": [
+      "buried-glasshouse"
+    ],
+    "defaultBiome": null
+  },
+  "testOnlyExercise": {
+    "test": "games/arcane-frontier/test/location_presentation/renderer_test.dart:test-only salt foundry location explicitly selects its biome and renders semantic content",
+    "biomeDefinition": "test-salt-foundry",
+    "productionRegistered": false,
+    "layout": "loop",
+    "seed": 82,
+    "semanticObject": "salt-survey-console",
+    "dynamicContent": "visible survey marker supported by the fixture approach cell",
+    "publicInterface": "LocationRenderer",
+    "planner": "games/arcane-frontier/test/location_presentation/test_biome.dart:testPlan",
+    "glasshousePlannerCopiedOrCalled": false,
+    "genericRendererModified": false,
+    "assertions": [
+      "test biome is explicitly selected from a test-local registry and rejected by the production registry",
+      "authoritative walk and collision sets are unchanged",
+      "the semantic object anchor remains inside its authoritative footprint",
+      "the scene with visible semantic content produces a raster"
+    ]
+  },
+  "documentedInvariantCoverage": {
+    "gameplay": "SceneGeometry is an immutable snapshot of authoritative topology, walk, collision, routes, doorway banks, object footprints, and interaction clearance; presentation never repairs or changes them.",
+    "visual": "Use connected world-coordinate materials and south-facing construction at 32 units per cell; preserve depth order and ground-footing anchors; do not reintroduce per-cell texture, face, or shadow strips.",
+    "assets": "Declare every bundled asset and role; validate dimensions, transforms, opacity or alpha, repeatability, padding, and ground anchors; missing declarations or decoded assets fail without fallback.",
+    "placement": "Compile once from immutable inputs and an explicit seed; keep decoration footings on collision and clear of routes, door banks, objects, and interaction clearance; keep each object footprint and anchor immutable.",
+    "visibilityAndDepth": "Clip known static art inward to full declared supports; render dynamic content only when every support is currently visible; sort by footing row and use the southernmost authored doorway-bank cell for doorway depth.",
+    "resourceLifecycle": "Reuse caches for unchanged knowledge, rebuild only the documented dependency, dispose renderer-owned pictures and shaders idempotently, leave caller-owned images alive, and fail closed after disposal or drawing errors.",
+    "verification": "Run format, analysis, framework tests, same-source preview, registered-biome A/B/C regression, and change-specific placement, secrecy, depth, asset, and lifetime checks; generic-core changes require review of every registered biome."
+  },
+  "ambiguityRepair": {
+    "finding": "Several active entry documents still described the retained tiled Conservatory handoff as the next or accepted location framework, which could route a fresh author to lib/location_framework.",
+    "repairedAt": [
+      "games/arcane-frontier/README.md",
+      "games/arcane-frontier/art/README.md",
+      "games/arcane-frontier/docs/implementation/continuation.md",
+      "games/arcane-frontier/docs/implementation/location-framework-handoff.md",
+      "games/arcane-frontier/lib/art_study/README.md"
+    ],
+    "postRepairInstruction": "The tiled, atlas, Conservatory-study, and art-study paths are historical or diagnostic only; production work begins at location-authoring.md and location_presentation/production.dart."
+  },
+  "verification": {
+    "format": {
+      "command": "./tool/gf format arcane-frontier",
+      "result": "PASS"
+    },
+    "tests": {
+      "command": "./tool/gf test arcane-frontier",
+      "result": "PASS",
+      "count": 328,
+      "run": "gf-20260908T101104Z-322721-2453",
+      "log": {
+        "path": ".gf/runs/gf-20260908T101104Z-322721-2453.log",
+        "sha256": "5527ea9cacd4ec0769e214ddc5d76ea5ef98785798faf4124b354767035dd4b1"
+      }
+    },
+    "analysis": {
+      "command": "./tool/gf analyze arcane-frontier",
+      "result": "PASS",
+      "issues": 0,
+      "run": "gf-20260908T101142Z-322941-5295",
+      "log": {
+        "path": ".gf/runs/gf-20260908T101142Z-322941-5295.log",
+        "sha256": "db50a77a427ccd7760c1dbd3cc10d6d19f379608111a9411e9b14f3d16f4e0bc"
+      }
+    },
+    "web": {
+      "command": "./tool/gf preview arcane-frontier",
+      "result": "PASS",
+      "run": "gf-20260908T101221Z-324183-4743",
+      "sourceArchiveSha256": "ca09579f34d8a691ddcc930368afa977531a618f599bbb99c93aa4fbda1d9c73",
+      "artifactSha256": "1c25e3ed0cfcabc12ce21b14a569a5fcdce157ccc126de6792683b31eab9de27",
+      "logSha256": "cbfc31965929df6fcf0cad1a8508c4fb0c3f79bad26092c2999febead635832f"
+    },
+    "glasshouseVisualRegression": {
+      "command": "node games/arcane-frontier/tool/capture_continuous_glasshouse.mjs <same-source-preview-url> <temporary-output>",
+      "result": "PASS",
+      "viewport": "390x844",
+      "campaignRevision": 12,
+      "playerCell": [
+        19,
+        14
+      ],
+      "runtimeErrors": [],
+      "captureReport": {
+        "path": "games/arcane-frontier/docs/evidence/location-presentation-framework/capture-report.json",
+        "sha256": "b56eca9727bc8949acddc805da63f1a370e2174d06da65d96cdf311e112e6bae",
+        "freshOutputMatched": true
+      },
+      "images": [
+        {
+          "stage": "base",
+          "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/A-base-materials.png",
+          "sha256": "d8134a5377b688e6509039a66e738f00c2c8f178d9bd3b719a6381944bd9bab0",
+          "differentPixels": 0
+        },
+        {
+          "stage": "architecture",
+          "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/B-connected-architecture.png",
+          "sha256": "d2b00600c9f4ea74b7a84a4e5913a12e35f2d11d78865926a1d7404749c8da40",
+          "differentPixels": 0
+        },
+        {
+          "stage": "complete",
+          "path": "games/arcane-frontier/docs/evidence/continuous-glasshouse/C-production.png",
+          "sha256": "bad2333c219347de88caaa9466e9a83cc0ec747ff12b8e40f99d5585379a5c48",
+          "differentPixels": 0
+        }
+      ]
+    },
+    "diffCheck": {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  },
+  "sourceBindings": {
+    "games/arcane-frontier/AGENTS.md": "488fd6e6c0bda8c60d1fc66d537d5d9778efa222ec37dbac80bb912a667a1e89",
+    "games/arcane-frontier/README.md": "bc892ea2b31fd959be300935f0a58c8b3ed249d4dd707cc3212a313ce7ab915d",
+    "games/arcane-frontier/art/README.md": "c37bd3daa2c2daf0079bb95807626e3a7b35f0b690c9d112b42dea7d849be8f4",
+    "games/arcane-frontier/docs/implementation/continuation.md": "044a35b788148e01db7e2643bf868f74fa65078b5d63990f084c93ef708b4941",
+    "games/arcane-frontier/docs/implementation/location-authoring.md": "a21dcaed52c7f76a17094625fc908b56411135b5f19be9290903109c91ea1b9c",
+    "games/arcane-frontier/docs/implementation/location-framework-handoff.md": "46b3187816f937a86bce7762bee9acef63c78f87fbefd2c084b21c4ccfcd2a64",
+    "games/arcane-frontier/docs/implementation/location-presentation-handoff.md": "7f197cd7127e837dd98efe5897611c2995a2cd82cc08ff1876a34bd1a2832781",
+    "games/arcane-frontier/lib/art_study/README.md": "646d684ffebc7f0093e4ac8e4a19f43841672e2fb5a905e9dcf7b865c98f30f0",
+    "games/arcane-frontier/lib/location_presentation/production.dart": "129a36b2d80903a2f4b467bce375bf2ef27371267b93430cfdde11bdaddb8704",
+    "games/arcane-frontier/lib/location_presentation/core/renderer.dart": "bb15784836b0cc00e6cbc03335a76506039205e25cdd7049e1a11348c704b2e2",
+    "games/arcane-frontier/test/location_presentation/renderer_test.dart": "c78d3552d89faa1788596afbed6dd392c2b541bf345c818f45cb451db865b2b4",
+    "games/arcane-frontier/test/location_presentation/test_biome.dart": "459e37bfc59357a884986823e6b7f52f5019a9307bb8d171fe4475177f6a6a11"
+  },
+  "knownLimitations": [
+    "Only buried-glasshouse has production visual acceptance; test-salt-foundry is unregistered test evidence.",
+    "Only rectangular, single-elevation, orthographic south-facing scenes with straight reciprocal cardinal doorways are admitted.",
+    "One ground and one structural material are supported; semantic multi-material regions require a contract extension.",
+    "Dynamic structural topology, per-door styles, automatic aesthetic clutter scoring, pixel-level occlusion avoidance, and dynamic object relocation are not implemented.",
+    "This audit provides no future-biome visual acceptance, Android device acceptance, release authority, gameplay fun, or balance evidence."
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "binding": {
+    "brief": {
+      "path": "games/vault-expedition/docs/design/brief.md",
+      "sha256": "466f1b9283c2ff134f3948f7adf0a9a40e0c9caecd60f6e1254693c1c7a4ad5e"
+    },
+    "contractSha256": "c666efe9ae6fe93390a86533c38348d0303a21d56fabb7e51e978f018a0ae1ff",
+    "deviceReview": null,
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "source": {
+      "gitCommit": "92ff27f52e4b0cf9696fb3c04ed658b003287aca",
+      "gitTree": "6968c97a140ed62214538e0be6f60086f9cd52e3",
+      "sourceSha256": "95f30e9841a258c0b6e5e2e5e1c93ab1ad546515a4bde75fccf6e14d1b66d3b4"
+    },
+    "workflowAuthority": {
+      "path": "games/vault-expedition/docs/evidence/workflow/vault-expedition-757f1cbb4685f592/authority-39d633f69fce6d82c7e260cea48aea1f00fa9e6660b5cacc72972381f7360e91.json",
+      "sha256": "39d633f69fce6d82c7e260cea48aea1f00fa9e6660b5cacc72972381f7360e91"
+    }
+  },
+  "checks": [
+    {
+      "detail": "Goal vault-expedition-757f1cbb4685f592 approves the exact current player promise and core rules.",
+      "id": "core_mechanic",
+      "result": "PASS"
+    },
+    {
+      "detail": "Goal vault-expedition-757f1cbb4685f592 approves the exact current prototype scope.",
+      "id": "prototype_scope",
+      "result": "PASS"
+    },
+    {
+      "detail": "Goal vault-expedition-757f1cbb4685f592 approves the exact success, pivot, and kill criteria.",
+      "id": "success_pivot_kill",
+      "result": "PASS"
+    },
+    {
+      "detail": "Goal vault-expedition-757f1cbb4685f592 approves the exact current proposal, including its originality and asset boundary.",
+      "id": "originality_assets",
+      "result": "PASS"
+    }
+  ],
+  "decidedOn": "2026-09-09",
+  "decisionMaker": {
+    "identity": "Games Factory development agent",
+    "role": "agent"
+  },
+  "evidence": [
+    {
+      "path": "games/vault-expedition/docs/design/brief.md",
+      "sha256": "466f1b9283c2ff134f3948f7adf0a9a40e0c9caecd60f6e1254693c1c7a4ad5e"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/workflow/vault-expedition-757f1cbb4685f592/decision-2ae66be8a2ae818b5edf03f4ed4796fd0f0ab737b51fdb8870821c22fdd94316.json",
+      "sha256": "2ae66be8a2ae818b5edf03f4ed4796fd0f0ab737b51fdb8870821c22fdd94316"
+    },
+    {
+      "path": "games/vault-expedition/docs/evidence/workflow/vault-expedition-757f1cbb4685f592/authority-39d633f69fce6d82c7e260cea48aea1f00fa9e6660b5cacc72972381f7360e91.json",
+      "sha256": "39d633f69fce6d82c7e260cea48aea1f00fa9e6660b5cacc72972381f7360e91"
+    }
+  ],
+  "game": "vault-expedition",
+  "kind": "core-design-decision",
+  "outcome": "APPROVE",
+  "provenance": "native-delegated",
+  "recordedVersion": "0.1.0",
+  "schemaVersion": 1
+}

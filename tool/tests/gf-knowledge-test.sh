@@ -228,7 +228,7 @@ jq -e '
 # as an unauthorized test hook.
 set +e
 env PYTHONDONTWRITEBYTECODE=1 GF_KNOWLEDGE_VAULT_ROOT="$vault" \
-  "$repo_root/tool/gf-knowledge" verify route-puzzle --json >"$output"
+  "$repo_root/tool/gf-knowledge" verify program-pulse --json >"$output"
 status=$?
 set -e
 [[ "$status" -eq 2 ]]

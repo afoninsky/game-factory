@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "kind": "location-authoring-independent-verification",
+  "method": "Independent JSON graph/socket reconstruction, cardinal flood fill, collision and obstacle derivation, typed system/glazing matching, shared single-cell atlas checks, accepted-branching equality, PNG inspection and browser interaction readback",
+  "families": [
+    {
+      "family": "branching",
+      "modules": 10,
+      "graphEdges": 9,
+      "cycleRank": 0,
+      "walkCells": 290,
+      "floodReached": 290,
+      "collisionCells": 200,
+      "obstacles": 12,
+      "fixtures": 2,
+      "doors": 9,
+      "pipeCells": 85,
+      "rootCells": 16,
+      "plantingCells": 62,
+      "trellisCells": 50,
+      "matchedDirectedGlazingPorts": 270
+    },
+    {
+      "family": "loop",
+      "modules": 9,
+      "graphEdges": 9,
+      "cycleRank": 1,
+      "walkCells": 229,
+      "floodReached": 229,
+      "collisionCells": 163,
+      "obstacles": 11,
+      "fixtures": 2,
+      "doors": 9,
+      "pipeCells": 46,
+      "rootCells": 24,
+      "plantingCells": 57,
+      "trellisCells": 46,
+      "matchedDirectedGlazingPorts": 228
+    },
+    {
+      "family": "spine",
+      "modules": 7,
+      "graphEdges": 6,
+      "cycleRank": 0,
+      "walkCells": 163,
+      "floodReached": 163,
+      "collisionCells": 129,
+      "obstacles": 9,
+      "fixtures": 2,
+      "doors": 6,
+      "pipeCells": 53,
+      "rootCells": 24,
+      "plantingCells": 40,
+      "trellisCells": 31,
+      "matchedDirectedGlazingPorts": 168
+    }
+  ],
+  "acceptedBranchingPreserved": true,
+  "sharedAtlasAcrossFamilies": true,
+  "distinctGraphAndWalkSignatures": true,
+  "browserCases": 15,
+  "runtimeErrors": 0,
+  "recordSha256": {
+    "branching": "30434d832442b16573f382b13cd8cb44e98b3fa335444d092ac599a52763fbd1",
+    "loop": "916906e3a4b613e19f802e98538868745f6e7d87bf1782be67c21cd132b0451e",
+    "spine": "5554360f921147ff1c81c97e082e876076d4c1779b48141234dd35cf81c930c8"
+  },
+  "browserCheckSha256": "c60557603e0e4dc4a75f4f92413c9a81a48f094fee60365d5642c0eb5653e857"
+}

@@ -42,19 +42,19 @@ missing-command error rather than requiring an IDE.
 ./tool/gf tooling-test
 ./tool/gf check-game <game>
 ./tool/gf check <game>
-./tool/gf capability-inventory route-puzzle
-./tool/gf verify route-puzzle --profile prototype \
+./tool/gf capability-inventory <slug>
+./tool/gf verify <slug> --profile prototype \
   --review /absolute/path/to/independent-prototype-assessment.json
-./tool/gf build route-puzzle android
-./tool/gf device review route-puzzle
+./tool/gf build <slug> android
+./tool/gf device review <slug>
 ./tool/gf runtime-smoke-16k preflight
 ./tool/gf browser start
 ./tool/gf browser probe
-./tool/gf release doctor route-puzzle --profile closed-test
-./tool/gf release status route-puzzle
-./tool/gf verify route-puzzle --profile candidate \
+./tool/gf release doctor <slug> --profile closed-test
+./tool/gf release status <slug>
+./tool/gf verify <slug> --profile candidate \
   --review /absolute/path/to/independent-candidate-assessment.json
-./tool/gf release advance route-puzzle --until closed-testing
+./tool/gf release advance <slug> --until closed-testing
 ```
 
 `check-game` is the focused source, manifest, dependency, formatting, analysis,
@@ -197,9 +197,9 @@ the integrated prototype is built under that same proposed package so the owner
 does not review one identity and release another. Prototype GO approves and
 activates the exact identity/profile before Play registration or signing, then
 the agent proves the signed AAB and current Android artifact requirements.
-Route Forge declares the
-`local_only_no_sdk` profile; AdMob, Billing, Firebase, accounts, network services,
-and analytics remain out of its approved v1 contract.
+Games declaring the `local_only_no_sdk` profile exclude AdMob, Billing,
+Firebase, accounts, network services, and analytics from their approved
+contract.
 
 `./tool/gf release-check <game>` and
 `./tool/gf build <game> android-bundle` are enabled only for a committed active
@@ -240,6 +240,21 @@ The explicit audit/recovery path exposes the same immutable boundaries:
 ./tool/gf release plan <game> --track closed \
   --artifact /absolute/path/to/app-release.aab
 ```
+
+An unchanged owner-approved catalogue candidate uses the narrower execution
+path instead:
+
+```bash
+./tool/gf catalogue publish-candidate <game> --json
+```
+
+It does not rerun the release doctor, candidate review, broad checks,
+screenshots, or device/browser work. It validates catalogue access first, probes only
+infrastructure required for missing artifacts, reuses content-addressed
+outputs, and runs missing AAB/APK/web builds concurrently. It never calls
+Google Play. Its retained journal reports reused/executed phases and timings;
+catalogue readback must report `playEligible: true` and an enabled publication
+action.
 
 The doctor proves factory, account, tester, and KVM readiness early. The snapshot
 requires clean committed source and retains its archive/manifest; full runtime

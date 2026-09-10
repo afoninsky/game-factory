@@ -1,0 +1,1388 @@
+{
+  "source": "production Flutter/Flame; campaign saves reached solely through retained authoritative reducer traces and loaded through Continue",
+  "viewport": {
+    "width": 390,
+    "height": 844,
+    "deviceScaleFactor": 1
+  },
+  "results": [
+    {
+      "filename": "01-exploration.png",
+      "scenario": "exploration",
+      "revision": 12,
+      "player": [
+        19,
+        14
+      ],
+      "trace": [
+        {
+          "id": "capture-0",
+          "expectedRevision": 0,
+          "kind": "depart",
+          "target": null,
+          "detail": "glasshouse"
+        },
+        {
+          "id": "capture-1",
+          "expectedRevision": 1,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-2",
+          "expectedRevision": 2,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-3",
+          "expectedRevision": 3,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-4",
+          "expectedRevision": 4,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-5",
+          "expectedRevision": 5,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-6",
+          "expectedRevision": 6,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-7",
+          "expectedRevision": 7,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-8",
+          "expectedRevision": 8,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-9",
+          "expectedRevision": 9,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-10",
+          "expectedRevision": 10,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-11",
+          "expectedRevision": 11,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        }
+      ],
+      "semantics": [
+        {
+          "label": "BURIED GLASSHOUSE",
+          "role": "group",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "label": "Health\n6 / 6\nFocus\n12 / 12",
+          "role": "group",
+          "x": 12,
+          "y": 10,
+          "width": 310,
+          "height": 71
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 39,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 70,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "Field journal",
+          "role": "button",
+          "x": 330,
+          "y": 10,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Recenter on researcher",
+          "role": "button",
+          "x": 330,
+          "y": 124,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom in",
+          "role": "button",
+          "x": 330,
+          "y": 172,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom out",
+          "role": "button",
+          "x": 330,
+          "y": 220,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Prepare Sear · Touch, 1 Focus",
+          "role": "button",
+          "x": 20,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Cool · Touch, 1 Focus",
+          "role": "button",
+          "x": 136.66665649414062,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Impulse · Touch, 2 Focus",
+          "role": "button",
+          "x": 253.3333282470703,
+          "y": 683,
+          "width": 116.65623474121094,
+          "height": 93
+        },
+        {
+          "label": "Inspect",
+          "role": "button",
+          "x": 62.988426208496094,
+          "y": 788,
+          "width": 102.34375762939453,
+          "height": 48
+        },
+        {
+          "label": "Channel",
+          "role": "button",
+          "x": 165.3433837890625,
+          "y": 788,
+          "width": 107.609375,
+          "height": 48
+        },
+        {
+          "label": "Wait",
+          "role": "button",
+          "x": 272.9543762207031,
+          "y": 788,
+          "width": 54.046875,
+          "height": 48
+        }
+      ]
+    },
+    {
+      "filename": "03-movement-preview.png",
+      "scenario": "exploration",
+      "revision": 12,
+      "player": [
+        19,
+        14
+      ],
+      "trace": [
+        {
+          "id": "capture-0",
+          "expectedRevision": 0,
+          "kind": "depart",
+          "target": null,
+          "detail": "glasshouse"
+        },
+        {
+          "id": "capture-1",
+          "expectedRevision": 1,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-2",
+          "expectedRevision": 2,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-3",
+          "expectedRevision": 3,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-4",
+          "expectedRevision": 4,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-5",
+          "expectedRevision": 5,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-6",
+          "expectedRevision": 6,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-7",
+          "expectedRevision": 7,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-8",
+          "expectedRevision": 8,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-9",
+          "expectedRevision": 9,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-10",
+          "expectedRevision": 10,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-11",
+          "expectedRevision": 11,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        }
+      ],
+      "semantics": [
+        {
+          "label": "BURIED GLASSHOUSE",
+          "role": "group",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "label": "Health\n6 / 6\nFocus\n12 / 12",
+          "role": "group",
+          "x": 12,
+          "y": 10,
+          "width": 310,
+          "height": 71
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 39,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 70,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "Field journal",
+          "role": "button",
+          "x": 330,
+          "y": 10,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Recenter on researcher",
+          "role": "button",
+          "x": 330,
+          "y": 124,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom in",
+          "role": "button",
+          "x": 330,
+          "y": 172,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom out",
+          "role": "button",
+          "x": 330,
+          "y": 220,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Step",
+          "role": "button",
+          "x": 24,
+          "y": 609,
+          "width": 264.65625,
+          "height": 48
+        },
+        {
+          "label": "Cancel",
+          "role": "button",
+          "x": 296.6611633300781,
+          "y": 609,
+          "width": 69.328125,
+          "height": 48
+        },
+        {
+          "label": "Prepare Sear · Touch, 1 Focus",
+          "role": "button",
+          "x": 20,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Cool · Touch, 1 Focus",
+          "role": "button",
+          "x": 136.66665649414062,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Impulse · Touch, 2 Focus",
+          "role": "button",
+          "x": 253.3333282470703,
+          "y": 683,
+          "width": 116.65623474121094,
+          "height": 93
+        },
+        {
+          "label": "Inspect",
+          "role": "button",
+          "x": 62.988426208496094,
+          "y": 788,
+          "width": 102.34375762939453,
+          "height": 48
+        },
+        {
+          "label": "Channel",
+          "role": "button",
+          "x": 165.3433837890625,
+          "y": 788,
+          "width": 107.609375,
+          "height": 48
+        },
+        {
+          "label": "Wait",
+          "role": "button",
+          "x": 272.9543762207031,
+          "y": 788,
+          "width": 54.046875,
+          "height": 48
+        }
+      ]
+    },
+    {
+      "filename": "02-nearby-interaction.png",
+      "scenario": "interaction",
+      "revision": 17,
+      "player": [
+        4,
+        2
+      ],
+      "trace": [
+        {
+          "id": "capture-0",
+          "expectedRevision": 0,
+          "kind": "depart",
+          "target": null,
+          "detail": "glasshouse"
+        },
+        {
+          "id": "capture-1",
+          "expectedRevision": 1,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-2",
+          "expectedRevision": 2,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-3",
+          "expectedRevision": 3,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-4",
+          "expectedRevision": 4,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-5",
+          "expectedRevision": 5,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-6",
+          "expectedRevision": 6,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-7",
+          "expectedRevision": 7,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-8",
+          "expectedRevision": 8,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-9",
+          "expectedRevision": 9,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-10",
+          "expectedRevision": 10,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-11",
+          "expectedRevision": 11,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-12",
+          "expectedRevision": 12,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-13",
+          "expectedRevision": 13,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-14",
+          "expectedRevision": 14,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-15",
+          "expectedRevision": 15,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-16",
+          "expectedRevision": 16,
+          "kind": "move",
+          "target": [
+            3,
+            2
+          ],
+          "detail": null
+        }
+      ],
+      "semantics": [
+        {
+          "label": "BURIED GLASSHOUSE",
+          "role": "group",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "label": "Health\n6 / 6\nFocus\n12 / 12",
+          "role": "group",
+          "x": 12,
+          "y": 10,
+          "width": 310,
+          "height": 71
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 39,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 70,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "Field journal",
+          "role": "button",
+          "x": 330,
+          "y": 10,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Recenter on researcher",
+          "role": "button",
+          "x": 330,
+          "y": 124,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom in",
+          "role": "button",
+          "x": 330,
+          "y": 172,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom out",
+          "role": "button",
+          "x": 330,
+          "y": 220,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Close inspection",
+          "role": "button",
+          "x": 318,
+          "y": 523,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Speak",
+          "role": "button",
+          "x": 24,
+          "y": 609,
+          "width": 78.765625,
+          "height": 48
+        },
+        {
+          "label": "Contact",
+          "role": "button",
+          "x": 110.76568603515625,
+          "y": 609,
+          "width": 77.21875,
+          "height": 48
+        },
+        {
+          "label": "Magic…",
+          "role": "button",
+          "x": 195.99012756347656,
+          "y": 609,
+          "width": 78.95310974121094,
+          "height": 48
+        },
+        {
+          "label": "Prepare Sear · Touch, 1 Focus",
+          "role": "button",
+          "x": 20,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Cool · Touch, 1 Focus",
+          "role": "button",
+          "x": 136.66665649414062,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Impulse · Touch, 2 Focus",
+          "role": "button",
+          "x": 253.3333282470703,
+          "y": 683,
+          "width": 116.65623474121094,
+          "height": 93
+        },
+        {
+          "label": "Inspect",
+          "role": "button",
+          "x": 62.988426208496094,
+          "y": 788,
+          "width": 102.34375762939453,
+          "height": 48
+        },
+        {
+          "label": "Channel",
+          "role": "button",
+          "x": 165.3433837890625,
+          "y": 788,
+          "width": 107.609375,
+          "height": 48
+        },
+        {
+          "label": "Wait",
+          "role": "button",
+          "x": 272.9543762207031,
+          "y": 788,
+          "width": 54.046875,
+          "height": 48
+        }
+      ]
+    },
+    {
+      "filename": "04-spell-preview.png",
+      "scenario": "spell",
+      "revision": 12,
+      "player": [
+        19,
+        14
+      ],
+      "trace": [
+        {
+          "id": "capture-0",
+          "expectedRevision": 0,
+          "kind": "depart",
+          "target": null,
+          "detail": "glasshouse"
+        },
+        {
+          "id": "capture-1",
+          "expectedRevision": 1,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-2",
+          "expectedRevision": 2,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-3",
+          "expectedRevision": 3,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-4",
+          "expectedRevision": 4,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-5",
+          "expectedRevision": 5,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-6",
+          "expectedRevision": 6,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-7",
+          "expectedRevision": 7,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-8",
+          "expectedRevision": 8,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-9",
+          "expectedRevision": 9,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-10",
+          "expectedRevision": 10,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-11",
+          "expectedRevision": 11,
+          "kind": "move",
+          "target": [
+            19,
+            15
+          ],
+          "detail": null
+        }
+      ],
+      "semantics": [
+        {
+          "label": "BURIED GLASSHOUSE",
+          "role": "group",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "label": "Health\n6 / 6\nFocus\n12 / 12",
+          "role": "group",
+          "x": 12,
+          "y": 10,
+          "width": 310,
+          "height": 71
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 39,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 70,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "Field journal",
+          "role": "button",
+          "x": 330,
+          "y": 10,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Recenter on researcher",
+          "role": "button",
+          "x": 330,
+          "y": 124,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom in",
+          "role": "button",
+          "x": 330,
+          "y": 172,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom out",
+          "role": "button",
+          "x": 330,
+          "y": 220,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Cast · 1 Focus",
+          "role": "button",
+          "x": 24,
+          "y": 609,
+          "width": 264.65625,
+          "height": 48
+        },
+        {
+          "label": "Cancel",
+          "role": "button",
+          "x": 296.6611633300781,
+          "y": 609,
+          "width": 69.328125,
+          "height": 48
+        },
+        {
+          "label": "Prepare Sear · Touch, 1 Focus",
+          "role": "button",
+          "x": 20,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Cool · Touch, 1 Focus",
+          "role": "button",
+          "x": 136.66665649414062,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Impulse · Touch, 2 Focus",
+          "role": "button",
+          "x": 253.3333282470703,
+          "y": 683,
+          "width": 116.65623474121094,
+          "height": 93
+        },
+        {
+          "label": "Inspect",
+          "role": "button",
+          "x": 62.988426208496094,
+          "y": 788,
+          "width": 102.34375762939453,
+          "height": 48
+        },
+        {
+          "label": "Channel",
+          "role": "button",
+          "x": 165.3433837890625,
+          "y": 788,
+          "width": 107.609375,
+          "height": 48
+        },
+        {
+          "label": "Wait",
+          "role": "button",
+          "x": 272.9543762207031,
+          "y": 788,
+          "width": 54.046875,
+          "height": 48
+        }
+      ]
+    },
+    {
+      "filename": "05-hostile-intention.png",
+      "scenario": "hostile",
+      "revision": 17,
+      "player": [
+        19,
+        19
+      ],
+      "trace": [
+        {
+          "id": "capture-0",
+          "expectedRevision": 0,
+          "kind": "depart",
+          "target": null,
+          "detail": "glasshouse"
+        },
+        {
+          "id": "capture-1",
+          "expectedRevision": 1,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-2",
+          "expectedRevision": 2,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-3",
+          "expectedRevision": 3,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-4",
+          "expectedRevision": 4,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-5",
+          "expectedRevision": 5,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-6",
+          "expectedRevision": 6,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-7",
+          "expectedRevision": 7,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-8",
+          "expectedRevision": 8,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-9",
+          "expectedRevision": 9,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-10",
+          "expectedRevision": 10,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-11",
+          "expectedRevision": 11,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-12",
+          "expectedRevision": 12,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-13",
+          "expectedRevision": 13,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-14",
+          "expectedRevision": 14,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-15",
+          "expectedRevision": 15,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        },
+        {
+          "id": "capture-16",
+          "expectedRevision": 16,
+          "kind": "move",
+          "target": [
+            19,
+            20
+          ],
+          "detail": null
+        }
+      ],
+      "semantics": [
+        {
+          "label": "BURIED GLASSHOUSE",
+          "role": "group",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844
+        },
+        {
+          "label": "Health\n4 / 6\nFocus\n12 / 12",
+          "role": "group",
+          "x": 12,
+          "y": 10,
+          "width": 310,
+          "height": 71
+        },
+        {
+          "label": "67",
+          "role": "progressbar",
+          "x": 77,
+          "y": 39,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "100",
+          "role": "progressbar",
+          "x": 77,
+          "y": 70,
+          "width": 237,
+          "height": 3
+        },
+        {
+          "label": "Field journal",
+          "role": "button",
+          "x": 330,
+          "y": 10,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Recenter on researcher",
+          "role": "button",
+          "x": 330,
+          "y": 124,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom in",
+          "role": "button",
+          "x": 330,
+          "y": 172,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Zoom out",
+          "role": "button",
+          "x": 330,
+          "y": 220,
+          "width": 48,
+          "height": 48
+        },
+        {
+          "label": "Prepare Sear · Touch, 1 Focus",
+          "role": "button",
+          "x": 20,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Cool · Touch, 1 Focus",
+          "role": "button",
+          "x": 136.66665649414062,
+          "y": 683,
+          "width": 116.65625,
+          "height": 93
+        },
+        {
+          "label": "Prepare Impulse · Touch, 2 Focus",
+          "role": "button",
+          "x": 253.3333282470703,
+          "y": 683,
+          "width": 116.65623474121094,
+          "height": 93
+        },
+        {
+          "label": "Inspect",
+          "role": "button",
+          "x": 62.988426208496094,
+          "y": 788,
+          "width": 102.34375762939453,
+          "height": 48
+        },
+        {
+          "label": "Channel",
+          "role": "button",
+          "x": 165.3433837890625,
+          "y": 788,
+          "width": 107.609375,
+          "height": 48
+        },
+        {
+          "label": "Wait",
+          "role": "button",
+          "x": 272.9543762207031,
+          "y": 788,
+          "width": 54.046875,
+          "height": 48
+        }
+      ]
+    }
+  ],
+  "cameraDidNotMutateSave": true,
+  "movementCommittedExactlyOneStep": true,
+  "castCommittedExactlyOnce": true,
+  "runtimeErrors": []
+}

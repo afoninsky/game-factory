@@ -1,0 +1,38 @@
+{
+  "scope": "Buried Glasshouse environment only",
+  "assets": [
+    {
+      "name": "floor",
+      "source": "/home/codex/.codex/generated_images/01a07f92-859d-7cf2-86fe-c97369ca732c/exec-dcf2a493-e8a2-4fec-a8f1-ba5484975a97.png",
+      "runtime": "games/arcane-frontier/assets/images/glasshouse_floor_continuous.png",
+      "sha256": "6712a6ff5e8a9c1f03d867a48d033d6c33859e6f04c73ed0f73550c4b7535eba",
+      "method": "image_gen opaque seamless material, original pixels; sampled in continuous world coordinates across region contours"
+    },
+    {
+      "name": "wall",
+      "source": "/home/codex/.codex/generated_images/01a07f92-859d-7cf2-86fe-c97369ca732c/exec-3c2ccd16-33a9-4825-89cb-913fdbb44e6f.png",
+      "runtime": "games/arcane-frontier/assets/images/glasshouse_wall_continuous.png",
+      "sha256": "1ab589bade421009c75d54cdb6257d70b7f91100e229a52e41c489f3da88c10b",
+      "method": "image_gen opaque seamless material, original pixels; sampled in continuous world coordinates across region contours"
+    },
+    {
+      "name": "canopy",
+      "source": "/home/codex/.codex/generated_images/01a07f92-859d-7cf2-86fe-c97369ca732c/exec-96fc49e5-9a5e-4c1e-a037-ff5cb57a1f29.png",
+      "runtime": "games/arcane-frontier/assets/images/glasshouse_canopy_continuous.png",
+      "sha256": "fb2f3794bfdcc6e2bbcee6b11b3fbfad5ce236d6288c3a8bf2eb107220ee4a44",
+      "method": "image_gen opaque seamless material, original pixels; sampled in continuous world coordinates across region contours"
+    }
+  ],
+  "reusedCutouts": [
+    {
+      "path": "assets/images/seamless_study/ivy.png",
+      "sha256": "ac0db3db7c4e4cbc09469c2aeec1cb681d14d21d3089e384130fa84d3e0ee659",
+      "treatment": "Existing pixels, positioned at known authoritative planting supports"
+    },
+    {
+      "path": "assets/images/seamless_study/fern.png",
+      "sha256": "e7e38e412bb6b62acfc5d6b3229e8f948c850fac7e66b18887c4dbcd6cc4afc6",
+      "treatment": "Existing pixels, positioned at known authoritative planting supports"
+    }
+  ]
+}

@@ -15,7 +15,6 @@ Cloud project below. These identifiers are not credentials.
 | Cloud project number | `392804067691` |
 | Automation service account | `games-factory-agent@polar-thread.iam.gserviceaccount.com` |
 | 1Password vault | Polar Thread |
-| Route Forge Play app | `4973525603919218746` / `com.polarthread.routeforge` |
 
 `config/google-publishing.conf` is the machine-readable source for the account
 values and non-secret 1Password reference. Game-specific Play app IDs and
@@ -28,9 +27,9 @@ and service-account email against repository configuration, and verifies that
 the Google Play Developer API is enabled and readable for the configured
 project ID through Service Usage. The canonical number returned by that API must
 match the configured project number. The least-privilege check intentionally
-does not claim a project lifecycle state. For Route Forge, the app-scoped probe
-creates and deletes a temporary edit and reads track names without uploading an
-artifact or changing store configuration.
+does not claim a project lifecycle state. An app-scoped probe creates and
+deletes a temporary edit and reads track names without uploading an artifact or
+changing store configuration.
 
 ## Authentication model
 
@@ -53,8 +52,8 @@ The practical bootstrap is one 1Password service-account token exposed as
 access only to `Polar Thread`: it can retrieve the Google automation credential
 and create or update owner-authorized signing items, but does not need share,
 vault-creation, or unrelated-vault access. That access was verified on
-2026-08-31 by creating and binary-round-trip-verifying the Route Forge upload
-keystore backup. Its host-local `.envrc` is mode 600, Git-ignored, explicitly
+2026-08-31 by creating and binary-round-trip-verifying an upload-keystore
+backup. Its host-local `.envrc` is mode 600, Git-ignored, explicitly
 blocked from Kubernetes source transfer, and approved through direnv.
 `tool/gf-google` and `tool/gf-signer` load it through direnv when the caller has
 not already inherited the variable. Each helper immediately moves inherited

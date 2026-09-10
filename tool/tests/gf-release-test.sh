@@ -6,11 +6,12 @@ release_tool="$repo_root/tool/gf-release"
 focus=all
 if [[ $# -gt 0 ]]; then
   [[ $# -eq 2 && "$1" == --focus ]] || {
-    echo 'Usage: gf-release-test.sh [--focus receipt-reuse]' >&2
+    echo 'Usage: gf-release-test.sh [--focus receipt-reuse|delegated-authority|catalogue-fast-path]' >&2
     exit 2
   }
   focus="$2"
-  [[ "$focus" == receipt-reuse ]] || {
+  [[ "$focus" == receipt-reuse || "$focus" == delegated-authority ||
+    "$focus" == catalogue-fast-path ]] || {
     echo "unknown release-test focus: $focus" >&2
     exit 2
   }
@@ -160,6 +161,18 @@ jq '
   .state = "CLOSED_TEST_PREPARED" |
   .currentHumanDecision = null |
   .humanAssist = [] |
+  .automationContract.active = true |
+  .automationContract.allowedActions = [
+    "build_sign_and_qualify_candidate",
+    "update_play_listing",
+    "submit_evidence_derived_test_declarations",
+    "record_observed_console_readiness",
+    "upload_internal",
+    "verify_play_generated_apks",
+    "assign_configured_tester_group",
+    "start_closed_test",
+    "monitor_internal_and_closed_tracks"
+  ] |
   .automationContract.package = "com.polarthread.legacygame" |
   .automationContract.productProfile.appName = "Legacy Game" |
   .automationContract.productProfile.supportEmail = "play@example.com" |
@@ -175,7 +188,7 @@ jq '
     internalTrack:{name:"internal",status:"completed",versionCode:4},
     closedTrack:{name:"alpha",status:"draft",versionCode:4}
   }
-' "$repo_root/games/route-puzzle/docs/releases/0.1.0/release-state.json" > \
+' "$repo_root/games/program-pulse/docs/releases/0.1.0/release-state.json" > \
   "$fixture/games/legacy-game/docs/releases/0.9.0/release-state.json"
 
 cat > "$fixture/games/test-game/publishing/play/store.json" <<'EOF'
@@ -226,6 +239,18 @@ jq '
   .schemaVersion = 2 |
   .state = "MVP_FROZEN" |
   .humanAssist = [] |
+  .automationContract.active = true |
+  .automationContract.allowedActions = [
+    "build_sign_and_qualify_candidate",
+    "update_play_listing",
+    "submit_evidence_derived_test_declarations",
+    "record_observed_console_readiness",
+    "upload_internal",
+    "verify_play_generated_apks",
+    "assign_configured_tester_group",
+    "start_closed_test",
+    "monitor_internal_and_closed_tracks"
+  ] |
   .automationContract.package = "com.polarthread.testgame" |
   .automationContract.productProfile.appName = "Test Game" |
   .automationContract.productProfile.supportEmail = "play@example.com" |
@@ -235,7 +260,7 @@ jq '
   .evidence = {designDecision:null,prototypeReview:null,
     prototypeDisposition:null,candidateReview:null} |
   .external = {appStatus: "draft", playAppId: "123456789"}
-' "$repo_root/games/route-puzzle/docs/releases/0.1.0/release-state.json" > \
+' "$repo_root/games/program-pulse/docs/releases/0.1.0/release-state.json" > \
   "$fixture/games/test-game/docs/releases/1.2.3/release-state.json"
 
 create_product_evidence() {
@@ -1019,7 +1044,7 @@ assert_fails 'GF_RELEASE_REPO_ROOT must be the isolated release test root' \
 assert_fails 'release test hooks require an isolated GF_RELEASE_REPO_ROOT' \
   env GF_RELEASE_TOOLS_TEST_SENTINEL="$test_sentinel" \
   GF_RELEASE_TEST_INSPECTION_JSON='{"forged":true}' \
-  "$release_tool" status route-puzzle --json
+  "$release_tool" status program-pulse --json
 
 run_release() {
   GF_RELEASE_TOOLS_TEST_SENTINEL="$test_sentinel" \
@@ -1059,6 +1084,26 @@ run_release_with_external_doctor() {
 
 : > "$fixture/.gf/gf-calls.log"
 : > "$fixture/.gf/knowledge-calls.log"
+
+# Catalogue publication consumes an exact already-reviewed candidate without
+# invoking a new review or any Play-facing command. Product drift still fails
+# before snapshot, signer, runner, or Play-facing work.
+catalogue_status="$(run_release catalogue-status test-game --json)"
+jq -e '.ok==true and .state=="MVP_FROZEN" and
+  .approval.ownerAccepted==true and .approval.productSourceUnchanged==true and
+  .playAccessed==false' <<<"$catalogue_status" >/dev/null ||
+  fail 'catalogue status did not accept the unchanged owner-approved source'
+catalogue_product="$fixture/games/test-game/lib/reviewed-loop.dart"
+cp -- "$catalogue_product" "$fixture/.gf/catalogue-product.backup"
+printf '\nchanged after owner GO\n' >>"$catalogue_product"
+assert_fails 'accepted prototype lacks a current independent agent-review receipt' \
+  run_release catalogue-status test-game --json
+mv -f -- "$fixture/.gf/catalogue-product.backup" "$catalogue_product"
+if [[ "$focus" == catalogue-fast-path ]]; then
+  printf 'gf release catalogue fast-path tests passed\n'
+  exit 0
+fi
+
 if [[ "$focus" == receipt-reuse ]]; then
   run_release status test-game --json >/dev/null
   mkdir -p "$fixture/games/test-game/docs/evidence/workflow/focused-goal"
@@ -1265,6 +1310,78 @@ assert_fails 'release-state support email does not match game.yaml' \
 mv -f -- "$fixture/.gf/init-game.valid.yaml" "$fixture/games/init-game/game.yaml"
 git -C "$fixture" add games/init-game
 git -C "$fixture" commit -qm 'test: initialize proposed game contract'
+
+if [[ "$focus" == delegated-authority ]]; then
+  delegated_goal='init-game-0123456789abcdef'
+  delegated_dir="$fixture/games/init-game/docs/evidence/workflow/$delegated_goal"
+  mkdir -p "$delegated_dir"
+  delegated_text='Choose the exact mechanic and local prototype; stop before owner APK review.'
+  delegated_text_sha="$(printf '%s' "$delegated_text" | sha256sum | awk '{print $1}')"
+  delegated_authority_pending="$delegated_dir/authority-pending.json"
+  jq -nS --arg game init-game --arg goal "$delegated_goal" \
+    --arg text "$delegated_text" --arg textSha "$delegated_text_sha" '
+      {schemaVersion:1,kind:"workflow-delegated-development-authority",game:$game,
+       goalId:$goal,occurrence:1,requestSha256:("b" * 64),
+       authorizationText:$text,authorizationSha256:$textSha,
+       authorizedByRole:"game-owner",delegatedToRole:"agent",
+       scope:{target:"playable-verified",coreDesignDecision:true,
+         browserFeedbackRequired:false,playerExperience:"unknown",
+         androidDisposition:false,releaseContract:false,externalMutation:false},
+       authorizedAt:"2026-09-01T00:00:00Z"}
+    ' > "$delegated_authority_pending"
+  delegated_authority_sha="$(sha256sum "$delegated_authority_pending" | awk '{print $1}')"
+  delegated_authority_relative="games/init-game/docs/evidence/workflow/$delegated_goal/authority-$delegated_authority_sha.json"
+  delegated_authority="$fixture/$delegated_authority_relative"
+  mv -f -- "$delegated_authority_pending" "$delegated_authority"
+  delegated_workflow_pending="$delegated_dir/decision-pending.json"
+  jq -nS --arg goal "$delegated_goal" --arg authority "$delegated_authority_relative" \
+    --arg authoritySha "$delegated_authority_sha" '
+      {schemaVersion:1,kind:"workflow-core-design-decision",
+       decisionMaker:{identity:"Games Factory development agent",role:"agent"},
+       provenance:"native-delegated",
+       workflowAuthority:{path:$authority,sha256:$authoritySha},
+       game:"init-game",goalId:$goal,occurrence:1,requestSha256:("b" * 64),
+       outcome:"APPROVE",observation:"Agent approves the exact bounded local design.",
+       facets:["material-experience","player-promise","rules"],
+       successCriteriaSha256:("a" * 64),
+       proposal:{noteId:"games-factory:init-game:design-brief",
+         pointer:"games/init-game/docs/design/brief.md",bodySha256:("a" * 64)},
+       checks:[
+         {id:"player-promise",result:"APPROVED"},
+         {id:"core-rules",result:"APPROVED"},
+         {id:"prototype-scope",result:"APPROVED"},
+         {id:"success-pivot-kill-criteria",result:"APPROVED"}],
+       observedAt:"2026-09-01T00:00:00Z"}
+    ' > "$delegated_workflow_pending"
+  delegated_workflow_sha="$(sha256sum "$delegated_workflow_pending" | awk '{print $1}')"
+  delegated_workflow="$delegated_dir/decision-$delegated_workflow_sha.json"
+  mv -f -- "$delegated_workflow_pending" "$delegated_workflow"
+  git -C "$fixture" add games/init-game/docs/evidence/workflow
+  git -C "$fixture" commit -qm 'test: retain delegated local design authority'
+
+  delegated_import="$(run_release decision-import init-game \
+    --workflow-evidence "$delegated_workflow")"
+  delegated_release_receipt="$fixture/$(jq -r .evidence <<<"$delegated_import")"
+  jq -e --arg authority "$delegated_authority_relative" \
+    --arg authoritySha "$delegated_authority_sha" '
+      .state == "DESIGN_APPROVED" and .outcome == "APPROVE" and
+      .importedWorkflowDecision.goalId == "init-game-0123456789abcdef"
+    ' <<<"$delegated_import" >/dev/null
+  jq -e --arg authority "$delegated_authority_relative" \
+    --arg authoritySha "$delegated_authority_sha" '
+      .kind == "core-design-decision" and
+      .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+      .provenance == "native-delegated" and
+      .binding.workflowAuthority == {path:$authority,sha256:$authoritySha} and
+      any(.evidence[]; .path == $authority and .sha256 == $authoritySha)
+    ' "$delegated_release_receipt" >/dev/null ||
+    fail 'delegated workflow decision was not imported with its exact authority'
+  jq -e '.state == "DESIGN_APPROVED" and .automationContract.active == false' \
+    <<<"$(run_release status init-game --json)" >/dev/null ||
+    fail 'delegated core approval activated release authority'
+  printf 'gf release focused delegated-authority tests passed\n'
+  exit 0
+fi
 
 fixture_review_digest() {
   local selected_game="$1"
@@ -1504,7 +1621,7 @@ disposition_result="$(run_release decision-record init-game --evidence "$init_di
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .outcome == "GO" and .recorded == true and
   .deviceHandoffGuardActive == true' \
   <<<"$disposition_result" >/dev/null
-[[ "$(grep -c '^device handoff verify-existing init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+[[ "$(grep -c '^device handoff verify init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'prototype disposition did not verify the exact active device handoff once'
 if grep -q '^device handoff consume init-game ' "$fixture/.gf/gf-calls.log"; then
   fail 'prototype disposition cleared its device guard before the decision was committed'
@@ -1518,7 +1635,7 @@ git -C "$fixture" commit -qm 'test: retain native owner prototype GO'
 replayed_disposition="$(run_release decision-record init-game --evidence "$init_disposition")"
 jq -e '.state == "PROTOTYPE_ACCEPTED" and .changed == false and
   .recoveredDeviceHandoff == true' <<<"$replayed_disposition" >/dev/null
-[[ "$(grep -c '^device handoff verify-existing init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+[[ "$(grep -c '^device handoff verify init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'committed disposition replay redundantly re-read the physical device'
 [[ "$(grep -c '^device handoff consume init-game ' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
   fail 'committed disposition replay did not consume the handoff exactly once'
@@ -1812,7 +1929,7 @@ assert_fails 'accepted prototype lacks an exact content-bound owner disposition 
   fail 'mutable device evidence rejection changed release state'
 chmod 0444 "$fixture/$legacy_raw_evidence"
 
-# Historical Route Forge-style migrations may have a truthful retrospective
+# Historical migrations may have a truthful retrospective
 # agent review dated after the already-recorded owner decision. Raw legacy
 # device evidence identifies that one-time migration; native/structured
 # handoffs remain subject to strict review -> device capture -> decision order.
@@ -2794,9 +2911,57 @@ jq -e '
   .external.closedTrack == {name:"alpha",status:"pending",versionCode:8}
 ' "$closed_update_successor" >/dev/null ||
   fail 'closed-test feedback successor did not preserve the exact active contract and reset candidate tracks'
+# An identical retry reuses its version before consulting Play again.
+mkdir -p "$fixture/games/test-game/docs/evidence/workflow/retry-proof"
+printf '{"kind":"verification"}\n' > "$fixture/games/test-game/docs/evidence/workflow/retry-proof/check.json"
+: > "$fixture/.gf/gf-calls.log"
+retry_update="$(run_release supersede test-game \
+  --closed-test-update 'tester reported restart-state regression' \
+  --change-class defect-presentation \
+  --facets platform-lifecycle-save,product-source)"
+jq -e '.changed == false and .successor.versionName == "1.2.4" and
+  .successor.versionCode == 8' <<<"$retry_update" >/dev/null ||
+  fail 'identical update allocated another version'
+[[ ! -s "$fixture/.gf/gf-calls.log" ]] || fail 'identical allocation retry accessed Play'
+rm -r "$fixture/games/test-game/docs/evidence/workflow/retry-proof"
 rm -rf -- "$(dirname "$closed_update_successor")"
 mv -f -- "$closed_update_state_backup" "$fixture_state"
 mv -f -- "$closed_update_pubspec_backup" "$fixture/games/test-game/pubspec.yaml"
+
+# Explicit owner authority skips a repeated physical review, while preserving
+# the original observed evidence and requiring current delta/candidate proof.
+for waiver_timing in initial after-allocation; do
+waiver_pubspec="$fixture/.gf/waiver-pubspec.yaml"
+cp "$fixture/games/test-game/pubspec.yaml" "$waiver_pubspec"
+if [[ "$waiver_timing" == after-allocation ]]; then
+  run_release supersede test-game \
+    --closed-test-update 'publish the reviewed new design' \
+    --change-class defect-presentation --facets presentation-assets,material-experience >/dev/null
+fi
+waived_update="$(run_release supersede test-game \
+  --closed-test-update 'publish the reviewed new design' \
+  --change-class defect-presentation --facets presentation-assets,material-experience \
+  --device-review-waiver 'Already tested; publish this revision without another physical device review.')"
+waived_state="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e '.successor.state == "PROTOTYPE_ACCEPTED"' <<<"$waived_update" >/dev/null
+jq -e '.automationContract.active == true and .candidate == null and
+  .evidence.closedTestUpdateReview == null and
+  .external.closedTestUpdate.deviceReviewWaiver.playerExperience == "unknown" and
+  .external.closedTestUpdate.deviceReviewWaiver.authorizedByRole == "product_owner"' \
+  "$waived_state" >/dev/null
+run_release status test-game --json >/dev/null
+waived_retry="$(run_release supersede test-game \
+  --closed-test-update 'publish the reviewed new design' \
+  --change-class defect-presentation --facets presentation-assets,material-experience \
+  --device-review-waiver 'Already tested; publish this revision without another physical device review.')"
+jq -e '.changed == false and .successor.versionCode == 8' <<<"$waived_retry" >/dev/null
+printf 'changed after authorization\n' > "$fixture/games/test-game/lib/waiver-drift.dart"
+assert_fails 'closed-test update baseline is malformed' run_release status test-game --json
+rm "$fixture/games/test-game/lib/waiver-drift.dart"
+rm -r "$(dirname "$waived_state")"
+mv "$waiver_pubspec" "$fixture/games/test-game/pubspec.yaml"
+
+done
 
 assert_fails 'requires a reason, --change-class, and --facets' \
   run_release supersede test-game \

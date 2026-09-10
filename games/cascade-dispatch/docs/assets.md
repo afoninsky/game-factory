@@ -6,7 +6,9 @@
   Prompt direction: three chunky coral, teal, and lavender parcels with cream
   arrow address labels, a cozy mailbox, scooter, and plant; premium matte clay
   and paper, warm cream background, no text, interface, faces, or brand marks.
-  No external reference image was supplied. Used unchanged as welcome artwork.
+  No external reference image was supplied. Previously used as welcome artwork;
+  retained as provenance but no longer displayed after the board-first luggage
+  revision replaced it with lightweight local Flutter graphics.
 - `assets/fonts/Nunito.ttf`: Nunito variable font from the
   [Google Fonts Nunito directory](https://github.com/google/fonts/tree/main/ofl/nunito).
   Licensed under SIL Open Font License 1.1, retained in `assets/fonts/OFL.txt`.
@@ -17,6 +19,25 @@
   reduce harsh attacks. No network download is required during Android play.
 - Parcels, wooden slots, rays, confetti, and Android vector icon are original
   source-drawn geometry. Material icons are supplied by Flutter.
+- `store-assets/icon.png`: original image produced on 2026-09-08 using the
+  built-in OpenAI image generator, then mechanically resized to the required
+  512 × 512 Play asset. Source output:
+  `/home/codex/.codex/generated_images/01a0806e-ff97-7a50-b6b9-76773db41aa6/exec-a012afba-c132-4c39-adea-5ad2b35371d3.png`.
+  Prompt direction: a premium deep-green, cream, and gold square app icon with
+  one stylized suitcase, an `A` luggage tag, and a dispatch arrow; no people,
+  brand marks, watermark, or text other than the tag letter. No reference image
+  was supplied.
+- `store-assets/feature-graphic.png`: original image produced on 2026-09-08
+  using the built-in OpenAI image generator, then mechanically resized and
+  cropped to the required 1024 × 500 Play asset. Source output:
+  `/home/codex/.codex/generated_images/01a0806e-ff97-7a50-b6b9-76773db41aa6/exec-a636669d-b3a8-4fe9-b05e-bba879d42fcb.png`.
+  Prompt direction: a wide Cascade Dispatch title treatment beside an airport
+  baggage-conveyor puzzle with coral, teal, and lavender suitcases and simple
+  A/B/C tags, matching the game's warm cream and deep-green visual identity;
+  no people, logos, watermark, or extra copy. No reference image was supplied.
+- `store-assets/{ready,holding,cascade}.png`: unedited 1080 × 2400 physical
+  Android captures of the accepted luggage-board UI, retained from the verified
+  prototype-polish evidence set.
 
 ## Playback contract
 

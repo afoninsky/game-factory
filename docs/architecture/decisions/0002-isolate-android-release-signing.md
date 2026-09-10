@@ -12,7 +12,7 @@ code and persistent caches. Committing `android/key.properties`, streaming a
 keystore with the source snapshot, or falling back to debug signing is not
 acceptable.
 
-The first Route Forge implementation also exposed a second boundary: a correctly
+The first production implementation also exposed a second boundary: a correctly
 isolated signature is insufficient if the signed binary came from a transient,
 dirty source snapshot. Release signing therefore has to consume an immutable
 candidate identity, not whichever worktree artifact happens to be newest.
@@ -74,7 +74,7 @@ Only public certificate fingerprints are repository/release evidence.
   and complete secret-store references and public certificate identity are
   present.
 - Debug builds need no credentials and continue on the normal runner.
-- Route Forge's owner-authorized upload key was generated on NAS tmpfs, stored
+- The first owner-authorized upload key was generated on NAS tmpfs, stored
   in 1Password, retrieved with binary-safe round-trip verification, and used by
   the isolated signer. Plaintext material is destroyed after every operation.
 - `./tool/gf signer test` proves the isolated transfer, signing, verification,
@@ -106,7 +106,7 @@ Only public certificate fingerprints are repository/release evidence.
   delivery receipt, and exercise that APK on the pinned 16 KiB runtime. Generated
   metadata alone does not prove the binary Play will deliver, but this diagnostic
   does not delay tester availability or require an internal-track stage.
-- The first end-to-end Route Forge run produced a verified upload-key-signed AAB
+- The first end-to-end production run produced a verified upload-key-signed AAB
   without exposing signing material to the normal runner or persisting it on
   the NAS or in Kubernetes. A later, separately authorized Play operation placed
   that AAB on internal testing. Because its original dirty-worktree source tar

@@ -1,0 +1,70 @@
+{
+  "generator": "built-in image_gen",
+  "export": "existing alpha extraction; alpha-bounds trim and uniform downsample",
+  "assets": [
+    {
+      "name": "valve",
+      "source": "games/arcane-frontier/art/production/glasshouse-slice/valve-master.png",
+      "sourceSha256": "a6ba3626d5b61e878894ae0e4ec06e61466cb03463a62ad6e99a276fa1885a39",
+      "output": "games/arcane-frontier/assets/images/glasshouse_valve.png",
+      "sha256": "ecdd345ab60eaae8a99d6f945dbd50c951387aea2783db2f1f2988792573a535",
+      "extraction": {
+        "method": "owner-authorized-neutral-background-extraction",
+        "backgroundMode": "neutral-light",
+        "colorGate": "minRGB>=230,channelRange<=12",
+        "topology": "exterior-connected eligible pixels plus visually inspected enclosed-hole seeds and bounded gap regions",
+        "sourceNormalizedHoleSeeds": [],
+        "sourceNormalizedGapRegions": [],
+        "gapRegionColorGate": null,
+        "edgeMatteCleanup": "two source pixels beside established background; minRGB>=185,channelRange<=26",
+        "edgeMattePixelsRemoved": 1584,
+        "backgroundPixelsRemoved": 886105,
+        "sourceHadNativeAlpha": false
+      },
+      "size": [
+        256,
+        211
+      ],
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "basin",
+      "source": "games/arcane-frontier/art/production/glasshouse-slice/basin-master.png",
+      "sourceSha256": "5b1cae4bea7218010766805ab08ced0bc3ead2f8e251105e2e6d73f697a36f48",
+      "output": "games/arcane-frontier/assets/images/glasshouse_basin.png",
+      "sha256": "acc01331462cd5ef839ec3357fd72dd07b85927bd05a8c82e1e92bb22b576169",
+      "extraction": {
+        "method": "native-source-alpha"
+      },
+      "size": [
+        256,
+        209
+      ],
+      "alphaRange": [
+        0,
+        255
+      ]
+    },
+    {
+      "name": "record",
+      "source": "games/arcane-frontier/art/production/glasshouse-slice/record-master.png",
+      "sourceSha256": "3fd8057683830ac78b7a1c9faa90ea12eac22e265c482348f3a987a15f1a2b60",
+      "output": "games/arcane-frontier/assets/images/glasshouse_record.png",
+      "sha256": "d32b989d50e46161af07d76549452a0b0077d751f39d626025be3d8cc24d8aa0",
+      "extraction": {
+        "method": "native-source-alpha"
+      },
+      "size": [
+        239,
+        256
+      ],
+      "alphaRange": [
+        0,
+        255
+      ]
+    }
+  ]
+}

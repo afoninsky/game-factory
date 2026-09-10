@@ -60,8 +60,11 @@ Use `game-design` for new games and core changes. The approved brief needs:
 
 Research only uncertainty that can change the design: category conventions,
 competitors, originality, naming, or commercial fit. Before game-specific
-implementation, new/core work needs a durable owner decision on the exact
-mechanic, prototype boundary, and success/PIVOT/KILL criteria.
+implementation, new/core work needs either a durable owner decision on the exact
+mechanic, prototype boundary, and success/PIVOT/KILL criteria, or an agent
+decision bound to explicit goal-scoped delegated-development authority. The
+delegated form is limited to local work through `playable-verified` and carries
+no player evidence, Android disposition, release contract, or external action.
 
 When `nextAction.action` is `scaffold-game`, first resolve enough concept and
 naming evidence to choose a viable proposed public name and permanent publisher-
@@ -97,6 +100,10 @@ the exact question, response or observed behavior, and artifact. If the active
 goal uses `validationMode: workflow-smoke`, omit the intermediate browser
 feedback gate and leave comprehension, appeal, replay pull, and retention
 unknown unless they were actually observed.
+If the active goal instead has a valid delegated-development authority receipt,
+omit the same intermediate feedback gate while its target remains through
+`playable-verified`; keep validation mode `normal` and the player-experience
+claims unknown.
 
 Once the model stabilizes, finish the affected presentation, audio/haptics,
 accessibility, lifecycle/save/recovery, fallbacks, variation, deterministic
@@ -139,6 +146,13 @@ scenario. New or materially changed experiences require owner GO/PIVOT/KILL on
 that exact reviewed artifact. A routine minor change reuses acceptance unless
 impact analysis marks `material-experience`.
 
+For an in-contract closed-test replacement, explicit owner authorization to
+publish without another physical-device review may be recorded with the
+successor's `--device-review-waiver` option. Follow the resulting acceptance
+route; do not install on the phone or request repeated feedback for that gate.
+Retain the independent changed-source review and candidate/runtime qualification.
+The waiver conveys authority, not observed player experience.
+
 Delivery-scoped development completes by validating release state at
 `MVP_FROZEN` and recording `HANDOFF_READY` against its exact path and SHA-256.
 The handoff binds accepted source, design note and decision, applicable product
@@ -157,6 +171,20 @@ or invalid scenario stops development before candidate verification, signing,
 or an AAB build.
 
 ## Completion
+
+If the requested handoff includes the private game catalogue and this exact
+source already has owner GO, hand the execution to the single resumable
+operation:
+
+```bash
+./tool/gf catalogue publish-candidate <game> --json
+```
+
+Do not insert another gameplay, UX, screenshot, device, candidate-review, or
+broad-test cycle. The operation builds only missing formats, retains release
+integrity proof, never accesses Google Play, resumes from exact receipts, and
+requires `playEligible: true` plus either an enabled publication action or an
+exact matching completed Play publication on readback.
 
 The worker is done when every affected facet and requested success criterion
 has current evidence, required feedback has a disposition, and the exact target

@@ -25,6 +25,27 @@ does not omit mechanic approval, implementation, verification, runtime scenario,
 Android, or delivery evidence, and it records player-experience claims as
 unknown rather than observed.
 
+When the owner explicitly delegates selection of the exact mechanic and local
+prototype, retain that separate authority on an already-started, pre-evidence
+goal with:
+
+```bash
+./tool/gf workflow delegate-development <game> \
+  --authorization-text '<exact owner authorization>' \
+  --json
+```
+
+This command is limited to a normal `create` or `improve` goal whose target is
+`design-approved`, `web-feedback-ready`, or `playable-verified`. It writes a
+content-addressed receipt containing the exact text and its derived SHA-256.
+The receipt permits an agent to approve or reject the exact core design and
+removes the intermediate browser-feedback requirement. It records the first
+player experience as `unknown`; it grants no Android disposition, release
+contract, signing, Play, or external-mutation authority. It is not
+`workflow-smoke`, and the journal continues to report validation mode `normal`.
+The optional `--authorization-sha256` must match the exact text and can be used
+to catch quoting or transcription errors.
+
 `--request-sha256` is optional and, when supplied, must match the hash derived
 from `--request-summary`; it cannot be used instead of the summary.
 
@@ -136,14 +157,22 @@ verification_spec="$(./tool/gf workflow record-verification <game> \
   --evidence "$verification_spec" --json
 ```
 
+For a goal with delegated development authority, `record-decision` identifies
+the decision maker as an agent, uses `native-delegated` provenance, and binds
+the immutable workflow authority receipt. `APPROVE` may advance
+`DECISION_APPROVED`; a delegated `REJECT` is retained but cannot be presented
+as an approval. Without that authority, the existing game-owner receipt shape
+and approval requirement remain unchanged.
+
 `IMPLEMENTED` accepts no supplied evidence and creates its current product-source
 fingerprint receipt. That fingerprint covers the shared Flutter game, web
 wrapper, and Android build inputs; the receipt also records the narrower web
 fingerprint used to reuse an unchanged healthy browser artifact after an
 Android-only edit. Every other phase accepts exactly one receipt of its
 required kind. Recorders return a ready-to-use evidence spec; full feedback
-narrative remains in the bound Obsidian/fallback note. Required core/player
-feedback cannot be satisfied by agent-review provenance. PASS may verify,
+narrative remains in the bound Obsidian/fallback note. Required player feedback
+cannot be satisfied by agent-review provenance. A delegated local-development
+goal has no feedback phase and makes no player-observation claim. PASS may verify,
 ITERATE must change the product fingerprint before reimplementation, PIVOT must
 be reclassified, and KILL may only stop.
 

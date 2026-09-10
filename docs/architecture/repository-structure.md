@@ -167,6 +167,17 @@ Runtime assets and code tests use the selected framework's canonical locations i
 
 Publishing files remain beside the game that owns them. Central publishing tooling understands their layout, but a root `publishing/<game>` mirror is not introduced.
 
+The private artifact catalogue is owned by the separate `catalogue` repository.
+Games Factory retains source-bound outputs under
+`.gf/artifacts/<game>/<source-sha256>`; the PATH-installed `game-catalogue`
+client consumes exactly one such directory and pushes it through the catalogue
+interface. Games Factory does not maintain a parallel catalogue index or
+worktree registration. The supported producer is
+`./tool/gf catalogue publish-candidate <game> --json`: one resumable,
+game-scoped operation owns exact-source artifact reuse, missing-format builds,
+local qualification, catalogue publication, and API readback. Product review,
+Google Play access, and browser/device locks are outside that module.
+
 Each release version has one schema-validated `release-state.json`. The active
 contract explicitly names `HUMAN_DECISION`, `HUMAN_ASSIST`,
 `AUTO_WITHIN_CONTRACT`, and `WAIT_EXTERNAL` boundaries through
@@ -295,8 +306,8 @@ The top-level ownership model remains the same. Engine-specific build infrastruc
 
 ## Vertical-slice result and next seam
 
-The first vertical slice now includes real gameplay, a killed prototype, the
-accepted Route Forge successor, permanent Play identity, isolated signing,
+The first vertical slice now includes real gameplay, a killed prototype, an
+accepted successor, permanent Play identity, isolated signing,
 internal upload, and a prepared closed track. It proved the Flutter/Flame,
 Kubernetes, physical-device, signing, and Android Publisher seams, while also
 showing that copied release state and per-mutation human gates do not scale.

@@ -1,0 +1,6 @@
+{
+  "apk": "/home/codex/projects/games-factory-vault-expedition/.gf/artifacts/vault-expedition/1af72fd7e0f13f5407c5282fb784a4cf74b7f65743e78b131e1b43a8f3faf4c2/android/app-debug.apk",
+  "sha256": "045d599dec733b3491b709057e08951775ac2af76526430f53632d321f3a0a1e",
+  "identity": "package: name='com.polarthread.vault_expedition' versionCode='1' versionName='0.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
+  "signer": "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug\nSigner #1 certificate SHA-256 digest: f20699106294966de1dec8628c2649c8b1f274606c3683a82ee8d4c470297caf\nSigner #1 certificate SHA-1 digest: b17a04e848188ecc05ba883c39e4dbc206443dcb\nSigner #1 certificate MD5 digest: 315bcbafa74ff1b5cc6a4c0364e6a9cc\n"
+}

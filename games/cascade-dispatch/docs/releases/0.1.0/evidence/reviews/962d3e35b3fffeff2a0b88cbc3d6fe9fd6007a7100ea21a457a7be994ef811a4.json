@@ -1,0 +1,261 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "reviewedOn": "2026-09-08",
+  "reviewer": {
+    "identity": "Codex independent candidate reviewer /root/cascade_candidate_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Separate read-only subagent; made no product, Git, release-state, signing, credential, or Google Play mutation."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "source": {
+      "gitCommit": "2e75a42e0ff93e47029ffe60c056861023d11c0a",
+      "gitTree": "56222dff98499e257e2a5d0098b104120a6cd4c7",
+      "sourceSha256": "8876443262947564c558dd44e6df326d5b56e73420fd09ce237f0a88b6549cb8"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "Gameplay, build, test, listing, and declaration inputs are byte-unchanged from the independently passed candidate. New metadata consistently binds Cascade Dispatch 0.1.0+1 and com.polarthread.cascade_dispatch to Play developer 8373220965977847401, Draft app 4975885660875840656, and the approved closed-test contract."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "No lifecycle source or test changed. Versioned action restoration, serialized persistence, inactive-input rejection, background audio suspension, and disposal remain covered by the prior independent candidate evidence and focused tests."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "No UI or accessibility source changed. Suitcase, order, holding, status, and recovery semantics; 48-pixel targets; reduced motion; and constrained/large-text layouts remain covered by the prior candidate review and widget tests."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "No presentation or Play asset changed. The finished luggage-board surface, truthful physical screenshots, exact store identity, icon, and feature graphic remain the reviewed candidate inputs; bootstrap records an actual Draft Play app rather than placeholder external state."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The local_only_no_sdk boundary is unchanged. Play bootstrap records active Play App Signing and only public identity metadata. Upload-signing files contain public certificate identity, expiry, non-secret item IDs, and op:// references; no private key, keystore, password, token, or credential payload is committed or persisted on host."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "No fallback implementation changed. Storage failure, corrupt save, optional feedback failure, bounded generated-puzzle fallback, Undo/Restart recovery, and constrained-layout scrolling remain supported by unchanged source and tests."
+    }
+  ],
+  "claims": [
+    {
+      "id": "contract-bound-play-identity",
+      "dimension": "spec",
+      "promise": "Bind the accepted 0.1.0+1 candidate to the exact approved Play identity without changing gameplay or release scope.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/d644a3971abf2be684d688b735d1db8cc1d1fd19837a4bfecd22b766156a5c43.json",
+          "method": "source-inspection",
+          "detail": "Immutable prior independent PASS binds the unchanged gameplay, tests, listing, declarations, package, version, and approved contract."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/play-bootstrap/a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308.json",
+          "method": "runtime-observation",
+          "detail": "Sanitized agent-operated Console observation binds Cascade Dispatch, free posture, exact package, version 0.1.0+1, developer ID, Draft app ID, contract hash, and active Play App Signing."
+        },
+        {
+          "path": "games/cascade-dispatch/game.yaml",
+          "method": "source-inspection",
+          "detail": "Manifest records the same exact application ID, app name, Play app ID, active signing state, and local-only capability profile."
+        }
+      ]
+    },
+    {
+      "id": "unchanged-restorable-session",
+      "dimension": "lifecycle",
+      "promise": "Preserve the independently reviewed cold-restorable and background-safe game session.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "Unchanged session source validates and replays bounded saves, serializes writes, rejects inactive input, persists on backgrounding, and disables optional feedback on disposal."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Unchanged focused tests cover cold and legacy restoration, corrupt/unavailable storage, write ordering, background rejection, completion deduplication, and recovery."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/d644a3971abf2be684d688b735d1db8cc1d1fd19837a4bfecd22b766156a5c43.json",
+          "method": "cold-launch",
+          "detail": "Prior candidate PASS retains exact Pixel package/version launch and lifecycle evidence; no build or gameplay input changed afterward."
+        }
+      ]
+    },
+    {
+      "id": "unchanged-accessible-surface",
+      "dimension": "accessibility",
+      "promise": "Keep named, stateful, reachable controls across compact, large-text, landscape, and reduced-motion use.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Unchanged UI defines explicit suitcase/order/holding/status semantics, live guidance, padded recovery controls, reduced motion, and bounded scrolling."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Unchanged widget cases cover semantic activation, target bounds, visibility, non-overlap, 2x text, landscape, compact results, and cancelled/background touches."
+        }
+      ]
+    },
+    {
+      "id": "unchanged-finished-presentation",
+      "dimension": "placeholders",
+      "promise": "Retain the finished luggage presentation and truthful Play listing without scaffold or placeholder material.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Unchanged production renderer draws the baggage belt and handled, wheeled, strapped, tagged suitcases with directional and result feedback."
+        },
+        {
+          "path": "games/cascade-dispatch/publishing/play/store.json",
+          "method": "source-inspection",
+          "detail": "Unchanged complete listing describes only implemented behavior and references the reviewed screenshots, icon, feature graphic, declarations, and privacy policy."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/play-bootstrap/a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308.json",
+          "method": "runtime-observation",
+          "detail": "Records the real exact-name Draft app created in Play Console, replacing no product surface and introducing no placeholder identity."
+        }
+      ]
+    },
+    {
+      "id": "secret-free-signing-boundary",
+      "dimension": "capabilities",
+      "promise": "Enable contract-bound upload signing while retaining local_only_no_sdk and keeping all credential material outside Git and the host.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Unchanged production dependencies remain only Flutter and Flame."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Unchanged production Android manifest requests no permissions and declares no service, provider, or network capability."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/signing/upload-key/e3049ea3784096a00547f024f6a58105193869cf1274687e442a30e9f39758ae.json",
+          "method": "source-inspection",
+          "detail": "Content-addressed receipt matches package and Play app ID, contains only public certificate/item metadata and op:// field references, and records credentialMaterialPersistedOnHost false and kubernetesAccessed false."
+        },
+        {
+          "path": "games/cascade-dispatch/game.yaml",
+          "method": "source-inspection",
+          "detail": "Stores only public Play/signing identities and op:// references; no password, private key, keystore bytes, token, or credential value is present."
+        }
+      ]
+    },
+    {
+      "id": "unchanged-bounded-fallbacks",
+      "dimension": "fallbacks",
+      "promise": "Preserve playable recovery for storage, feedback, generated-content, and viewport failures.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "Unchanged storage and feedback calls degrade to notice or silence without blocking rules, Undo, Restart, or replay."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+          "method": "source-inspection",
+          "detail": "Unchanged generation is bounded and accepts only solver-verified puzzles, falling back to the known solvable introduction."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+          "method": "generator-trace",
+          "detail": "Unchanged tests independently check ray/order legality, reproducibility, solution supply, required holding, and losing alternatives across 48 shifts."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Unchanged tests exercise unavailable/corrupt storage, slow-write ordering, background safety, jam Undo, Restart, and next-shift transitions."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/d644a3971abf2be684d688b735d1db8cc1d1fd19837a4bfecd22b766156a5c43.json",
+      "sha256": "d644a3971abf2be684d688b735d1db8cc1d1fd19837a4bfecd22b766156a5c43"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/play-bootstrap/a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308.json",
+      "sha256": "a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/signing/upload-key/e3049ea3784096a00547f024f6a58105193869cf1274687e442a30e9f39758ae.json",
+      "sha256": "e3049ea3784096a00547f024f6a58105193869cf1274687e442a30e9f39758ae"
+    },
+    {
+      "path": "games/cascade-dispatch/game.yaml",
+      "sha256": "d9090cd9299450f1011171db40ab9b482f4bb99ce9a96ef88cc939a85dad73dd"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+      "sha256": "c2b672914b29ef644eb3f063e993367e94e07636e03c7c1eb7d9694c8026f2ed"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+      "sha256": "1d1f595da8c875bd609c44bafedb5d02cf2a45da791bfb9b1d9398de4af11172"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+      "sha256": "6d4fb61ab8e53c3886b19e6950191ffd6c58ed1334b88dd1196a965ec1e9d2c4"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+      "sha256": "3ad601f4496971b9416402e471fcf908bd9140548d54f558e15ad9ef6cb63e69"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+      "sha256": "626393867573a9fa6da8673231b7d9d6bbc0508dbdf03b2167f85fc902ba1e65"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+      "sha256": "c5b0bee43eabbd95c63e673b59e6179992ccc7f4466b05b40216c9f59fc75f09"
+    },
+    {
+      "path": "games/cascade-dispatch/test/main_test.dart",
+      "sha256": "09e7d1b9c2ed15b9865776ffcc891fcc781a7d87db2e894ab0a706625a0ef28d"
+    },
+    {
+      "path": "games/cascade-dispatch/pubspec.yaml",
+      "sha256": "300a69cf7fd57a9bdbe700893d126bd265e001d19c50313e86384bfa3d3c3186"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+    },
+    {
+      "path": "games/cascade-dispatch/publishing/play/store.json",
+      "sha256": "80425a13b02977edb81b826b47ae283a07f1e9494f900bd032cd29fa68ed3b72"
+    }
+  ]
+}

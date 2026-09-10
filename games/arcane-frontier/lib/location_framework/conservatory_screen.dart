@@ -17,8 +17,10 @@ class ConservatoryStudyScreen extends StatefulWidget {
 }
 
 class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
-  late final ConservatoryLayers _layers;
+  late ConservatoryLayers _layers;
   late final Future<ConservatoryTileKit> _kit;
+  late LocationFamily _family;
+  late final int _seed;
   late ConservatoryView _view;
   late Cell _player;
   List<Cell> _route = [];
@@ -32,7 +34,12 @@ class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
   @override
   void initState() {
     super.initState();
-    _layers = ConservatoryLayers.golden();
+    _family = LocationFamily.values.firstWhere(
+      (family) => family.name == Uri.base.queryParameters['family'],
+      orElse: () => LocationFamily.branching,
+    );
+    _seed = int.tryParse(Uri.base.queryParameters['seed'] ?? '') ?? 41;
+    _layers = ConservatoryLayers.generate(family: _family, seed: _seed);
     _kit = ConservatoryTileKit.load();
     _player = _layers.location.entry;
     _requestedZoom = Uri.base.queryParameters['detail'] == '1' ? 2 : 1;
@@ -123,6 +130,28 @@ class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
     _message = 'Explore the open floor or inspect a mounted workstation.';
   });
 
+  void _setFamily(LocationFamily family) {
+    if (family == _family) return;
+    setState(() {
+      _family = family;
+      _layers = ConservatoryLayers.generate(family: family, seed: _seed);
+      _player = _layers.location.entry;
+      _route = [];
+      _selected = null;
+      _requestedZoom = 1;
+      _cameraSize = null;
+      _camera.value = Matrix4.identity();
+      _message =
+          '${_familyLabel(family)} construction loaded from the shared cell kit.';
+    });
+  }
+
+  String _familyLabel(LocationFamily family) => switch (family) {
+    LocationFamily.branching => 'Branching',
+    LocationFamily.loop => 'Courtyard loop',
+    LocationFamily.spine => 'Gallery spine',
+  };
+
   Future<void> _showRecord(ConservatoryTileKit kit) => _showExport(
     title: 'Generation record',
     label: jsonEncode({
@@ -210,13 +239,18 @@ class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
             backgroundColor: const Color(0xfff3efdf),
             foregroundColor: const Color(0xff294b40),
             titleSpacing: 0,
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Buried Conservatory', style: TextStyle(fontSize: 17)),
+                const Text(
+                  'Buried Conservatory',
+                  style: TextStyle(fontSize: 17),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 Text(
-                  'Branching · accepted grid',
-                  style: TextStyle(fontSize: 12),
+                  '${_familyLabel(_family)} · seed $_seed · shared kit',
+                  style: const TextStyle(fontSize: 12),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -281,8 +315,33 @@ class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
       children: [
         SizedBox(
           width: double.infinity,
+          child: SegmentedButton<LocationFamily>(
+            key: const ValueKey('conservatory-family-picker'),
+            showSelectedIcon: false,
+            expandedInsets: EdgeInsets.zero,
+            style: SegmentedButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              textStyle: const TextStyle(fontSize: 12),
+            ),
+            segments: const [
+              ButtonSegment(
+                value: LocationFamily.branching,
+                label: Text('Branch'),
+              ),
+              ButtonSegment(value: LocationFamily.loop, label: Text('Loop')),
+              ButtonSegment(value: LocationFamily.spine, label: Text('Spine')),
+            ],
+            selected: {_family},
+            onSelectionChanged: (selection) => _setFamily(selection.single),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
           child: SegmentedButton<ConservatoryView>(
             showSelectedIcon: false,
+            expandedInsets: EdgeInsets.zero,
             style: SegmentedButton.styleFrom(
               minimumSize: const Size(48, 48),
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -353,7 +412,7 @@ class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
           width: width,
           height: height,
           child: Semantics(
-            label: 'conservatory ${_view.name} grid',
+            label: 'conservatory ${_family.name} ${_view.name} grid',
             container: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -456,11 +515,13 @@ class _ConservatoryStudyScreenState extends State<ConservatoryStudyScreen> {
         if (_view == ConservatoryView.finalView)
           Row(
             children: [
-              TextButton(
-                onPressed: () => _navigate(_layers.location.exit),
-                child: const Text('Follow route to exit'),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => _navigate(_layers.location.exit),
+                  child: const Text('Follow route to exit'),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               TextButton(onPressed: _reset, child: const Text('Reset')),
             ],
           ),

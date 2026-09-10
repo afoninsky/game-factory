@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "kind": "owner-presentation-impact-assessment",
+  "game": "arcane-frontier",
+  "version": "0.2.0+6",
+  "ownerDisposition": "CHANGE",
+  "workflowOutcome": "ITERATE",
+  "classification": "defect-presentation",
+  "facets": [
+    "presentation-assets",
+    "controls",
+    "material-experience",
+    "feedback-required"
+  ],
+  "sourceCommit": "ef839e77a5616350cd94778a340b2abc715f49b9",
+  "implementationAuthorized": false,
+  "knowledgeNote": {
+    "noteId": "games-factory:arcane-frontier:gameplay-scene-feedback",
+    "pointer": "games/arcane-frontier/docs/design/gameplay-scene-feedback.md",
+    "bodySha256": "7e7a88fb65fd6a1b0f4ee3f44f9eb700ded846ac99c3f11a63d9e286d62d35a9"
+  },
+  "artifactManifest": "games/arcane-frontier/docs/evidence/first-expedition/artifact-manifest.json",
+  "feedbackEvidenceSpec": "feedback-receipt:games/arcane-frontier/docs/evidence/workflow/arcane-frontier-cf83ac80309c69aa/feedback-67a9460167b7a393cccbf2208e30cd1cef8634334a59343c2f5835721fe47591.json:67a9460167b7a393cccbf2208e30cd1cef8634334a59343c2f5835721fe47591",
+  "invalidatedClaims": [
+    {
+      "path": "docs/evidence/first-expedition/independent-review.md",
+      "claims": [
+        "Visual quality: PASS_WITH_LIMITATIONS",
+        "PASS for owner-acceptance readiness (presentation-dependent)",
+        "Location framework gameplay readability only; structural proof retained",
+        "Placeholder/capability/fallback: no developer-only surface, presentation aspect only"
+      ]
+    },
+    {
+      "path": "docs/evidence/first-expedition/verification.md",
+      "claims": [
+        "acceptance readiness",
+        "whole-map glyph compactness accepted as a limitation",
+        "only remaining gate is owner playtest"
+      ]
+    },
+    {
+      "paths": [
+        "docs/evidence/first-expedition/browser/glasshouse/",
+        "docs/evidence/first-expedition/browser/service-court/",
+        "docs/evidence/first-expedition/device/"
+      ],
+      "claims": [
+        "successful visual/interaction/material-experience proof; captures retained as historical observations"
+      ]
+    }
+  ],
+  "workflowConclusionsReopened": [
+    "IMPLEMENTED (presentation contract)",
+    "WEB_VALIDATED (corrected presentation)",
+    "FEEDBACK_REVIEWED (successful new-presentation disposition)",
+    "VERIFIED (affected review)",
+    "ANDROID_ACCEPTED (never established; remains required)"
+  ],
+  "retainedMechanicDecisionEvidence": [
+    {
+      "conclusion": "DECISION_APPROVED",
+      "facets": [
+        "player-promise",
+        "rules"
+      ],
+      "kind": "decision-receipt",
+      "path": "games/arcane-frontier/docs/evidence/workflow/arcane-frontier-cf83ac80309c69aa/decision-7d1f3067582a21b972d0870ad09dd45e2d4e7c97bfcf5b03dcb9631690ae3c40.json",
+      "requestSha256": "227c0080b03712be0184dca1d04c306d88c83f1dd99fad7f6fe5dfe01d887a1b",
+      "sha256": "7d1f3067582a21b972d0870ad09dd45e2d4e7c97bfcf5b03dcb9631690ae3c40",
+      "successCriteriaSha256": "41f1621da2d9aa4e6e8b1dcd3aa53d49f6fb81016f8b7122770227498cac0877",
+      "upstream": []
+    }
+  ],
+  "retainedProofScope": [
+    "campaign reducer and invariant tests",
+    "campaign session/save-envelope and persistence tests",
+    "world simulation and quest outcomes",
+    "constructed location topology, generation and reusable tile kit",
+    "capability facts",
+    "historical artifact identity, technical build and runtime results"
+  ],
+  "requiredSourceSurfaces": [
+    {
+      "path": "lib/ui/campaign_screen.dart",
+      "symbols": [
+        "_CampaignScreenState._body",
+        "_status",
+        "_map",
+        "_controls",
+        "_pointList",
+        "_stage",
+        "_commit",
+        "didChangeAppLifecycleState"
+      ],
+      "change": "Replace split map/list layout and fit-to-location math with full-bleed Flame scene and compact overlays. Remove raw manifest transform/cell labels and Named points from normal play. Route screen-to-world targeting through a camera with exclusive gestures and contextual accessible inspection; preserve existing staged commands and save boundary."
+    },
+    {
+      "path": "lib/campaign/campaign_renderer.dart",
+      "symbols": [
+        "CampaignPainter.paint"
+      ],
+      "change": "Replace overview inheritance and square/circle actor/object glyphs with an illustrated campaign scene reading CampaignState/CampaignPack and their knowledge projection. Use camera world coordinates, layered tile architecture, depth-sorted sprites, stateful objects and temporary mechanical cues."
+    },
+    {
+      "path": "lib/location_framework/conservatory_renderer.dart",
+      "symbols": [
+        "ConservatoryPainter.paint",
+        "_marker"
+      ],
+      "change": "Separate reusable terrain/environment painting from authoring-only fit, route and marker overlays so gameplay can consume the existing layers at world scale. Authoring overview may retain its own inspection presentation."
+    },
+    {
+      "path": "lib/campaign/campaign_game.dart",
+      "status": "proposed new presentation-only surface",
+      "change": "Flame scene/camera and cosmetic playback consuming CampaignSession; no second reducer or reconstructed LabState authority. Exact split to be chosen during implementation."
+    },
+    {
+      "path": "assets/images/",
+      "change": "Reuse researcher and compatible creature/object art after visual inspection; add missing campaign-specific inhabitant/object art as needed. Keep conservatory_tiles topology and atlas contracts; inspect their fidelity at actual gameplay scale."
+    },
+    {
+      "path": "test/campaign/campaign_ui_test.dart",
+      "change": "Replace overview/list assumptions with essential scene/HUD/gesture and accessibility assertions. Add campaign-camera projection coverage; retain campaign model/session/content tests unchanged unless a real integration regression appears."
+    }
+  ],
+  "reuseReferences": [
+    {
+      "path": "lib/game/lab_game.dart",
+      "symbols": [
+        "BoardLayout",
+        "LabGame.panBy",
+        "LabGame.zoomAt",
+        "LabGame.recenter",
+        "LabGame.render"
+      ],
+      "role": "existing gameplay-scale camera/art behavior; tied to LabSession so adapt presentation without substituting training rules"
+    },
+    {
+      "path": "lib/ui/lab_screen.dart",
+      "symbols": [
+        "_play",
+        "_board",
+        "_characterBadge",
+        "_fieldKit"
+      ],
+      "role": "full-bleed overlays, gestures, portrait/spell controls reference"
+    },
+    {
+      "path": "lib/ui/atlas_theme.dart",
+      "role": "retain accepted interface tokens, fonts and component identity"
+    },
+    {
+      "path": "test/camera_test.dart",
+      "role": "existing camera behavior reference; add campaign coverage without weakening training coverage"
+    },
+    {
+      "path": "docs/evidence/conservatory-ordered/arena-phone.png",
+      "role": "inspected retained v0.1.4+5 reference"
+    },
+    {
+      "path": "docs/evidence/first-expedition/device/02-glasshouse.png",
+      "role": "inspected rejected v0.2.0+6 screenshot"
+    }
+  ],
+  "preservedSourceSurfaces": [
+    "lib/campaign/campaign_model.dart",
+    "lib/campaign/campaign_content.dart",
+    "lib/campaign/campaign_session.dart",
+    "lib/platform/campaign_save_store*.dart",
+    "lib/game/location_construction.dart",
+    "lib/location_framework/game_location_adapter.dart",
+    "lib/location_framework/grid_location.dart",
+    "lib/location_framework/conservatory_layers.dart"
+  ],
+  "conditionalSourceSurfaces": {
+    "pubspec.yaml": "Only if new asset paths require registration; no dependency/version change in this assessment.",
+    "lib/location_framework/conservatory_tiles.dart": "Only presentation texture/atlas fidelity if slice inspection demonstrates need; no topology/network/socket redesign."
+  },
+  "verification": {
+    "knowledge": "VALID_CURRENT",
+    "sourceInspection": true,
+    "retainedScreenshotInspection": true,
+    "buildsOrGameplayTestsRun": false,
+    "reason": "Feedback/documentation and workflow changes only; implementation explicitly deferred.",
+    "workflowStatus": "STOPPED",
+    "workflowPhase": "ASSESSED",
+    "currentWebProductSourceSha256": "cb67be664cfb91f9c2a6fc8d31b56a54227ee5efc431f35a9e2c082dece6ac85",
+    "productSourceUnchanged": true,
+    "receiptHashesVerified": true,
+    "gitDiffCheck": "passed"
+  }
+}

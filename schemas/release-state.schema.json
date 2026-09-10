@@ -323,6 +323,25 @@
     },
     "external": {
       "type": "object",
+      "properties": {
+        "closedTestUpdate": {
+          "type": "object",
+          "properties": {
+            "requestSourceSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "deviceReviewWaiver": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["authorizationText", "authorizedByRole", "playerExperience", "sourceSha256"],
+              "properties": {
+                "authorizationText": {"type": "string", "minLength": 1, "maxLength": 2000, "pattern": "^[^\\x00-\\x1f\\x7f]+$"},
+                "authorizedByRole": {"const": "product_owner"},
+                "playerExperience": {"const": "unknown"},
+                "sourceSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+              }
+            }
+          }
+        }
+      },
       "additionalProperties": true
     }
   },
@@ -463,7 +482,13 @@
         "properties": {
           "evidence": {
             "properties": {
-              "candidateReview": { "$ref": "#/$defs/evidencePointer" }
+              "candidateReview": {
+                "description": "Exact candidate review, or null only when the release validator proves unchanged native prototype review plus owner GO.",
+                "oneOf": [
+                  { "type": "null" },
+                  { "$ref": "#/$defs/evidencePointer" }
+                ]
+              }
             }
           }
         }

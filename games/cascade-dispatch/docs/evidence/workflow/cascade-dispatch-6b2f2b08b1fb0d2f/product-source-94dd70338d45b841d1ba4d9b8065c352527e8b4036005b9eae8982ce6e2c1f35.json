@@ -1,0 +1,10 @@
+{
+  "game": "cascade-dispatch",
+  "goalId": "cascade-dispatch-6b2f2b08b1fb0d2f",
+  "kind": "product-source-fingerprint",
+  "platform": "product",
+  "productSourceSha256": "94dd70338d45b841d1ba4d9b8065c352527e8b4036005b9eae8982ce6e2c1f35",
+  "requestSha256": "a30caf044f598aab881036a01a807a2c7985ef04db4d837ea5038bd2a515426d",
+  "schemaVersion": 1,
+  "webSourceSha256": "754cfe617f8a26aee75e66f15de1eb87bb3207829e5839254b4ed2124071ce76"
+}

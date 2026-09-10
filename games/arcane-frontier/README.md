@@ -1,3 +1,8 @@
+Production location presentation uses the biome-neutral `LocationRenderer`.
+See [the authoring contract](docs/implementation/location-authoring.md) and
+[framework handoff](docs/implementation/location-presentation-handoff.md).
+Explicit biome selection is required. The atlas study remains diagnostic.
+
 # Arcane Frontier
 
 Start with the [game index](docs/design/brief.md) and
@@ -6,18 +11,36 @@ Obsidian notes. Read only the subject contracts needed for the task. The
 [technical continuation](docs/implementation/continuation.md) locates source,
 save boundaries and implementation evidence.
 
-The latest documented private product is **Conservatory 0.1.4+5**: six connected
-training areas, the selected Conservatory Instrument interface and ordered
-training cycles. [Delivery evidence](docs/evidence/conservatory-ordered/verification.md)
-binds the source and device/browser checks. M1 magic and the W2 persistent world
-with B1 combat/progression are specified next rulesets; their research instruments
-are not shipped gameplay.
+The current private product line is **First Expedition 0.2.0+6**. It adds one
+separately saved persistent campaign: a field refuge, the Buried Glasshouse and
+the Breached Service Court; six persistent inhabitants; research, preparation,
+material consequences, combat, return, development and defeat recovery. The
+fixed owner-review world uses inherited-debt/identity while the bounded
+three-history/two-transform catalogue is admitted and tested. Historical
+Conservatory training and its saves remain separately available.
 This personal noncommercial project has no Google Play publishing authorization.
+The 0.2.0 evidence and owner test instructions are in
+[first-expedition evidence](docs/evidence/first-expedition/verification.md).
+The historical presentation rejection and its criteria are in
+[gameplay scene feedback](docs/design/gameplay-scene-feedback.md); consult the
+[scoped evidence invalidation](docs/evidence/presentation-correction/impact-assessment.json)
+before reusing the historical presentation review.
+The representative Glasshouse slice has a [bounded contract](docs/design/glasshouse-gameplay-slice.md)
+[production presentation seam](docs/implementation/glasshouse-gameplay-slice.md) and
+[owner-review record](docs/design/glasshouse-slice-review.md).
+Current environment criteria are in [continuous Glasshouse feedback](docs/design/continuous-glasshouse-environment.md).
+The [A/B/C production captures and capture-time technical record](docs/evidence/continuous-glasshouse/verification.json) are retained unchanged.
+The current owner disposition, placement debt and scope limits are in
+[continuous Glasshouse acceptance](docs/design/continuous-glasshouse-acceptance.md).
 
-The accepted location foundation is the [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md).
-That handoff is the entry point for implementation, reusable assets, constraints,
-verification, historical experiments and the exact deferred next objective.
-`/#/conservatory-study` reproduces the accepted branching seed 41 slice;
+The [production location-presentation handoff](docs/implementation/location-presentation-handoff.md)
+and [reusable authoring guide](docs/implementation/location-authoring.md) are the
+only starting points for a new production location. Select an explicit registered
+biome, snapshot authoritative geometry, compile that biome's deterministic plan,
+then instantiate `LocationRenderer`. The [Buried Conservatory cell framework](docs/implementation/location-framework-handoff.md)
+is retained tiled/study provenance, not a production path.
+`/#/conservatory-study` reproduces the accepted branching seed 41 slice and lets
+agents select the two additional proven families;
 `/#/art-study` exposes neutral branching/loop/spine diagnostics. These isolated
 routes do not replace training gameplay or load its saves. The rejected cutout
 route is retired; [the artwork index](art/README.md) distinguishes accepted,

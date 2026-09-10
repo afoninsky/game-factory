@@ -13,7 +13,8 @@ abstract final class KitchenColors {
   static const Color woodDark = Color(0xFF6C4034);
   static const Color belt = Color(0xFF9CAEB2);
   static const Color beltDark = Color(0xFF465C68);
-  static const Color tile = Color(0xFFF2C886);
+  static const Color tile = Color(0xFFEFD7AC);
+  static const Color grout = Color(0x28FFFFFF);
   static const Color muted = Color(0xFF765E61);
 }
 
@@ -37,9 +38,9 @@ ThemeData buildOneFlipAheadTheme() {
     textTheme: base.textTheme.copyWith(
       headlineMedium: const TextStyle(
         color: KitchenColors.ink,
-        fontWeight: FontWeight.w900,
+        fontWeight: FontWeight.w800,
         fontSize: 25,
-        letterSpacing: -1.1,
+        letterSpacing: -.35,
       ),
       titleMedium: const TextStyle(
         color: KitchenColors.ink,
@@ -55,21 +56,21 @@ ThemeData buildOneFlipAheadTheme() {
         fontSize: 14,
         height: 1.3,
       ),
-      labelLarge: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      labelLarge: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(56, 60),
         backgroundColor: KitchenColors.tomatoDark,
         foregroundColor: Colors.white,
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(56, 60),
-        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         foregroundColor: KitchenColors.woodDark,
         side: const BorderSide(color: KitchenColors.wood, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),

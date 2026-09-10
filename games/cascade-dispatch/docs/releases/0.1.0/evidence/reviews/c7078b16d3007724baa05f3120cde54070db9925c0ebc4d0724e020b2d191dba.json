@@ -1,0 +1,232 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "prototype-independent-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "reviewedOn": "2026-09-07",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/cascade_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Reviewed the requested revision, source, focused tests and exact refreshed browser artifact without authoring production code or operating the physical Android device."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": {
+      "path": "games/cascade-dispatch/docs/design/brief.md",
+      "sha256": "1fda153d9f81495ddb345c0938d893ca0923c40f7e285f0587155ee63ffcb1ac"
+    },
+    "contractSha256": null,
+    "source": {
+      "gitCommit": "e85c325d1866d078b9806092a74bfab59080fa7d",
+      "gitTree": "38feac3b81803cd6a093b82ebd21cff1fc29429e",
+      "sourceSha256": "14f97457a30ec4560622e4c369e61ba2c78addeebaccc8dc5babd3ea1b9ee265"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The revised shared source satisfies the three owner criteria: a board-first full-canvas game surface with compact overlays, explicit three-rule onboarding followed by guided real moves, and unmistakable suitcase pieces. Existing directional removal, ordered delivery, holding, cascade, jam and free recovery behavior remains covered by passing tests. Owner comprehension, appeal and replay pull remain unknown until feedback."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "The presentation revision preserves the existing session persistence and app lifecycle boundaries. Background input remains rejected, Flame pauses outside resumed state, and the exact puzzle/action history still reconstructs after cold load in focused tests. Refreshed physical-device lifecycle behavior remains to be exercised before handoff."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Browser semantics at 412x915 measured Help 48x48, Settings 48x48, Skip 56x48, Undo 56x48 and Restart 48x48. Compact 320x568 with 2x Flutter text scale and 740x360 landscape tests assert target size, visibility and non-overlap; parcel, order and holding semantics remain present. TalkBack remains a device-stage limit."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The decorative welcome artwork no longer obscures the game. The production surface now renders a real baggage belt and suitcase pieces with handles, wheels, shell ribs, straps, destination tags and directional medallions; player-facing copy consistently identifies suitcases and the holding bay. No temporary boxes or mock game surface remain in the reviewed flow."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The revision changes shared Flutter/Flame presentation and tests only. Production dependencies remain Flutter and Flame, the main Android manifest requests no permissions, and no account, network service, ads, billing, analytics, backend or new data capability was added."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Adaptive scrolling exposes all controls on compact, large-text and landscape layouts; explicit jam/clear recovery remains available. Corrupt/unavailable local storage and bounded generated-puzzle fallback behavior remain covered by session and rules tests. Browser inspection does not substitute for the upcoming physical safe-area and native feedback check."
+    }
+  ],
+  "claims": [
+    {
+      "id": "owner-presentation-request",
+      "dimension": "spec",
+      "promise": "Make gameplay fill the surface, explain the rules clearly, and represent movable objects as recognizable luggage.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/design/mobile-review-2026-09-07.md",
+          "method": "source-inspection",
+          "detail": "Defines the exact board-first, onboarding and luggage-recognition success criteria from the owner feedback."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/mobile-review/visual-runtime.json",
+          "method": "runtime-observation",
+          "detail": "The exact healthy shared-source preview passes first-launch, first-shift and luggage-identity visual checks at 390x844."
+        }
+      ]
+    },
+    {
+      "id": "persistence-and-background-safety",
+      "dimension": "lifecycle",
+      "promise": "Preserve deterministic puzzle state and reject gameplay actions while backgrounded across the presentation revision.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "Session persistence, action replay, inactive-input rejection and fallback handling remain separated from rendering."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Focused tests distinguish cold restoration, completion deduplication, background rejection, corrupt saves and unavailable storage."
+        }
+      ]
+    },
+    {
+      "id": "accessible-overlay-controls",
+      "dimension": "accessibility",
+      "promise": "Keep every required overlay control visible, named and at least 48 logical pixels across supported compact, large-text and landscape layouts.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Help, Settings, Skip, Undo and Restart have explicit 48-pixel-or-larger wrappers and semantic labels; compact layouts use a bounded scroll surface."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget tests assert target dimensions, viewport intersection, adjacent-control non-overlap, Android/labeled target guidelines and recovery controls at compact, 2x text and landscape sizes."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/mobile-review/independent-review.json",
+          "method": "accessibility-inspection",
+          "detail": "Independent browser measurement records 48x48 or larger semantics bounds for all five previously questioned controls and finds no clipping or overlap."
+        }
+      ]
+    },
+    {
+      "id": "finished-luggage-presentation",
+      "dimension": "placeholders",
+      "promise": "Use finished suitcase artwork and consistent baggage terminology instead of ambiguous boxes or decorative welcome filler.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Every movable piece draws a handle, two wheels, rounded hard shell, ribs, strap, hanging destination tag and directional marker."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "The first launch and live HUD consistently call the pieces suitcases or bags, and the holding bay repeats their silhouette."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/mobile-review/visual-runtime.json",
+          "method": "runtime-observation",
+          "detail": "Runtime inspection confirms the production board and luggage identity are visually legible on the exact preview."
+        }
+      ]
+    },
+    {
+      "id": "local-only-capability-boundary",
+      "dimension": "capabilities",
+      "promise": "Keep this revision local-only with no new permissions, service SDKs or monetization capability.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Direct production dependencies remain Flutter and Flame."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "The production manifest declares no Android permissions."
+        }
+      ]
+    },
+    {
+      "id": "responsive-and-storage-fallbacks",
+      "dimension": "fallbacks",
+      "promise": "Retain playable recovery when the viewport is constrained, storage fails, or generated content cannot be accepted.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "Compact, large-text and landscape layouts use a 720-pixel design surface with scrolling while keeping jam/clear controls reachable."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+          "method": "source-inspection",
+          "detail": "Generated puzzle acceptance remains bounded and retains the known solvable introduction fallback."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Focused regression cases cover corrupt saves, unavailable storage, background safety, cold restoration and recovery behavior; the canonical prototype verifier executes them."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/design/mobile-review-2026-09-07.md",
+      "sha256": "a1814bbe729e94a052bc980b3993aa864dd4b3909077cfeee848c2d1f7abac8f"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+      "sha256": "c2b672914b29ef644eb3f063e993367e94e07636e03c7c1eb7d9694c8026f2ed"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+      "sha256": "1d1f595da8c875bd609c44bafedb5d02cf2a45da791bfb9b1d9398de4af11172"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+      "sha256": "6d4fb61ab8e53c3886b19e6950191ffd6c58ed1334b88dd1196a965ec1e9d2c4"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+      "sha256": "3ad601f4496971b9416402e471fcf908bd9140548d54f558e15ad9ef6cb63e69"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+      "sha256": "c5b0bee43eabbd95c63e673b59e6179992ccc7f4466b05b40216c9f59fc75f09"
+    },
+    {
+      "path": "games/cascade-dispatch/test/main_test.dart",
+      "sha256": "09e7d1b9c2ed15b9865776ffcc891fcc781a7d87db2e894ab0a706625a0ef28d"
+    },
+    {
+      "path": "games/cascade-dispatch/pubspec.yaml",
+      "sha256": "300a69cf7fd57a9bdbe700893d126bd265e001d19c50313e86384bfa3d3c3186"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+    },
+    {
+      "path": ".gf/evidence/cascade-dispatch/mobile-review/visual-runtime.json",
+      "sha256": "0a2d4863463ecd3bb31027f35149d4f87e389425dfd306cd3e5b00aaa45df8f9"
+    },
+    {
+      "path": ".gf/evidence/cascade-dispatch/mobile-review/independent-review.json",
+      "sha256": "d4223792f5561147f154db9af6e91d6ca8790fe4f05e96f4104a4ef15a89a13c"
+    }
+  ]
+}

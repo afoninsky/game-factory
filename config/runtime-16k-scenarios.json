@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "scenarios": {
-    "route-puzzle": {
+    "cascade-dispatch": {
       "version": 1,
       "coverage": "launch-play-result-replay",
       "steps": [
@@ -9,48 +9,87 @@
           "id": "launch-ready",
           "phase": "launch",
           "action": "assert-semantic",
-          "value": "Route Forge game ready",
+          "value": "Cascade Dispatch game ready",
           "timeoutSeconds": 30
         },
         {
-          "id": "start-tutorial",
+          "id": "start-first-shift",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Try the route",
-          "waitFor": "Choose the straight piece",
+          "value": "Start first shift",
+          "waitFor": "Tap glowing A",
           "timeoutSeconds": 20
         },
         {
-          "id": "select-tutorial-piece",
+          "id": "guided-dispatch-a",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Straight route piece 1",
-          "waitFor": "Rotate if needed",
+          "value": "Suitcase A, row 1, column 1, arrow left",
+          "waitFor": "Move C aside to free A",
           "timeoutSeconds": 20
         },
         {
-          "id": "place-tutorial-piece",
+          "id": "guided-hold-c",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase C, row 1, column 2, arrow up",
+          "waitFor": "Send A",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "guided-cascade-a-c",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase A, row 2, column 2, arrow up",
+          "waitFor": "2 suitcases dispatched in a cascade",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "dispatch-first-b",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase B, row 1, column 3, arrow right",
+          "waitFor": "Delivery order: B, C, A, B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "dispatch-second-b",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase B, row 3, column 3, arrow right",
+          "waitFor": "Delivery order: C, A, B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "dispatch-c",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase C, row 2, column 3, arrow down",
+          "waitFor": "Delivery order: A, B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "hold-last-b",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "Suitcase B, row 2, column 1, arrow up",
+          "waitFor": "Holding bay, 1 of 3 slots occupied. B",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "clear-first-shift",
           "phase": "result",
-          "action": "tap-normalized",
-          "xPermille": 500,
-          "yPermille": 450,
-          "waitFor": "Route complete",
+          "action": "tap-semantic",
+          "value": "Suitcase A, row 3, column 1, arrow up",
+          "waitFor": "Beautifully dispatched",
           "timeoutSeconds": 20
         },
         {
-          "id": "replay-tutorial",
+          "id": "start-next-shift",
           "phase": "replay",
           "action": "tap-semantic",
-          "value": "Replay tutorial",
-          "waitFor": "Try the route",
-          "timeoutSeconds": 20
-        },
-        {
-          "id": "resume-replayed-tutorial",
-          "phase": "replay",
-          "action": "tap-semantic",
-          "value": "Try the route",
-          "waitFor": "Choose the straight piece",
+          "value": "Next shift",
+          "waitFor": "SHIFT 2",
           "timeoutSeconds": 20
         }
       ]

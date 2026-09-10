@@ -89,6 +89,30 @@
   release target; web is a required feedback surface where the core interaction
   is representable, but a web-only defect blocks Android only when it exposes a
   shared defect or the requested preview outcome fails. Linux remains optional.
+- A new-build publication request is bound to its requested source in the shared
+  workflow journal. Allocate a monotonic successor after verification; never
+  substitute an older qualified candidate. Identical retries reuse that version
+  and its valid artifacts. Web, APK, AAB, and Play must agree on the frozen source.
+  An explicit owner waiver of repeated physical review for an in-contract update
+  is recorded with `release supersede --closed-test-update ...
+  --device-review-waiver '<exact owner text>'`; technical qualification remains
+  required and current player experience remains unknown.
+- The private game catalogue is an artifact target, not a product-review stage
+  and not Google Play delivery. For an unchanged independently reviewed source
+  with owner GO, run one operation:
+  `./tool/gf catalogue publish-candidate <game> --json`. It reuses the exact
+  approval, tests, artifacts, signing proof, and 16-KB evidence already present;
+  creates only missing AAB/APK/web artifacts; qualifies a newly signed AAB once;
+  publishes the exact content-addressed directory; and verifies API readback
+  with `playEligible: true` and either an enabled publication action or an exact
+  matching, already-completed Play publication.
+  It must not invoke gameplay/UX review, screenshots, broad tests, a browser,
+  a device, or any Google Play read/write. A changed source exits before
+  infrastructure work and returns to the normal review/acceptance workflow.
+  A consumed or non-monotonic local version exits with the exact successor step.
+  Use `game-catalogue list/show` only for independent reads and
+  `game-catalogue remove` only for an explicit exact removal. Never use
+  hand-written catalogue HTTP or credentials in arguments or logs.
 - The NAS-hosted VM owns Git source, agent orchestration, formatting, cheap
   manifest checks, artifact inspection, and physical-device ADB. Kubernetes is
   the mandatory default for dependency resolution, analysis, tests, `check`,
@@ -176,10 +200,15 @@
   snapshot immutable. Do not ask the owner to stage or commit routine evidence.
   A remote push, PR/merge, history rewrite, or destructive Git operation is not
   implied by this standing authority.
-- After prototype GO commits the contract, run the closed-test doctor early and
-  use `./tool/gf release advance <game> --until closed-testing` as the preferred
-  resumable path. Snapshot/build/runtime-smoke/plan/apply commands are explicit
-  audit and recovery primitives, not owner interaction points.
+- After prototype GO commits the contract, run the closed-test doctor early.
+  Qualification remains a separate upstream workflow. Once its immutable signed
+  AAB and retained metadata exist, use `./tool/gf deliver <game> <version>` as
+  the resumable Play transport. `deliver` must not invoke qualification, builds,
+  checks, reviews, tests, runtime smoke, signer provisioning, source snapshots,
+  release advance, product/design work, or infrastructure repair.
+  A draft Play app may require an initial Alpha-draft checkpoint followed by
+  agent-operated Console submission; retries reconcile and reuse that exact
+  upload and must not repeat completed mutations.
 - The normal delivery path is `CANDIDATE_QUALIFIED` directly to
   `CLOSED_TEST_STARTED`: one pre-release full check, one signed AAB and runtime
   smoke, one Play edit for upload plus the completed Alpha/closed release and

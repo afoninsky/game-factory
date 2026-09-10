@@ -1,0 +1,27 @@
+{
+  "kind": "independent-technical-review",
+  "reviewer": "/root/slice_review",
+  "result": "No unresolved core correctness findings after fixes",
+  "scope": [
+    "geometry-biome-plan separation",
+    "explicit biome selection",
+    "placement/knowledge/depth/cache/disposal contracts",
+    "authoring guide and AGENTS"
+  ],
+  "resolvedFindings": [
+    {
+      "finding": "Door depth depended on bank order",
+      "fix": "SceneDoorway.depthRow uses southernmost bankA cell; reversed multi-row east/west regression test"
+    },
+    {
+      "finding": "Material ImageShaders lacked explicit disposal",
+      "fix": "Renderer tracks and disposes shaders after pictures, including partial-constructor/rebuild failure; tests preserve borrowed images"
+    }
+  ],
+  "documentationFollowup": "The linked location-presentation-handoff.md is included in the final handoff.",
+  "ownerVisualAcceptanceIssued": false,
+  "baselineComparison": {
+    "path": "games/arcane-frontier/docs/evidence/location-presentation-framework/pixel-comparison.json",
+    "sha256": "bbdf510b74c83a168cb3f442f93fc1b7ae180c098fb872f4c0c6d1a137ec81e6"
+  }
+}

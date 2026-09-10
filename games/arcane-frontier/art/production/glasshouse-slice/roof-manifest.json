@@ -1,0 +1,8 @@
+{
+  "asset": "assets/images/glasshouse_roof.png",
+  "source": "/home/codex/.codex/generated_images/01a07f92-859d-7cf2-86fe-c97369ca732c/exec-79a8839a-b11b-470e-a721-0a20d786708e.png",
+  "sha256": "bd860a73e38e475892a488bab1ae1ae01f7f8d027e2c7cc08cb2ea7a891fec68",
+  "method": "image_gen; opaque material, no postprocessing",
+  "purpose": "Generic opaque overhead glazing material for unknown-space cutaway. Repeats every eight authored cells, independent of hidden terrain, objects, actors and routes. It reveals no campaign knowledge.",
+  "direction": "Victorian verdigris glasshouse roof, cloudy green glass, brass joints and ivy; straight-down seamless material."
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-09-09",
+  "kind": "delegated-local-development-authority",
+  "decisionMaker": "Codex principal agent",
+  "userInstruction": "Treat this request as authorization to proceed with the agent-selected mechanic and prototype contract. Record decisions honestly as delegated agent decisions; do not claim that I personally reviewed the mechanic, played the game, or provided player evidence.",
+  "target": "playable-verified",
+  "supplement": "current-source local Android debug APK and technical device smoke if available",
+  "ownerPlayed": false,
+  "playerExperience": "unknown",
+  "publishingAuthorized": false
+}

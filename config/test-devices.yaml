@@ -26,24 +26,3 @@ default_android:
   physical_density_dpi: 420
   primary_abi: arm64-v8a
   page_size_bytes: 4096
-
-# Owner-facing review handoffs use the online Pixel target selected by the owner.
-review_android:
-  label: Pixel 7a (Google lynx)
-  control_host: codex NAS VM
-  availability: on_demand
-  agent_managed: true
-  transport: wifi
-  manual_wireless_debugging: true
-  adb_serial: adb-39151JEHN14458-KoaWgD._adb-tls-connect._tcp
-  endpoint_hint: 192.168.1.72:45373
-  hardware_serial: 39151JEHN14458
-  product_device: lynx
-  manufacturer: Google
-  model: Pixel 7a
-  android_version: 17
-  api_level: 37
-  outer_display_px: 1080x2400
-  physical_density_dpi: 420
-  primary_abi: arm64-v8a
-  page_size_bytes: 4096

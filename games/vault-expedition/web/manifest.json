@@ -1,0 +1,10 @@
+{
+  "name": "Knellburrow",
+  "short_name": "Knellburrow",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0c141a",
+  "theme_color": "#0c141a",
+  "description": "A tactical descent through four buried bell chambers.",
+  "prefer_related_applications": false
+}

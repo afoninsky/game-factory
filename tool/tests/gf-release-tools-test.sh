@@ -36,14 +36,14 @@ fail() {
   exit 1
 }
 
-route_version="$(sed -n 's/^version:[[:space:]]*//p' \
-  "$repo_root/games/route-puzzle/pubspec.yaml" | head -1)"
-[[ "$route_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
-  fail "Route Forge fixture has no semantic version and positive version code"
-route_version_name="${BASH_REMATCH[1]}"
-route_version_code="${BASH_REMATCH[2]}"
-route_state="$repo_root/games/route-puzzle/docs/releases/$route_version_name/release-state.json"
-[[ -f "$route_state" ]] || fail "Route Forge fixture has no active release state"
+game_version="$(sed -n 's/^version:[[:space:]]*//p' \
+  "$repo_root/games/program-pulse/pubspec.yaml" | head -1)"
+[[ "$game_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] ||
+  fail "One Flip Ahead fixture has no semantic version and positive version code"
+game_version_name="${BASH_REMATCH[1]}"
+game_version_code="${BASH_REMATCH[2]}"
+game_state="$repo_root/games/program-pulse/docs/releases/$game_version_name/release-state.json"
+[[ -f "$game_state" ]] || fail "One Flip Ahead fixture has no active release state"
 
 assert_jq() {
   local input="$1" expression="$2" message="$3"
@@ -68,7 +68,7 @@ prepare_apply_capability() {
     fail "prepare_apply_capability requires a result name, plan-or-empty, and action/binding pairs"
   local result_name="$1" plan="$2"
   shift 2
-  local result_dir result_file nonce capability_sha plan_sha='' version_code="$route_version_code"
+  local result_dir result_file nonce capability_sha plan_sha='' version_code="$game_version_code"
   local action binding actions='[]' bindings='{}' plan_json='null' plan_sha_json='null'
   [[ "$result_name" =~ ^[a-z0-9][a-z0-9._-]*$ ]] || fail "invalid test capability result name"
   while (($# > 0)); do
@@ -89,10 +89,10 @@ prepare_apply_capability() {
   fi
   nonce="$(openssl rand -hex 32)"
   capability_sha="$(printf '%s' "$nonce" | sha256sum | awk '{print $1}')"
-  result_dir="$test_root/releases/route-puzzle/$version_code/results"
+  result_dir="$test_root/releases/program-pulse/$version_code/results"
   mkdir -p "$result_dir"
   result_file="$result_dir/$result_name.json"
-  jq -nS --arg game route-puzzle --argjson versionCode "$version_code" \
+  jq -nS --arg game program-pulse --argjson versionCode "$version_code" \
     --argjson plan "$plan_json" --argjson planSha256 "$plan_sha_json" \
     --arg startedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --arg capabilitySha256 "$capability_sha" --argjson allowedActions "$actions" \
@@ -214,7 +214,7 @@ case "${1:-}" in
     ;;
   release-check) exit 0 ;;
   inspect-bundle)
-    jq -n --arg package "com.polarthread.routeforge" \
+    jq -n --arg package "com.polarthread.one_flip_ahead" \
       --arg versionName "${GF_TEST_VERSION_NAME:-0.1.0}" \
       --argjson versionCode "${GF_TEST_VERSION_CODE:-1}" \
       '{package: $package, versionName: $versionName, versionCode: $versionCode}'
@@ -239,7 +239,7 @@ while IFS= read -r entry; do
       ;;
   esac
 done < <(env)
-[[ "${1:-}" == "authorize" && "${2:-}" == "route-puzzle" &&
+[[ "${1:-}" == "authorize" && "${2:-}" == "program-pulse" &&
   ("${3:-}" == "start_closed_test" ||
     "${3:-}" == "provision_and_back_up_upload_key" ||
     "${3:-}" == "build_sign_and_qualify_candidate" ||
@@ -444,14 +444,14 @@ printf '%s\n' 'games-factory-release-tools-test:v1' >"$test_sentinel"
 assert_fails "test-only release-tool overrides require GF_RELEASE_TOOLS_TEST_SENTINEL" \
   env -u GF_RELEASE_TOOLS_TEST_SENTINEL \
   GF_GF_RELEASE_COMMAND="$fake_bin/gf-release" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 if [[ -s "$request_log" ]]; then
   fail "an ungated authority-command override reached Google APIs"
 fi
 assert_fails "test-only release-tool overrides require GF_RELEASE_TOOLS_TEST_SENTINEL" \
   env -u GF_RELEASE_TOOLS_TEST_SENTINEL \
   GF_GF_RELEASE_COMMAND="$fake_bin/gf-release" \
-  "$repo_root/tool/gf-signer" identity route-puzzle
+  "$repo_root/tool/gf-signer" identity program-pulse
 for override in \
   "GF_GOOGLE_CONFIG=$config_file" \
   "GF_GF_COMMAND=$fake_bin/gf" \
@@ -474,17 +474,21 @@ export GF_GF_COMMAND="$fake_bin/gf"
 export GF_GF_K8S_COMMAND="$fake_bin/gf-k8s-unused"
 export GF_GF_RELEASE_COMMAND="$fake_bin/gf-release"
 source_aab_sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-jq -n --arg source "$source_aab_sha" --argjson versionCode "$route_version_code" '
-  {schemaVersion:1,game:"route-puzzle",package:"com.polarthread.routeforge",
+jq -n --arg source "$source_aab_sha" --argjson versionCode "$game_version_code" '
+  {schemaVersion:1,game:"program-pulse",package:"com.polarthread.one_flip_ahead",
    versionCode:$versionCode,artifactSha256:$source,requestedTrack:"internal",
    mode:"upload",track:"internal"}
 ' >"$test_root/release-plan.json"
 export GF_RELEASE_PLAN="$test_root/release-plan.json"
 export GF_RELEASE_ROOT="$test_root/releases"
 export GF_RELEASE_TOOLS_TEST_SENTINEL="$test_sentinel"
-mkdir -p "$test_root/web/icons"
-cp -- "$repo_root/games/route-puzzle/web/icons/Icon-maskable-512.png" \
-  "$test_root/web/icons/Icon-maskable-512.png"
+mkdir -p "$test_root/store-assets"
+cp -- "$repo_root/games/program-pulse/store-assets/icon.png" \
+  "$test_root/store-assets/icon.png"
+cp -- "$repo_root/games/program-pulse/store-assets/feature-graphic.png" \
+  "$repo_root/games/program-pulse/store-assets/arcade-kitchen.png" \
+  "$repo_root/games/program-pulse/store-assets/step-kitchen.png" \
+  "$test_root/store-assets/"
 jq '
   .assets.featureGraphic = null |
   .assets.phoneScreenshots = [] |
@@ -492,7 +496,7 @@ jq '
   .dataSafetyDeclaration = null |
   .contentRatingQuestionnaire = null |
   .contentRatingResult = null
-' "$repo_root/games/route-puzzle/publishing/play/store.json" >"$initial_store_fixture"
+' "$repo_root/games/program-pulse/publishing/play/store.json" >"$initial_store_fixture"
 export GF_PLAY_STORE_MANIFEST="$initial_store_fixture"
 export GF_TEST_CREDENTIAL_FILE="$credential_file"
 export GF_TEST_REQUEST_LOG="$request_log"
@@ -512,8 +516,8 @@ export GF_TEST_SCREENSHOT_IMAGES_FIXTURE="$screenshot_images_fixture"
 export GF_TEST_GENERATED_APKS_FIXTURE="$generated_apks_fixture"
 export GF_TEST_UNIVERSAL_APK_FIXTURE="$universal_apk_fixture"
 export GF_TEST_SOURCE_TRACK_FIXTURE="$source_track_fixture"
-export GF_TEST_VERSION_CODE="$route_version_code"
-export GF_TEST_VERSION_NAME="$route_version_name"
+export GF_TEST_VERSION_CODE="$game_version_code"
+export GF_TEST_VERSION_NAME="$game_version_name"
 export OP_SERVICE_ACCOUNT_TOKEN=offline-test
 export PATH="$fake_bin:$PATH"
 
@@ -523,10 +527,10 @@ printf '%s\n' '{"images":[{"sha256":"1111111111111111111111111111111111111111111
   >"$feature_images_fixture"
 printf '%s\n' '{"images":[{"sha256":"2222222222222222222222222222222222222222222222222222222222222222"}]}' \
   >"$screenshot_images_fixture"
-jq -n --arg versionCode "$route_version_code" '
+jq -n --arg versionCode "$game_version_code" '
   {generatedApks:[{
-    certificateSha256Hash:"72:37:72:4A:19:0D:D1:30:2A:35:B5:07:60:CB:A2:04:F5:A8:A2:1E:75:DD:7F:6D:49:D2:C6:5A:DC:16:83:C4",
-    generatedUniversalApk:{downloadId:("universal:route-forge:" + $versionCode)}}]}
+    certificateSha256Hash:"B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
+    generatedUniversalApk:{downloadId:("universal:one-flip-ahead:" + $versionCode)}}]}
 ' >"$generated_apks_fixture"
 mkdir -p "$test_root/universal-apk"
 printf '%s\n' 'offline generated APK' >"$test_root/universal-apk/AndroidManifest.xml"
@@ -546,10 +550,10 @@ fi
 
 identity="$(env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_TOKEN \
   GF_GOOGLE_CONFIG="$config_file" \
-  "$repo_root/tool/gf-signer" identity route-puzzle)"
+  "$repo_root/tool/gf-signer" identity program-pulse)"
 assert_jq "$identity" \
-  '.alias == "route-puzzle-upload" and
-   .distinguishedName == "CN=Route Forge Android Upload,O=Polar Thread"' \
+  '.alias == "program-pulse-upload" and
+   .distinguishedName == "CN=One Flip Ahead Android Upload,O=Polar Thread"' \
   "signer identity was not derived from game and publisher configuration"
 printf '%s\n' 'offline-test-password' >"$test_root/key-password"
 keytool -genkeypair -noprompt \
@@ -573,8 +577,8 @@ assert_fails "test authority stop" \
   GF_RUNTIME_16K_REPO_ROOT="$test_root/redirected-runtime-root" \
   GF_RUNTIME_16K_TEST_INSPECTION_JSON="$config_file" \
   GF_TEST_AUTHORITY_STOP=1 \
-  "$repo_root/tool/gf-signer" provision route-puzzle
-grep -Fxq 'authorize route-puzzle provision_and_back_up_upload_key' \
+  "$repo_root/tool/gf-signer" provision program-pulse
+grep -Fxq 'authorize program-pulse provision_and_back_up_upload_key' \
   "$authority_log" ||
   fail "signer did not reach the sanitized canonical authority checker first"
 
@@ -589,31 +593,31 @@ wrong_default_store="$test_root/wrong-default-language-store.json"
 jq '
   .details.defaultLanguage = "nl-NL" |
   .listings[0].language = "nl-NL"
-' "$repo_root/games/route-puzzle/publishing/play/store.json" >"$wrong_default_store"
+' "$repo_root/games/program-pulse/publishing/play/store.json" >"$wrong_default_store"
 : >"$request_log"
 assert_fails "Play listing identity or capability policy conflicts" \
   env GF_PLAY_STORE_MANIFEST="$wrong_default_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 [[ ! -s "$request_log" ]] ||
   fail "contract-conflicting default language reached Google APIs"
 
 extra_locale_store="$test_root/extra-locale-store.json"
 jq '.listings += [(.listings[0] | .language = "nl-NL")]' \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$extra_locale_store"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$extra_locale_store"
 : >"$request_log"
 assert_fails "Play listing identity or capability policy conflicts" \
   env GF_PLAY_STORE_MANIFEST="$extra_locale_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 [[ ! -s "$request_log" ]] ||
   fail "unapproved listing locale reached Google APIs"
 
 wrong_privacy_store="$test_root/wrong-privacy-policy-store.json"
 jq '.privacyPolicyUrl = "https://example.com/unapproved/privacy"' \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$wrong_privacy_store"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$wrong_privacy_store"
 : >"$request_log"
 assert_fails "Play store privacy policy must match the publisher-wide canonical URL" \
   env GF_PLAY_STORE_MANIFEST="$wrong_privacy_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 [[ ! -s "$request_log" ]] ||
   fail "unapproved privacy-policy URL reached Google APIs"
 
@@ -623,7 +627,7 @@ jq '.capabilityProfiles.local_only_no_sdk.analytics = true' \
 : >"$request_log"
 assert_fails "Play listing identity or capability policy conflicts" \
   env GF_RELEASE_AUTOMATION_CONFIG="$release_policy_drift" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 [[ ! -s "$request_log" ]] ||
   fail "release capability-profile drift reached Google APIs"
 
@@ -633,13 +637,13 @@ jq '.capabilityProfiles.local_only_no_sdk.allowedDirectDependencies += ["path_pr
 : >"$request_log"
 assert_fails "Play listing identity or capability policy conflicts" \
   env GF_ANDROID_RELEASE_POLICY="$android_policy_drift" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 [[ ! -s "$request_log" ]] ||
   fail "Android capability-profile drift reached Google APIs"
 
 : >"$request_log"
 missing_listing_plan="$(GF_TEST_MISSING_LISTING_IMAGES=1 \
-  run_google play listing plan route-puzzle)"
+  run_google play listing plan program-pulse)"
 assert_jq "$missing_listing_plan" '
   .changed == true and
   (.assetChanges | length) == 1 and
@@ -649,16 +653,16 @@ assert_jq "$missing_listing_plan" '
 ' "missing first-app listing assets were not treated as an empty current state"
 
 : >"$request_log"
-listing_plan="$(run_google play listing plan route-puzzle)"
+listing_plan="$(run_google play listing plan program-pulse)"
 listing_confirmation="$(jq -r .commitConfirmation <<<"$listing_plan")"
 assert_jq "$listing_plan" '
-  .package == "com.polarthread.routeforge" and
+  .package == "com.polarthread.one_flip_ahead" and
   .scope == "main_store_listing_shared_across_all_tracks" and
   .changedDetails == true and .changedLanguages == ["en-US"] and
   .desired.details == {
     "contactEmail":"play@afoninsky.xyz", "defaultLanguage":"en-US"
   } and
-  .desired.listings[0].title == "Route Forge" and
+  .desired.listings[0].title == "One Flip Ahead" and
   .assetChanges == [{
     "changed":true,
     "currentSha256":["0000000000000000000000000000000000000000000000000000000000000000"],
@@ -678,7 +682,7 @@ assert_jq "$listing_plan" '
     "the first app-level Draft-to-Published transition") != null) and
   .temporaryEditDeleted == true
 ' "localized Play listing plan was not deterministic or boundary-aware"
-[[ "$listing_confirmation" =~ ^listing:com\.polarthread\.routeforge:[0-9a-f]{64}$ ]] ||
+[[ "$listing_confirmation" =~ ^listing:com\.polarthread\.one_flip_ahead:[0-9a-f]{64}$ ]] ||
   fail "listing plan did not produce an exact content-bound confirmation"
 if grep -Eq '^PUT |:commit' "$request_log"; then
   fail "listing plan made a durable mutation"
@@ -691,22 +695,22 @@ validated_listing="$(GF_RELEASE_REPO_ROOT="$test_root/redirected-release-root" \
   GF_RELEASE_TEST_INSPECTION_JSON='{"forged":true}' \
   GF_RUNTIME_16K_REPO_ROOT="$test_root/redirected-runtime-root" \
   GF_RUNTIME_16K_KUBECTL="$fake_bin/curl" \
-  run_google play listing sync route-puzzle --validate-only)"
+  run_google play listing sync program-pulse --validate-only)"
 assert_jq "$validated_listing" \
   '.validated == true and .committed == false and .changed == true and
    .temporaryEditDeleted == true' \
   "listing validate-only did not report its discarded edit"
-grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/details' \
+grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/details' \
   "$request_log" || fail "listing sync did not update app details"
 grep -Fq '"contactWebsite":"https://support.example.com"' "$request_log" ||
   fail "listing sync did not preserve an unmanaged contact website"
-grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/listings/en-US' \
+grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/listings/en-US' \
   "$request_log" || fail "listing sync did not update the localized listing"
-grep -Fq '"shortDescription":"Build a complete route through every knot with a limited rack of pieces"' \
+grep -Fq '"shortDescription":"Turn the kitchen at the right beat and deliver every dish."' \
   "$request_log" || fail "listing sync sent unexpected localized copy"
-grep -Fq 'DELETE https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/listings/en-US/icon' \
+grep -Fq 'DELETE https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/listings/en-US/icon' \
   "$request_log" || fail "listing sync did not replace the changed language-scoped icon"
-grep -Fq 'POST https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/listings/en-US/icon?uploadType=media' \
+grep -Fq 'POST https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/listings/en-US/icon?uploadType=media' \
   "$request_log" || fail "listing sync did not upload the exact versioned icon"
 if grep -Fq '/dataSafety' "$request_log"; then
   fail "listing validate-only mutated non-edit Data Safety state"
@@ -714,12 +718,12 @@ fi
 if grep -Fq 'edit-test:commit' "$request_log"; then
   fail "listing validate-only committed its temporary edit"
 fi
-grep -Fxq 'authorize route-puzzle update_play_listing' "$authority_log" ||
+grep -Fxq 'authorize program-pulse update_play_listing' "$authority_log" ||
   fail "listing sync bypassed the committed release contract"
 
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play listing sync route-puzzle --commit \
+  run_google play listing sync program-pulse --commit \
   --confirm "$listing_confirmation"
 if [[ -s "$request_log" ]]; then
   fail "unjournaled listing commit reached Google APIs"
@@ -732,7 +736,7 @@ valid_listing_capability="$GF_RELEASE_APPLY_CAPABILITY"
 : >"$request_log"
 assert_fails "capability is stale, mismatched" \
   env GF_RELEASE_APPLY_CAPABILITY=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --commit \
+  "$repo_root/tool/gf-google" play listing sync program-pulse --commit \
   --confirm "$listing_confirmation"
 if [[ -s "$request_log" ]]; then
   fail "wrong listing capability reached Google APIs"
@@ -740,7 +744,7 @@ fi
 export GF_RELEASE_APPLY_CAPABILITY="$valid_listing_capability"
 
 : >"$request_log"
-committed_listing="$(run_google play listing sync route-puzzle --commit \
+committed_listing="$(run_google play listing sync program-pulse --commit \
   --confirm "$listing_confirmation")"
 assert_jq "$committed_listing" \
   '.validated == true and .committed == true and .changed == true and
@@ -752,13 +756,13 @@ grep -Fq 'edit-test:commit' "$request_log" ||
 jq -c '{defaultLanguage:.details.defaultLanguage,
   contactEmail:"play@afoninsky.xyz",
   contactWebsite:"https://support.example.com", contactPhone:"+31 20 000 0000"}' \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$details_fixture"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$details_fixture"
 jq -c '{listings:(.listings | map(.video = (.video // "")))}' \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$listings_fixture"
-icon_sha="$(sha256sum "$repo_root/games/route-puzzle/web/icons/Icon-maskable-512.png" | awk '{print $1}')"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$listings_fixture"
+icon_sha="$(sha256sum "$repo_root/games/program-pulse/store-assets/icon.png" | awk '{print $1}')"
 jq -n --arg sha256 "$icon_sha" '{images:[{sha256:$sha256}]}' >"$icon_images_fixture"
 : >"$request_log"
-noop_listing="$(run_google play listing sync route-puzzle --commit \
+noop_listing="$(run_google play listing sync program-pulse --commit \
   --confirm "$listing_confirmation")"
 assert_jq "$noop_listing" \
   '.validated == true and .committed == false and
@@ -772,7 +776,7 @@ complete_store="$test_root/complete-store.json"
 data_safety_csv="$test_root/data-safety.csv"
 data_safety_declaration="$test_root/data-safety-declaration.json"
 content_rating_root="$test_root/publishing/play/content-rating"
-content_rating_capture="$test_root/.gf/releases/route-puzzle/$route_version_code/evidence/play-console/captures/content-rating.txt"
+content_rating_capture="$test_root/.gf/releases/program-pulse/$game_version_code/evidence/play-console/captures/content-rating.txt"
 mkdir -p "$content_rating_root/questionnaires" "$content_rating_root/results" \
   "$(dirname "$content_rating_capture")"
 git -C "$test_root/publishing" init -q
@@ -782,11 +786,11 @@ printf '%s\n' \
   'Question ID (machine readable),Response ID (machine readable),Response value,Answer requirement,Human-friendly question label' \
   'PSL_DATA_COLLECTION_COLLECTS_PERSONAL_DATA,,FALSE,REQUIRED,Does your app collect or share any of the required user data types?' \
   >"$data_safety_csv"
-jq -n --arg versionName "$route_version_name" --argjson versionCode "$route_version_code" '
+jq -n --arg versionName "$game_version_name" --argjson versionCode "$game_version_code" '
   {
     "$schema": "../../../../schemas/play-data-safety-declaration.schema.json",
     schemaVersion: 1,
-    package: "com.polarthread.routeforge",
+    package: "com.polarthread.one_flip_ahead",
     versionName: $versionName,
     versionCode: $versionCode,
     capabilityProfile: "local_only_no_sdk",
@@ -796,14 +800,14 @@ jq -n --arg versionName "$route_version_name" --argjson versionCode "$route_vers
     }
   }
 ' >"$data_safety_declaration"
-route_contract_sha="$(jq -cS .automationContract "$route_state" | sha256sum | awk '{print $1}')"
+contract_sha="$(jq -cS .automationContract "$game_state" | sha256sum | awk '{print $1}')"
 content_rating_questionnaire_draft="$test_root/content-rating-questionnaire.json"
-jq -n --arg contractSha "$route_contract_sha" --arg versionName "$route_version_name" \
-  --argjson versionCode "$route_version_code" '
+jq -n --arg contractSha "$contract_sha" --arg versionName "$game_version_name" \
+  --argjson versionCode "$game_version_code" '
   {
     "$schema":"../../../../../../schemas/play-content-rating-questionnaire.schema.json",
     schemaVersion:1,kind:"google-play-iarc-questionnaire-declaration",
-    game:"route-puzzle",package:"com.polarthread.routeforge",
+    game:"program-pulse",package:"com.polarthread.one_flip_ahead",
     versionName:$versionName,versionCode:$versionCode,contractSha256:$contractSha,
     preparedAt:"2026-08-31T10:00:00Z",
     questionnaire:{authority:"IARC",surface:"Google Play Console",locale:"en-US",
@@ -832,17 +836,17 @@ printf '%s\n' 'redacted IARC fixture result' >"$content_rating_capture"
 chmod 0444 "$content_rating_capture"
 content_rating_capture_sha="$(sha256sum "$content_rating_capture" | awk '{print $1}')"
 content_rating_result_draft="$test_root/content-rating-result.json"
-jq -n --arg contractSha "$route_contract_sha" \
-  --arg versionName "$route_version_name" --argjson versionCode "$route_version_code" \
+jq -n --arg contractSha "$contract_sha" \
+  --arg versionName "$game_version_name" --argjson versionCode "$game_version_code" \
   --arg questionnairePath "$content_rating_questionnaire_relative" \
   --arg questionnaireSha "$content_rating_questionnaire_sha" \
   --arg answersSha "$content_rating_answers_sha" --arg captureSha "$content_rating_capture_sha" '
   {
     "$schema":"../../../../../../schemas/play-content-rating-result.schema.json",
     schemaVersion:1,kind:"google-play-iarc-content-rating-observation",
-    game:"route-puzzle",package:"com.polarthread.routeforge",
+    game:"program-pulse",package:"com.polarthread.one_flip_ahead",
     versionName:$versionName,versionCode:$versionCode,contractSha256:$contractSha,
-    playAppId:"4973525603919218746",
+    playAppId:"4975012747391510692",
     questionnaire:{path:$questionnairePath,sha256:$questionnaireSha,
       canonicalAnswersSha256:$answersSha},
     submittedAt:"2026-08-31T10:05:00Z",observedAt:"2026-08-31T10:06:00Z",
@@ -850,10 +854,10 @@ jq -n --arg contractSha "$route_contract_sha" \
     submissionAttestation:{exactQuestionnaireSubmitted:true,answersChangedInConsole:false},
     captures:{
       questionnaireSubmission:{kind:"redacted_screenshot",
-        path:(".gf/releases/route-puzzle/" + ($versionCode | tostring) + "/evidence/play-console/captures/content-rating.txt"),
+        path:(".gf/releases/program-pulse/" + ($versionCode | tostring) + "/evidence/play-console/captures/content-rating.txt"),
         sha256:$captureSha,redacted:true},
       ratingResult:{kind:"redacted_screenshot",
-        path:(".gf/releases/route-puzzle/" + ($versionCode | tostring) + "/evidence/play-console/captures/content-rating.txt"),
+        path:(".gf/releases/program-pulse/" + ($versionCode | tostring) + "/evidence/play-console/captures/content-rating.txt"),
         sha256:$captureSha,redacted:true}},
     certificateReference:"fixture-iarc-certificate",
     regionalRatings:[{
@@ -870,10 +874,10 @@ git -C "$test_root/publishing" add \
   "play/content-rating/results/$content_rating_result_sha.json"
 git -C "$test_root/publishing" commit -qm "test: add IARC result fixture"
 jq '
-  .assets.featureGraphic = "source-assets/branding/route-forge-icon.png" |
+  .assets.featureGraphic = "store-assets/feature-graphic.png" |
   .assets.phoneScreenshots = [
-    "android/app/src/main/res/drawable-nodpi/launch_image.png",
-    "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+    "store-assets/arcade-kitchen.png",
+    "store-assets/step-kitchen.png"
   ] |
   .dataSafetyCsv = "data-safety.csv" |
   .dataSafetyDeclaration = "data-safety-declaration.json" |
@@ -884,10 +888,10 @@ jq '
   --arg result "$content_rating_result_relative" \
   --arg privacyPolicy "$(jq -r .publisherProfile.privacyPolicyUrl \
     "$repo_root/config/release-automation.json")" \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$complete_store"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$complete_store"
 : >"$request_log"
 complete_plan="$(GF_PLAY_STORE_MANIFEST="$complete_store" \
-  run_google play listing plan route-puzzle)"
+  run_google play listing plan program-pulse)"
 complete_confirmation="$(jq -r .commitConfirmation <<<"$complete_plan")"
 assert_jq "$complete_plan" '
   .changed == true and .changedInEdit == true and .changedDataSafety == true and
@@ -916,15 +920,15 @@ assert_jq "$complete_plan" '
 ' "complete listing plan did not bind assets, Data Safety, and Console readiness"
 [[ "$complete_confirmation" != "$listing_confirmation" ]] ||
   fail "listing confirmation hash did not bind versioned assets and Data Safety"
-[[ "$(jq -r .desired.dataSafetyCsv.capabilityPolicySha256 <<<"$complete_plan")" == "$(jq -r .automationContract.capabilityPolicy.releaseProfileSha256 "$route_state")" ]] ||
+[[ "$(jq -r .desired.dataSafetyCsv.capabilityPolicySha256 <<<"$complete_plan")" == "$(jq -r .automationContract.capabilityPolicy.releaseProfileSha256 "$game_state")" ]] ||
   fail "Data Safety record did not retain the bound release capability-profile hash"
-[[ "$(jq -r .desired.dataSafetyCsv.androidReleasePolicySha256 <<<"$complete_plan")" == "$(jq -r .automationContract.capabilityPolicy.androidProfileSha256 "$route_state")" ]] ||
+[[ "$(jq -r .desired.dataSafetyCsv.androidReleasePolicySha256 <<<"$complete_plan")" == "$(jq -r .automationContract.capabilityPolicy.androidProfileSha256 "$game_state")" ]] ||
   fail "Data Safety record did not retain the bound Android capability-profile hash"
 
 questionnaire_only_store="$test_root/questionnaire-only-store.json"
 jq '.contentRatingResult=null' "$complete_store" >"$questionnaire_only_store"
 questionnaire_only_plan="$(GF_PLAY_STORE_MANIFEST="$questionnaire_only_store" \
-  run_google play listing plan route-puzzle)"
+  run_google play listing plan program-pulse)"
 assert_jq "$questionnaire_only_plan" '
   .repositoryReadiness.repositoryInputsComplete == false and
   .repositoryReadiness.consoleOnlyPendingRepositoryInputs == [
@@ -938,7 +942,7 @@ jq 'del(.dataSafetyDeclaration)' "$complete_store" >"$unpaired_data_safety_store
 : >"$request_log"
 assert_fails "Play store inputs do not match" \
   env GF_PLAY_STORE_MANIFEST="$unpaired_data_safety_store" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 [[ ! -s "$request_log" ]] ||
   fail "unpaired Data Safety inputs reached Google authentication or APIs"
 
@@ -949,7 +953,7 @@ jq '.dataSafetyCsv = "malformed-data-safety.csv"' "$complete_store" >"$malformed
 : >"$request_log"
 assert_fails "Data Safety CSV header does not match" \
   env GF_PLAY_STORE_MANIFEST="$malformed_store" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 [[ ! -s "$request_log" ]] ||
   fail "malformed Data Safety CSV reached Google authentication or APIs"
 
@@ -962,7 +966,7 @@ jq '.dataSafetyDeclaration = "conflicting-data-safety-declaration.json"' \
 : >"$request_log"
 assert_fails "Data Safety declaration conflicts with parsed CSV answers" \
   env GF_PLAY_STORE_MANIFEST="$conflicting_declaration_store" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 [[ ! -s "$request_log" ]] ||
   fail "CSV/declaration conflict reached Google authentication or APIs"
 
@@ -975,7 +979,7 @@ jq '.dataSafetyDeclaration = "contract-conflicting-data-safety-declaration.json"
 : >"$request_log"
 assert_fails "Data Safety declaration does not match its schema or release identity" \
   env GF_PLAY_STORE_MANIFEST="$contract_conflicting_store" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 [[ ! -s "$request_log" ]] ||
   fail "release-contract-conflicting Data Safety input reached Google authentication or APIs"
 
@@ -998,14 +1002,14 @@ jq '
 : >"$request_log"
 assert_fails "Data Safety answers conflict with the approved capability profile" \
   env GF_PLAY_STORE_MANIFEST="$collecting_store" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 [[ ! -s "$request_log" ]] ||
   fail "capability-conflicting Data Safety answers reached Google authentication or APIs"
 
 : >"$request_log"
 assert_fails "current capability inventory cannot support Data Safety declarations" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" GF_TEST_CAPABILITY_PROFILE=networked \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 [[ ! -s "$request_log" ]] ||
   fail "conflicting capability inventory reached Google authentication or APIs"
 
@@ -1019,9 +1023,9 @@ prepare_apply_capability listing-complete '' \
 assert_fails "denied test-declaration authority" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" \
   GF_TEST_DENY_DATA_SAFETY_AUTHORITY=1 \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --commit \
+  "$repo_root/tool/gf-google" play listing sync program-pulse --commit \
   --confirm "$complete_confirmation"
-grep -Fxq 'authorize route-puzzle update_play_listing' "$authority_log" ||
+grep -Fxq 'authorize program-pulse update_play_listing' "$authority_log" ||
   fail "listing authority was not checked before Data Safety authority"
 if [[ -s "$request_log" ]]; then
   fail "missing Data Safety authority allowed a Google edit or Data Safety mutation"
@@ -1029,7 +1033,7 @@ fi
 
 : >"$request_log"
 validated_complete="$(GF_PLAY_STORE_MANIFEST="$complete_store" \
-  run_google play listing sync route-puzzle --validate-only)"
+  run_google play listing sync program-pulse --validate-only)"
 assert_jq "$validated_complete" '
   .validated == true and .committed == false and .editValidated == true and
   .dataSafetyValidation.present == true and
@@ -1050,7 +1054,7 @@ if grep -Fq '/dataSafety' "$request_log"; then
   fail "validate-only submitted Data Safety outside the disposable edit"
 fi
 grep -Fxq \
-  'authorize route-puzzle submit_evidence_derived_test_declarations' \
+  'authorize program-pulse submit_evidence_derived_test_declarations' \
   "$authority_log" ||
   fail "unsynchronized Data Safety was not separately contract-authorized"
 
@@ -1059,7 +1063,7 @@ ambiguous_receipt="$(jq -r .current.dataSafetyCsv.receiptPath <<<"$complete_plan
 : >"$request_log"
 assert_fails "Data Safety submission outcome is unknown" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" GF_TEST_FAIL_DATA_SAFETY=1 \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --commit \
+  "$repo_root/tool/gf-google" play listing sync program-pulse --commit \
   --confirm "$complete_confirmation"
 [[ ! -e "$ambiguous_receipt" ]] ||
   fail "ambiguous Data Safety failure wrote a false success receipt"
@@ -1068,7 +1072,7 @@ assert_fails "Data Safety submission outcome is unknown" \
 
 : >"$request_log"
 committed_complete="$(GF_PLAY_STORE_MANIFEST="$complete_store" \
-  run_google play listing sync route-puzzle --commit --confirm "$complete_confirmation")"
+  run_google play listing sync program-pulse --commit --confirm "$complete_confirmation")"
 assert_jq "$committed_complete" '
   .validated == true and .committed == true and .editCommitted == true and
   .dataSafetySubmission.attempted == true and
@@ -1086,15 +1090,15 @@ first_csv_sha="$(jq -r .desired.dataSafetyCsv.sha256 <<<"$committed_complete")"
 first_declaration_sha="$(jq -r .desired.dataSafetyCsv.canonicalDeclarationSha256 <<<"$committed_complete")"
 first_request_body_sha="$(jq -r .desired.dataSafetyCsv.requestBodySha256 <<<"$committed_complete")"
 first_receipt="$(jq -r .dataSafetySubmission.receipt.receiptPath <<<"$committed_complete")"
-[[ "$first_receipt" == "$test_root/releases/route-puzzle/$route_version_code/evidence/play-listing/data-safety/$first_csv_sha/$first_declaration_sha/$first_request_body_sha/receipt.json" ]] ||
+[[ "$first_receipt" == "$test_root/releases/program-pulse/$game_version_code/evidence/play-listing/data-safety/$first_csv_sha/$first_declaration_sha/$first_request_body_sha/receipt.json" ]] ||
   fail "Data Safety receipt was not stored under its game/version/content address"
-[[ "$(jq -r .versionName "$first_receipt")" == "$route_version_name" &&
-  "$(jq -r .versionCode "$first_receipt")" == "$route_version_code" ]] ||
+[[ "$(jq -r .versionName "$first_receipt")" == "$game_version_name" &&
+  "$(jq -r .versionCode "$first_receipt")" == "$game_version_code" ]] ||
   fail "retained Data Safety success receipt did not use the active game version"
 assert_jq "$(<"$first_receipt")" '
   .schemaVersion == 3 and .kind == "google-play-data-safety-success" and
-  .success == true and .game == "route-puzzle" and
-  .package == "com.polarthread.routeforge" and
+  .success == true and .game == "program-pulse" and
+  .package == "com.polarthread.one_flip_ahead" and
   (.csvSha256 | test("^[0-9a-f]{64}$")) and
   (.declarationSha256 | test("^[0-9a-f]{64}$")) and
   (.canonicalDeclarationSha256 | test("^[0-9a-f]{64}$")) and
@@ -1121,7 +1125,7 @@ first_receipt_sha="$(sha256sum "$first_receipt" | awk '{print $1}')"
 chmod 0644 "$first_receipt"
 assert_fails "receipt ownership, links, or permissions are unsafe" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 chmod 0444 "$first_receipt"
 if [[ -s "$request_log" ]]; then
   fail "writable Data Safety receipt reached Google APIs"
@@ -1136,7 +1140,7 @@ mv -f -T -- "$receipt_tmp" "$first_receipt"
 : >"$request_log"
 assert_fails "submittedAt is outside the accepted nonfuture range" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 mv -f -T -- "$receipt_backup" "$first_receipt"
 if [[ -s "$request_log" ]]; then
   fail "future-dated Data Safety receipt reached Google APIs"
@@ -1152,21 +1156,21 @@ mv -f -T -- "$receipt_tmp" "$first_receipt"
 : >"$request_log"
 assert_fails "invalid or mismatched immutable Data Safety success receipt" \
   env GF_PLAY_STORE_MANIFEST="$complete_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 mv -f -T -- "$receipt_backup" "$first_receipt"
 if [[ -s "$request_log" ]]; then
   fail "response-fabricated Data Safety receipt reached Google APIs"
 fi
 
-feature_sha="$(sha256sum "$repo_root/games/route-puzzle/source-assets/branding/route-forge-icon.png" | awk '{print $1}')"
-screenshot_one_sha="$(sha256sum "$repo_root/games/route-puzzle/android/app/src/main/res/drawable-nodpi/launch_image.png" | awk '{print $1}')"
-screenshot_two_sha="$(sha256sum "$repo_root/games/route-puzzle/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" | awk '{print $1}')"
+feature_sha="$(sha256sum "$repo_root/games/program-pulse/store-assets/feature-graphic.png" | awk '{print $1}')"
+screenshot_one_sha="$(sha256sum "$repo_root/games/program-pulse/store-assets/arcade-kitchen.png" | awk '{print $1}')"
+screenshot_two_sha="$(sha256sum "$repo_root/games/program-pulse/store-assets/step-kitchen.png" | awk '{print $1}')"
 jq -n --arg sha256 "$feature_sha" '{images:[{sha256:$sha256}]}' >"$feature_images_fixture"
 jq -n --arg first "$screenshot_one_sha" --arg second "$screenshot_two_sha" \
   '{images:[{sha256:$first},{sha256:$second}]}' >"$screenshot_images_fixture"
 : >"$request_log"
 complete_noop_plan="$(GF_PLAY_STORE_MANIFEST="$complete_store" \
-  run_google play listing plan route-puzzle)"
+  run_google play listing plan program-pulse)"
 assert_jq "$complete_noop_plan" '
   .changed == false and .changedInEdit == false and .changedDataSafety == false and
   .current.dataSafetyCsv.synchronized == true and
@@ -1174,7 +1178,7 @@ assert_jq "$complete_noop_plan" '
 ' "matching Data Safety receipt did not clear perpetual listing drift"
 : >"$request_log"
 complete_noop_sync="$(GF_PLAY_STORE_MANIFEST="$complete_store" \
-  run_google play listing sync route-puzzle --commit --confirm "$complete_confirmation")"
+  run_google play listing sync program-pulse --commit --confirm "$complete_confirmation")"
 assert_jq "$complete_noop_sync" '
   .changed == false and .alreadySynchronized == true and
   .committed == false and .current.dataSafetyCsv.synchronized == true
@@ -1188,37 +1192,37 @@ fi
 
 bad_store="$test_root/bad-store.json"
 jq '.listings[0].title = "Unapproved title"' \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$bad_store"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$bad_store"
 : >"$request_log"
 assert_fails "default Play listing title must match play_app_name" \
   env GF_PLAY_STORE_MANIFEST="$bad_store" \
-  "$repo_root/tool/gf-google" play listing sync route-puzzle --validate-only
+  "$repo_root/tool/gf-google" play listing sync program-pulse --validate-only
 if grep -Fq '/edits' "$request_log"; then
   fail "invalid listing inputs opened a Play edit"
 fi
 : >"$request_log"
 assert_fails "default Play listing title must match play_app_name" \
   env GF_PLAY_STORE_MANIFEST="$bad_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 if grep -Fq '/edits' "$request_log"; then
   fail "invalid listing plan opened a Play edit"
 fi
 
 missing_privacy_store="$test_root/missing-privacy-store.json"
 jq 'del(.privacyPolicyUrl)' \
-  "$repo_root/games/route-puzzle/publishing/play/store.json" >"$missing_privacy_store"
+  "$repo_root/games/program-pulse/publishing/play/store.json" >"$missing_privacy_store"
 : >"$request_log"
 assert_fails "Play store inputs do not match" \
   env GF_PLAY_STORE_MANIFEST="$missing_privacy_store" \
-  "$repo_root/tool/gf-google" play listing plan route-puzzle
+  "$repo_root/tool/gf-google" play listing plan program-pulse
 if grep -Fq '/edits' "$request_log"; then
   fail "listing plan with implicit privacy-policy state opened a Play edit"
 fi
 
 : >"$request_log"
 assert_fails "commit confirmation mismatch" \
-  run_google play listing sync route-puzzle --commit \
-  --confirm 'listing:com.polarthread.routeforge:wrong'
+  run_google play listing sync program-pulse --commit \
+  --confirm 'listing:com.polarthread.one_flip_ahead:wrong'
 if grep -Fq '/edits' "$request_log"; then
   fail "mismatched listing confirmation opened a Play edit"
 fi
@@ -1227,7 +1231,7 @@ printf '%s\n' '{"tracks":[]}' >"$tracks_fixture"
 printf '%s\n' \
   '{"googleGroups":["old@example.com","Keep@Example.com"]}' >"$testers_fixture"
 : >"$request_log"
-plan="$(run_google play testers plan route-puzzle alpha \
+plan="$(run_google play testers plan program-pulse alpha \
   --group BETA@example.com --group keep@example.com --group beta@example.com)"
 assert_jq "$plan" '
   .currentGoogleGroups == ["keep@example.com", "old@example.com"] and
@@ -1236,42 +1240,42 @@ assert_jq "$plan" '
   .removeGoogleGroups == ["old@example.com"] and
   .changed == true and
   .commitConfirmation ==
-    "testers:com.polarthread.routeforge:alpha:beta@example.com,keep@example.com"
+    "testers:com.polarthread.one_flip_ahead:alpha:beta@example.com,keep@example.com"
 ' "tester plan was not normalized and deterministic"
 
 : >"$request_log"
-validated="$(run_google play testers sync route-puzzle alpha \
+validated="$(run_google play testers sync program-pulse alpha \
   --group beta@example.com --group keep@example.com --validate-only)"
 assert_jq "$validated" \
   '.validated == true and .committed == false and
    .temporaryEditDeleted == true and .changed == true' \
   "tester validate-only did not report a discarded change"
-grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/testers/alpha' \
+grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/testers/alpha' \
   "$request_log" || fail "tester validate-only did not exercise edits.testers update"
 grep -Fq '"googleGroups":["beta@example.com","keep@example.com"]' "$request_log" ||
   fail "tester sync sent an unexpected request body"
 if grep -Fq 'edit-test:commit' "$request_log"; then
   fail "tester validate-only committed its temporary edit"
 fi
-grep -Eq '^authorize route-puzzle assign_configured_tester_group --plan /' "$authority_log" ||
+grep -Eq '^authorize program-pulse assign_configured_tester_group --plan /' "$authority_log" ||
   fail "tester sync bypassed a validated release plan"
 
 release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
 clear_apply_capability
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play testers sync route-puzzle alpha \
+  run_google play testers sync program-pulse alpha \
   --group keep@example.com --group beta@example.com --commit \
-  --confirm 'testers:com.polarthread.routeforge:alpha:beta@example.com,keep@example.com'
+  --confirm 'testers:com.polarthread.one_flip_ahead:alpha:beta@example.com,keep@example.com'
 if [[ -s "$request_log" ]]; then
   fail "unjournaled tester commit reached Google APIs"
 fi
 prepare_apply_capability tester-apply "$GF_RELEASE_PLAN" \
   assign_configured_tester_group "$release_plan_sha"
 : >"$request_log"
-committed_testers="$(run_google play testers sync route-puzzle alpha \
+committed_testers="$(run_google play testers sync program-pulse alpha \
   --group keep@example.com --group beta@example.com --commit \
-  --confirm 'testers:com.polarthread.routeforge:alpha:beta@example.com,keep@example.com')"
+  --confirm 'testers:com.polarthread.one_flip_ahead:alpha:beta@example.com,keep@example.com')"
 assert_jq "$committed_testers" \
   '.validated == true and .committed == true and .changed == true and
    .editId == "edit-test"' \
@@ -1282,9 +1286,9 @@ grep -Fq 'edit-test:commit' "$request_log" ||
 printf '%s\n' \
   '{"googleGroups":["beta@example.com","keep@example.com"]}' >"$testers_fixture"
 : >"$request_log"
-noop="$(run_google play testers sync route-puzzle alpha \
+noop="$(run_google play testers sync program-pulse alpha \
   --group keep@example.com --group beta@example.com --commit \
-  --confirm 'testers:com.polarthread.routeforge:alpha:beta@example.com,keep@example.com')"
+  --confirm 'testers:com.polarthread.one_flip_ahead:alpha:beta@example.com,keep@example.com')"
 assert_jq "$noop" \
   '.validated == true and .committed == false and
    .alreadySynchronized == true and .changed == false' \
@@ -1294,16 +1298,16 @@ if grep -Eq '^PUT .*/testers/|:commit' "$request_log"; then
 fi
 
 assert_fails "production does not support tester groups" \
-  run_google play testers status route-puzzle production
+  run_google play testers status program-pulse production
 assert_fails "invalid Google Group email" \
-  run_google play testers plan route-puzzle alpha --group invalid..group@example.com
+  run_google play testers plan program-pulse alpha --group invalid..group@example.com
 
 printf '%s' 'offline deterministic AAB fixture' >"$artifact"
 artifact_sha256="$(sha256sum "$artifact" | awk '{print $1}')"
 printf '%s\n' '{"tracks":[]}' >"$tracks_fixture"
 : >"$request_log"
 assert_fails "production publishing requires separate owner authorization" \
-  run_google play publish route-puzzle production completed \
+  run_google play publish program-pulse production completed \
   --artifact "$artifact" --validate-only
 if [[ -s "$request_log" ]]; then
   fail "production publish rejection reached Google APIs"
@@ -1316,15 +1320,15 @@ prepare_apply_capability internal-apply "$GF_RELEASE_PLAN" \
 : >"$request_log"
 : >"$authority_log"
 generated_receipt="$(run_google play generated-apks download-universal \
-  route-puzzle "$route_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
-[[ "$(jq -r .versionName <<<"$generated_receipt")" == "$route_version_name" &&
-  "$(jq -r .versionCode <<<"$generated_receipt")" == "$route_version_code" ]] ||
+  program-pulse "$game_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
+[[ "$(jq -r .versionName <<<"$generated_receipt")" == "$game_version_name" &&
+  "$(jq -r .versionCode <<<"$generated_receipt")" == "$game_version_code" ]] ||
   fail "generated universal APK receipt did not use the active game version"
 assert_jq "$generated_receipt" '
-  .schemaVersion == 1 and .game == "route-puzzle" and
-  .package == "com.polarthread.routeforge" and .sourceAabSha256 ==
+  .schemaVersion == 1 and .game == "program-pulse" and
+  .package == "com.polarthread.one_flip_ahead" and .sourceAabSha256 ==
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" and
-  .track == "internal" and .playAppId == "4973525603919218746" and
+  .track == "internal" and .playAppId == "4975012747391510692" and
   (.artifactSha256 | test("^[0-9a-f]{64}$")) and .reused == false
 ' "generated universal APK receipt was not bound to the release plan"
 generated_artifact="$(jq -r .artifact <<<"$generated_receipt")"
@@ -1333,14 +1337,14 @@ generated_artifact="$(jq -r .artifact <<<"$generated_receipt")"
   fail "generated universal APK evidence files were not retained"
 unzip -tqq "$generated_artifact" >/dev/null ||
   fail "retained generated universal APK is invalid"
-grep -Eq '^authorize route-puzzle verify_play_generated_apks --plan /' "$authority_log" ||
+grep -Eq '^authorize program-pulse verify_play_generated_apks --plan /' "$authority_log" ||
   fail "generated universal APK download bypassed its validated release plan"
-grep -Fq "/generatedApks/$route_version_code/downloads/universal%3Aroute-forge%3A$route_version_code:download?alt=media" "$request_log" ||
+grep -Fq "/generatedApks/$game_version_code/downloads/universal%3Aone-flip-ahead%3A$game_version_code:download?alt=media" "$request_log" ||
   fail "generated universal APK download did not use the certificate-selected download ID"
 
 : >"$request_log"
 reused_receipt="$(run_google play generated-apks download-universal \
-  route-puzzle "$route_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
+  program-pulse "$game_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
 assert_jq "$reused_receipt" '.reused == true' \
   "generated universal APK exact-evidence reuse was not idempotent"
 [[ "$(jq -r .artifact <<<"$reused_receipt")" == "$generated_artifact" ]] ||
@@ -1354,7 +1358,7 @@ saved_apply_result="$GF_RELEASE_APPLY_RESULT"
 clear_apply_capability
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play generated-apks download-universal route-puzzle "$route_version_code" \
+  run_google play generated-apks download-universal program-pulse "$game_version_code" \
   --source-aab-sha "$source_aab_sha" --track internal
 if [[ -s "$request_log" ]]; then
   fail "unjournaled generated-APK evidence reuse reached Google APIs"
@@ -1364,7 +1368,7 @@ export GF_RELEASE_APPLY_RESULT="$saved_apply_result"
 
 : >"$request_log"
 assert_fails "generated APK inputs do not match the validated upload or legacy promotion plan" \
-  run_google play generated-apks download-universal route-puzzle "$route_version_code" \
+  run_google play generated-apks download-universal program-pulse "$game_version_code" \
   --source-aab-sha bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb \
   --track internal
 if [[ -s "$request_log" ]]; then
@@ -1380,7 +1384,7 @@ prepare_apply_capability legacy-generated-apply "$GF_RELEASE_PLAN" \
   verify_play_generated_apks "$release_plan_sha"
 : >"$request_log"
 legacy_generated_receipt="$(run_google play generated-apks download-universal \
-  route-puzzle "$route_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
+  program-pulse "$game_version_code" --source-aab-sha "$source_aab_sha" --track internal)"
 assert_jq "$legacy_generated_receipt" '.reused == true and .track == "internal"' \
   "legacy already-internal promotion plan could not reuse generated APK evidence"
 jq '.requestedTrack = "internal" | .mode = "upload" |
@@ -1392,9 +1396,9 @@ release_plan_sha="$(sha256sum "$GF_RELEASE_PLAN" | awk '{print $1}')"
 clear_apply_capability
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play publish route-puzzle internal completed \
+  run_google play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "unjournaled artifact publish reached Google APIs"
 fi
@@ -1406,9 +1410,9 @@ jq '.artifactSha256 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 : >"$request_log"
 assert_fails "capability is stale, mismatched" \
   env GF_RELEASE_PLAN="$wrong_release_plan" \
-  "$repo_root/tool/gf-google" play publish route-puzzle internal completed \
+  "$repo_root/tool/gf-google" play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "wrong-plan artifact capability reached Google APIs"
 fi
@@ -1419,9 +1423,9 @@ chmod 0600 "$capability_tmp"
 mv -f -T -- "$capability_tmp" "$capability_result"
 : >"$request_log"
 assert_fails "capability is stale, mismatched" \
-  run_google play publish route-puzzle internal completed \
+  run_google play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "completed apply capability reached Google APIs"
 fi
@@ -1434,27 +1438,27 @@ chmod 0600 "$capability_tmp"
 mv -f -T -- "$capability_tmp" "$capability_result"
 : >"$request_log"
 assert_fails "journal is stale" \
-  run_google play publish route-puzzle internal completed \
+  run_google play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:internal:completed"
 if [[ -s "$request_log" ]]; then
   fail "stale apply capability reached Google APIs"
 fi
 prepare_apply_capability publish-apply-final "$GF_RELEASE_PLAN" \
   upload_internal "$release_plan_sha"
 : >"$request_log"
-committed_release="$(run_google play publish route-puzzle internal completed \
+committed_release="$(run_google play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed")"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:internal:completed")"
 assert_jq "$committed_release" \
   ".validated == true and .committed == true and
    .artifactSha256 == \"$artifact_sha256\" and .editId == \"edit-test\"" \
   "artifact-bound publish confirmation did not commit"
 grep -Fq 'edit-test:commit' "$request_log" ||
   fail "artifact-bound publish did not commit its validated edit"
-grep -Fq "\"name\":\"$route_version_name\"" "$request_log" ||
+grep -Fq "\"name\":\"$game_version_name\"" "$request_log" ||
   fail "artifact-bound publish did not label the track release with the exact version name"
-grep -Eq '^authorize route-puzzle upload_internal --plan /' "$authority_log" ||
+grep -Eq '^authorize program-pulse upload_internal --plan /' "$authority_log" ||
   fail "artifact publish bypassed a validated release plan"
 
 # Direct closed delivery uploads the AAB, exact-replaces the approved tester
@@ -1470,9 +1474,9 @@ prepare_apply_capability direct-closed-apply "$GF_RELEASE_PLAN" \
   start_closed_test "$release_plan_sha"
 : >"$request_log"
 : >"$authority_log"
-direct_release="$(run_google play publish route-puzzle alpha completed \
+direct_release="$(run_google play publish program-pulse alpha completed \
   --artifact "$artifact" --group factory-testers@example.com --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:alpha:completed:factory-testers@example.com")"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:alpha:completed:factory-testers@example.com")"
 assert_jq "$direct_release" '
   .validated == true and .committed == true and .track == "alpha" and
   .testerGroup == "factory-testers@example.com" and .editId == "edit-test"
@@ -1483,7 +1487,7 @@ grep -Fq '/testers/alpha' "$request_log" ||
   fail "direct closed publish did not update Alpha testers in the same edit"
 grep -Fq '/tracks/alpha' "$request_log" ||
   fail "direct closed publish did not update Alpha in the same edit"
-grep -Eq '^authorize route-puzzle (assign_configured_tester_group|start_closed_test) --plan /' \
+grep -Eq '^authorize program-pulse (assign_configured_tester_group|start_closed_test) --plan /' \
   "$authority_log" || fail "direct closed publish bypassed plan-bound authority"
 
 jq '.requestedTrack = "internal" | .mode = "upload" |
@@ -1501,9 +1505,9 @@ prepare_apply_capability publish-direnv "$GF_RELEASE_PLAN" \
 : >"$request_log"
 direnv_committed_release="$(env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_TOKEN \
   -u GF_DIRENV_ACTIVE \
-  "$repo_root/tool/gf-google" play publish route-puzzle internal completed \
+  "$repo_root/tool/gf-google" play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:$artifact_sha256:internal:completed")"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:$artifact_sha256:internal:completed")"
 assert_jq "$direnv_committed_release" \
   '.validated == true and .committed == true and .editId == "edit-test"' \
   'direnv re-exec did not preserve the exact journaled publish authority'
@@ -1514,40 +1518,40 @@ grep -Fq 'direct_upload) release_action=start_closed_test' "$repo_root/tool/gf" 
 grep -Fq 'edit-test:commit' "$request_log" ||
   fail 'direnv-authorized publish did not reach the exact edit commit'
 
-jq -n --arg versionName "$route_version_name" --arg versionCode "$route_version_code" '
+jq -n --arg versionName "$game_version_name" --arg versionCode "$game_version_code" '
   {track:"internal",releases:[{
     name:$versionName,versionCodes:[$versionCode],status:"completed"}]}
 ' >"$source_track_fixture"
 : >"$request_log"
 : >"$authority_log"
-promoted_release="$(run_google play promote route-puzzle internal alpha "$route_version_code" completed \
+promoted_release="$(run_google play promote program-pulse internal alpha "$game_version_code" completed \
   --validate-only)"
 assert_jq "$promoted_release" \
   ".validated == true and .committed == false and
    .sourceTrack == \"internal\" and .targetTrack == \"alpha\" and
-   .versionCode == $route_version_code" \
+   .versionCode == $game_version_code" \
   "testing-track promotion was not preserved"
-grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.routeforge/edits/edit-test/tracks/alpha' \
+grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/tracks/alpha' \
   "$request_log" || fail "testing-track promotion did not update alpha"
 if grep -Fq 'edit-test:commit' "$request_log"; then
   fail "promotion validate-only committed its temporary edit"
 fi
-grep -Eq '^authorize route-puzzle start_closed_test --plan /' "$authority_log" ||
+grep -Eq '^authorize program-pulse start_closed_test --plan /' "$authority_log" ||
   fail "testing-track promotion bypassed the committed release contract"
 
 clear_apply_capability
 : >"$request_log"
 assert_fails "requires an active journaled release apply capability" \
-  run_google play promote route-puzzle internal alpha "$route_version_code" completed --commit \
-  --confirm "promote:com.polarthread.routeforge:$route_version_code:internal:alpha:completed"
+  run_google play promote program-pulse internal alpha "$game_version_code" completed --commit \
+  --confirm "promote:com.polarthread.one_flip_ahead:$game_version_code:internal:alpha:completed"
 if [[ -s "$request_log" ]]; then
   fail "unjournaled promotion commit reached Google APIs"
 fi
 prepare_apply_capability closed-apply "$GF_RELEASE_PLAN" \
   start_closed_test "$release_plan_sha"
 : >"$request_log"
-promoted_commit="$(run_google play promote route-puzzle internal alpha "$route_version_code" completed \
-  --commit --confirm "promote:com.polarthread.routeforge:$route_version_code:internal:alpha:completed")"
+promoted_commit="$(run_google play promote program-pulse internal alpha "$game_version_code" completed \
+  --commit --confirm "promote:com.polarthread.one_flip_ahead:$game_version_code:internal:alpha:completed")"
 assert_jq "$promoted_commit" \
   '.validated == true and .committed == true and .editId == "edit-test"' \
   "journaled promotion did not commit"
@@ -1556,7 +1560,7 @@ grep -Fq 'edit-test:commit' "$request_log" ||
 
 : >"$request_log"
 assert_fails "internal release primitive" \
-  env GF_RELEASE_PLAN= "$repo_root/tool/gf-google" play testers sync route-puzzle alpha \
+  env GF_RELEASE_PLAN= "$repo_root/tool/gf-google" play testers sync program-pulse alpha \
   --group beta@example.com --validate-only
 if [[ -s "$request_log" ]]; then
   fail "unorchestrated tester mutation reached Google APIs"
@@ -1564,18 +1568,18 @@ fi
 
 : >"$request_log"
 assert_fails "production promotion requires separate owner authorization" \
-  run_google play promote route-puzzle production alpha "$route_version_code" completed --validate-only
+  run_google play promote program-pulse production alpha "$game_version_code" completed --validate-only
 assert_fails "production promotion requires separate owner authorization" \
-  run_google play promote route-puzzle internal production "$route_version_code" completed --validate-only
+  run_google play promote program-pulse internal production "$game_version_code" completed --validate-only
 if [[ -s "$request_log" ]]; then
   fail "production promotion rejection reached Google APIs"
 fi
 
 : >"$request_log"
 assert_fails "commit confirmation mismatch" \
-  run_google play publish route-puzzle internal completed \
+  run_google play publish program-pulse internal completed \
   --artifact "$artifact" --commit \
-  --confirm "publish:com.polarthread.routeforge:$route_version_code:wrong:internal:completed"
+  --confirm "publish:com.polarthread.one_flip_ahead:$game_version_code:wrong:internal:completed"
 if grep -Fq '/edits' "$request_log"; then
   fail "mismatched artifact confirmation opened a Play edit"
 fi

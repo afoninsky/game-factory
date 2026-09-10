@@ -220,12 +220,8 @@ therefore bridge each portal's official JavaScript SDK without moving game
 rules out of Dart. This is technical feasibility, not proof that any current
 game satisfies a portal's acceptance criteria.
 
-Inspected retained web artifacts show that download size is already plausible:
+An inspected retained web artifact shows that download size is already plausible:
 
-- Route Puzzle's retained `web-release.tar.gz` is 13,858,907 bytes overall,
-  while its actual Chromium first-load engine/code path is approximately
-  2,737,817 gzip bytes: `main.dart.js` 647,291, Chromium CanvasKit JavaScript
-  27,252, and CanvasKit Wasm 2,063,274, before small app assets.
 - Program Pulse's corresponding engine/code path is approximately 2,701,257
   gzip bytes, but its three PNG atlases add 6,059,109 gzip bytes if all are
   loaded before play—approximately 8.76MB total.

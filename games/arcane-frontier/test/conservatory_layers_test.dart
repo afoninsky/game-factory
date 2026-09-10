@@ -6,6 +6,56 @@ import 'package:arcane_frontier/location_framework/grid_location.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('shared conservatory planner realizes every topology family', () {
+    final signatures = <String>{};
+    for (final family in LocationFamily.values) {
+      final layers = ConservatoryLayers.generate(family: family, seed: 41);
+      final location = layers.location;
+      final context = family.name;
+      expect(layers.diagnostics, isEmpty, reason: context);
+      expect(location.diagnostics, isEmpty, reason: context);
+      expect(location.floodFill(), unorderedEquals(location.walk));
+      expect(location.path(location.entry, location.exit), isNotEmpty);
+      expect(
+        location.fixtures.every(
+          (fixture) =>
+              location.path(location.entry, fixture.approach).isNotEmpty,
+        ),
+        isTrue,
+        reason: context,
+      );
+      expect(layers.floorPlanting.length, location.obstacles.length);
+      expect(layers.wallPlanting.length, greaterThanOrEqualTo(2));
+      expect(
+        layers.wallPlanting.map((tile) => tile.runId).toSet().length,
+        greaterThanOrEqualTo(1),
+      );
+      expect(layers.toJson()['family'], family.name);
+      expect(layers.toJson()['slice'], 'buried-conservatory-${family.name}-41');
+      signatures.add(
+        jsonEncode({
+          'graph': location.graph.toJson(),
+          'walk': location.walk.map((cell) => cell.toJson()).toList(),
+          'objects': layers.planting.map((tile) => tile.toJson()).toList(),
+        }),
+      );
+    }
+    expect(signatures, hasLength(LocationFamily.values.length));
+  });
+
+  test(
+    'shared decorative planning is deterministic across families and seeds',
+    () {
+      for (final family in LocationFamily.values) {
+        for (final seed in [17, 41, 82]) {
+          final a = ConservatoryLayers.generate(family: family, seed: seed);
+          final b = ConservatoryLayers.generate(family: family, seed: seed);
+          expect(jsonEncode(a.toJson()), jsonEncode(b.toJson()));
+        }
+      }
+    },
+  );
+
   test(
     'golden conservatory preserves the accepted neutral gameplay grid exactly',
     () {

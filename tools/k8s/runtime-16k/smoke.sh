@@ -121,8 +121,8 @@ write_runtime_avd() {
     'avd.ini.encoding=UTF-8' \
     'abi.type=x86_64' \
     'hw.cpu.arch=x86_64' \
-    'hw.cpu.ncore=2' \
-    'hw.ramSize=3072' \
+    'hw.cpu.ncore=1' \
+    'hw.ramSize=2048' \
     'hw.lcd.width=1080' \
     'hw.lcd.height=2400' \
     'hw.lcd.density=420' \
@@ -156,8 +156,9 @@ export ADB_VENDOR_KEYS=/dev/null
 "$adb" start-server >/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
-  -no-snapshot -wipe-data -gpu swiftshader_indirect -no-metrics \
-  -cores 2 -memory 3072 -skip-adb-auth -accel on \
+  -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
+  -feature -Vulkan \
+  -cores 1 -memory 2048 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
   -vendor "$system_image/vendor.img" -no-cache \
@@ -279,6 +280,10 @@ wait_for_semantic() {
   local deadline node bounds
   deadline=$((SECONDS + timeout_seconds))
   while ((SECONDS < deadline)); do
+    kill -0 "$emulator_pid" 2>/dev/null || {
+      tail -200 /work/emulator.log >&2 || true
+      fail "the 16 KB emulator exited during scenario step: $value"
+    }
     if dump_ui /work/current-window.xml; then
       node="$(sed 's/></>\n</g' /work/current-window.xml |
         grep -F "$value" | head -1 || true)"
@@ -292,6 +297,17 @@ wait_for_semantic() {
     fi
     sleep 1
   done
+  printf 'runtime scenario diagnostic for missing semantic: %s\n' "$value" >&2
+  if [[ -s /work/current-window.xml ]]; then
+    sed 's/></>\n</g' /work/current-window.xml |
+      grep -oE '(text|content-desc)="[^"]*"' | tail -100 >&2 || true
+  fi
+  "$adb" shell dumpsys activity activities 2>/dev/null |
+    tr -d '\r' | grep -E 'topResumedActivity=|mResumedActivity:' |
+    tail -5 >&2 || true
+  "$adb" logcat -d -v brief 2>/dev/null |
+    grep -Ei 'FATAL EXCEPTION|Fatal signal|E/flutter|Dart Error|Unhandled Exception' |
+    tail -80 >&2 || true
   fail "scenario semantic value did not appear: $value"
 }
 
