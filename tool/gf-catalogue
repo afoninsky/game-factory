@@ -434,14 +434,18 @@ publish_candidate() {
     ! catalogue_readback_matches "$(jq -c .catalogue.readback "$publication_receipt")"; then
     atomic_json "$publication_receipt" <"$tmp/result.json"
   fi
-  local common goal_file
+  local common goal_file publication_sha
   common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
   goal_file="$common/games-factory/workflows/$game.json"
-  if [[ -f "$goal_file" ]] && jq -e '
-      .activeGoal.target=="catalogue-published" and .activeGoal.status=="ACTIVE"' \
+  publication_sha="$(sha256sum "$publication_receipt" | awk '{print $1}')"
+  if [[ -f "$goal_file" ]] && jq -e --arg sha "$publication_sha" '
+      .activeGoal.target=="catalogue-published" and
+      (.activeGoal.status=="ACTIVE" or (.activeGoal.status=="COMPLETED" and
+       ([.activeGoal.evidence[] | select(.conclusion=="CATALOGUE_PUBLISHED" and
+         .kind=="catalogue-receipt" and .sha256==$sha)] | length)==0))' \
       "$goal_file" >/dev/null; then
     "$gf" workflow transition "$game" --status COMPLETED --outcome catalogue-published \
-      --evidence "catalogue-receipt:${publication_receipt#"$repo_root"/}:$(sha256sum "$publication_receipt" | awk '{print $1}')" \
+      --evidence "catalogue-receipt:${publication_receipt#"$repo_root"/}:$publication_sha" \
       --json >"$tmp/workflow-completion.json" ||
       fail "catalogue publication verified but workflow completion failed; next: repair the reported goal binding and retry"
   fi

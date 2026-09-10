@@ -1426,7 +1426,12 @@ route_active_goal() {
         fi
         ;;
       IMPLEMENTED)
-        jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        if [[ "$target" == catalogue-published && "$classification" != core-mechanic &&
+          "$classification" != release-contract && "$feedback_required" == false ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"verify-revision",reason:"Verify the bounded current source and reuse exact unaffected reviews; catalogue publication builds its final web artifact after successor allocation."}}'
+        else
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        fi
         ;;
       WEB_VALIDATED)
         if [[ "$preview_current" != true ]]; then
@@ -1463,7 +1468,8 @@ route_active_goal() {
         esac
         ;;
       VERIFIED)
-        if [[ "$preview_current" != true ]]; then
+        if [[ "$preview_current" != true && ( "$target" != catalogue-published ||
+          "$classification" == core-mechanic || "$feedback_required" == true ) ]]; then
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Playable verification requires a healthy preview of the current browser-representable product source."}}'
         elif [[ "$feedback_required" == true &&
           "$(jq -r '[.evidence[] | select(.conclusion == "FEEDBACK_REVIEWED")] | length' <<<"$goal_json")" -eq 0 ]]; then
@@ -1882,7 +1888,9 @@ begin_goal() {
   if [[ "$existing" != null ]]; then
     if [[ "$existing_status" == COMPLETED && "$intent" == deliver &&
       "$target" =~ ^(closed-test-delivered|catalogue-published)$ &&
-      ! "$(jq -r .target <<<"$existing")" =~ ^(closed-test-delivered|catalogue-published)$ ]]; then
+      ! "$(jq -r .target <<<"$existing")" =~ ^(closed-test-delivered|catalogue-published)$ &&
+      ( "$target" != catalogue-published ||
+        "$(product_source_binding_for_goal "$game" "$existing" 2>/dev/null | jq -r '.productSourceSha256 // empty')" == "$(require_current_product_source_sha "$game")" ) ]]; then
       fail "the current product goal is complete but undelivered; use workflow extend to preserve its proved revision"
     fi
     if [[ "$(jq -r .intent <<<"$existing")" == "$intent" &&
@@ -2417,6 +2425,11 @@ progress_goal() {
   [[ -z "$feedback_path" ]] ||
     feedback_outcome="$(jq -r '.outcome // empty' "$repo_root/$feedback_path" 2>/dev/null || true)"
   case "$current_phase:$phase" in
+    IMPLEMENTED:VERIFIED)
+      [[ "$(jq -r .target <<<"$goal")" == catalogue-published &&
+        "$class" != core-mechanic && "$class" != release-contract &&
+        "$feedback_required" == false ]] && allowed=true
+      ;;
     IMPLEMENTED:WEB_VALIDATED|WEB_VALIDATED:FEEDBACK_REVIEWED|WEB_VALIDATED:IMPLEMENTED|VERIFIED:ANDROID_ACCEPTED|VERIFIED:HANDOFF_READY|ANDROID_ACCEPTED:HANDOFF_READY)
       allowed=true
       ;;
@@ -2886,7 +2899,12 @@ transition_goal() {
   current="$(jq -r '.activeGoal.status // empty' "$file")"
   [[ -n "$current" ]] || fail "transition requires an active workflow goal"
   case "$current" in
-    COMPLETED|STOPPED) fail "$current workflow goal is terminal" ;;
+    COMPLETED)
+      [[ "$status" == COMPLETED && "$outcome" == catalogue-published &&
+        "$(jq -r .activeGoal.target "$file")" == catalogue-published ]] ||
+        fail "$current workflow goal is terminal"
+      ;;
+    STOPPED) fail "$current workflow goal is terminal" ;;
   esac
   feedback_path="$(jq -r '[.activeGoal.evidence[] | select(
       .conclusion == "FEEDBACK_REVIEWED" and .kind == "feedback-receipt")] |
@@ -2944,7 +2962,8 @@ transition_goal() {
       ' <<<"$evidence")"
     proof_goal="$(jq -c --arg outcome "$outcome" --argjson evidence "$typed_evidence" \
       '.activeGoal | .status = "ACTIVE" | .target = $outcome | .outcome = null |
-       .evidence = ((.evidence + $evidence) |
+       .evidence = (((if $outcome == "catalogue-published" then
+         [.evidence[] | select(.conclusion != "CATALOGUE_PUBLISHED")] else .evidence end) + $evidence) |
          unique_by(.conclusion,.kind,.path,.sha256))' \
       "$file")"
     if [[ "$outcome" != catalogue-published ]]; then
@@ -2970,7 +2989,8 @@ transition_goal() {
       .activeGoal.status = $status |
       .activeGoal.outcome = (if ($outcome | length) == 0 then null else $outcome end) |
       .activeGoal.reason = (if ($reason | length) == 0 then null else $reason end) |
-      .activeGoal.evidence = ((.activeGoal.evidence + $evidence) |
+      .activeGoal.evidence = (((if $outcome == "catalogue-published" then
+        [.activeGoal.evidence[] | select(.conclusion != "CATALOGUE_PUBLISHED")] else .activeGoal.evidence end) + $evidence) |
         unique_by(.conclusion,.kind,.path,.sha256)) |
       .activeGoal.updatedAt = $now
     ' "$file" | jq -S . > "$temporary"

@@ -110,7 +110,7 @@ Usage:
   ./tool/gf release snapshot <game>
   ./tool/gf release authorize <game> <allowed-action> [--plan <absolute-plan>]
   ./tool/gf release console-record <game> --evidence <absolute-observation-json>
-  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> [--device-review-waiver <exact-owner-authorization>] | --core-mechanic-change <reason>]
+  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --qualified-update <reason> --change-class <class> --facets <comma-list> [--device-review-waiver <exact-owner-authorization>] | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> [--device-review-waiver <exact-owner-authorization>] | --core-mechanic-change <reason>]
   ./tool/gf release plan <game> --track internal --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed  (diagnostic/recovery promotion only)
@@ -2199,7 +2199,7 @@ validate_release_state() {
   fi
   case "$state" in
     CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-      jq -e --argjson versionCode "$release_version_code" \
+      jq -e --argjson versionCode "$release_version_code" --arg scope "$validation_scope" \
         --arg internal "$(jq -r .publisherProfile.internalTrack "$automation_config")" \
         --arg closed "$(jq -r .publisherProfile.closedTrack "$automation_config")" '
           (.candidate | type == "object") and
@@ -2229,10 +2229,11 @@ validate_release_state() {
             .external.generatedApks.sourceAabSha256 == .candidate.artifactSha256 and
             .external.generatedApks.runtimeStatus == "passed")) and
           (.external.consoleReadiness.status == "complete" or
-           .external.deliveryReadback != null)
+           .external.deliveryReadback != null or $scope == "delivery-reconciliation")
         ' "$state_file" >/dev/null ||
         fail "$state lacks exact candidate, Play-track, tester-group, or runtime evidence"
-      if ! validate_delivery_readback "$game" "$state_file"; then
+      if [[ "$validation_scope" != delivery-reconciliation ]] &&
+        ! validate_delivery_readback "$game" "$state_file"; then
         validate_console_readiness_evidence "$game" "$state_file" retained ||
           fail "$state lacks retained Console readiness or exact completed delivery readback"
       fi
@@ -6952,7 +6953,7 @@ release_supersede() {
   elif [[ "$material_experience" == true ]]; then
     action="Agent commits the generated DESIGN_APPROVED successor, independently reviews the already-implemented current Android revision, obtains a new owner GO disposition, records the exact closed-test-update-review binding that revision to the delivered baseline, then records the full candidate review and resumes ./tool/gf release advance $game --until closed-testing; the design decision and unrelated Play setup remain reusable."
   elif [[ -n "$update_reason" ]]; then
-    action="Agent commits the generated monotonic successor, records a closed-test-update-review binding the already-implemented and verified current revision to the exact delivered baseline and changed files, then records the full candidate review and resumes ./tool/gf release advance $game --until closed-testing; no unrelated owner or Play setup is repeated."
+    action="Commit the successor, record its targeted update review and candidate qualification once, then resume ./tool/gf workflow status $game --json for the requested catalogue or Play target."
   else
     action="Agent commits the generated monotonic successor, runs the candidate review with ./tool/gf verify $game --profile candidate --review <absolute-assessment-json>, commits the resulting review receipt and release-state update, then runs ./tool/gf release advance $game --until closed-testing; no owner decision is required."
   fi

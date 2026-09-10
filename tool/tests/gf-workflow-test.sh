@@ -406,7 +406,45 @@ make_game waived-routing CLOSED_TEST_STARTED
 result="$($workflow status waived-routing --json)"
 assert_route "$result" games-factory-development open-bounded-successor
 
+# A changed tooling/product fingerprint cannot extend old verification; a new
+# explicit catalogue request retains the historical goal and starts fresh.
+jq '.activeGoal.target="playable-verified" | .activeGoal.outcome="playable-verified" |
+  .activeGoal.status="COMPLETED"' "$state_root/waived-routing.json" > "$state_root/waived-routing.tmp"
+mv "$state_root/waived-routing.tmp" "$state_root/waived-routing.json"
+printf '%s\n' "$(sha 777)" > "$repo/games/waived-routing/.product-source-sha"
+result="$($workflow begin waived-routing --intent deliver --goal catalogue-published \
+  --request-summary 'Publish changed tooling with the accepted design.' --json)"
+assert_route "$result" games-factory-development classify-change
+jq -e '.history[-1].status == "COMPLETED"' "$state_root/waived-routing.json" >/dev/null
+
 # Catalogue is an independent publication target and never claims Play delivery.
+make_game catalogue-no-preview CLOSED_TEST_STARTED
+$workflow begin catalogue-no-preview --intent deliver --goal catalogue-published \
+  --request-summary 'Publish the independently reviewed update.' --json >/dev/null
+classify_for catalogue-no-preview defect-presentation presentation-assets,product-source >/dev/null
+result="$($workflow progress catalogue-no-preview --phase IMPLEMENTED --json)"
+assert_route "$result" games-factory-development verify-revision
+printf '%s\n' "$(sha 888)" > "$repo/games/catalogue-no-preview/.preview-product-source-sha"
+result="$($workflow progress catalogue-no-preview --phase VERIFIED \
+  --evidence "$(verification_evidence_for catalogue-no-preview)" --json)"
+assert_route "$result" games-factory-development open-bounded-successor
+# Explicit feedback and core mechanics retain the browser gate.
+for gated_class in feedback core; do
+  make_game "catalogue-$gated_class-gate" PROTOTYPE_ACCEPTED
+  $workflow begin "catalogue-$gated_class-gate" --intent deliver --goal catalogue-published \
+    --change-class defect-presentation --request-summary 'Retain required product gates.' --json >/dev/null
+  classify_for "catalogue-$gated_class-gate" defect-presentation presentation-assets,feedback-required >/dev/null
+  $workflow progress "catalogue-$gated_class-gate" --phase IMPLEMENTED --json >/dev/null
+  if [[ "$gated_class" == core ]]; then
+    jq '.activeGoal.change.classification="core-mechanic" | .activeGoal.change.facets=["product-source"]' \
+      "$state_root/catalogue-$gated_class-gate.json" > "$state_root/gate.tmp"
+    mv "$state_root/gate.tmp" "$state_root/catalogue-$gated_class-gate.json"
+  fi
+  if $workflow progress "catalogue-$gated_class-gate" --phase VERIFIED \
+    --evidence "$(verification_evidence_for "catalogue-$gated_class-gate")" --json >/dev/null 2>&1; then
+    echo 'catalogue skipped a required core/feedback gate' >&2; exit 1
+  fi
+done
 make_game catalogue-route CANDIDATE_QUALIFIED
 result="$($workflow begin catalogue-route --intent deliver --goal catalogue-published \
   --request-summary 'Deploy this game to catalogue.' --json)"
@@ -438,6 +476,13 @@ jq -e '.status == "COMPLETED" and .activeGoal.occurrence == 1' <<<"$result" >/de
 printf 'corrupted artifact\n' > "$catalogue_dir/artifact"
 result="$($workflow status catalogue-route --json)"
 jq -e '.status == "BLOCKED" and .targetReached == false' <<<"$result" >/dev/null
+printf 'qualified catalogue artifact\n' > "$catalogue_dir/artifact"
+jq '.elapsedMs = 1' "$catalogue_dir/publication.json" > "$catalogue_dir/publication.next.json"
+mv "$catalogue_dir/publication.next.json" "$catalogue_dir/publication.json"
+result="$($workflow transition catalogue-route --status COMPLETED --outcome catalogue-published \
+  --evidence "$(typed_ref catalogue-receipt "${catalogue_dir#"$repo"/}/publication.json")" --json)"
+jq -e '.status == "COMPLETED" and .activeGoal.occurrence == 1 and
+  ([.activeGoal.evidence[] | select(.conclusion == "CATALOGUE_PUBLISHED")] | length == 1)' <<<"$result" >/dev/null
 make_game catalogue-version-drift CANDIDATE_QUALIFIED
 $workflow begin catalogue-version-drift --intent deliver --goal catalogue-published \
   --request-summary 'Publish exact qualified catalogue candidate.' --json >/dev/null

@@ -641,9 +641,10 @@ format_game() {
   fi
 }
 
-run_tooling_tests() {
-  local test_file batch_start index status=0 test_status parallelism temporary sentinel
+run_tooling_tests() (
+  local test_file index status=0 test_status parallelism temporary sentinel completion_fd next=0
   local -a tests=()
+  local -A running=()
   while IFS= read -r -d '' test_file; do
     tests+=("$test_file")
   done < <(
@@ -655,35 +656,45 @@ run_tooling_tests() {
   [[ "$parallelism" =~ ^[1-9][0-9]*$ && "$parallelism" -le 8 ]] ||
     fail "GF_TOOLING_TEST_JOBS must be an integer from 1 through 8"
   temporary="$(mktemp -d /tmp/games-factory-tooling-tests.XXXXXXXX)"
+  trap 'rm -r -- "$temporary"' EXIT
   chmod 0700 "$temporary"
   sentinel="$temporary/.gf-tooling-test-sentinel"
   printf '%s\n' 'games-factory-tooling-test:v1' > "$sentinel"
   chmod 0600 "$sentinel"
   export GF_TOOLING_TEST_SENTINEL="$sentinel"
-  for ((batch_start = 0; batch_start < ${#tests[@]}; batch_start += parallelism)); do
-    local -a pids=() batch_tests=() logs=()
-    for ((index = batch_start;
-      index < ${#tests[@]} && index < batch_start + parallelism; index++)); do
-      test_file="${tests[$index]}"
-      batch_tests+=("$test_file")
-      logs+=("$temporary/$index.log")
-      bash "$test_file" </dev/null >"$temporary/$index.log" 2>&1 &
-      pids+=("$!")
-    done
-    for ((index = 0; index < ${#pids[@]}; index++)); do
+  mkfifo "$temporary/completions"
+  exec {completion_fd}<>"$temporary/completions"
+  start_tooling_test() {
+    local index="$1"
+    (
       test_status=0
-      wait "${pids[$index]}" || test_status=$?
-      cat "${logs[$index]}"
-      if ((test_status != 0)); then
-        echo "tooling test failed: ${batch_tests[$index]}" >&2
-        status="$test_status"
-      fi
-    done
+      bash "${tests[$index]}" </dev/null >"$temporary/$index.log" 2>&1 || test_status=$?
+      # One short write preserves completions even if the child exits before we wait.
+      printf '%s %s\n' "$index" "$test_status" >&"$completion_fd"
+    ) &
+    running["$index"]=$!
+  }
+  while ((next < ${#tests[@]} && next < parallelism)); do
+    start_tooling_test "$next"
+    next=$((next + 1))
   done
-  unset GF_TOOLING_TEST_SENTINEL
-  rm -rf -- "$temporary"
+  while ((${#running[@]} > 0)); do
+    read -r index test_status <&"$completion_fd"
+    wait "${running[$index]}"
+    unset 'running[$index]'
+    cat "$temporary/$index.log"
+    if ((test_status != 0)); then
+      echo "tooling test failed: ${tests[$index]}" >&2
+      status="$test_status"
+    fi
+    if ((next < ${#tests[@]})); then
+      start_tooling_test "$next"
+      next=$((next + 1))
+    fi
+  done
+  exec {completion_fd}>&-
   ((status == 0)) || return "$status"
-}
+)
 
 link_sdk_entries() {
   local source="$1" destination="$2"
