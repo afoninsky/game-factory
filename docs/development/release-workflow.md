@@ -276,6 +276,13 @@ when its content-bound inputs are unchanged.
 
 ### Unchanged approved catalogue release
 
+Catalogue requests enter through the router's
+[catalogue deployment reference](../../.agents/skills/games-factory/references/catalogue-deployment.md).
+Use the `catalogue-published` workflow target for successor preparation and
+completion; `closed-test-delivered` additionally requires actual Play delivery.
+Refresh stale shared tooling with `gf worktree sync-tools` in the intended
+game worktree before qualifying the source.
+
 Catalogue publication is an execution boundary, not a lifecycle review gate:
 
 ```bash
@@ -291,7 +298,12 @@ reused. Missing formats build concurrently; a newly produced AAB is signed once
 in the isolated signer and receives one retained 16-KB runtime qualification.
 
 Each retry recomputes validity from content-addressed evidence. A successful
-phase is not repeated after interruption. The local unapplied closed-track plan
+phase is not repeated after interruption. The publisher loads the primary
+worktree's approved environment through direnv. An exact matching remote
+record skips upload and dry-run, including recovery after a lost upload response;
+a completed local journal never substitutes for current API readback. The
+retained result is `.gf/catalogue/<game>/<source>/publication.json`.
+The local unapplied closed-track plan
 binds source, version, package, upload certificate, AAB checksum, and runtime
 receipt but grants no Play mutation. Catalogue publication uses only the
 `game-catalogue` API and finishes with exact-source readback:
@@ -714,24 +726,6 @@ This narrow form accepts only `INTERNAL_DRAFT_PREPARED` with the exact candidate
 still on the internal track as a Draft. It records the remediation reason in the
 successor while preserving the historical state. The no-argument command still
 rejects automatic replacement of a qualified reproducible candidate.
-
-If a bounded product revision is accepted after `CANDIDATE_QUALIFIED` but the
-qualified version code is still absent from the live Play bundle and track
-inventory, preserve that candidate and explicitly open the next version with:
-
-```bash
-./tool/gf release supersede <game> \
-  --qualified-update '<single-line evidence-based reason>' \
-  --change-class <defect-presentation|balance-content|minor-mechanic> \
-  --facets <comma-separated-impact-facets>
-```
-
-This is not an automatic cleanup path. It requires a clean changed revision,
-an exact reproducible candidate baseline, the unchanged active contract, and a
-live read proving the replaced version code was never consumed. The successor
-uses the skipped code as its monotonic floor, records the complete delta for a
-`closed-test-update-review`, and reopens Android acceptance when the facets
-include `material-experience`.
 
 The normal Kubernetes runner emits an explicit unsigned release AAB. The NAS
 first performs the same package/version/target/ABI/permission/capability/16-KB
