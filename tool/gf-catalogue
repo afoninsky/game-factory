@@ -335,15 +335,23 @@ publish_candidate() {
   jq -e --arg source "$source" --arg version "$version" --argjson code "$code"     --arg aab "$aab_sha" --arg apk "$apk_sha" --arg web "$web_sha"     --arg package "$(jq -r .package <<<"$status")" --arg cert "$certificate" '
     .ok==true and .release.sourceSha256==$source and .release.version==$version and
     .release.versionCode==$code and .release.playEligible==true and
-    .release.playPublicationAction.enabled==true and
-    (.release.playPublicationAction.label=="Publish to Google Play" or
-      .release.playPublicationAction.label=="Retry Google Play publication") and
+    ((.release.playPublicationAction.enabled==true and
+      (.release.playPublicationAction.label=="Publish to Google Play" or
+        .release.playPublicationAction.label=="Retry Google Play publication")) or
+     (.release.playPublication.status=="succeeded" and
+      .release.playPublication.sourceSha256==$source and
+      .release.playPublication.artifactSha256==$aab and
+      .release.playPublication.packageName==$package and
+      .release.playPublication.versionName==$version and
+      .release.playPublication.versionCode==$code and
+      .release.playPublication.track=="alpha" and
+      .release.playPublication.releaseStatus=="completed")) and
     .release.playArtifact.sha256==$aab and
     .release.playArtifact.packageName==$package and .release.playArtifact.versionCode==$code and
     .release.playArtifact.uploadCertificateSha256==$cert and
     .release.apk.sha256==$apk and .release.web.sha256==$web' <<<"$readback" >/dev/null ||
     fail "readback lacks the exact Play-eligible build or enabled action; next: inspect catalogue state"
-  phase catalogue-readback executed "$(( $(now_ms)-start ))" "playEligible=true; no publication exists"
+  phase catalogue-readback executed "$(( $(now_ms)-start ))" "playEligible=true; publication action or exact completed Play publication verified"
   journal_status completed ""; elapsed="$(( $(now_ms)-started_ms ))"
 
   if [[ "$json" == true ]]; then
@@ -355,7 +363,9 @@ publish_candidate() {
        reusedPhases:[$phases[]|select(.outcome=="reused")|.name],
        executedPhases:[$phases[]|select(.outcome=="executed")|.name],
        phaseTimings:$phases,elapsedMs:$elapsedMs,
-       catalogue:{playEligible:true,publishToGooglePlayEnabled:true,playAccessed:false,
+       catalogue:{playEligible:true,
+         publishToGooglePlayEnabled:$readback.release.playPublicationAction.enabled,
+         alreadyPublished:($readback.release.playPublication.status=="succeeded"),playAccessed:false,
          readback:$readback}}'
   else
     printf 'catalogue candidate published: %s %s+%s\nsource SHA-256: %s\nAAB SHA-256: %s\nrelease directory: %s\nelapsed: %sms\n'       "$game" "$version" "$code" "$source" "$aab_sha" "$dir" "$elapsed"
