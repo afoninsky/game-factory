@@ -382,13 +382,23 @@ class _DispatchScreenState extends State<DispatchScreen>
                             ),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(
-                                '${remaining[i].label}${remaining[i].marker}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    remaining[i].label,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      height: 1.3,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  _DestinationMarker(
+                                    destination: remaining[i],
+                                    size: 7,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -968,6 +978,23 @@ class _DispatchScreenState extends State<DispatchScreen>
       ),
     ),
   );
+}
+
+class _DestinationMarker extends StatelessWidget {
+  const _DestinationMarker({required this.destination, required this.size});
+
+  final Destination destination;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (destination) {
+      Destination.a => Icons.circle,
+      Destination.b => Icons.change_history_rounded,
+      Destination.c => Icons.square_rounded,
+    };
+    return Icon(icon, size: size, color: DispatchTheme.ink);
+  }
 }
 
 class _IntroRule extends StatelessWidget {

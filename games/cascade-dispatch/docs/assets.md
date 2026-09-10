@@ -35,9 +35,12 @@
   baggage-conveyor puzzle with coral, teal, and lavender suitcases and simple
   A/B/C tags, matching the game's warm cream and deep-green visual identity;
   no people, logos, watermark, or extra copy. No reference image was supplied.
-- `store-assets/{ready,holding,cascade}.png`: unedited 1080 × 2400 physical
-  Android captures of the accepted luggage-board UI, retained from the verified
-  prototype-polish evidence set.
+- `store-assets/{ready,holding,cascade}.png`: unedited 1080 × 2400 captures
+  from the same Flutter source compiled to web at a 360 × 800 logical viewport
+  with 3× device scale. They show the 0.1.1 airport-baggage UI at ready,
+  holding, and two-bag cascade states. The always-on Android device remained
+  reserved by the retained accepted-prototype handoff, so these captures do not
+  claim new physical-device provenance.
 
 ## Playback contract
 

@@ -469,7 +469,8 @@ class _Yard extends Component {
         ),
         paint..color = DispatchTheme.parcel(d),
       );
-      _text(canvas, '${d.label}${d.marker}', const Offset(0, -1), 12);
+      _text(canvas, d.label, const Offset(-4, -1), 12);
+      _destinationMarker(canvas, d, const Offset(7, -1), 3.5);
       canvas.restore();
       if (_arrived == d) {
         canvas.drawCircle(
@@ -770,9 +771,15 @@ class _Yard extends Component {
     paint.style = PaintingStyle.fill;
     _text(
       canvas,
-      '${p.destination.label}${p.destination.marker}',
-      tag.center,
+      p.destination.label,
+      tag.center - Offset(tag.width * .12, 0),
       rect.width * .14,
+    );
+    _destinationMarker(
+      canvas,
+      p.destination,
+      tag.center + Offset(tag.width * .25, 0),
+      tag.width * .12,
     );
     canvas.restore();
     for (final x in [
@@ -821,5 +828,37 @@ class _Yard extends Component {
       canvas,
       center - Offset(painter.width / 2, painter.height / 2),
     );
+  }
+
+  void _destinationMarker(
+    Canvas canvas,
+    Destination destination,
+    Offset center,
+    double radius,
+  ) {
+    final markerPaint = Paint()..color = DispatchTheme.ink;
+    switch (destination) {
+      case Destination.a:
+        canvas.drawCircle(center, radius, markerPaint);
+        break;
+      case Destination.b:
+        final triangle = Path()
+          ..moveTo(center.dx, center.dy - radius)
+          ..lineTo(center.dx + radius, center.dy + radius)
+          ..lineTo(center.dx - radius, center.dy + radius)
+          ..close();
+        canvas.drawPath(triangle, markerPaint);
+        break;
+      case Destination.c:
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: center,
+            width: radius * 1.8,
+            height: radius * 1.8,
+          ),
+          markerPaint,
+        );
+        break;
+    }
   }
 }

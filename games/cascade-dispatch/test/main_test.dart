@@ -414,8 +414,7 @@ void main() {
           (w) =>
               w is Text &&
               Destination.values.any(
-                (destination) =>
-                    w.data == '${destination.label}${destination.marker}',
+                (destination) => w.data == destination.label,
               ),
         ),
       );
