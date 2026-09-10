@@ -1749,6 +1749,9 @@ validate_release_state() {
   local store_privacy_policy expected_privacy_policy replaceable_review="${2:-}"
   local validation_scope="${3:-}" candidate_review_baseline_commit=''
   local design_baseline_commit='' prototype_baseline_commit=''
+  local predecessor_relative predecessor_state predecessor_source_commit
+  local predecessor_review_commit
+  local predecessor_contract successor_contract predecessor_approvals successor_approvals
   local closed_update_material=false
   validate_automation_config
   validate_android_capability_policy
@@ -1959,6 +1962,55 @@ validate_release_state() {
     fi
   elif jq -e '.evidence | has("closedTestUpdateReview")' "$state_file" >/dev/null; then
     fail "closed-test update review evidence exists without a typed update baseline"
+  fi
+  if [[ -z "$prototype_baseline_commit" && "$state" == PROTOTYPE_ACCEPTED ]] &&
+    jq -e '.external.supersededFrom.state == "MVP_FROZEN" and
+      .external.supersededFrom.reason ==
+        "previous Play version was consumed without current reproducible candidate and Play-delivery qualification"' \
+      "$state_file" >/dev/null; then
+    predecessor_relative="$(jq -r '.external.supersededFrom.stateFile // empty' \
+      "$state_file")"
+    [[ "$predecessor_relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
+      "$predecessor_relative" != *..* ]] ||
+      fail "historical MVP successor has no safe predecessor state"
+    predecessor_state="$repo_root/$predecessor_relative"
+    [[ -f "$predecessor_state" && ! -L "$predecessor_state" &&
+      "$(realpath -e -- "$predecessor_state" 2>/dev/null)" == "$predecessor_state" ]] ||
+      fail "historical MVP successor predecessor is unavailable"
+    predecessor_source_commit="$(jq -r \
+      '.external.supersededFrom.sourceCommit // empty' "$state_file")"
+    [[ "$predecessor_source_commit" =~ ^[0-9a-f]{40}$ ]] ||
+      fail "historical MVP successor has no immutable predecessor commit"
+    jq -e --argjson superseded "$(jq -c '.external.supersededFrom' \
+      "$state_file")" '
+        .state == "MVP_FROZEN" and .candidate == null and
+        .versionName == $superseded.versionName and
+        .versionCode == $superseded.versionCode and
+        .state == $superseded.state
+      ' "$predecessor_state" >/dev/null ||
+      fail "historical MVP successor does not identify its exact predecessor lifecycle"
+    predecessor_contract="$(jq -cS .automationContract "$predecessor_state")"
+    successor_contract="$(jq -cS .automationContract "$state_file")"
+    [[ "$predecessor_contract" == "$successor_contract" ]] ||
+      fail "historical MVP successor changed its predecessor contract"
+    predecessor_approvals="$(jq -cS \
+      '.evidence | {designDecision,prototypeReview,prototypeDisposition}' \
+      "$predecessor_state")"
+    successor_approvals="$(jq -cS \
+      '.evidence | {designDecision,prototypeReview,prototypeDisposition}' \
+      "$state_file")"
+    [[ "$predecessor_approvals" == "$successor_approvals" ]] ||
+      fail "historical MVP successor changed its predecessor approvals"
+    evidence_pointer_file "$game" "$predecessor_state" candidateReview reviews ||
+      fail "historical MVP successor predecessor lacks its immutable candidate review"
+    predecessor_review_commit="$(jq -r \
+      '.binding.source.gitCommit // empty' "$validated_receipt_file")"
+    [[ "$predecessor_review_commit" == "$predecessor_source_commit" ]] ||
+      fail "historical MVP successor predecessor commit does not match its candidate review"
+    git -C "$repo_root" merge-base --is-ancestor \
+      "$predecessor_source_commit" HEAD 2>/dev/null ||
+      fail "historical MVP successor predecessor is not an ancestor of the current revision"
+    prototype_baseline_commit="$predecessor_source_commit"
   fi
   case "$state" in
     DESIGN_PENDING)

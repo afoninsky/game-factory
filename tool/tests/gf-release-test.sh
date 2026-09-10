@@ -2091,6 +2091,9 @@ jq -e --arg baseline "$fixture_review_commit" '
     "previous Play version was consumed without current reproducible candidate and Play-delivery qualification"
 ' "$historical_mvp_successor" >/dev/null ||
   fail 'historical MVP successor did not bind the immutable reviewed baseline'
+jq -e '.state == "PROTOTYPE_ACCEPTED" and .versionName == "1.2.4" and
+  .versionCode == 8' <<<"$(run_release status test-game --json)" >/dev/null ||
+  fail 'historical MVP successor did not pass canonical state validation'
 [[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$historical_mvp_state_sha" ]] ||
   fail 'historical MVP recovery changed predecessor release evidence'
 [[ "$(grep -c '^google play status test-game$' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
