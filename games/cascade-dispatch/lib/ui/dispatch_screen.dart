@@ -112,9 +112,7 @@ class _DispatchScreenState extends State<DispatchScreen>
   Widget _gameSurface(BoxConstraints constraints) {
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
     final adaptiveScroll =
-        largeText ||
-        constraints.maxHeight < 740 ||
-        constraints.maxWidth > constraints.maxHeight;
+        largeText || constraints.maxWidth > constraints.maxHeight;
     final width = math.min(constraints.maxWidth, 460.0);
     final height = adaptiveScroll
         ? math.max(largeText ? 1100.0 : 760.0, constraints.maxHeight)
@@ -407,7 +405,6 @@ class _DispatchScreenState extends State<DispatchScreen>
 
   bool _canActivate(int id) =>
       session.welcomed &&
-      !game.travelling &&
       session.status == DispatchStatus.playing &&
       (session.tutorialParcel == null || session.tutorialParcel == id);
 
@@ -482,14 +479,14 @@ class _DispatchScreenState extends State<DispatchScreen>
       'Move C aside to free A. C waits below until its turn.',
       'Send A. The waiting C will follow automatically!',
     ];
-    final message = game.travelling
-        ? session.lastEvent == 'hold'
-              ? 'Early bag: watch it park in holding.'
-              : session.lastDeliveryCount > 1
-              ? 'Watch the waiting bags board in order!'
-              : 'Follow your bag to its aircraft.'
-        : tutorial
+    final message = tutorial
         ? tutorialMessages[session.tutorialStep]
+        : game.travelling
+        ? session.lastEvent == 'hold'
+              ? 'Early bag moving to holding. Keep sorting.'
+              : session.lastDeliveryCount > 1
+              ? 'Waiting bags are boarding. Keep sorting.'
+              : 'Bag boarding. Keep sorting.'
         : session.lastEvent == 'start'
         ? 'No timer. Clear a lane. Keep a holding space free.'
         : session.message;
@@ -574,7 +571,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (tutorial && !game.travelling)
+                  if (tutorial)
                     Text(
                       'GUIDED MOVE ${session.tutorialStep + 1} OF 3',
                       style: const TextStyle(
@@ -644,7 +641,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                 label: const Text('Next shift'),
               )
             : Text(
-                game.travelling ? 'BAGS ON THE MOVE' : 'UNDO IS ALWAYS FREE',
+                game.travelling ? 'KEEP SORTING' : 'UNDO IS ALWAYS FREE',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 10,
