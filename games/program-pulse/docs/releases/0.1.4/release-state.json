@@ -1,0 +1,171 @@
+{
+  "$schema": "../../../../../schemas/release-state.schema.json",
+  "automationContract": {
+    "active": true,
+    "allowedActions": [
+      "create_play_app_with_approved_identity",
+      "provision_and_back_up_upload_key",
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "allowedTracks": [
+      "internal",
+      "alpha"
+    ],
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "capabilityPolicy": {
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ],
+      "androidProfileSha256": "25b6a79010d17e7fdc165a40feb39e0e55e270ec09edff5c5df08a8bf250bf64",
+      "releaseProfileSha256": "886d1bb0194928e918c6f00f4e1f7e1cc186f117d4ca1fd9d2cde0a40ca40fbe"
+    },
+    "capabilityProfile": "local_only_no_sdk",
+    "package": "com.polarthread.one_flip_ahead",
+    "productProfile": {
+      "appAccess": "all_features_without_special_access",
+      "appName": "One Flip Ahead",
+      "audiencePolicy": "not_child_directed_unless_explicitly_approved",
+      "childDirectedContent": false,
+      "commercialModel": "free",
+      "containsAds": false,
+      "defaultLanguage": "en-US",
+      "locales": [
+        "en-US"
+      ],
+      "marketPolicy": "all_play_supported_where_legal_and_compliant",
+      "playCategoryId": "GAME_PUZZLE",
+      "playTagIds": [
+        "puzzle"
+      ],
+      "supportEmail": "play@afoninsky.xyz",
+      "targetAgeGroups": [
+        "18_plus"
+      ]
+    },
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ],
+    "testerGroup": "polar-thread-qa@googlegroups.com"
+  },
+  "candidate": null,
+  "currentHumanDecision": null,
+  "evidence": {
+    "candidateReview": null,
+    "closedTestUpdateReview": null,
+    "designDecision": {
+      "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1.json",
+      "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
+    },
+    "prototypeDisposition": {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/decisions/75e7eebcb976a846fe23904505abb7ee73e725a092a8c76e832fbc5a6a402f62.json",
+      "sha256": "75e7eebcb976a846fe23904505abb7ee73e725a092a8c76e832fbc5a6a402f62"
+    },
+    "prototypeReview": {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/reviews/703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda.json",
+      "sha256": "703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda"
+    }
+  },
+  "external": {
+    "appStatus": "published",
+    "closedTestUpdate": {
+      "baseline": {
+        "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+        "gitCommit": "c646b43d92cb48b0ffd4f3f7fc97356044821989",
+        "gitTree": "c754c56c30e9444ba5b4c61bdaf04e43877843ba",
+        "productEvidence": {
+          "designDecision": {
+            "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1.json",
+            "sha256": "6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1"
+          },
+          "prototypeDisposition": {
+            "path": "games/program-pulse/docs/releases/0.1.3/evidence/decisions/75e7eebcb976a846fe23904505abb7ee73e725a092a8c76e832fbc5a6a402f62.json",
+            "sha256": "75e7eebcb976a846fe23904505abb7ee73e725a092a8c76e832fbc5a6a402f62"
+          },
+          "prototypeReview": {
+            "path": "games/program-pulse/docs/releases/0.1.3/evidence/reviews/703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda.json",
+            "sha256": "703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda"
+          }
+        },
+        "sourceSha256": "228b387e4b5a0f88ce2fefcfc2b6951b709fb8e67f9ce72d58de31b161b12d7b",
+        "stateFile": "games/program-pulse/docs/releases/0.1.3/release-state.json",
+        "stateSha256": "1ab2c0dc566b98239ea4e6b9f49caad5b84597abd4c511c0a803cfefce6796c4",
+        "versionCode": 4,
+        "versionName": "0.1.3"
+      },
+      "changeClass": "defect-presentation",
+      "facets": [
+        "presentation-assets",
+        "product-source",
+        "toolchain-packaging"
+      ],
+      "reason": "Publish the accepted cosmetic design to the private catalogue.",
+      "requestSourceSha256": "19d896a9c6058c0d2e7c215270b2d8033a445aae5ee0ca655ae0b9dc6ebfc744",
+      "schemaVersion": 1
+    },
+    "closedTrack": {
+      "name": "alpha",
+      "status": "pending",
+      "versionCode": 5
+    },
+    "internalTrack": {
+      "name": "internal",
+      "status": "pending",
+      "versionCode": 5
+    },
+    "playAppId": "4975012747391510692",
+    "playAppSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/program-pulse/2/evidence/play-bootstrap/captures/253799a154ddbdea440940e9cb3403c091e9df04f3b69d949fb8b09f7a8b183d.json",
+        "redacted": true,
+        "sha256": "253799a154ddbdea440940e9cb3403c091e9df04f3b69d949fb8b09f7a8b183d"
+      },
+      "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+      "evidence": "games/program-pulse/docs/releases/0.1.1/evidence/play-bootstrap/39c7d1775b7c45a6b52a0e52e04f7f8579e4aada97c68dc4ae2bd437f2d0dfd4.json",
+      "evidenceSha256": "39c7d1775b7c45a6b52a0e52e04f7f8579e4aada97c68dc4ae2bd437f2d0dfd4",
+      "observedAt": "2026-09-04T06:55:44Z",
+      "playAppId": "4975012747391510692",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Owner created the Draft Play app and authenticated the local browser; the agent verified the approved public listing title, package, Draft status, developer account, and active Play App Signing in the live Console.",
+      "source": "owner_assisted_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401",
+    "supersededFrom": {
+      "reason": "closed-test feedback update: Publish the accepted cosmetic design to the private catalogue.",
+      "sourceCommit": "c646b43d92cb48b0ffd4f3f7fc97356044821989",
+      "state": "CLOSED_TEST_STARTED",
+      "stateFile": "games/program-pulse/docs/releases/0.1.3/release-state.json",
+      "versionCode": 4,
+      "versionName": "0.1.3"
+    }
+  },
+  "externalWait": null,
+  "game": "program-pulse",
+  "humanAssist": [],
+  "schemaVersion": 2,
+  "state": "PROTOTYPE_ACCEPTED",
+  "versionCode": 5,
+  "versionName": "0.1.4"
+}
