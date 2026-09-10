@@ -78,7 +78,8 @@ fail() {
 activate_release_tool_test_overrides() {
   local names=(GF_GOOGLE_CONFIG GF_GF_COMMAND GF_GF_K8S_COMMAND
     GF_GF_RELEASE_COMMAND GF_RELEASE_ROOT GF_PLAY_STORE_MANIFEST
-    GF_RELEASE_AUTOMATION_CONFIG GF_ANDROID_RELEASE_POLICY)
+    GF_RELEASE_AUTOMATION_CONFIG GF_ANDROID_RELEASE_POLICY
+    GF_GOOGLE_TEST_RELEASE_STATE)
   local configured=() name sentinel sentinel_root expected
   for name in "${names[@]}"; do
     [[ -z "${!name:-}" ]] || configured+=("$name")
@@ -150,6 +151,9 @@ activate_release_tool_test_overrides() {
       "$GF_RELEASE_AUTOMATION_CONFIG" file
   [[ -z "${GF_ANDROID_RELEASE_POLICY:-}" ]] ||
     validate_test_override GF_ANDROID_RELEASE_POLICY "$GF_ANDROID_RELEASE_POLICY" file
+  [[ -z "${GF_GOOGLE_TEST_RELEASE_STATE:-}" ]] ||
+    validate_test_override GF_GOOGLE_TEST_RELEASE_STATE \
+      "$GF_GOOGLE_TEST_RELEASE_STATE" file
 
   config_file="${GF_GOOGLE_CONFIG:-$config_file}"
   gf_command="${GF_GF_COMMAND:-$gf_command}"
@@ -882,6 +886,15 @@ game_version_fields() {
   printf '%s\t%s\n' "$version_name" "$version_code"
 }
 
+release_state_file() {
+  local directory="$1" version_name="$2"
+  if [[ -n "${GF_GOOGLE_TEST_RELEASE_STATE:-}" ]]; then
+    printf '%s\n' "$GF_GOOGLE_TEST_RELEASE_STATE"
+  else
+    printf '%s\n' "$directory/docs/releases/$version_name/release-state.json"
+  fi
+}
+
 api_download() {
   local token="$1" url="$2" output="$3"
   if ! curl --fail-with-body --silent --show-error --location \
@@ -1200,7 +1213,7 @@ play_store_contract_binding_record() {
   game="$(basename "$directory")"
   package="$(publishable_package "$directory")"
   IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
-  state_file="$directory/docs/releases/$version_name/release-state.json"
+  state_file="$(release_state_file "$directory" "$version_name")"
   [[ ! -L "$state_file" && -f "$state_file" ]] ||
     fail "missing immutable release contract for Play listing: $state_file"
   [[ ! -L "$release_automation_config" && -f "$release_automation_config" ]] ||
@@ -1281,7 +1294,7 @@ play_store_data_safety_record() {
   game="$(basename "$directory")"
   package="$(publishable_package "$directory")"
   IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
-  state_file="$directory/docs/releases/$version_name/release-state.json"
+  state_file="$(release_state_file "$directory" "$version_name")"
   [[ ! -L "$state_file" && -f "$state_file" ]] ||
     fail "missing immutable release contract for Data Safety: $state_file"
   state_relative="${state_file#"$repo_root"/}"
@@ -1582,6 +1595,7 @@ play_store_repository_readiness() {
   local directory="$1" manifest="$2" icon feature data_safety data_safety_declaration screenshots
   local icon_record feature_record=null data_safety_record=null screenshot_records='[]'
   local api_missing='[]' console_missing='[]' privacy_policy path record content_rating console_automation
+  local version_name version_code state_file
   console_automation="$(jq -er '.publisherProfile.consoleAutomation' \
     "$release_automation_config")" || fail "release automation has no Console execution route"
   [[ "$console_automation" == authenticated_browser ]] ||
@@ -1625,8 +1639,11 @@ play_store_repository_readiness() {
   fi
   [[ -x "$gf_content_rating_command" ]] ||
     fail "missing read-only content-rating validator: $gf_content_rating_command"
+  IFS=$'\t' read -r version_name version_code < <(game_version_fields "$directory")
+  state_file="$(release_state_file "$directory" "$version_name")"
   content_rating="$("$gf_content_rating_command" validate "$(basename "$directory")" \
-    --manifest "$manifest")" || fail "content-rating repository validation failed"
+    --manifest "$manifest" --state "$state_file")" ||
+    fail "content-rating repository validation failed"
   console_missing="$(jq -cn --argjson current "$console_missing" \
     --argjson rating "$content_rating" '$current + $rating.missing')"
   jq -cn --argjson icon "$icon_record" --argjson feature "$feature_record" \

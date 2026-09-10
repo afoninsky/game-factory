@@ -23,8 +23,14 @@ adb_log="$temporary/adb.log"
 source_sha="1111111111111111111111111111111111111111111111111111111111111111"
 debug_certificate="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 expected_package="com.polarthread.one_flip_ahead"
-expected_version_name="0.1.2"
-expected_version_code=3
+expected_game_version="$(sed -n 's/^version:[[:space:]]*//p' \
+  "$repo_root/games/program-pulse/pubspec.yaml" | head -1)"
+[[ "$expected_game_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] || {
+  echo "FAIL: One Flip Ahead fixture has no semantic version and positive version code" >&2
+  exit 1
+}
+expected_version_name="${BASH_REMATCH[1]}"
+expected_version_code="${BASH_REMATCH[2]}"
 
 fail() {
   echo "FAIL: $*" >&2
@@ -468,11 +474,13 @@ grep -Fq "artifact: $artifact" <<<"$build_output"
 assert_no_adb_mutation
 artifact_sha="$(sha256sum "$artifact" | awk '{print $1}')"
 jq -e --arg source "$source_sha" --arg sha "$artifact_sha" \
-  --arg package "$expected_package" --arg cert "$debug_certificate" '
+  --arg package "$expected_package" --arg cert "$debug_certificate" \
+  --arg versionName "$expected_version_name" \
+  --argjson versionCode "$expected_version_code" '
     .kind == "games-factory-debug-apk-host-qualification" and
     .producer == "gf-device-host" and .sourceSha256 == $source and
     .artifactSha256 == $sha and .package == $package and
-    .versionName == "0.1.2" and .versionCode == 3 and
+    .versionName == $versionName and .versionCode == $versionCode and
     .debugSignerCertificateSha256 == $cert
   ' "$receipt" >/dev/null
 
@@ -545,7 +553,9 @@ handoff="$evidence_root/${handoff_relative#.gf/evidence/}"
   "$(sha256sum "$handoff" | awk '{print $1}')" == "$handoff_sha" ]] ||
   fail "device-review handoff is missing, mutable, or hash-mismatched"
 jq -e --arg artifactSha "$artifact_sha" --arg source "$source_sha" \
-  --arg package "$expected_package" --arg certificate "$debug_certificate" '
+  --arg package "$expected_package" --arg certificate "$debug_certificate" \
+  --arg versionName "$expected_version_name" \
+  --argjson versionCode "$expected_version_code" '
     .["$schema"] == "../../../../../../schemas/device-review-handoff.schema.json" and
     .schemaVersion == 1 and .kind == "games-factory-device-review-handoff" and
     .game == "program-pulse" and .device.label == "Test Pixel" and
@@ -554,7 +564,8 @@ jq -e --arg artifactSha "$artifact_sha" --arg source "$source_sha" \
     .device.model == "Test Pixel" and .device.apiLevel == 36 and
     .device.identityVerified == true and .artifact.sha256 == $artifactSha and
     .artifact.sourceSha256 == $source and .artifact.package == $package and
-    .artifact.versionName == "0.1.2" and .artifact.versionCode == 3 and
+    .artifact.versionName == $versionName and
+    .artifact.versionCode == $versionCode and
     .artifact.debugSignerCertificateSha256 == $certificate and
     .foregroundPackage == $package and .semanticMarker == "One Flip Ahead game ready" and
     .technicalSmokePassed == true and
@@ -729,9 +740,9 @@ jq -n --arg manifest "$handoff_relative" --arg manifestSha "$handoff_sha" \
          versionCode:$versionCode}}}
   ' > "$decision_draft"
 decision_sha="$(sha256sum "$decision_draft" | awk '{print $1}')"
-decision_relative="games/program-pulse/docs/releases/0.1.2/evidence/decisions/$decision_sha.json"
+decision_relative="games/program-pulse/docs/releases/$expected_version_name/evidence/decisions/$decision_sha.json"
 decision="$temporary/$decision_relative"
-state_relative="games/program-pulse/docs/releases/0.1.2/release-state.json"
+state_relative="games/program-pulse/docs/releases/$expected_version_name/release-state.json"
 release_state="$temporary/$state_relative"
 mkdir -p "$(dirname "$decision")"
 cp -- "$decision_draft" "$decision"
@@ -740,8 +751,10 @@ mkdir -p "$(dirname "$release_state")"
 # Verification alone is not authority to clear the guard. Until the exact
 # disposition receipt is present in the committed release state, consume fails
 # closed and leaves both the guard and its live-verification pointer intact.
-jq -S -n --arg package "$expected_package" '
-    {schemaVersion:2,game:"program-pulse",versionName:"0.1.2",versionCode:3,
+jq -S -n --arg package "$expected_package" \
+  --arg versionName "$expected_version_name" \
+  --argjson versionCode "$expected_version_code" '
+    {schemaVersion:2,game:"program-pulse",versionName:$versionName,versionCode:$versionCode,
      state:"PROTOTYPE_READY",automationContract:{active:false,package:$package},
      currentHumanDecision:null,candidate:null,
      evidence:{prototypeDisposition:null,candidateReview:null}}
@@ -762,8 +775,10 @@ bad_contract_json="$(jq -nc --arg package "$expected_package" \
   '{active:true,package:$package,authorizedThrough:"PRODUCTION",
     allowedTracks:["production"],allowedActions:["publish-production"]}')"
 jq -S -n --arg decision "$decision_relative" --arg decisionSha "$decision_sha" \
-  --argjson contract "$bad_contract_json" '
-    {schemaVersion:2,game:"program-pulse",versionName:"0.1.2",versionCode:3,
+  --argjson contract "$bad_contract_json" \
+  --arg versionName "$expected_version_name" \
+  --argjson versionCode "$expected_version_code" '
+    {schemaVersion:2,game:"program-pulse",versionName:$versionName,versionCode:$versionCode,
      state:"PROTOTYPE_ACCEPTED",currentHumanDecision:null,
      automationContract:$contract,candidate:null,
      evidence:{prototypeDisposition:{path:$decision,sha256:$decisionSha},
@@ -781,8 +796,10 @@ assert_fails 'does not bind the exact committed automation contract' \
 assert_no_adb_mutation
 
 jq -S -n --arg decision "$decision_relative" --arg decisionSha "$decision_sha" \
-  --argjson contract "$contract_json" '
-    {schemaVersion:2,game:"program-pulse",versionName:"0.1.2",versionCode:3,
+  --argjson contract "$contract_json" \
+  --arg versionName "$expected_version_name" \
+  --argjson versionCode "$expected_version_code" '
+    {schemaVersion:2,game:"program-pulse",versionName:$versionName,versionCode:$versionCode,
      state:"MVP_FROZEN",currentHumanDecision:null,
      automationContract:$contract,candidate:null,
      evidence:{prototypeDisposition:{path:$decision,sha256:$decisionSha},
@@ -800,8 +817,10 @@ assert_fails 'has not committed the exact prototype-accepted release state' \
 assert_no_adb_mutation
 
 jq -S -n --arg decision "$decision_relative" --arg decisionSha "$decision_sha" \
-  --argjson contract "$contract_json" '
-    {schemaVersion:2,game:"program-pulse",versionName:"0.1.2",versionCode:3,
+  --argjson contract "$contract_json" \
+  --arg versionName "$expected_version_name" \
+  --argjson versionCode "$expected_version_code" '
+    {schemaVersion:2,game:"program-pulse",versionName:$versionName,versionCode:$versionCode,
      state:"PROTOTYPE_ACCEPTED",currentHumanDecision:null,
      automationContract:$contract,candidate:null,
      evidence:{prototypeDisposition:{path:$decision,sha256:$decisionSha},

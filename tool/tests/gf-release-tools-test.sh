@@ -42,8 +42,17 @@ game_version="$(sed -n 's/^version:[[:space:]]*//p' \
   fail "One Flip Ahead fixture has no semantic version and positive version code"
 game_version_name="${BASH_REMATCH[1]}"
 game_version_code="${BASH_REMATCH[2]}"
-game_state="$repo_root/games/program-pulse/docs/releases/$game_version_name/release-state.json"
-[[ -f "$game_state" ]] || fail "One Flip Ahead fixture has no active release state"
+mapfile -t retained_game_states < <(
+  find "$repo_root/games/program-pulse/docs/releases" -mindepth 2 -maxdepth 2 \
+    -type f -name release-state.json -print | LC_ALL=C sort -V
+)
+((${#retained_game_states[@]} > 0)) ||
+  fail "One Flip Ahead fixture has no retained release state"
+game_state="$test_root/program-pulse-release-state.json"
+jq --arg versionName "$game_version_name" --argjson versionCode "$game_version_code" \
+  '.versionName=$versionName | .versionCode=$versionCode' \
+  "${retained_game_states[${#retained_game_states[@]} - 1]}" > "$game_state"
+export GF_GOOGLE_TEST_RELEASE_STATE="$game_state"
 
 assert_jq() {
   local input="$1" expression="$2" message="$3"
@@ -718,7 +727,8 @@ fi
 if grep -Fq 'edit-test:commit' "$request_log"; then
   fail "listing validate-only committed its temporary edit"
 fi
-grep -Fxq 'authorize program-pulse update_play_listing' "$authority_log" ||
+grep -Fxq "authorize program-pulse update_play_listing --plan $GF_RELEASE_PLAN" \
+  "$authority_log" ||
   fail "listing sync bypassed the committed release contract"
 
 : >"$request_log"
@@ -1025,7 +1035,8 @@ assert_fails "denied test-declaration authority" \
   GF_TEST_DENY_DATA_SAFETY_AUTHORITY=1 \
   "$repo_root/tool/gf-google" play listing sync program-pulse --commit \
   --confirm "$complete_confirmation"
-grep -Fxq 'authorize program-pulse update_play_listing' "$authority_log" ||
+grep -Fxq "authorize program-pulse update_play_listing --plan $GF_RELEASE_PLAN" \
+  "$authority_log" ||
   fail "listing authority was not checked before Data Safety authority"
 if [[ -s "$request_log" ]]; then
   fail "missing Data Safety authority allowed a Google edit or Data Safety mutation"
@@ -1054,7 +1065,7 @@ if grep -Fq '/dataSafety' "$request_log"; then
   fail "validate-only submitted Data Safety outside the disposable edit"
 fi
 grep -Fxq \
-  'authorize program-pulse submit_evidence_derived_test_declarations' \
+  "authorize program-pulse submit_evidence_derived_test_declarations --plan $GF_RELEASE_PLAN" \
   "$authority_log" ||
   fail "unsynchronized Data Safety was not separately contract-authorized"
 
