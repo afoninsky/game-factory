@@ -27,6 +27,7 @@ case "$*" in
     [[ "${GF_TEST_WRONG_REVISION:-false}" != true ]] || { echo wrong-requested-revision >&2; exit 1; }
     ;;
   'workflow transition test-game --status COMPLETED --outcome catalogue-published --evidence '* )
+    sleep "${GF_TEST_WORKFLOW_DELAY:-0}"
     journal="$root/.git/games-factory/workflows/test-game.json"
     spec="${9}"
     jq --arg sha "${spec##*:}" '.activeGoal.status="COMPLETED" |
@@ -221,7 +222,9 @@ mkdir -p "$fixture/.git/games-factory/workflows"
 goal_file="$fixture/.git/games-factory/workflows/test-game.json"
 printf '{"activeGoal":{"target":"catalogue-published","status":"ACTIVE","evidence":[]}}\n' >"$goal_file"
 : >"$fixture/.gf/calls"
-run_release >/dev/null
+completed="$(GF_TEST_WORKFLOW_DELAY=0.3 run_release)"
+jq -e '(.phaseTimings[] | select(.name=="workflow-completion") | .durationMs) >= 300 and
+  (.elapsedMs >= ([.phaseTimings[].durationMs] | add))' <<<"$completed" >/dev/null
 grep -q '^workflow transition ' "$fixture/.gf/calls"
 : >"$fixture/.gf/calls"
 run_release >/dev/null

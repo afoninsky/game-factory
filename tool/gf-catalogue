@@ -6,6 +6,11 @@ catalogue="$(command -v game-catalogue || true)"
 tmp=""
 journal=""
 started_ms="$(date +%s%3N)"
+if [[ "${GF_CATALOGUE_DIRENV_ACTIVE:-}" == 1 &&
+  "${GF_CATALOGUE_STARTED_MS:-}" =~ ^[0-9]{13}$ &&
+  "${GF_CATALOGUE_STARTED_MS}" -le "$started_ms" ]]; then
+  started_ms="$GF_CATALOGUE_STARTED_MS"
+fi
 lock_fd=""
 
 now_ms() { date +%s%3N; }
@@ -147,7 +152,7 @@ ensure_catalogue_environment() {
   fi
   cleanup
   tmp=""
-  GF_CATALOGUE_DIRENV_ACTIVE=1 exec direnv exec "$primary" "$0" "$@"
+  GF_CATALOGUE_DIRENV_ACTIVE=1 GF_CATALOGUE_STARTED_MS="$started_ms" exec direnv exec "$primary" "$0" "$@"
 }
 
 catalogue_readback_matches() {
@@ -440,6 +445,7 @@ publish_candidate() {
     atomic_json "$publication_receipt" <"$tmp/result.json"
   fi
   local common goal_file publication_sha
+  start="$(now_ms)"
   common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
   goal_file="$common/games-factory/workflows/$game.json"
   publication_sha="$(sha256sum "$publication_receipt" | awk '{print $1}')"
@@ -453,9 +459,18 @@ publish_candidate() {
       --evidence "catalogue-receipt:${publication_receipt#"$repo_root"/}:$publication_sha" \
       --json >"$tmp/workflow-completion.json" ||
       fail "catalogue publication verified but workflow completion failed; next: repair the reported goal binding and retry"
+    phase workflow-completion executed "$(( $(now_ms)-start ))" "catalogue goal bound to retained receipt"
+  else
+    phase workflow-completion reused "$(( $(now_ms)-start ))" "no outstanding catalogue goal transition"
   fi
+  journal_status completed ""
+  elapsed="$(( $(now_ms)-started_ms ))"
   if [[ "$json" == true ]]; then
-    jq . "$tmp/result.json"
+    jq --argjson elapsed "$elapsed" --slurpfile journal "$journal" '
+      .elapsedMs=$elapsed | .phaseTimings=$journal[0].phases |
+      .reusedPhases=[.phaseTimings[] | select(.outcome=="reused") | .name] |
+      .executedPhases=[.phaseTimings[] | select(.outcome=="executed") | .name]
+    ' "$tmp/result.json"
   else
     printf 'catalogue candidate published: %s %s+%s\nsource SHA-256: %s\nAAB SHA-256: %s\nrelease directory: %s\nelapsed: %sms\n'       "$game" "$version" "$code" "$source" "$aab_sha" "$dir" "$elapsed"
   fi
