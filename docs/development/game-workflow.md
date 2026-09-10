@@ -11,6 +11,11 @@ Normalize the material user request without credentials or unrelated transcript
 content, then begin the inferred outcome. The command stores that bounded
 summary and derives its exact hash:
 
+For catalogue publication, first use the
+[catalogue deployment route](../../.agents/skills/games-factory/references/catalogue-deployment.md).
+An unchanged eligible candidate goes directly to `catalogue publish-candidate`;
+a changed revision uses the explicit `catalogue-published` target below.
+
 ```bash
 ./tool/gf workflow begin <game> \
   --intent <create|improve|deliver> \
@@ -65,8 +70,10 @@ starting over. This includes `design-approved`, `web-feedback-ready`,
   --json
 ```
 
-A fresh `begin --intent deliver` fails closed when such an undelivered proved
-revision exists, pointing the agent to `extend`.
+A fresh `begin --intent deliver` fails closed when such an unchanged undelivered
+proved revision exists, pointing the agent to `extend`. A changed product
+fingerprint permits a new catalogue goal; reuse checks whose inputs still match.
+`extend` also accepts `--goal catalogue-published`.
 
 For a no-change goal backed by an existing canonical release state, do not
 fabricate a classification or call `workflow progress`. Publish or reuse the
@@ -77,7 +84,7 @@ request extends that same completed goal.
 
 `create` and `deliver` default to `closed-test-delivered`; `improve` defaults to
 `playable-verified`. Add
-`--goal <design-approved|web-feedback-ready|playable-verified|android-accepted|closed-test-delivered>`
+`--goal <design-approved|web-feedback-ready|playable-verified|android-accepted|closed-test-delivered|catalogue-published>`
 only to override that default. Repeat
 `--constraint '<material non-secret constraint>'` for the small set of limits
 that must survive another task. Never store credentials or personal data.
@@ -181,6 +188,12 @@ verification remain local. Only a delivery target, after verification, opens a
 monotonic release successor. Import a core approval without asking again via
 `./tool/gf release decision-import <game> --workflow-evidence <absolute-json>`.
 
+A `catalogue-published` update classified outside core-mechanic or
+release-contract, with no feedback-required facet, may progress directly from
+`IMPLEMENTED` to `VERIFIED` using a current passing verification receipt. Build
+its web artifact once, from the final immutable candidate alongside APK/AAB.
+This does not remove required feedback or initial release acceptance.
+
 Invalidate only the affected proof closure:
 
 ```bash
@@ -225,6 +238,13 @@ when canonical state already proves it and content-addressed evidence is
 attached. Play review or tester activity may still be pending after verified
 closed delivery. Audience availability is not part of delivery completion
 unless the user separately asks to monitor it.
+
+`catalogue-published` requires a `catalogue-receipt` proving the exact bound
+version, source, local artifact hashes, and eligible remote readback. The
+publisher records `CATALOGUE_PUBLISHED` and completes the goal automatically.
+Closed Play state alone cannot satisfy this target. An identical retry reads
+the catalogue again, reuses the immutable publication receipt, and repairs a
+missing or corrupt completion receipt without allocating or uploading again.
 
 ## Storage and safety
 

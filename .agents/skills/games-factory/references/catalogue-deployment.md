@@ -40,6 +40,12 @@ missing verification, successor allocation, and qualification. Retain an
 explicit device-review waiver through the supported supersede flag. A waiver
 records authority, not a new observation of player experience.
 
+For a bounded update with no required feedback, record passing verification
+directly after implementation. Do not build an intermediate preview solely to
+reach catalogue qualification; the final candidate supplies the web artifact.
+Use the status returned by each mutation to select the next action instead of
+immediately requesting the same status again.
+
 If an earlier delivery succeeded but local release state is still qualified,
 use `release reconcile-delivery <game>` to verify live delivery and retain the
 canonical baseline before allocating a successor. This is a read-only Play
