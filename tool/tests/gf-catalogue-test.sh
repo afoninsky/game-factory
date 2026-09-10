@@ -118,9 +118,12 @@ case "$*" in
     ;;
   publish*'--json')
     [[ "${GF_TEST_CATALOGUE_FAIL:-false}" != true ]] || exit 1
+    : >"$root/.gf/catalogue-present"
+    [[ "${GF_TEST_RESPONSE_LOST:-false}" != true ]] || exit 1
     printf '{"ok":true,"sourceSha256":"%s"}\n' "$source"
     ;;
   "show test-game $source --json")
+    [[ -f "$root/.gf/catalogue-present" ]] || exit 1
     aab="$(sha256sum "$dir/android-bundle/app-release.aab"|awk '{print $1}')"
     apk="$(sha256sum "$dir/android/app-debug.apk"|awk '{print $1}')"
     web="$(sha256sum "$dir/web/web-release.tar.gz"|awk '{print $1}')"
@@ -137,7 +140,9 @@ case "$*" in
           label:(if $published then "Published to Google Play" else "Publish to Google Play" end),reason:null},
         playArtifact:{sha256:$aab,packageName:"com.example.test",versionName:"1.2.3",
           versionCode:7,uploadCertificateSha256:$cert},
-        apk:{sha256:$apk},web:{sha256:$web}}}'
+        apk:{sha256:$apk},web:{sha256:$web}}} |
+        if env.GF_TEST_REMOTE_VERSION_DRIFT=="true" then
+          .release.playArtifact.versionName="9.9.9" else . end'
     ;;
   *) echo "unexpected catalogue call: $*" >&2; exit 2 ;;
 esac
@@ -182,6 +187,7 @@ jq -e '.ok and .catalogue.playEligible and .catalogue.publishToGooglePlayEnabled
 ! grep -Eq 'play-publication|google' "$fixture/.gf/catalogue-calls"
 
 # Warm path: no review, tests, signing, builds, runtime, or infrastructure probes.
+receipt_sha="$(sha256sum "$fixture/.gf/catalogue/test-game/$source_sha/publication.json")"
 : >"$fixture/.gf/calls"; : >"$fixture/.gf/catalogue-calls"
 warm_start="$(date +%s)"
 warm="$(run_release)"
@@ -191,6 +197,18 @@ jq -e '(.reusedPhases|index("signed-aab"))!=null and
   (.reusedPhases|index("debug-apk"))!=null and (.reusedPhases|index("web"))!=null and
   (.reusedPhases|index("runtime-16k"))!=null' <<<"$warm" >/dev/null
 ! grep -Eq '^(build|runner|signer|runtime-smoke-16k)' "$fixture/.gf/calls"
+! grep -Eq '^(publish|doctor)' "$fixture/.gf/catalogue-calls"
+[[ "$(sha256sum "$fixture/.gf/catalogue/test-game/$source_sha/publication.json")" == "$receipt_sha" ]]
+[[ "$(wc -l <"$fixture/.gf/catalogue-calls")" -eq 1 ]]
+jq -e '.ok and .sourceSha256=="'"$source_sha"'"' \
+  "$fixture/.gf/catalogue/test-game/$source_sha/publication.json" >/dev/null
+
+# A lost upload response resumes by remote identity, even without a completed journal.
+reset_case
+if GF_TEST_RESPONSE_LOST=true run_release >"$fixture/response-lost.out" 2>&1; then exit 1; fi
+: >"$fixture/.gf/catalogue-calls"
+run_release >/dev/null
+! grep -Eq '^publish' "$fixture/.gf/catalogue-calls"
 
 # A partial cold resume builds only the missing format. Existing AAB signing
 # and runtime proof are reused without probing signer/KVM infrastructure.
@@ -263,6 +281,42 @@ reset_case
 if GF_TEST_READBACK_BAD=true run_release >"$fixture/readback.out" 2>&1; then exit 1; fi
 grep -Fq 'readback lacks the exact Play-eligible build or enabled action' "$fixture/readback.out"
 grep -Fq 'next: inspect catalogue state' "$fixture/readback.out"
+
+# A previously completed journal never masks drift in remote artifact identity.
+reset_case
+run_release >/dev/null
+if GF_TEST_REMOTE_VERSION_DRIFT=true run_release >"$fixture/remote-drift.out" 2>&1; then exit 1; fi
+grep -Fq 'readback lacks the exact Play-eligible build' "$fixture/remote-drift.out"
+
+# The credential file stays opaque: direnv loads the primary repository even
+# when invoking a linked worktree, and already configured callers do not reexec.
+reset_case
+printf '.envrc\nlinked/\nbin/direnv\n' >>"$fixture/.git/info/exclude"
+printf '# opaque test environment\n' >"$fixture/.envrc"
+cat >"$fixture/bin/direnv" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == exec && "$2" == "$GF_CATALOGUE_TEST_ROOT" ]]
+printf 'loaded-primary\n' >>"$GF_CATALOGUE_TEST_ROOT/.gf/environment-calls"
+shift 2
+export CATALOGUE_URL=https://catalogue.invalid CATALOGUE_TOKEN=fixture-only
+exec "$@"
+EOF
+chmod +x "$fixture/bin/direnv"
+if env -u CATALOGUE_URL -u CATALOGUE_TOKEN PATH="$fixture/bin:$PATH" \
+  GF_CATALOGUE_TEST_ROOT="$fixture" GF_TEST_WRONG_REVISION=true \
+  "$fixture/tool/gf-catalogue" publish-candidate test-game --json \
+  >"$fixture/environment-blocked.out" 2>&1; then exit 1; fi
+[[ ! -e "$fixture/.gf/environment-calls" ]]
+git -C "$fixture" worktree add --quiet --detach "$fixture/linked" HEAD
+cp "$repo_root/tool/gf-catalogue" "$fixture/linked/tool/gf-catalogue"
+if env -u CATALOGUE_URL -u CATALOGUE_TOKEN PATH="$fixture/bin:$PATH" \
+  GF_CATALOGUE_TEST_ROOT="$fixture" GF_TEST_CATALOGUE_DOCTOR_FAIL=true \
+  "$fixture/linked/tool/gf-catalogue" publish-candidate test-game --json \
+  >"$fixture/environment.out" 2>&1; then exit 1; fi
+[[ "$(<"$fixture/.gf/environment-calls")" == loaded-primary ]]
+! grep -Fq fixture-only "$fixture/environment.out"
+rm "$fixture/.envrc"
 
 # A matching completed Play publication is a stronger terminal readback than
 # an enabled action and must make retries idempotently succeed.
