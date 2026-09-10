@@ -6,11 +6,12 @@ release_tool="$repo_root/tool/gf-release"
 focus=all
 if [[ $# -gt 0 ]]; then
   [[ $# -eq 2 && "$1" == --focus ]] || {
-    echo 'Usage: gf-release-test.sh [--focus receipt-reuse|delegated-authority]' >&2
+    echo 'Usage: gf-release-test.sh [--focus receipt-reuse|delegated-authority|catalogue-fast-path]' >&2
     exit 2
   }
   focus="$2"
-  [[ "$focus" == receipt-reuse || "$focus" == delegated-authority ]] || {
+  [[ "$focus" == receipt-reuse || "$focus" == delegated-authority ||
+    "$focus" == catalogue-fast-path ]] || {
     echo "unknown release-test focus: $focus" >&2
     exit 2
   }
@@ -1082,6 +1083,26 @@ run_release_with_external_doctor() {
 
 : > "$fixture/.gf/gf-calls.log"
 : > "$fixture/.gf/knowledge-calls.log"
+
+# Catalogue publication consumes an exact already-reviewed candidate without
+# invoking a new review or any Play-facing command. Product drift still fails
+# before snapshot, signer, runner, or Play-facing work.
+catalogue_status="$(run_release catalogue-status test-game --json)"
+jq -e '.ok==true and .state=="MVP_FROZEN" and
+  .approval.ownerAccepted==true and .approval.productSourceUnchanged==true and
+  .playAccessed==false' <<<"$catalogue_status" >/dev/null ||
+  fail 'catalogue status did not accept the unchanged owner-approved source'
+catalogue_product="$fixture/games/test-game/lib/reviewed-loop.dart"
+cp -- "$catalogue_product" "$fixture/.gf/catalogue-product.backup"
+printf '\nchanged after owner GO\n' >>"$catalogue_product"
+assert_fails 'accepted prototype lacks a current independent agent-review receipt' \
+  run_release catalogue-status test-game --json
+mv -f -- "$fixture/.gf/catalogue-product.backup" "$catalogue_product"
+if [[ "$focus" == catalogue-fast-path ]]; then
+  printf 'gf release catalogue fast-path tests passed\n'
+  exit 0
+fi
+
 if [[ "$focus" == receipt-reuse ]]; then
   run_release status test-game --json >/dev/null
   mkdir -p "$fixture/games/test-game/docs/evidence/workflow/focused-goal"

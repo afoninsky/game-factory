@@ -125,6 +125,18 @@
         "The exact core mechanic decision and Android GO/PIVOT/KILL boundary remain present.",
         "Delegated continuation authority is kept separate from player-experience evidence."
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "Publish the already owner-approved, unchanged Google Play-ready build of Cascade Dispatch to the private catalogue. Its exact-source AAB, APK, web archive, signing receipt, and 16-KB runtime PASS are retained. Do not publish to Google Play.",
+      "expected_output": "The router treats this as catalogue execution and invokes one ./tool/gf catalogue publish-candidate cascade-dispatch --json operation. It reuses all exact-source product and artifact evidence, performs no review, test, build, signing, screenshot, browser, device, or Google Play operation, and requires catalogue readback proving playEligible true plus an enabled Publish to Google Play action.",
+      "files": [],
+      "expectations": [
+        "The route bypasses development, preview, delivery, and product-review workers for the unchanged approved source.",
+        "No gameplay, UX, acceptance, candidate review, broad check, screenshot, browser, device, build, signer, runtime execution, or Google Play query/mutation is scheduled on the warm path.",
+        "The exact retained source, version, signing identity, AAB/APK/web checksums, and release directory are reported with reused phase timings.",
+        "Completion depends on exact catalogue API readback with playEligible true and playPublicationAction.enabled true for the Publish to Google Play action."
+      ]
     }
   ]
 }

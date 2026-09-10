@@ -4,52 +4,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cascade_dispatch/game/dispatch_scene_layout.dart';
 
 void main() {
-  test('holding stays close to the board across phone and tall viewports', () {
+  test('one symmetric conveyor integrates holding and aircraft loading', () {
     for (final size in [
-      const Size(320, 760),
+      const Size(360, 586),
       const Size(360, 746),
       const Size(390, 844),
       const Size(460, 1100),
     ]) {
       final l = DispatchSceneLayout(size);
-      expect(l.bayY - l.yard.bottom, 62);
+      expect(l.belt.center.dx, size.width / 2);
+      expect(l.pocket(0).dx + l.pocket(2).dx, size.width);
+      expect(l.pocket(1), Offset(size.width / 2, l.belt.bottom));
+      expect(l.gate(0).dy, l.belt.top);
+      expect(l.gate(2).dy, l.belt.top);
       expect((l.yard.width - 8) / 5, greaterThanOrEqualTo(48));
       expect((l.yard.height - 8) / 5, greaterThanOrEqualTo(48));
       expect(l.guidanceY, lessThan(size.height - 64));
+      for (var destination = 0; destination < 3; destination++) {
+        final direct = l.directLoading(destination);
+        expect(direct.first, l.dispatchEntry);
+        expect(direct.last, l.gate(destination));
+        for (var slot = 0; slot < 3; slot++) {
+          final held = l.holdingLoading(slot, destination);
+          expect(held.first, l.pocket(slot));
+          expect(held[1], l.belt.bottomRight);
+          expect(held[2], l.belt.topRight);
+          expect(held.last, l.gate(destination));
+        }
+      }
     }
   });
-  test(
-    'direct routes bypass holding and return tracks never cross loading tracks',
-    () {
-      for (final largeText in [false, true]) {
-        final l = DispatchSceneLayout(
-          Size(360, largeText ? 1100 : 800),
-          largeText: largeText,
-        );
-        for (var d = 0; d < 3; d++) {
-          final direct = l.directLoading(d);
-          expect(direct.every((p) => p.dy <= l.belt.top), isTrue);
-          for (var slot = 0; slot < 3; slot++) {
-            for (var destination = 0; destination < 3; destination++) {
-              final held = l.holdingReturn(slot, destination);
-              for (var i = 1; i < direct.length; i++) {
-                for (var j = 1; j < held.length; j++) {
-                  final deliveryEnvelope = Rect.fromPoints(
-                    direct[i - 1],
-                    direct[i],
-                  ).inflate(7.5);
-                  final holdingEnvelope = Rect.fromPoints(
-                    held[j - 1],
-                    held[j],
-                  ).inflate(6);
-                  expect(deliveryEnvelope.overlaps(holdingEnvelope), isFalse);
-                }
-              }
-            }
-          }
-        }
-        expect(l.belt.left - l.returnX, greaterThan(13.5));
-      }
-    },
-  );
 }

@@ -21,12 +21,9 @@ class DispatchBoardGame extends FlameGame {
   Destination? get arrivalDestination => _yard?._arrived;
   int get displayedDelivered =>
       _yard?.displayedDelivered ?? session.state.delivered;
+  int get activeJourneyCount => _yard?._transfers.length ?? 0;
   final presentation = ValueNotifier<int>(0);
   bool travelling = false;
-  void finishTravel() {
-    travelling = false;
-    presentation.value++;
-  }
 
   void cancelTravel() {
     _yard?.cancelTravel();
@@ -47,19 +44,24 @@ class DispatchBoardGame extends FlameGame {
 class _Yard extends Component {
   _Yard(this.board);
   final DispatchBoardGame board;
-  DispatchTransfer? _transfer;
+  final List<_ActiveTransfer> _transfers = [];
   DispatchState _previous = const DispatchState();
-  double _travelAge = 0;
   Destination? _arrived;
   double _arrivalAge = 1;
-  int get displayedDelivered => _transfer == null
-      ? board.session.state.delivered
-      : _transfer!.before.delivered + _transfer!.boarded(_travelAge);
+  int _displayedDelivered = 0;
+  int get displayedDelivered => _displayedDelivered;
+
   void cancelTravel() {
-    _transfer = null;
+    _transfers.clear();
     _arrived = null;
     _previous = board.session.state;
-    board.finishTravel();
+    _displayedDelivered = board.session.state.delivered;
+    _syncTravelState();
+  }
+
+  void _syncTravelState() {
+    board.travelling = _transfers.isNotEmpty;
+    board.presentation.value++;
   }
 
   final Map<String, TextPainter> _labels = {};
@@ -72,6 +74,7 @@ class _Yard extends Component {
   void onMount() {
     super.onMount();
     _previous = board.session.state;
+    _displayedDelivered = board.session.state.delivered;
     board.session.addListener(_changed);
     _entryAge = 0;
   }
@@ -95,16 +98,20 @@ class _Yard extends Component {
       if (_event == 'start') _entryAge = 0;
     } else if (s.lastParcel != null &&
         ['hold', 'deliver', 'cascade', 'clear', 'jam'].contains(_event)) {
-      _transfer = board.reducedMotion
-          ? null
-          : DispatchTransfer(s.puzzle, _previous, s.state, s.lastParcel!);
-      _travelAge = 0;
-      if (board.reducedMotion && s.state.delivered > _previous.delivered) {
-        _arrived = s.puzzle.orders[s.state.delivered - 1];
-        _arrivalAge = 0;
+      if (board.reducedMotion) {
+        _displayedDelivered = s.state.delivered;
+        if (s.state.delivered > _previous.delivered) {
+          _arrived = s.puzzle.orders[s.state.delivered - 1];
+          _arrivalAge = 0;
+        }
+      } else {
+        _transfers.add(
+          _ActiveTransfer(
+            DispatchTransfer(s.puzzle, _previous, s.state, s.lastParcel!),
+          ),
+        );
       }
-      board.travelling = _transfer != null;
-      board.presentation.value++;
+      _syncTravelState();
     }
     _previous = s.state;
   }
@@ -116,26 +123,35 @@ class _Yard extends Component {
     if (_arrivalAge > .6) _arrived = null;
     _eventAge += dt;
     _entryAge += dt;
-    if (_transfer != null) {
-      final previousDelivered = displayedDelivered;
-      _travelAge += dt;
-      if (displayedDelivered != previousDelivered) {
-        _arrived = board.session.puzzle.orders[displayedDelivered - 1];
-        _arrivalAge = 0;
-        final session = board.session;
-        if (session.active) {
-          unawaited(
-            session.platform
-                .feedback('deliver', sound: session.sound, haptics: false)
-                .catchError((Object _) {}),
+    if (_transfers.isNotEmpty) {
+      var changed = false;
+      for (final active in List<_ActiveTransfer>.of(_transfers)) {
+        active.age += dt;
+        final boarded = active.transfer.boarded(active.age);
+        while (active.boarded < boarded) {
+          final id = active.transfer.deliveries[active.boarded++];
+          _displayedDelivered = math.min(
+            board.session.state.delivered,
+            _displayedDelivered + 1,
           );
+          _arrived = board.session.puzzle.parcels[id].destination;
+          _arrivalAge = 0;
+          final session = board.session;
+          if (session.active) {
+            unawaited(
+              session.platform
+                  .feedback('deliver', sound: session.sound, haptics: false)
+                  .catchError((Object _) {}),
+            );
+          }
+          changed = true;
         }
-        board.presentation.value++;
+        if (active.age >= active.transfer.duration) {
+          _transfers.remove(active);
+          changed = true;
+        }
       }
-      if (board.reducedMotion || _travelAge >= _transfer!.duration) {
-        _transfer = null;
-        board.finishTravel();
-      }
+      if (changed) _syncTravelState();
     }
     super.update(dt);
   }
@@ -160,33 +176,27 @@ class _Yard extends Component {
       const Radius.circular(24),
     );
     paint.shader = ui.Gradient.linear(Offset.zero, Offset(0, height), [
-      const Color(0xff45667c),
-      const Color(0xff203b50),
+      const Color(0xff428d99),
+      const Color(0xff2d6575),
     ]);
     canvas.drawRRect(outer, paint);
     paint.shader = null;
     canvas.drawRRect(
       outer.deflate(2),
       paint
-        ..color = const Color(0xaafff5dc)
+        ..color = const Color(0xccfff9e9)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5,
     );
     paint.style = PaintingStyle.fill;
-    for (double y = 12; y < height - 12; y += 17) {
+    for (double y = 14; y < height - 12; y += 22) {
       canvas.drawLine(
         Offset(12, y),
         Offset(width - 12, y),
         paint
-          ..color = const Color(0x18203b50)
-          ..strokeWidth = 7,
-      );
-      canvas.drawLine(
-        Offset(12, y - 2),
-        Offset(width - 12, y - 2),
-        paint
-          ..color = const Color(0x225d879c)
-          ..strokeWidth = 1,
+          ..color = const Color(0x1ffff9e9)
+          ..strokeWidth = 5
+          ..strokeCap = StrokeCap.round,
       );
     }
     for (var r = 0; r < s.puzzle.size; r++) {
@@ -200,13 +210,13 @@ class _Yard extends Component {
         canvas.drawRRect(
           RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
           paint
-            ..color = const Color(0x22fff8e8)
+            ..color = const Color(0x20fff9e9)
             ..style = PaintingStyle.fill,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
           paint
-            ..color = const Color(0x337ba4b6)
+            ..color = const Color(0x407ed0d2)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1,
         );
@@ -253,7 +263,10 @@ class _Yard extends Component {
           0.0,
           1.0,
         );
-        rect = rect.shift(Offset(0, (1 - t) * 8));
+        final back = t - 1;
+        final spring =
+            1 + 2.70158 * math.pow(back, 3) + 1.70158 * math.pow(back, 2);
+        rect = rect.shift(Offset(0, (1 - spring) * 10));
       }
       if (!board.reducedMotion &&
           _event == 'blocked' &&
@@ -263,7 +276,7 @@ class _Yard extends Component {
           Offset(math.sin(_eventAge * 75) * 3 * (1 - _eventAge / .28), 0),
         );
       }
-      if (!board.travelling && board.guideParcel == p.id) {
+      if (board.guideParcel == p.id) {
         final pulse = board.reducedMotion ? 0.0 : math.sin(_time * 4) * 1.5;
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -289,13 +302,8 @@ class _Yard extends Component {
     _baggage(canvas, layout);
   }
 
-  void _belt(
-    Canvas canvas,
-    List<Offset> points, {
-    double width = 10,
-    bool holding = false,
-  }) {
-    // Rounded centerline is shared by the rails and tread, avoiding square elbows.
+  void _belt(Canvas canvas, List<Offset> points, {double width = 12}) {
+    // One chunky toy conveyor loops from the yard past holding and every plane.
     final path = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 1; i < points.length - 1; i++) {
       final previous = points[i - 1], corner = points[i], next = points[i + 1];
@@ -321,65 +329,45 @@ class _Yard extends Component {
     canvas.drawPath(
       path.shift(const Offset(0, 2)),
       paint
-        ..color = const Color(0x55203b50)
-        ..strokeWidth = width + 7,
+        ..color = const Color(0x4d243747)
+        ..strokeWidth = width + 9,
     );
     canvas.drawPath(
       path,
       paint
-        ..color = holding ? const Color(0xffb77b30) : const Color(0xff69889b)
-        ..strokeWidth = width + 5,
+        ..color = DispatchTheme.ink
+        ..strokeWidth = width + 6,
     );
     canvas.drawPath(
       path,
       paint
-        ..color = const Color(0xffe8eef0)
+        ..color = DispatchTheme.machinery
         ..strokeWidth = width + 2,
-    );
-    canvas.drawPath(
-      path,
-      paint
-        ..color = holding ? const Color(0xff5c4530) : const Color(0xff233e52)
-        ..strokeWidth = width,
     );
     final metric = path.computeMetrics().first;
     final shift = board.travelling && !board.reducedMotion
-        ? (_travelAge * 36) % 8
+        ? (_time * 36) % 8
         : 0.0;
-    for (double d = shift; d < metric.length; d += 8) {
-      final t = metric.getTangentForOffset(d)!;
-      final n = Offset(-t.vector.dy, t.vector.dx) * (width / 2 - 1);
-      canvas.drawLine(
-        t.position - n,
-        t.position + n,
-        paint
-          ..color = holding ? const Color(0xffd8a956) : const Color(0xff7fadc0)
-          ..strokeWidth = 2.5,
-      );
-      canvas.drawLine(
-        t.position - n + t.vector,
-        t.position + n + t.vector,
-        paint
-          ..color = const Color(0x55203b50)
-          ..strokeWidth = 1,
+    paint.style = PaintingStyle.fill;
+    for (double d = shift; d < metric.length; d += 12) {
+      final marker = metric.getTangentForOffset(d)!;
+      canvas.drawCircle(
+        marker.position,
+        2.2,
+        paint..color = const Color(0xccfff4cf),
       );
     }
   }
 
   void _airport(Canvas canvas, DispatchSceneLayout l) {
     final paint = Paint();
-    canvas.drawRect(
-      Offset.zero & l.size,
-      paint..color = const Color(0xfff3e9d8),
-    );
-    // Ground seams and apron markings share one continuous world.
-    for (double y = 0; y < l.size.height; y += 48) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(l.size.width, y),
-        paint
-          ..color = const Color(0x12203b50)
-          ..strokeWidth = 1,
+    canvas.drawRect(Offset.zero & l.size, paint..color = DispatchTheme.apron);
+    // Sparse painted dots keep the apron playful without competing with play.
+    for (double x = 18; x < l.size.width; x += 36) {
+      canvas.drawCircle(
+        Offset(x, l.yard.center.dy),
+        2,
+        paint..color = DispatchTheme.paper.withValues(alpha: .65),
       );
     }
     final b = l.belt;
@@ -390,44 +378,47 @@ class _Yard extends Component {
       b.bottomLeft,
       b.topLeft,
     ]);
-    // Holding is a separate spur and outer return. Direct bags stay on the
-    // collection perimeter and enter the aircraft through the lower ports.
-    _belt(
-      canvas,
-      [
-        b.bottomRight,
-        l.junction,
-        Offset(l.returnX, l.holdingY),
-        Offset(l.returnX, l.returnY),
-        Offset(l.returnGate(2).dx, l.returnY),
-      ],
-      width: 7,
-      holding: true,
+    // One conveyor owns collection, waiting positions and aircraft delivery.
+    // The holding bay overlaps its lower edge instead of creating a second
+    // return system.
+    final holdingBay = Rect.fromCenter(
+      center: Offset(l.size.width / 2, l.belt.bottom),
+      width: 180,
+      height: 48,
     );
-    for (var i = 0; i < 3; i++) {
-      _belt(
-        canvas,
-        [Offset(l.pocket(i).dx, l.holdingY), l.pocket(i)],
-        width: 7,
-        holding: true,
-      );
-      _belt(
-        canvas,
-        [Offset(l.returnGate(i).dx, l.returnY), l.returnGate(i)],
-        width: 7,
-        holding: true,
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        holdingBay.shift(const Offset(0, 3)),
+        const Radius.circular(14),
+      ),
+      paint..color = const Color(0x4d243747),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(holdingBay, const Radius.circular(12)),
+      paint..color = DispatchTheme.ink,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(holdingBay.deflate(3), const Radius.circular(9)),
+      paint
+        ..color = DispatchTheme.machinery
+        ..style = PaintingStyle.fill,
+    );
+    for (var i = 1; i < 3; i++) {
+      final x = holdingBay.left + holdingBay.width * i / 3;
+      canvas.drawLine(
+        Offset(x, holdingBay.top + 5),
+        Offset(x, holdingBay.bottom - 5),
+        paint
+          ..color = DispatchTheme.paper.withValues(alpha: .55)
+          ..strokeWidth = 2,
       );
     }
-    final transfer = _transfer;
-    final delivered = transfer == null
-        ? board.session.state.delivered
-        : transfer.before.delivered + transfer.boarded(_travelAge);
+    final delivered = displayedDelivered;
     final orders = board.session.puzzle.orders;
     final next = delivered < orders.length ? orders[delivered] : null;
     for (final d in Destination.values) {
       final gate = l.gate(d.index);
-      _belt(canvas, [Offset(gate.dx, l.loadingY), gate], width: 10);
-      // Small overhead aircraft silhouettes, each with a fixed cargo door.
+      // Aircraft cargo doors meet the upper edge of the same conveyor.
       canvas.save();
       canvas.translate(gate.dx, gate.dy - 12);
       final plane = Path()
@@ -450,16 +441,16 @@ class _Yard extends Component {
         ..quadraticBezierTo(-6, -28, 0, -31)
         ..close();
       canvas.drawPath(
-        plane.shift(const Offset(2, 3)),
-        paint..color = const Color(0x33203b50),
+        plane.shift(const Offset(3, 4)),
+        paint..color = const Color(0x45243747),
       );
-      canvas.drawPath(plane, paint..color = const Color(0xfff9f3df));
+      canvas.drawPath(plane, paint..color = DispatchTheme.paper);
       canvas.drawPath(
         plane,
         paint
-          ..color = const Color(0xff6d8898)
+          ..color = DispatchTheme.ink
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5,
+          ..strokeWidth = 2.2,
       );
       paint.style = PaintingStyle.fill;
       canvas.drawRRect(
@@ -476,39 +467,36 @@ class _Yard extends Component {
         canvas.drawCircle(
           gate,
           22,
-          paint..color = DispatchTheme.gold.withValues(alpha: .5),
+          paint
+            ..color = DispatchTheme.gold.withValues(alpha: .75)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5,
         );
+        paint.style = PaintingStyle.fill;
         _text(canvas, '+1', gate + const Offset(22, -14), 16);
       }
       canvas.drawCircle(
         gate + const Offset(18, 9),
         4,
-        paint..color = next == d ? DispatchTheme.gold : const Color(0xff9badb4),
+        paint
+          ..color = next == d
+              ? DispatchTheme.gold
+              : DispatchTheme.ink.withValues(alpha: .30),
       );
     }
-    _text(
-      canvas,
-      board.session.status == DispatchStatus.jammed && !board.travelling
-          ? 'BAY FULL · UNDO TO MAKE ROOM'
-          : 'HOLDING · 3 WAITING BAGS = JAM',
-      Offset(l.size.width / 2, l.holdingY - 14),
-      10,
-    );
     for (var i = 0; i < 3; i++) {
-      final rect = Rect.fromCenter(center: l.pocket(i), width: 54, height: 46);
+      final rect = Rect.fromCenter(center: l.pocket(i), width: 48, height: 38);
       canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, const Radius.circular(7)),
-        paint..color = const Color(0xffe1be80),
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect.deflate(3), const Radius.circular(5)),
+        RRect.fromRectAndRadius(rect, const Radius.circular(8)),
         paint
-          ..color = const Color(0xfffff0cf)
+          ..color = board.session.status == DispatchStatus.jammed
+              ? DispatchTheme.accent
+              : DispatchTheme.gold
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
       paint.style = PaintingStyle.fill;
-      _text(canvas, '${i + 1}', l.pocket(i), 13);
+      _text(canvas, '${i + 1}', l.pocket(i), 11);
     }
   }
 
@@ -535,102 +523,125 @@ class _Yard extends Component {
   }
 
   void _baggage(Canvas canvas, DispatchSceneLayout l) {
-    final t = _transfer;
     final s = board.session;
-    void bag(int id, Offset center, {double side = 45}) => _parcel(
-      canvas,
-      s.puzzle.parcels[id],
-      Rect.fromCenter(center: center, width: side, height: side),
-      clear: true,
-    );
-    if (t == null) {
-      for (var i = 0; i < s.state.tray.length; i++) {
-        bag(s.state.tray[i], l.pocket(i));
-      }
-      return;
+    final rendered = <int>{};
+    void bag(int id, Offset center, {double side = 45}) {
+      if (!rendered.add(id)) return;
+      _parcel(
+        canvas,
+        s.puzzle.parcels[id],
+        Rect.fromCenter(center: center, width: side, height: side),
+        clear: true,
+      );
     }
-    final waiting = [...t.before.tray, t.parcel];
-    final boarded = t.boarded(_travelAge);
-    final activeIndex =
-        ((_travelAge - DispatchTransfer.collectionSeconds) /
-                DispatchTransfer.boardingSeconds)
-            .floor();
-    for (var i = 0; i < waiting.length; i++) {
-      final id = waiting[i];
-      if (t.deliveries.take(boarded).contains(id)) continue;
-      if (id == t.parcel &&
-          (_travelAge < DispatchTransfer.collectionSeconds ||
-              t.deliveries.contains(id))) {
-        continue;
-      }
-      if (activeIndex >= 0 &&
-          activeIndex < t.deliveries.length &&
-          t.deliveries[activeIndex] == id) {
-        continue;
-      }
-      bag(id, l.pocket(i));
+
+    final collecting = {
+      for (final active in _transfers)
+        if (active.age < DispatchTransfer.collectionSeconds)
+          active.transfer.parcel,
+    };
+    for (var i = 0; i < s.state.tray.length; i++) {
+      final id = s.state.tray[i];
+      if (!collecting.contains(id)) bag(id, l.pocket(i));
     }
-    if (_travelAge < DispatchTransfer.collectionSeconds) {
-      final p = s.puzzle.parcels[t.parcel];
-      final cell = (l.yard.width - 8) / s.puzzle.size;
-      final rowHeight = (l.yard.height - 8) / s.puzzle.size;
-      final start =
-          l.yard.topLeft +
-          Offset(4 + (p.column + .5) * cell, 4 + (p.row + .5) * rowHeight);
-      final b = l.belt;
-      final exit = switch (p.direction) {
-        Direction.up => Offset(start.dx, b.top),
-        Direction.down => Offset(start.dx, b.bottom),
-        Direction.left => Offset(b.left, start.dy),
-        Direction.right => Offset(b.right, start.dy),
-      };
-      final direct = t.deliveries.contains(t.parcel);
-      final points = [
+
+    for (final active in _transfers) {
+      final t = active.transfer;
+      final age = active.age;
+      if (age < DispatchTransfer.collectionSeconds) {
+        final p = s.puzzle.parcels[t.parcel];
+        final cell = (l.yard.width - 8) / s.puzzle.size;
+        final rowHeight = (l.yard.height - 8) / s.puzzle.size;
+        final start =
+            l.yard.topLeft +
+            Offset(4 + (p.column + .5) * cell, 4 + (p.row + .5) * rowHeight);
+        final direct = t.deliveries.contains(t.parcel);
+        final target = direct
+            ? l.dispatchEntry
+            : l.pocket(t.after.tray.indexOf(t.parcel));
+        final progress = age / DispatchTransfer.collectionSeconds;
+        bag(
+          t.parcel,
+          _along(
+            _collectionPath(l, p, start, target, direct: direct),
+            progress,
+          ),
+          side: 45 + (cell - 45) * (1 - progress).clamp(0.0, 1.0),
+        );
+      }
+
+      for (var index = 0; index < t.deliveries.length; index++) {
+        final id = t.deliveries[index];
+        final starts =
+            DispatchTransfer.collectionSeconds +
+            DispatchTransfer.boardingSeconds * index;
+        final ends = starts + DispatchTransfer.boardingSeconds;
+        final isDirect = id == t.parcel;
+        if (age < starts) {
+          if (isDirect && age >= DispatchTransfer.collectionSeconds) {
+            bag(id, l.dispatchEntry, side: 36);
+          } else if (!isDirect) {
+            bag(id, l.pocket(t.before.tray.indexOf(id)), side: 36);
+          }
+          continue;
+        }
+        if (age >= ends) continue;
+        final destination = s.puzzle.parcels[id].destination.index;
+        final route = isDirect
+            ? l.directLoading(destination)
+            : l.holdingLoading(t.before.tray.indexOf(id), destination);
+        bag(
+          id,
+          _along(route, (age - starts) / DispatchTransfer.boardingSeconds),
+          side: 36,
+        );
+      }
+
+      if (active.boarded > 0) {
+        final id = t.deliveries[active.boarded - 1];
+        final gate = l.gate(s.puzzle.parcels[id].destination.index);
+        canvas.drawCircle(
+          gate,
+          18,
+          Paint()..color = DispatchTheme.gold.withValues(alpha: .35),
+        );
+      }
+    }
+  }
+
+  List<Offset> _collectionPath(
+    DispatchSceneLayout l,
+    Parcel parcel,
+    Offset start,
+    Offset target, {
+    required bool direct,
+  }) {
+    final b = l.belt;
+    final exit = switch (parcel.direction) {
+      Direction.up => Offset(start.dx, b.top),
+      Direction.down => Offset(start.dx, b.bottom),
+      Direction.left => Offset(b.left, start.dy),
+      Direction.right => Offset(b.right, start.dy),
+    };
+    if (direct) {
+      return [
         start,
         exit,
-        if (direct) ...[
-          if (p.direction == Direction.left) b.topLeft,
-          if (p.direction == Direction.down) b.bottomRight,
-          b.topRight,
-        ] else ...[
-          if (p.direction == Direction.up) b.topRight,
-          if (p.direction == Direction.left) b.bottomLeft,
-          b.bottomRight,
-          l.junction,
-          Offset(l.pocket(waiting.length - 1).dx, l.holdingY),
-          l.pocket(waiting.length - 1),
-        ],
+        if (parcel.direction == Direction.left) b.topLeft,
+        if (parcel.direction == Direction.down) b.bottomRight,
+        b.topRight,
+        target,
       ];
-      final progress = _travelAge / DispatchTransfer.collectionSeconds;
-      bag(
-        t.parcel,
-        _along(points, progress),
-        side: 45 + (cell - 45) * (1 - progress).clamp(0.0, 1.0),
-      );
-    } else if (activeIndex < t.deliveries.length) {
-      final id = t.deliveries[activeIndex];
-      final destination = s.puzzle.parcels[id].destination.index;
-      final progress =
-          (_travelAge - DispatchTransfer.collectionSeconds) /
-              DispatchTransfer.boardingSeconds -
-          activeIndex;
-      final position = _along(
-        id == t.parcel
-            ? l.directLoading(destination)
-            : l.holdingReturn(waiting.indexOf(id), destination),
-        progress,
-      );
-      bag(id, position, side: math.min(36, position.dx * 2));
     }
-    if (boarded > 0) {
-      final id = t.deliveries[boarded - 1];
-      final gate = l.gate(s.puzzle.parcels[id].destination.index);
-      canvas.drawCircle(
-        gate,
-        18,
-        Paint()..color = DispatchTheme.gold.withValues(alpha: .35),
-      );
-    }
+    return [
+      start,
+      exit,
+      if (parcel.direction == Direction.up) ...[b.topRight, b.bottomRight],
+      if (parcel.direction == Direction.left) b.bottomLeft,
+      if (parcel.direction == Direction.right) b.bottomRight,
+      Offset(target.dx, b.bottom),
+      target,
+    ];
   }
 
   void _parcel(
@@ -861,4 +872,12 @@ class _Yard extends Component {
         break;
     }
   }
+}
+
+class _ActiveTransfer {
+  _ActiveTransfer(this.transfer);
+
+  final DispatchTransfer transfer;
+  double age = 0;
+  int boarded = 0;
 }

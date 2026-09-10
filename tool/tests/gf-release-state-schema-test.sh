@@ -12,6 +12,20 @@ fail() {
 
 jq empty "$schema" || fail "release-state schema is not valid JSON"
 
+candidate_review_rule="$(jq -c '
+  [.allOf[] |
+    select(.if.properties.state.enum? | index("CANDIDATE_QUALIFIED")) |
+    select(.then.properties.evidence.properties.candidateReview? != null) |
+    .then.properties.evidence.properties.candidateReview] |
+  if length == 1 then .[0] else error("expected one qualified candidate-review rule") end
+' "$schema")" || fail "cannot locate qualified candidate-review schema rule"
+jq -e '
+  (.oneOf | length == 2) and
+  any(.oneOf[]; .type? == "null") and
+  any(.oneOf[]; .["$ref"]? == "#/$defs/evidencePointer")
+' <<<"$candidate_review_rule" >/dev/null ||
+  fail "qualified states do not permit the validated unchanged-approved-source alternative"
+
 # Locate the lifecycle rule that applies to CLOSED_TEST_STARTED and later states.
 closed_rule="$(jq -c '
   [.allOf[] |

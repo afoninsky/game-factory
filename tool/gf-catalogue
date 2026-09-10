@@ -1,0 +1,372 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+gf="$repo_root/tool/gf"
+catalogue="$(command -v game-catalogue || true)"
+tmp=""
+journal=""
+started_ms="$(date +%s%3N)"
+lock_fd=""
+
+now_ms() { date +%s%3N; }
+cleanup() { [[ -z "$tmp" || "$tmp" != /tmp/gf-catalogue.* ]] || rm -r -- "$tmp"; }
+trap cleanup EXIT INT TERM
+
+atomic_json() {
+  local destination="$1" partial
+  mkdir -p "$(dirname "$destination")"
+  partial="$(mktemp "$(dirname "$destination")/.catalogue.tmp.XXXXXXXX")"
+  jq -S . >"$partial"
+  mv -f -- "$partial" "$destination"
+}
+
+journal_status() {
+  [[ -n "$journal" && -f "$journal" ]] || return 0
+  local status="$1" blocker="$2"
+  jq --arg status "$status" --arg blocker "$blocker"     --arg updatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)"     --argjson elapsedMs "$(( $(now_ms) - started_ms ))" '
+      .status=$status | .updatedAt=$updatedAt | .elapsedMs=$elapsedMs |
+      .blocker=(if ($blocker|length)==0 then null else $blocker end)
+    ' "$journal" | atomic_json "$journal"
+}
+
+fail() {
+  journal_status failed "$*" || true
+  echo "error: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage: ./tool/gf catalogue publish-candidate <game> [--json]
+
+Publish one unchanged, owner-approved candidate. This execution path never runs
+product/gameplay/UX/screenshot/review/broad-test gates and never accesses Google
+Play. It reuses valid exact-source evidence, builds only missing AAB/APK/web
+artifacts, retains isolated signing and 16-KB proof, resumes after interruption,
+and verifies catalogue eligibility/action state by API readback.
+USAGE
+}
+
+phase() {
+  local name="$1" outcome="$2" duration="$3" detail="$4"
+  jq --arg name "$name" --arg outcome "$outcome" --argjson durationMs "$duration"     --arg detail "$detail" --arg updatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)"     --argjson elapsedMs "$(( $(now_ms) - started_ms ))" '
+      .updatedAt=$updatedAt | .elapsedMs=$elapsedMs |
+      .phases += [{name:$name,outcome:$outcome,durationMs:$durationMs,detail:$detail}]
+    ' "$journal" | atomic_json "$journal"
+}
+
+lock_game() {
+  local game="$1" common root timeout
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)" ||
+    fail "cannot resolve shared Git coordination; next: run from a linked worktree"
+  common="$(realpath -e -- "$common")"
+  root="$common/games-factory/catalogue"
+  mkdir -p "$root"; chmod 0700 "$root"
+  timeout="${GF_CATALOGUE_LOCK_TIMEOUT_SECONDS:-30}"
+  exec {lock_fd}>"$root/$game.lock"
+  flock --wait "$timeout" "$lock_fd" ||
+    fail "another release for $game owns the bounded lock; next: retry after ${timeout}s"
+}
+
+commit_evidence() {
+  local game="$1" version="$2" message="$3" root="games/$game/docs/releases/$version"
+  local changes path
+  changes="$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)"
+  [[ -n "$changes" ]] || return 0
+  while IFS= read -r path; do
+    path="${path:3}"
+    [[ "$path" == "$root/"* ]] ||
+      fail "unexpected release change $path; next: resolve it before retrying"
+  done <<<"$changes"
+  git -C "$repo_root" add -- "$root" ||
+    fail "could not stage release evidence; next: repair local Git access and retry"
+  git -C "$repo_root" commit -m "$message" >/dev/null ||
+    fail "could not commit release evidence; next: configure local Git identity or repair repository access"
+}
+
+sidecar_valid() {
+  local artifact="$1" relative recorded_sha recorded_path
+  [[ -f "$artifact" && ! -L "$artifact" && -f "$artifact.sha256" &&
+    ! -L "$artifact.sha256" && "$(wc -l <"$artifact.sha256" | tr -d ' ')" == 1 ]] ||
+    return 1
+  relative="${artifact#"$repo_root"/}"
+  recorded_sha="$(awk 'NR==1{print $1}' "$artifact.sha256")"
+  recorded_path="$(awk 'NR==1{$1="";sub(/^[[:space:]]+/,"");print}' "$artifact.sha256")"
+  [[ "$recorded_sha" =~ ^[0-9a-f]{64}$ && "$recorded_path" == "$relative" &&
+    "$(sha256sum "$artifact" | awk '{print $1}')" == "$recorded_sha" ]]
+}
+
+artifact_state() {
+  local kind="$1" artifact="$2" game="$3" source="$4" version="$5" code="$6" receipt
+  [[ -e "$artifact" || -e "$artifact.sha256" ]] || { echo missing; return; }
+  sidecar_valid "$artifact" || { echo invalid; return; }
+  case "$kind" in
+    aab)
+      receipt="$artifact.receipt.json"
+      [[ -f "$receipt" && ! -L "$receipt" ]] &&
+        "$gf" release validate-build-receipt "$game" --receipt "$receipt"           --artifact "$artifact" >/dev/null 2>&1 || { echo invalid; return; }
+      ;;
+    apk)
+      receipt="$artifact.receipt.json"
+      [[ -f "$receipt" && ! -L "$receipt" ]] || { echo invalid; return; }
+      jq -e --arg game "$game" --arg source "$source" --arg version "$version"         --argjson code "$code" --arg sha "$(sha256sum "$artifact"|awk '{print $1}')" '
+        .kind=="games-factory-debug-apk-host-qualification" and .game==$game and
+        .sourceSha256==$source and .versionName==$version and
+        .versionCode==$code and .artifactSha256==$sha' "$receipt" >/dev/null ||
+        { echo invalid; return; }
+      ;;
+  esac
+  echo valid
+}
+
+catalogue_doctor() {
+  local result
+  result="$("$catalogue" doctor --json)" ||
+    fail "catalogue access failed; next: restore the approved catalogue credential binding"
+  jq -e '.ok==true and .tokenConfigured==true and .health.status=="ok"'     <<<"$result" >/dev/null ||
+    fail "catalogue access is unhealthy; next: repair the configured endpoint or credential"
+}
+
+release_catalogue_status() {
+  local game="$1" allow_dirty="${2:-false}" output error_file="$tmp/release-status.err"
+  local -a args=(release catalogue-status "$game" --json)
+  [[ "$allow_dirty" != true ]] || args+=(--allow-release-state-dirty)
+  if ! output="$("$gf" "${args[@]}" 2>"$error_file")"; then
+    sed 's/^/  /' "$error_file" >&2
+    fail "release eligibility failed; next: resolve the reported approval, source, evidence, or version blocker"
+  fi
+  printf '%s\n' "$output"
+}
+
+infra_preflight() {
+  local game="$1" runner="$2" signer="$3" runtime="$4" failures=0 i
+  local -a names=() pids=() logs=()
+  if [[ "$runner" == true ]]; then
+    names+=(runner); logs+=("$tmp/runner.log")
+    "$gf" runner status >"${logs[-1]}" 2>&1 & pids+=($!)
+  fi
+  if [[ "$signer" == true ]]; then
+    names+=(signer); logs+=("$tmp/signer.log")
+    "$gf" signer doctor >"${logs[-1]}" 2>&1 & pids+=($!)
+    names+=(signing-credential); logs+=("$tmp/credential.log")
+    "$gf" signer credential-doctor "$game" >"${logs[-1]}" 2>&1 & pids+=($!)
+  fi
+  if [[ "$runtime" == true ]]; then
+    names+=(runtime-16k); logs+=("$tmp/runtime.log")
+    "$gf" runtime-smoke-16k preflight >"${logs[-1]}" 2>&1 & pids+=($!)
+  fi
+  for ((i=0;i<${#pids[@]};i++)); do
+    wait "${pids[$i]}" || {
+      printf '[%s]\n' "${names[$i]}" >&2
+      sed 's/^/  /' "${logs[$i]}" >&2
+      failures=$((failures+1))
+    }
+  done
+  ((failures==0)) ||
+    fail "infrastructure preflight failed in $failures lane(s); next: repair the named blocker"
+}
+
+build_missing() {
+  local game="$1" need_apk="$2" need_web="$3" need_aab="$4" failures=0 i
+  local -a names=() platforms=() pids=() logs=() begins=()
+  [[ "$need_apk" == false ]] || { names+=(debug-apk); platforms+=(android); }
+  [[ "$need_web" == false ]] || { names+=(web); platforms+=(web); }
+  [[ "$need_aab" == false ]] || { names+=(signed-aab); platforms+=(android-bundle); }
+  for ((i=0;i<${#names[@]};i++)); do
+    logs+=("$tmp/${names[$i]}.log"); begins+=("$(now_ms)")
+    "$gf" build "$game" "${platforms[$i]}" >"${logs[$i]}" 2>&1 & pids+=($!)
+  done
+  for ((i=0;i<${#pids[@]};i++)); do
+    if wait "${pids[$i]}"; then
+      phase "${names[$i]}" executed "$(( $(now_ms)-${begins[$i]} ))" "missing artifact built once"
+    else
+      printf '[%s]\n' "${names[$i]}" >&2
+      sed 's/^/  /' "${logs[$i]}" >&2
+      failures=$((failures+1))
+    fi
+  done
+  ((failures==0)) ||
+    fail "candidate build failed in $failures lane(s); next: repair the named lane and retry"
+}
+
+publish_candidate() {
+  local game="$1" json="$2" status state version code certificate freeze snapshot_outcome
+  local snapshot source dir aab apk web sa sp sw need_aab=false need_apk=false need_web=false
+  local start result runtime_outcome plan dry published readback aab_sha apk_sha web_sha elapsed
+  local runtime_root runtime_prevalidated=false need_runner=false
+  local need_runtime_preflight=false infrastructure_outcome=reused
+  [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
+  [[ "${GF_EXECUTION_CONTEXT:-}" != kubernetes ]] ||
+    fail "catalogue orchestration must run on the NAS host"
+  [[ -x "$gf" ]] || fail "missing tool/gf; next: restore the repository CLI"
+  [[ -n "$catalogue" && -x "$catalogue" ]] ||
+    fail "game-catalogue is unavailable; next: install the approved client"
+  lock_game "$game"; tmp="$(mktemp -d "${TMPDIR:-/tmp}/gf-catalogue.XXXXXXXX")"
+
+  start="$(now_ms)"; catalogue_doctor
+  status="$(release_catalogue_status "$game" true)"
+  if [[ "$(jq -r .releaseStateDirty <<<"$status")" == true ]]; then
+    version="$(jq -r .versionName <<<"$status")"
+    commit_evidence "$game" "$version" "chore($game): retain qualified catalogue candidate"
+    status="$(release_catalogue_status "$game")"
+  fi
+  state="$(jq -r .state <<<"$status")"; version="$(jq -r .versionName <<<"$status")"
+  code="$(jq -r .versionCode <<<"$status")"; certificate="$(jq -r .uploadCertificateSha256 <<<"$status")"
+  freeze=reused
+  if [[ "$state" == PROTOTYPE_ACCEPTED ]]; then
+    "$gf" release freeze-approved-source "$game" >/dev/null ||
+      fail "approved-source freeze failed; next: resolve the reported local release-state blocker"
+    commit_evidence "$game" "$version" "chore($game): freeze approved $version catalogue source"
+    status="$(release_catalogue_status "$game")"
+    state=MVP_FROZEN; freeze=executed
+  fi
+  if [[ "$state" == CANDIDATE_QUALIFIED ]]; then
+    source="$(jq -r .sourceSha256 <<<"$status")"; snapshot_outcome=reused
+  else
+    [[ -f "$repo_root/.gf/releases/$game/$code/current-snapshot" ]] &&
+      snapshot_outcome=reused || snapshot_outcome=executed
+    snapshot="$("$gf" release snapshot "$game")" ||
+      fail "release snapshot failed; next: resolve the reported immutable-source blocker"
+    source="$(jq -r .buildSourceSha256 <<<"$snapshot")"
+  fi
+  [[ "$source" =~ ^[0-9a-f]{64}$ ]] ||
+    fail "no deterministic source identity; next: repair release snapshot state"
+
+  journal="$repo_root/.gf/releases/$game/$code/catalogue-release.json"
+  jq -n --arg game "$game" --arg version "$version" --argjson versionCode "$code"     --arg sourceSha256 "$source" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+    {"$schema":"../../../../schemas/catalogue-release-run.schema.json",
+     schemaVersion:1,game:$game,version:$version,versionCode:$versionCode,
+     sourceSha256:$sourceSha256,status:"running",startedAt:$at,updatedAt:$at,
+     elapsedMs:0,blocker:null,phases:[]}' | atomic_json "$journal"
+  phase catalogue-access executed "$(( $(now_ms)-start ))" "credentials and endpoint validated first"
+  phase approval reused 0 "exact review and owner GO reused; no product gate ran"
+  phase freeze "$freeze" 0 "approved source frozen without another review"
+  phase snapshot "$snapshot_outcome" 0 "immutable source identity resolved"
+
+  dir="$repo_root/.gf/artifacts/$game/$source"
+  aab="$dir/android-bundle/app-release.aab"; apk="$dir/android/app-debug.apk"
+  web="$dir/web/web-release.tar.gz"
+  sa="$(artifact_state aab "$aab" "$game" "$source" "$version" "$code")"
+  sp="$(artifact_state apk "$apk" "$game" "$source" "$version" "$code")"
+  sw="$(artifact_state web "$web" "$game" "$source" "$version" "$code")"
+  [[ "$sa" != invalid ]] || fail "stale AAB evidence at $aab; next: quarantine it and retry"
+  [[ "$sp" != invalid ]] || fail "stale APK evidence at $apk; next: quarantine it and retry"
+  [[ "$sw" != invalid ]] || fail "stale web evidence at $web; next: quarantine it and retry"
+  [[ "$sa" == valid ]] || need_aab=true; [[ "$sp" == valid ]] || need_apk=true
+  [[ "$sw" == valid ]] || need_web=true
+  if [[ "$state" == CANDIDATE_QUALIFIED &&
+    ( "$need_aab" == true || "$need_apk" == true || "$need_web" == true ) ]]; then
+    fail "qualified candidate is missing retained artifacts; next: restore its exact-source directory"
+  fi
+
+  [[ "$need_aab" == true || "$need_apk" == true || "$need_web" == true ]] && need_runner=true
+  # Revalidate retained runtime proof locally before any build. If none exists,
+  # prove KVM access before starting an otherwise wasted artifact build.
+  if [[ "$state" != CANDIDATE_QUALIFIED && "$sa" == valid ]]; then
+    aab_sha="$(sha256sum "$aab" | awk '{print $1}')"
+    runtime_root="$repo_root/.gf/evidence/$game/runtime-16k/$aab_sha"
+    if [[ -d "$runtime_root" ]]; then
+      start="$(now_ms)"
+      result="$("$gf" runtime-smoke-16k run "$game" --artifact "$aab")" ||
+        fail "retained 16-KB evidence is invalid; next: quarantine it and retry"
+      grep -Fq 'reused verified PASS' <<<"$result" ||
+        fail "retained 16-KB evidence was not reusable; next: inspect its exact binding"
+      phase runtime-16k reused "$(( $(now_ms)-start ))" "exact AAB runtime proof revalidated locally"
+      runtime_prevalidated=true
+    else
+      need_runtime_preflight=true
+    fi
+  fi
+  [[ "$need_aab" == true ]] && need_runtime_preflight=true
+  [[ "$need_runner" == true || "$need_aab" == true || "$need_runtime_preflight" == true ]] &&
+    infrastructure_outcome=executed
+  start="$(now_ms)"
+  infra_preflight "$game" "$need_runner" "$need_aab" "$need_runtime_preflight"
+  phase infrastructure-preflight "$infrastructure_outcome" "$(( $(now_ms)-start ))" \
+    "only infrastructure required by missing evidence checked"
+  [[ "$need_apk" == true ]] || phase debug-apk reused 0 "exact-source APK reused"
+  [[ "$need_web" == true ]] || phase web reused 0 "exact-source web archive reused"
+  [[ "$need_aab" == true ]] || phase signed-aab reused 0 "signed AAB and provenance reused"
+  build_missing "$game" "$need_apk" "$need_web" "$need_aab"
+
+  [[ "$(artifact_state aab "$aab" "$game" "$source" "$version" "$code")" == valid ]] ||
+    fail "AAB validation failed after build; next: inspect the signed-aab lane"
+  [[ "$(artifact_state apk "$apk" "$game" "$source" "$version" "$code")" == valid ]] ||
+    fail "APK validation failed after build; next: inspect the debug-apk lane"
+  [[ "$(artifact_state web "$web" "$game" "$source" "$version" "$code")" == valid ]] ||
+    fail "web validation failed after build; next: inspect the web lane"
+
+  if [[ "$state" != CANDIDATE_QUALIFIED ]]; then
+    if [[ "$runtime_prevalidated" != true ]]; then
+      start="$(now_ms)"
+      result="$("$gf" runtime-smoke-16k run "$game" --artifact "$aab")" ||
+        fail "16-KB qualification failed; next: inspect retained runtime evidence"
+      grep -Fq 'reused verified PASS' <<<"$result" && runtime_outcome=reused || runtime_outcome=executed
+      phase runtime-16k "$runtime_outcome" "$(( $(now_ms)-start ))" "exact AAB runtime proof retained"
+    fi
+    start="$(now_ms)"
+    plan="$("$gf" release plan "$game" --track closed --artifact "$aab")" ||
+      fail "candidate qualification failed; next: inspect the local plan blocker"
+    jq -e '.state=="CANDIDATE_QUALIFIED"' <<<"$plan" >/dev/null ||
+      fail "candidate plan did not qualify the release; next: inspect its output"
+    phase release-plan executed "$(( $(now_ms)-start ))" "unapplied plan binds all identities"
+    commit_evidence "$game" "$version" "chore($game): qualify $version catalogue candidate"
+    status="$(release_catalogue_status "$game")"
+  elif [[ "$state" == CANDIDATE_QUALIFIED ]]; then
+    phase runtime-16k reused 0 "retained 16-KB PASS reused"
+  fi
+  if [[ "$state" == CANDIDATE_QUALIFIED ]]; then
+    phase release-plan reused 0 "immutable unapplied plan reused"
+  fi
+
+  aab_sha="$(sha256sum "$aab"|awk '{print $1}')"; apk_sha="$(sha256sum "$apk"|awk '{print $1}')"
+  web_sha="$(sha256sum "$web"|awk '{print $1}')"
+  start="$(now_ms)"; dry="$("$catalogue" publish "$dir" --dry-run --json)" ||
+    fail "catalogue dry-run failed; next: fix its exact validation error"
+  jq -e --arg source "$source" '.ok==true and .dryRun==true and .release.sourceSha256==$source'     <<<"$dry" >/dev/null || fail "dry-run did not bind the exact source; next: inspect its response"
+  phase catalogue-dry-run executed "$(( $(now_ms)-start ))" "local validation before mutation"
+  start="$(now_ms)"; published="$("$catalogue" publish "$dir" --json)" ||
+    fail "catalogue publication failed; next: restore catalogue access and retry"
+  jq -e --arg source "$source" '.ok==true and .sourceSha256==$source' <<<"$published" >/dev/null ||
+    fail "publication did not confirm the exact source; next: inspect its response"
+  phase catalogue-publication executed "$(( $(now_ms)-start ))" "idempotent exact-source upload"
+  start="$(now_ms)"; readback="$("$catalogue" show "$game" "$source" --json)" ||
+    fail "catalogue readback failed; next: restore read access and retry"
+  jq -e --arg source "$source" --arg version "$version" --argjson code "$code"     --arg aab "$aab_sha" --arg apk "$apk_sha" --arg web "$web_sha"     --arg package "$(jq -r .package <<<"$status")" --arg cert "$certificate" '
+    .ok==true and .release.sourceSha256==$source and .release.version==$version and
+    .release.versionCode==$code and .release.playEligible==true and
+    .release.playPublicationAction.enabled==true and
+    (.release.playPublicationAction.label=="Publish to Google Play" or
+      .release.playPublicationAction.label=="Retry Google Play publication") and
+    .release.playArtifact.sha256==$aab and
+    .release.playArtifact.packageName==$package and .release.playArtifact.versionCode==$code and
+    .release.playArtifact.uploadCertificateSha256==$cert and
+    .release.apk.sha256==$apk and .release.web.sha256==$web' <<<"$readback" >/dev/null ||
+    fail "readback lacks the exact Play-eligible build or enabled action; next: inspect catalogue state"
+  phase catalogue-readback executed "$(( $(now_ms)-start ))" "playEligible=true; no publication exists"
+  journal_status completed ""; elapsed="$(( $(now_ms)-started_ms ))"
+
+  if [[ "$json" == true ]]; then
+    jq -n --arg game "$game" --arg version "$version" --argjson versionCode "$code"       --arg sourceSha256 "$source" --arg aab "$aab" --arg aabSha "$aab_sha"       --arg apk "$apk" --arg apkSha "$apk_sha" --arg web "$web" --arg webSha "$web_sha"       --arg dir "$dir" --arg cert "$certificate" --arg journal "$journal"       --argjson elapsedMs "$elapsed" --argjson phases "$(jq -c .phases "$journal")"       --argjson readback "$readback" '
+      {ok:true,game:$game,version:$version,versionCode:$versionCode,sourceSha256:$sourceSha256,
+       signingIdentity:{uploadCertificateSha256:$cert},
+       artifacts:{aab:{path:$aab,sha256:$aabSha},apk:{path:$apk,sha256:$apkSha},
+         web:{path:$web,sha256:$webSha}},releaseDirectory:$dir,journal:$journal,
+       reusedPhases:[$phases[]|select(.outcome=="reused")|.name],
+       executedPhases:[$phases[]|select(.outcome=="executed")|.name],
+       phaseTimings:$phases,elapsedMs:$elapsedMs,
+       catalogue:{playEligible:true,publishToGooglePlayEnabled:true,playAccessed:false,
+         readback:$readback}}'
+  else
+    printf 'catalogue candidate published: %s %s+%s\nsource SHA-256: %s\nAAB SHA-256: %s\nrelease directory: %s\nelapsed: %sms\n'       "$game" "$version" "$code" "$source" "$aab_sha" "$dir" "$elapsed"
+  fi
+}
+
+case "${1:-}" in
+  publish-candidate)
+    [[ $# -eq 2 || ( $# -eq 3 && "$3" == --json ) ]] || { usage >&2; exit 2; }
+    publish_candidate "$2" "$([[ "${3:-}" == --json ]] && echo true || echo false)"
+    ;;
+  help|-h|--help|'') usage ;;
+  *) usage >&2; exit 2 ;;
+esac

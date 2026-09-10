@@ -51,6 +51,11 @@ printf '%s\n' "$*" >> "$GF_FAST_AUTHORITY_LOG"
 if [[ "$#" == 3 && "$1" == authorize && "$2" == test-game &&
   "$3" == build_sign_and_qualify_candidate ]]; then
   :
+elif [[ "$#" == 6 && "$1" == validate-build-receipt && "$2" == test-game &&
+  "$3" == --receipt && "$5" == --artifact ]]; then
+  [[ -f "$4" && -f "$6" &&
+    "$(jq -r .artifactSha256 "$4")" == "$(sha256sum "$6" | awk '{print $1}')" ]] ||
+    exit 3
 elif [[ "$#" == 5 && "$1" == authorize && "$2" == test-game &&
   "$3" == upload_internal && "$4" == --plan && -r "$5" ]]; then
   :
@@ -379,8 +384,7 @@ grep -Fq 'signed candidate: reused immutable artifact' <<< "$replay_output" ||
   fail "complete retained chain was not replayed"
 [[ ! -s "$runner_log" ]] || fail "complete retained replay dispatched a runner build"
 [[ ! -s "$secret_log" ]] || fail "complete retained replay used secret-backed signer work"
-grep -Fq 'prepare-request' "$signer_log" || fail "replay did not revalidate the signing request"
-grep -Fq 'sign-replay' "$signer_log" || fail "replay did not revalidate the signing receipt"
+[[ ! -s "$signer_log" ]] || fail "complete retained replay contacted the signer"
 
 mv -f -- "$unsigned.sha256" "$unsigned.sha256.saved"
 : > "$runner_log"
@@ -401,7 +405,7 @@ assert_fails 'existing signed candidate receipt conflicts with the current deter
   "$fixture/tool/gf" build test-game android-bundle
 [[ ! -s "$runner_log" && ! -s "$secret_log" ]] ||
   fail "mismatched retained chain reached runner or secret-backed signer work"
-grep -Fq 'sign-replay' "$signer_log" ||
-  fail "mismatched retained chain was not checked through signer replay"
+[[ ! -s "$signer_log" ]] ||
+  fail "mismatched retained chain contacted the signer"
 
-echo 'PASS: retained signed-bundle chain replays without runner or secret work and fails closed on drift'
+echo 'PASS: retained signed-bundle chain reuses local proof without runner/signer work and fails closed on drift'

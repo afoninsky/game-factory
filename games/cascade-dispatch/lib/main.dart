@@ -36,8 +36,7 @@ class CascadeDispatchApp extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: DispatchTheme.accent,
             foregroundColor: DispatchTheme.paper,
-            elevation: 3,
-            shadowColor: const Color(0x665f311c),
+            elevation: 0,
             minimumSize: const Size(48, 54),
             textStyle: const TextStyle(
               fontFamily: 'Nunito',
@@ -45,7 +44,8 @@ class CascadeDispatchApp extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: DispatchTheme.ink, width: 2),
             ),
           ),
         ),
@@ -59,7 +59,7 @@ class CascadeDispatchApp extends StatelessWidget {
             ),
             side: const BorderSide(color: DispatchTheme.line),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(18),
             ),
           ),
         ),

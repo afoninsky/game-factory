@@ -89,17 +89,21 @@
   release target; web is a required feedback surface where the core interaction
   is representable, but a web-only defect blocks Android only when it exposes a
   shared defect or the requested preview outcome fails. Linux remains optional.
-- The private game catalogue is an explicit artifact publication target, not a
-  worktree scanner and not Google Play delivery. When catalogue publication is
-  requested, run `game-catalogue help publish`, then publish the exact retained
-  `.gf/artifacts/<game>/<source-sha256>` directory with `game-catalogue publish`.
-  The client owns manifest inspection, checksum and receipt validation, build
-  declaration, and all platform uploads; do not assemble catalogue HTTP calls
-  or `build.json` manually. Use `game-catalogue list/show` for reads. Remove a
-  release only for an explicit exact target with `game-catalogue remove <game>
-  <full-source-sha256> --yes`. `gf-catalogue-record` is deprecated and must not
-  be used. The client reads `CATALOGUE_URL` and `CATALOGUE_TOKEN` from the
-  environment and never accepts the token as a command-line argument.
+- The private game catalogue is an artifact target, not a product-review stage
+  and not Google Play delivery. For an unchanged independently reviewed source
+  with owner GO, run one operation:
+  `./tool/gf catalogue publish-candidate <game> --json`. It reuses the exact
+  approval, tests, artifacts, signing proof, and 16-KB evidence already present;
+  creates only missing AAB/APK/web artifacts; qualifies a newly signed AAB once;
+  publishes the exact content-addressed directory; and verifies API readback
+  with `playEligible: true` and `playPublicationAction.enabled: true`.
+  It must not invoke gameplay/UX review, screenshots, broad tests, a browser,
+  a device, or any Google Play read/write. A changed source exits before
+  infrastructure work and returns to the normal review/acceptance workflow.
+  A consumed or non-monotonic local version exits with the exact successor step.
+  Use `game-catalogue list/show` only for independent reads and
+  `game-catalogue remove` only for an explicit exact removal. Never use
+  hand-written catalogue HTTP or credentials in arguments or logs.
 - The NAS-hosted VM owns Git source, agent orchestration, formatting, cheap
   manifest checks, artifact inspection, and physical-device ADB. Kubernetes is
   the mandatory default for dependency resolution, analysis, tests, `check`,
