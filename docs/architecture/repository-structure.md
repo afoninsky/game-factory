@@ -172,8 +172,11 @@ Games Factory retains source-bound outputs under
 `.gf/artifacts/<game>/<source-sha256>`; the PATH-installed `game-catalogue`
 client consumes exactly one such directory and pushes it through the catalogue
 interface. Games Factory does not maintain a parallel catalogue index or
-worktree registration. The former `gf-catalogue-record` command is retained
-only as a deprecation diagnostic.
+worktree registration. The supported producer is
+`./tool/gf catalogue publish-candidate <game> --json`: one resumable,
+game-scoped operation owns exact-source artifact reuse, missing-format builds,
+local qualification, catalogue publication, and API readback. Product review,
+Google Play access, and browser/device locks are outside that module.
 
 Each release version has one schema-validated `release-state.json`. The active
 contract explicitly names `HUMAN_DECISION`, `HUMAN_ASSIST`,

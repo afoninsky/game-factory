@@ -248,7 +248,9 @@ external review time, not days of agent/user ping-pong. Use these rules:
 - automatically delegate prototype and candidate assessment to an independent
   agent. The owner is never asked to authorize the reviewer or invoke a skill.
   The reviewer inspects source/spec and runs only targeted probes; the
-  orchestrator's candidate verification owns the one full suite;
+  orchestrator's candidate verification owns the one full suite. The unchanged
+  owner-approved catalogue path below reuses the prototype review and does not
+  create a duplicate candidate assessment;
 - use behavior-focused release regressions while repairing a tooling lane; for
   example, `tool/tests/gf-release-test.sh --focus receipt-reuse` proves that a
   post-review workflow commit preserves candidate proof without traversing the
@@ -271,6 +273,38 @@ toolchain, failed receipt, or unexplained external drift invalidates the
 relevant reuse and restores the fail-closed check. Documentation-only
 release-state/evidence commits do not invalidate an exact product-source review
 when its content-bound inputs are unchanged.
+
+### Unchanged approved catalogue release
+
+Catalogue publication is an execution boundary, not a lifecycle review gate:
+
+```bash
+./tool/gf catalogue publish-candidate <game> --json
+```
+
+The operation requires the current product source to match the independent
+prototype review and owner GO. It never runs `verify`, `check`, gameplay or UX
+review, screenshots, browser/device work, or a Google Play command. It checks
+catalogue access and only the infrastructure needed by missing artifacts before
+starting expensive work. Valid AAB/APK/web artifacts and exact receipts are
+reused. Missing formats build concurrently; a newly produced AAB is signed once
+in the isolated signer and receives one retained 16-KB runtime qualification.
+
+Each retry recomputes validity from content-addressed evidence. A successful
+phase is not repeated after interruption. The local unapplied closed-track plan
+binds source, version, package, upload certificate, AAB checksum, and runtime
+receipt but grants no Play mutation. Catalogue publication uses only the
+`game-catalogue` API and finishes with exact-source readback:
+`playEligible: true` and `playPublicationAction.enabled: true` for the exact
+**Publish to Google Play** action. The JSON completion report includes phase
+outcomes/timings and all artifact locations/checksums.
+
+The command accepts only the latest locally allocated version and rejects any
+state at or beyond a Play upload. It does not query Play to repair stale release
+history. Run the typed supersession/reconciliation path separately when needed,
+then retry catalogue publication. Different games use independent worktrees,
+runner leases, signer jobs, runtime jobs, and bounded game-scoped catalogue
+locks. Preview and physical-device locks are not acquired.
 
 ### Post-confirmation fast path
 
@@ -295,8 +329,9 @@ After the owner confirms GO, use this order without inserting unrelated work:
 4. Record Play bootstrap evidence and provision signing as soon as the Console
    app exists. Make the required scoped evidence commit before qualification.
 5. Freeze the final candidate source, obtain the one mandatory independent
-   candidate assessment, and run `verify --profile candidate --review` once.
-   That command owns the only full source check on the post-GO path.
+   candidate assessment, and run `verify --profile candidate --review` once
+   for direct Play delivery. For the exact unchanged owner-approved catalogue
+   path, use the execution operation above and reuse the accepted review/tests.
 6. Run `release advance <game> --until closed-testing`. Reuse its snapshot,
    signing, build, runtime, listing, and Play receipts on retry. Deliver directly
    to Alpha/closed, perform live readback, and stop at `CLOSED_TEST_STARTED`.
@@ -311,7 +346,8 @@ when the owner explicitly expands scope.
 Do not bypass the small mandatory integrity boundary: exact-source prototype
 review and handoff before GO; committed GO receipt and handoff consumption;
 active contract and exact package/version/tester group; isolated upload-key
-signing; one candidate review/full check; signed-build provenance; pre-upload
+  signing; one candidate review/full check when source changed or direct Play
+  delivery requires it; signed-build provenance; pre-upload
 16-KB runtime qualification; validate-before-commit Play mutation; live closed-
 track readback; and the production-publication refusal. These guards prevent a
 different binary, signer, package, audience, or track from being released under
@@ -330,7 +366,7 @@ reason to run the rest of the pipeline speculatively.
 | --- | --- | --- |
 | Design approval → prototype handoff | Deterministic gameplay/tests; first real Flutter/Flame slice; private same-source web preview and focused feedback; UI integration; inactive runner/Pixel/KVM doctor; off-tree drafts for listing, privacy, support, and declarations. | Iterate in web without release work, then join at independent prototype review and the exact device build. Do not change the reviewed tree while owner feedback is pending. |
 | Immediately after prototype GO | Product hardening; store/compliance/privacy inputs; Play-app bootstrap/Console access; signer, Google, runner, and KVM readiness. | Join before candidate review. `review_source_sha` covers the game's publishing inputs and signer identity in `game.yaml`, so late commits would deliberately invalidate review. |
-| Frozen candidate | Independent source/spec assessment, the game-specific full check, and non-mutating infrastructure probes may overlap. Other games continue on separate runner Pods. | Join the exact review/check evidence, then snapshot → Android build/sign → runtime for this game. Different games' signing and KVM runtime Jobs remain independent. |
+| Frozen candidate | For changed-source Play delivery, independent source/spec assessment, the game-specific full check, and non-mutating infrastructure probes may overlap. For unchanged approved catalogue publication, skip those duplicate product gates and probe only infrastructure required by missing artifacts. | Join the applicable evidence, then build only missing formats and qualify a newly signed AAB once. Different games' signing and KVM runtime Jobs remain independent. |
 | Qualified candidate | Prepare the already-approved Console packet and inspect listing/tester diffs while the exact AAB runtime smoke finishes. | Join candidate, listing/Console readiness, and tester-group evidence before one direct closed-track transaction. |
 | Closed delivery | In one Play edit, upload the AAB, set the Alpha/closed release to completed, and exact-replace the tester group. | Read back the exact closed version/group/status, report tester links and the next external action, and stop. |
 

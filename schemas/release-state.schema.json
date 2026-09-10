@@ -463,7 +463,13 @@
         "properties": {
           "evidence": {
             "properties": {
-              "candidateReview": { "$ref": "#/$defs/evidencePointer" }
+              "candidateReview": {
+                "description": "Exact candidate review, or null only when the release validator proves unchanged native prototype review plus owner GO.",
+                "oneOf": [
+                  { "type": "null" },
+                  { "$ref": "#/$defs/evidencePointer" }
+                ]
+              }
             }
           }
         }
