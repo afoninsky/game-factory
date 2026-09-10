@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+source_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 test_root="$(mktemp -d /tmp/games-factory-release-tools-test.XXXXXXXX)"
+repo_root="$test_root/repo"
 fake_bin="$test_root/bin"
 request_log="$test_root/requests.log"
 authority_log="$test_root/authority.log"
@@ -30,6 +31,19 @@ cleanup() {
   return "$status"
 }
 trap cleanup EXIT
+
+# API protocol tests use a fixed historical contract in their own repository.
+# Unfinished releases in another game's worktree are not test inputs.
+mkdir -p "$repo_root/tool" "$repo_root/games/program-pulse/docs/releases"
+cp "$source_root/tool/gf" "$source_root/tool/gf-google" \
+  "$source_root/tool/gf-signer" "$source_root/tool/gf-content-rating" "$repo_root/tool/"
+cp -R "$source_root/config" "$source_root/schemas" "$repo_root/"
+cp "$source_root/games/program-pulse/game.yaml" "$repo_root/games/program-pulse/game.yaml"
+cp -R "$source_root/games/program-pulse/store-assets" \
+  "$source_root/games/program-pulse/publishing" "$repo_root/games/program-pulse/"
+cp -R "$source_root/games/program-pulse/docs/releases/0.1.2" "$repo_root/games/program-pulse/docs/releases/"
+printf 'name: program_pulse\nversion: 0.1.2+3\n' > "$repo_root/games/program-pulse/pubspec.yaml"
+git init -q "$repo_root"
 
 fail() {
   echo "FAIL: $*" >&2
@@ -718,7 +732,7 @@ fi
 if grep -Fq 'edit-test:commit' "$request_log"; then
   fail "listing validate-only committed its temporary edit"
 fi
-grep -Fxq 'authorize program-pulse update_play_listing' "$authority_log" ||
+grep -Fxq "authorize program-pulse update_play_listing --plan $GF_RELEASE_PLAN" "$authority_log" ||
   fail "listing sync bypassed the committed release contract"
 
 : >"$request_log"
@@ -1025,7 +1039,7 @@ assert_fails "denied test-declaration authority" \
   GF_TEST_DENY_DATA_SAFETY_AUTHORITY=1 \
   "$repo_root/tool/gf-google" play listing sync program-pulse --commit \
   --confirm "$complete_confirmation"
-grep -Fxq 'authorize program-pulse update_play_listing' "$authority_log" ||
+grep -Fxq "authorize program-pulse update_play_listing --plan $GF_RELEASE_PLAN" "$authority_log" ||
   fail "listing authority was not checked before Data Safety authority"
 if [[ -s "$request_log" ]]; then
   fail "missing Data Safety authority allowed a Google edit or Data Safety mutation"
@@ -1054,7 +1068,7 @@ if grep -Fq '/dataSafety' "$request_log"; then
   fail "validate-only submitted Data Safety outside the disposable edit"
 fi
 grep -Fxq \
-  'authorize program-pulse submit_evidence_derived_test_declarations' \
+  "authorize program-pulse submit_evidence_derived_test_declarations --plan $GF_RELEASE_PLAN" \
   "$authority_log" ||
   fail "unsynchronized Data Safety was not separately contract-authorized"
 
@@ -1501,6 +1515,8 @@ prepare_apply_capability publish-direnv "$GF_RELEASE_PLAN" \
 # The normal host path may acquire the 1Password token through direnv.  The
 # apply authority must survive only that controlled re-exec, then disappear
 # from every credential-adjacent, hashing, authority, and network child.
+# The fake direnv supplies an offline token; never copy a real envrc.
+install -m 0600 /dev/null "$repo_root/.envrc"
 : >"$GF_TEST_DIRENV_LOG"
 : >"$request_log"
 direnv_committed_release="$(env -u OP_SERVICE_ACCOUNT_TOKEN -u OP_CONNECT_TOKEN \
