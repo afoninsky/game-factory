@@ -68,8 +68,8 @@
   "evidence": {
     "candidateReview": null,
     "closedTestUpdateReview": {
-      "path": "games/cascade-dispatch/docs/releases/0.1.2/evidence/reviews/bb14768efe4ae745e8a0f11703333d35e476b43a0f154d06bfe3c4a9bbefed71.json",
-      "sha256": "bb14768efe4ae745e8a0f11703333d35e476b43a0f154d06bfe3c4a9bbefed71"
+      "path": "games/cascade-dispatch/docs/releases/0.1.2/evidence/reviews/4edfef632e966a90aeebe2a8012d595bed1b02d7652020393a03a67a0d4dbd7a.json",
+      "sha256": "4edfef632e966a90aeebe2a8012d595bed1b02d7652020393a03a67a0d4dbd7a"
     },
     "designDecision": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
