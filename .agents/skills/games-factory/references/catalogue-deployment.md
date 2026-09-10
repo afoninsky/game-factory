@@ -20,6 +20,15 @@ source and `.gf` evidence. Resolve a reported shared-tool divergence as an
 implementation task; retain any game-specific behavior it supports. Do not
 redirect publication to a different candidate to obtain a working CLI.
 
+`sync-tools` preserves configuration and Kubernetes workloads. When repairing
+runtime qualification itself, apply the exact committed runtime contract and
+workload changes separately, inspect that bounded diff, and commit it before
+running the harness. Check the native runtime scenario identity before starting
+an emulator. A harness-only correction can requalify the retained immutable AAB;
+it does not require rebuilding unchanged web/APK/AAB artifacts. Keep the original
+artifact source binding and qualify that exact AAB through the supported release
+plan before resuming publication.
+
 ## Execute or prepare the successor
 
 For an unchanged approved, already-allocated candidate, run:
