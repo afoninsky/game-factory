@@ -24,7 +24,7 @@
           "id": "guided-dispatch-a",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase A, row 1, column 1, arrow left",
+          "value": "Suitcase A circle, row 1, column 1, arrow left",
           "waitFor": "Move C aside to free A",
           "timeoutSeconds": 20
         },
@@ -32,7 +32,7 @@
           "id": "guided-hold-c",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase C, row 1, column 2, arrow up",
+          "value": "Suitcase C square, row 1, column 2, arrow up",
           "waitFor": "Send A",
           "timeoutSeconds": 20
         },
@@ -40,7 +40,7 @@
           "id": "guided-cascade-a-c",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase A, row 2, column 2, arrow up",
+          "value": "Suitcase A circle, row 2, column 2, arrow up",
           "waitFor": "2 suitcases dispatched in a cascade",
           "timeoutSeconds": 20
         },
@@ -48,31 +48,31 @@
           "id": "dispatch-first-b",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase B, row 1, column 3, arrow right",
-          "waitFor": "Delivery order: B, C, A, B",
+          "value": "Suitcase B triangle, row 1, column 3, arrow right",
+          "waitFor": "Delivery order: B triangle, C square, A circle, B triangle",
           "timeoutSeconds": 20
         },
         {
           "id": "dispatch-second-b",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase B, row 3, column 3, arrow right",
-          "waitFor": "Delivery order: C, A, B",
+          "value": "Suitcase B triangle, row 3, column 3, arrow right",
+          "waitFor": "Delivery order: C square, A circle, B triangle",
           "timeoutSeconds": 20
         },
         {
           "id": "dispatch-c",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase C, row 2, column 3, arrow down",
-          "waitFor": "Delivery order: A, B",
+          "value": "Suitcase C square, row 2, column 3, arrow down",
+          "waitFor": "Delivery order: A circle, B triangle",
           "timeoutSeconds": 20
         },
         {
           "id": "hold-last-b",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Suitcase B, row 2, column 1, arrow up",
+          "value": "Suitcase B triangle, row 2, column 1, arrow up",
           "waitFor": "Holding bay, 1 of 3 slots occupied. B",
           "timeoutSeconds": 20
         },
@@ -80,7 +80,7 @@
           "id": "clear-first-shift",
           "phase": "result",
           "action": "tap-semantic",
-          "value": "Suitcase A, row 3, column 1, arrow up",
+          "value": "Suitcase A circle, row 3, column 1, arrow up",
           "waitFor": "Beautifully dispatched",
           "timeoutSeconds": 20
         },
