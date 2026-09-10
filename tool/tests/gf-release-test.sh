@@ -3450,6 +3450,29 @@ jq -e '.state == "PROTOTYPE_ACCEPTED" and
 git -C "$fixture" add games/test-game/docs/releases/1.2.4
 git -C "$fixture" commit -qm 'test: retain targeted closed-test update review'
 
+# A current independent replacement must be accepted even when its old pointer
+# has become stale after recording workflow paperwork.
+replacement_note='games/test-game/docs/evidence/workflow/rebound-verification.json'
+mkdir -p "$(dirname "$fixture/$replacement_note")"
+printf '%s\n' '{"kind":"retained-verification"}' > "$fixture/$replacement_note"
+git -C "$fixture" add "$replacement_note"
+git -C "$fixture" commit -qm 'test: retain workflow verification after delta review'
+assert_fails 'closed-test update review is malformed' run_release status test-game --json
+replacement_review="$fixture/.gf/replacement-delta-review.json"
+jq --arg commit "$(git -C "$fixture" rev-parse HEAD)" \
+  --arg tree "$(git -C "$fixture" rev-parse 'HEAD^{tree}')" \
+  --arg source "$(fixture_review_digest test-game)" --arg note "$replacement_note" \
+  --arg sha "$(sha256sum "$fixture/$replacement_note" | awk '{print $1}')" '
+  .binding.currentSource={gitCommit:$commit,gitTree:$tree,sourceSha256:$source} |
+  .binding.changedFiles += [{path:$note,beforeSha256:null,afterSha256:$sha}]
+' "$bounded_review" > "$replacement_review"
+assert_fails 'does not bind the exact predecessor, changed files' \
+  run_release review-record test-game --evidence "$bounded_review_missing_file"
+run_release review-record test-game --evidence "$replacement_review" >/dev/null
+run_release status test-game --json >/dev/null
+git -C "$fixture" add games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: retain independently rebound delta review'
+
 bounded_candidate_commit="$(git -C "$fixture" rev-parse HEAD)"
 bounded_candidate_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
 bounded_candidate_source="$(fixture_review_digest test-game)"
