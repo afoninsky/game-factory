@@ -2060,6 +2060,11 @@ printf '%s\n' '{"kind":"accepted-game-handoff","schemaVersion":1}' > \
 git -C "$fixture" add games/test-game/docs/evidence/workflow/test-goal/handoff.json
 git -C "$fixture" commit -qm 'test: retain post-review workflow handoff'
 
+printf '%s\n' 'const successorPresentation = true;' > \
+  "$fixture/games/test-game/lib/successor-presentation.dart"
+git -C "$fixture" add games/test-game/lib/successor-presentation.dart
+git -C "$fixture" commit -qm 'fix(test-game): retain presentation successor delta'
+
 status="$(run_release status test-game --json)"
 jq -e '.state == "MVP_FROZEN" and .source.dirty == false' <<<"$status" >/dev/null
 
@@ -2096,6 +2101,9 @@ fi
 rm -r -- "$(dirname "$historical_mvp_successor")"
 mv -f -- "$fixture/.gf/historical-mvp-pubspec.yaml" \
   "$fixture/games/test-game/pubspec.yaml"
+rm -- "$fixture/games/test-game/lib/successor-presentation.dart"
+git -C "$fixture" add -u -- games/test-game/lib/successor-presentation.dart
+git -C "$fixture" commit -qm 'test: restore reviewed product source'
 
 if sed -n '/^release_advance() {/,/^}/p' "$release_tool" |
   grep -Fq '"$gf_tool" check "$game"'; then

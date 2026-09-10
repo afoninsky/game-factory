@@ -1938,6 +1938,7 @@ validate_release_state() {
     git -C "$repo_root" merge-base --is-ancestor \
       "$candidate_review_baseline_commit" HEAD 2>/dev/null ||
       fail "MVP successor recovery candidate baseline is not an ancestor of the current revision"
+    prototype_baseline_commit="$candidate_review_baseline_commit"
   fi
   if jq -e '.external.closedTestUpdate != null' "$state_file" >/dev/null; then
     closed_test_update_baseline_valid "$game" "$state_file" ||
@@ -2016,7 +2017,7 @@ validate_release_state() {
       if [[ "$replaceable_review" != candidateReview ]] &&
         jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
         validate_review_receipt "$game" "$state_file" candidateReview \
-          candidate-independent-review ||
+          candidate-independent-review "$candidate_review_baseline_commit" ||
           fail "candidate review receipt is stale, malformed, or contract-mismatched"
       fi
       ;;
