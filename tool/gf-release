@@ -2097,8 +2097,10 @@ validate_release_state() {
         fail "closed-test update prototype evidence baselines diverge"
     fi
     if jq -e '.evidence.closedTestUpdateReview != null' "$state_file" >/dev/null; then
-      validate_closed_test_update_review "$game" "$state_file" "$candidate_review_baseline_commit" ||
-        fail "closed-test update review is malformed or does not bind the exact baseline and current delta"
+      if [[ "$replaceable_review" != closedTestUpdateReview ]]; then
+        validate_closed_test_update_review "$game" "$state_file" "$candidate_review_baseline_commit" ||
+          fail "closed-test update review is malformed or does not bind the exact baseline and current delta"
+      fi
     elif [[ ! "$state" =~ ^(DESIGN_APPROVED|PROTOTYPE_READY|PROTOTYPE_ACCEPTED)$ ]]; then
       fail "$state requires a targeted closed-test update review before candidate freeze"
     fi
