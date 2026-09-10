@@ -58,6 +58,14 @@ release GO and a changed release contract remain owner decisions. When one
 game in a batch lacks that authority, give its exact blocker and continue the
 other games without building an ineligible candidate.
 
+Reuse a retained passing tooling suite when its scripts, actual fixture inputs,
+file membership/types, host tools, and test environment still match. A script
+hash alone is insufficient. Run `gf check-game <game>` for the current game and
+attach both proofs to the independent native candidate review. For a batch,
+share matching tooling results between games; do not run duplicate suites on
+the NAS. A failed suite requires its repaired retry, not a replay of already
+passing, unchanged suites.
+
 When publication rejects a missing initial release state or acceptance, inspect
 only the selected version and retained release authority needed to explain the
 failure. If there is no owner GO or active contract, report that boundary and

@@ -259,6 +259,14 @@ external review time, not days of agent/user ping-pong. Use these rules:
   binds its PASS to the clean source/contract. `release snapshot` revalidates
   the binding, and `release advance` reuses it instead of rerunning the full
   suite before build;
+- when retained tooling results have identical scripts, fixture inputs, file
+  membership/types, host tools, and test environment, combine them with a
+  current `gf check-game <game>` result. Share matching suites across games.
+  After a failure, rerun only the repaired suite and affected dependents. Retain
+  the original result, exact input comparisons, and passing retries as a
+  composite proof; record the independently assessed native candidate review
+  with `release review-record`. The `gf verify` wrapper currently always runs
+  the full check, so replaying it solely to format that receipt is unnecessary;
 - reuse immutable build, signing, runtime, listing, and Play receipts when their
   bound inputs have not changed. Rerun only the invalidated proof and its
   dependants;
@@ -1018,4 +1026,6 @@ new mechanic. The command itself performs no Play mutation.
   shell/tooling suites on the NAS before the selected game's Flutter checks on
   Kubernetes. Run it once through candidate review and reuse its content-bound
   receipt during release advance. `./tool/gf tooling-test` is the focused
-  tooling-only diagnostic.
+  tooling-only diagnostic. The evidence-equivalent composite route above
+  permits reuse of unchanged tooling checks; it does not omit game checks,
+  independent review, artifact qualification, or evidence freshness validation.

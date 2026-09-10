@@ -2884,7 +2884,13 @@ record_review_evidence() {
       ;;
     closed-test-update-review)
       require_release_state_one_of "$state_file" "closed-test update review" \
-        PROTOTYPE_ACCEPTED
+        PROTOTYPE_ACCEPTED MVP_FROZEN
+      if [[ "$(jq -r .state "$state_file")" == MVP_FROZEN ]]; then
+        candidate_review_allows_release_metadata_delta "$game" "$state_file" \
+          candidateReview candidate-independent-review ||
+          fail "frozen delta review replacement permits only release/workflow metadata changes"
+        next_state=MVP_FROZEN
+      fi
       ;;
   esac
   require_clean_source
@@ -3808,6 +3814,19 @@ release_status() {
   ' "$state_file"
 }
 
+ensure_release_snapshot_root() {
+  local game="$1" version_code="$2" path
+  for path in "$repo_root/.gf" "$release_root" "$release_root/$game" \
+    "$release_root/$game/$version_code"; do
+    if [[ ! -e "$path" && ! -L "$path" ]]; then
+      mkdir -m 0700 -- "$path"
+    fi
+    [[ -d "$path" && ! -L "$path" &&
+      "$(realpath -e -- "$path" 2>/dev/null)" == "$path" ]] ||
+      fail "release snapshot root is unsafe or noncanonical: $path"
+  done
+}
+
 release_snapshot() {
   local game="$1" directory state_file commit tree snapshot_dir archive archive_sha
   local manifest created_at pointer build_source_sha archive_check snapshots_root release_version_root
@@ -3832,9 +3851,7 @@ release_snapshot() {
   pointer="$release_root/$game/$release_version_code/current-snapshot"
   release_version_root="$release_root/$game/$release_version_code"
   snapshots_root="$release_version_root/snapshots"
-  [[ -d "$release_version_root" && ! -L "$release_version_root" &&
-    "$(realpath -e -- "$release_version_root" 2>/dev/null)" == "$release_version_root" ]] ||
-    fail "release snapshot root is unsafe or noncanonical: $release_version_root"
+  ensure_release_snapshot_root "$game" "$release_version_code"
   require_current_game_knowledge "$game"
   if [[ -e "$snapshots_root" || -L "$snapshots_root" ]]; then
     [[ -d "$snapshots_root" && ! -L "$snapshots_root" &&
