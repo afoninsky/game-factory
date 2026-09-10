@@ -908,12 +908,18 @@ if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == generated-apks &&
 fi
 if [[ "$*" == "google play status test-game" ]]; then
   [[ "${GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE:-0}" != 1 ]] || exit 9
+  play_source_sha="$(printf '%064d' 0 | tr '0' 7)"
+  if [[ -n "${GF_RELEASE_TEST_PLAY_APK:-}" &&
+    -f "$GF_RELEASE_TEST_PLAY_APK.receipt.json" ]]; then
+    play_source_sha="$(jq -r .sourceAabSha256 \
+      "$GF_RELEASE_TEST_PLAY_APK.receipt.json")"
+  fi
   if [[ "${GF_RELEASE_TEST_PLAY_PARTIAL:-}" == bundle-only ]]; then
-    jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" \
+    jq -n --arg sha "$play_source_sha" \
       '{tracks: [], bundles: [{versionCode: 7, sha256: $sha}]}'
     exit
   fi
-  jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" '{tracks: [
+  jq -n --arg sha "$play_source_sha" '{tracks: [
     {track: "internal", releases: [{status: "completed", versionCodes: ["7"]}]},
     {track: "alpha", releases: [{status: "completed", versionCodes: ["7"]}]}
   ], bundles: [{versionCode: 7, sha256: $sha}]}'
@@ -2056,6 +2062,40 @@ git -C "$fixture" commit -qm 'test: retain post-review workflow handoff'
 
 status="$(run_release status test-game --json)"
 jq -e '.state == "MVP_FROZEN" and .source.dirty == false' <<<"$status" >/dev/null
+
+historical_mvp_state_sha="$(sha256sum "$fixture_state" | awk '{print $1}')"
+cp -- "$fixture/games/test-game/pubspec.yaml" \
+  "$fixture/.gf/historical-mvp-pubspec.yaml"
+: > "$fixture/.gf/gf-calls.log"
+historical_mvp_superseded="$(run_release supersede test-game)"
+jq -e --arg baseline "$fixture_review_commit" '
+  .changed == true and .classification == "AUTO_PENDING" and
+  .previousVersion == {versionName:"1.2.3",versionCode:7} and
+  .successor == {
+    versionName:"1.2.4",versionCode:8,state:"PROTOTYPE_ACCEPTED",
+    stateFile:"games/test-game/docs/releases/1.2.4/release-state.json"}
+' <<<"$historical_mvp_superseded" >/dev/null ||
+  fail 'consumed historical MVP did not create a monotonic successor'
+historical_mvp_successor="$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+jq -e --arg baseline "$fixture_review_commit" '
+  .state == "PROTOTYPE_ACCEPTED" and .candidate == null and
+  .evidence.candidateReview == null and
+  .external.supersededFrom.state == "MVP_FROZEN" and
+  .external.supersededFrom.sourceCommit == $baseline and
+  .external.supersededFrom.reason ==
+    "previous Play version was consumed without current reproducible candidate and Play-delivery qualification"
+' "$historical_mvp_successor" >/dev/null ||
+  fail 'historical MVP successor did not bind the immutable reviewed baseline'
+[[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$historical_mvp_state_sha" ]] ||
+  fail 'historical MVP recovery changed predecessor release evidence'
+[[ "$(grep -c '^google play status test-game$' "$fixture/.gf/gf-calls.log")" == 1 ]] ||
+  fail 'historical MVP recovery did not use exactly one read-only Play inventory query'
+if grep -Eq '^google .* --commit( |$)' "$fixture/.gf/gf-calls.log"; then
+  fail 'historical MVP recovery attempted a Play mutation'
+fi
+rm -r -- "$(dirname "$historical_mvp_successor")"
+mv -f -- "$fixture/.gf/historical-mvp-pubspec.yaml" \
+  "$fixture/games/test-game/pubspec.yaml"
 
 if sed -n '/^release_advance() {/,/^}/p' "$release_tool" |
   grep -Fq '"$gf_tool" check "$game"'; then

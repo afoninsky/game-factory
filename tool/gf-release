@@ -1925,6 +1925,19 @@ validate_release_state() {
       fail "delivered candidate baseline is not an ancestor of the current revision"
     prototype_baseline_commit="$design_baseline_commit"
     candidate_review_baseline_commit="$design_baseline_commit"
+  elif [[ "$validation_scope" == delivered-successor &&
+    "$state" == MVP_FROZEN ]]; then
+    jq -e '.candidate == null' "$state_file" >/dev/null ||
+      fail "MVP successor recovery requires an unqualified historical candidate"
+    evidence_pointer_file "$game" "$state_file" candidateReview reviews ||
+      fail "MVP successor recovery requires an immutable candidate review"
+    candidate_review_baseline_commit="$(jq -r \
+      '.binding.source.gitCommit // empty' "$validated_receipt_file")"
+    [[ "$candidate_review_baseline_commit" =~ ^[0-9a-f]{40}$ ]] ||
+      fail "MVP successor recovery candidate review has no immutable source commit"
+    git -C "$repo_root" merge-base --is-ancestor \
+      "$candidate_review_baseline_commit" HEAD 2>/dev/null ||
+      fail "MVP successor recovery candidate baseline is not an ancestor of the current revision"
   fi
   if jq -e '.external.closedTestUpdate != null' "$state_file" >/dev/null; then
     closed_test_update_baseline_valid "$game" "$state_file" ||
@@ -6285,6 +6298,14 @@ release_supersede() {
     fail "choose only one supersession reason"
   fi
   case "$current_state" in
+    MVP_FROZEN)
+      [[ -z "$remediation_reason" && -z "$update_reason" &&
+        -z "$core_change_reason" ]] ||
+        fail "historical MVP recovery does not accept a product-change or remediation mode"
+      jq -e '.candidate == null' "$state_file" >/dev/null ||
+        fail "historical MVP recovery requires an unqualified candidate"
+      require_candidate_review_committed "$state_file"
+      ;;
     CANDIDATE_QUALIFIED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED)
       [[ -z "$remediation_reason" && -z "$update_reason" &&
         -z "$core_change_reason" ]] ||
@@ -6382,6 +6403,23 @@ release_supersede() {
   predecessor_tree="$(git -C "$repo_root" rev-parse 'HEAD^{tree}')"
   previous_state_sha="$(sha256sum "$state_file" | awk '{print $1}')"
   predecessor_source_sha="$(review_source_sha "$game")"
+  if [[ "$current_state" == MVP_FROZEN ]]; then
+    evidence_pointer_file "$game" "$state_file" candidateReview reviews ||
+      fail "historical MVP recovery requires its immutable candidate review"
+    predecessor_commit="$(jq -r '.binding.source.gitCommit // empty' \
+      "$validated_receipt_file")"
+    predecessor_source_sha="$(jq -r '.binding.source.sourceSha256 // empty' \
+      "$validated_receipt_file")"
+    [[ "$predecessor_commit" =~ ^[0-9a-f]{40}$ &&
+      "$predecessor_source_sha" =~ ^[0-9a-f]{64}$ ]] ||
+      fail "historical MVP recovery candidate review has invalid source identity"
+    git -C "$repo_root" merge-base --is-ancestor "$predecessor_commit" HEAD \
+      2>/dev/null ||
+      fail "historical MVP recovery candidate is not an ancestor of the current revision"
+    predecessor_tree="$(git -C "$repo_root" rev-parse \
+      "$predecessor_commit^{tree}" 2>/dev/null)" ||
+      fail "historical MVP recovery candidate tree is unavailable"
+  fi
   if [[ "$current_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
     predecessor_commit="$(jq -r '.candidate.gitCommit // empty' "$state_file")"
     predecessor_source_sha="$(jq -r '.candidate.sourceSha256 // empty' "$state_file")"
