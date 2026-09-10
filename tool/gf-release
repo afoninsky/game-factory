@@ -2123,8 +2123,7 @@ validate_release_state() {
   # Validate the retained native review and disposition against that immutable
   # accepted-source commit. Historical migration receipts retain their exact
   # file validation because they predate native Git bindings.
-  if [[ -z "$prototype_baseline_commit" &&
-    "$state" =~ ^(PROTOTYPE_ACCEPTED|MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
+  if [[ "$state" =~ ^(PROTOTYPE_ACCEPTED|MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
     evidence_pointer_file "$game" "$state_file" prototypeDisposition decisions ||
       fail "accepted prototype lacks an immutable owner disposition receipt"
     if [[ "$(jq -r .provenance "$validated_receipt_file")" == native ]]; then
@@ -2200,7 +2199,7 @@ validate_release_state() {
   fi
   case "$state" in
     CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-      jq -e --argjson versionCode "$release_version_code" \
+      jq -e --argjson versionCode "$release_version_code" --arg scope "$validation_scope" \
         --arg internal "$(jq -r .publisherProfile.internalTrack "$automation_config")" \
         --arg closed "$(jq -r .publisherProfile.closedTrack "$automation_config")" '
           (.candidate | type == "object") and
@@ -2230,10 +2229,11 @@ validate_release_state() {
             .external.generatedApks.sourceAabSha256 == .candidate.artifactSha256 and
             .external.generatedApks.runtimeStatus == "passed")) and
           (.external.consoleReadiness.status == "complete" or
-           .external.deliveryReadback != null)
+           .external.deliveryReadback != null or $scope == "delivery-reconciliation")
         ' "$state_file" >/dev/null ||
         fail "$state lacks exact candidate, Play-track, tester-group, or runtime evidence"
-      if ! validate_delivery_readback "$game" "$state_file"; then
+      if [[ "$validation_scope" != delivery-reconciliation ]] &&
+        ! validate_delivery_readback "$game" "$state_file"; then
         validate_console_readiness_evidence "$game" "$state_file" retained ||
           fail "$state lacks retained Console readiness or exact completed delivery readback"
       fi
