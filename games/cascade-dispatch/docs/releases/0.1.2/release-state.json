@@ -110,7 +110,7 @@
       },
       "changeClass": "defect-presentation",
       "deviceReviewWaiver": {
-        "authorizationText": "Owner waives repeated physical-device review for in-contract updates.",
+        "authorizationText": "I waive repeated physical-device review for updates within existing approved release contracts.",
         "authorizedByRole": "product_owner",
         "playerExperience": "unknown",
         "sourceSha256": "8a10725bc1db5407f5ea072eaba13f18eaa3e1435a503d71d989640788c5f83a"
