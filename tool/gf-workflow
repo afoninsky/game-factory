@@ -1882,7 +1882,9 @@ begin_goal() {
   if [[ "$existing" != null ]]; then
     if [[ "$existing_status" == COMPLETED && "$intent" == deliver &&
       "$target" =~ ^(closed-test-delivered|catalogue-published)$ &&
-      ! "$(jq -r .target <<<"$existing")" =~ ^(closed-test-delivered|catalogue-published)$ ]]; then
+      ! "$(jq -r .target <<<"$existing")" =~ ^(closed-test-delivered|catalogue-published)$ &&
+      ( "$target" != catalogue-published ||
+        "$(product_source_binding_for_goal "$game" "$existing" 2>/dev/null | jq -r '.productSourceSha256 // empty')" == "$(require_current_product_source_sha "$game")" ) ]]; then
       fail "the current product goal is complete but undelivered; use workflow extend to preserve its proved revision"
     fi
     if [[ "$(jq -r .intent <<<"$existing")" == "$intent" &&

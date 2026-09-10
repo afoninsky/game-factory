@@ -406,6 +406,17 @@ make_game waived-routing CLOSED_TEST_STARTED
 result="$($workflow status waived-routing --json)"
 assert_route "$result" games-factory-development open-bounded-successor
 
+# A changed tooling/product fingerprint cannot extend old verification; a new
+# explicit catalogue request retains the historical goal and starts fresh.
+jq '.activeGoal.target="playable-verified" | .activeGoal.outcome="playable-verified" |
+  .activeGoal.status="COMPLETED"' "$state_root/waived-routing.json" > "$state_root/waived-routing.tmp"
+mv "$state_root/waived-routing.tmp" "$state_root/waived-routing.json"
+printf '%s\n' "$(sha 777)" > "$repo/games/waived-routing/.product-source-sha"
+result="$($workflow begin waived-routing --intent deliver --goal catalogue-published \
+  --request-summary 'Publish changed tooling with the accepted design.' --json)"
+assert_route "$result" games-factory-development classify-change
+jq -e '.history[-1].status == "COMPLETED"' "$state_root/waived-routing.json" >/dev/null
+
 # Catalogue is an independent publication target and never claims Play delivery.
 make_game catalogue-route CANDIDATE_QUALIFIED
 result="$($workflow begin catalogue-route --intent deliver --goal catalogue-published \
