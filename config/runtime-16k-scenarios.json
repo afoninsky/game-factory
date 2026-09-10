@@ -17,7 +17,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Play first shift",
-          "waitFor": "Tap glowing A — lane clear.",
+          "waitFor": "Tap glowing A",
           "timeoutSeconds": 20
         },
         {

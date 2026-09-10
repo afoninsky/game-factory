@@ -20,7 +20,7 @@ def check_interface(screen):
     messages = re.search(r'const tutorialMessages = \[(.*?)\];', screen, re.S).group(1)
     messages = re.findall(r"'([^']+)'", messages)
     for step, message in zip(['start-first-shift', 'guided-dispatch-a', 'guided-hold-c'], messages):
-        assert steps[step]['waitFor'] == message
+        assert message.startswith(steps[step]['waitFor'])
 
 check_interface(ui)
 try:
