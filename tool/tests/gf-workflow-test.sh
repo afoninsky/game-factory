@@ -418,6 +418,33 @@ assert_route "$result" games-factory-development classify-change
 jq -e '.history[-1].status == "COMPLETED"' "$state_root/waived-routing.json" >/dev/null
 
 # Catalogue is an independent publication target and never claims Play delivery.
+make_game catalogue-no-preview CLOSED_TEST_STARTED
+$workflow begin catalogue-no-preview --intent deliver --goal catalogue-published \
+  --request-summary 'Publish the independently reviewed update.' --json >/dev/null
+classify_for catalogue-no-preview defect-presentation presentation-assets,product-source >/dev/null
+result="$($workflow progress catalogue-no-preview --phase IMPLEMENTED --json)"
+assert_route "$result" games-factory-development verify-revision
+printf '%s\n' "$(sha 888)" > "$repo/games/catalogue-no-preview/.preview-product-source-sha"
+result="$($workflow progress catalogue-no-preview --phase VERIFIED \
+  --evidence "$(verification_evidence_for catalogue-no-preview)" --json)"
+assert_route "$result" games-factory-development open-bounded-successor
+# Explicit feedback and core mechanics retain the browser gate.
+for gated_class in feedback core; do
+  make_game "catalogue-$gated_class-gate" PROTOTYPE_ACCEPTED
+  $workflow begin "catalogue-$gated_class-gate" --intent deliver --goal catalogue-published \
+    --change-class defect-presentation --request-summary 'Retain required product gates.' --json >/dev/null
+  classify_for "catalogue-$gated_class-gate" defect-presentation presentation-assets,feedback-required >/dev/null
+  $workflow progress "catalogue-$gated_class-gate" --phase IMPLEMENTED --json >/dev/null
+  if [[ "$gated_class" == core ]]; then
+    jq '.activeGoal.change.classification="core-mechanic" | .activeGoal.change.facets=["product-source"]' \
+      "$state_root/catalogue-$gated_class-gate.json" > "$state_root/gate.tmp"
+    mv "$state_root/gate.tmp" "$state_root/catalogue-$gated_class-gate.json"
+  fi
+  if $workflow progress "catalogue-$gated_class-gate" --phase VERIFIED \
+    --evidence "$(verification_evidence_for "catalogue-$gated_class-gate")" --json >/dev/null 2>&1; then
+    echo 'catalogue skipped a required core/feedback gate' >&2; exit 1
+  fi
+done
 make_game catalogue-route CANDIDATE_QUALIFIED
 result="$($workflow begin catalogue-route --intent deliver --goal catalogue-published \
   --request-summary 'Deploy this game to catalogue.' --json)"

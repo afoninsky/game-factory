@@ -1426,7 +1426,12 @@ route_active_goal() {
         fi
         ;;
       IMPLEMENTED)
-        jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        if [[ "$target" == catalogue-published && "$classification" != core-mechanic &&
+          "$classification" != release-contract && "$feedback_required" == false ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"verify-revision",reason:"Verify the bounded current source and reuse exact unaffected reviews; catalogue publication builds its final web artifact after successor allocation."}}'
+        else
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        fi
         ;;
       WEB_VALIDATED)
         if [[ "$preview_current" != true ]]; then
@@ -1463,7 +1468,8 @@ route_active_goal() {
         esac
         ;;
       VERIFIED)
-        if [[ "$preview_current" != true ]]; then
+        if [[ "$preview_current" != true && ( "$target" != catalogue-published ||
+          "$classification" == core-mechanic || "$feedback_required" == true ) ]]; then
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Playable verification requires a healthy preview of the current browser-representable product source."}}'
         elif [[ "$feedback_required" == true &&
           "$(jq -r '[.evidence[] | select(.conclusion == "FEEDBACK_REVIEWED")] | length' <<<"$goal_json")" -eq 0 ]]; then
@@ -2419,6 +2425,11 @@ progress_goal() {
   [[ -z "$feedback_path" ]] ||
     feedback_outcome="$(jq -r '.outcome // empty' "$repo_root/$feedback_path" 2>/dev/null || true)"
   case "$current_phase:$phase" in
+    IMPLEMENTED:VERIFIED)
+      [[ "$(jq -r .target <<<"$goal")" == catalogue-published &&
+        "$class" != core-mechanic && "$class" != release-contract &&
+        "$feedback_required" == false ]] && allowed=true
+      ;;
     IMPLEMENTED:WEB_VALIDATED|WEB_VALIDATED:FEEDBACK_REVIEWED|WEB_VALIDATED:IMPLEMENTED|VERIFIED:ANDROID_ACCEPTED|VERIFIED:HANDOFF_READY|ANDROID_ACCEPTED:HANDOFF_READY)
       allowed=true
       ;;
