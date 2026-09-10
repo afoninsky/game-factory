@@ -1,6 +1,6 @@
 ---
 name: games-factory
-description: State-led entrypoint for Games Factory outcomes. Use for a new game, feedback or bug work, mechanic changes, browser playtests, test APKs, and Google Play releases. Resume from durable evidence and route only the affected work.
+description: State-led entrypoint for Games Factory outcomes. Use for game development, previews, test APKs, catalogue deployment, and Google Play releases. Resume from durable evidence and route only affected work.
 metadata: {version: "1.3.0"}
 ---
 
@@ -16,6 +16,13 @@ seed; this locates work and does not decide the public name. Ask only when the
 identity collides with or could refer to more than one game.
 
 ## Establish the goal
+
+For **deploy/publish to the catalogue**, first follow
+[catalogue deployment](references/catalogue-deployment.md). It selects the
+intended game worktree, handles tooling freshness, and uses the catalogue target.
+An unchanged approved candidate goes straight to publication; a broad workflow
+status scan is unnecessary for that path. Return here only if qualification of
+a changed revision needs a development worker.
 
 Inspect an existing goal with:
 
@@ -52,6 +59,7 @@ Use these default targets unless the user sets a nearer stop:
 | Browser prototype or early feedback | `web-feedback-ready` |
 | Test APK on the configured phone | `android-accepted` |
 | Release to Google Play testers | `closed-test-delivered` |
+| Deploy to the private catalogue | `catalogue-published` |
 
 Extend a completed development goal when the same accepted revision is later
 requested for delivery. Preserve the original request; successor versions for
@@ -91,22 +99,8 @@ re-read only when routing selects a different skill, the file changed, or a
 specific referenced section is needed. A status-loop iteration alone is not a
 reason to reload the same instructions.
 
-Private catalogue candidate publication is outside the worker routing table.
-For an unchanged owner-approved source, run only:
-
-```bash
-./tool/gf catalogue publish-candidate <game> --json
-```
-
-This is an execution task. Do not reopen gameplay, UX, screenshot, acceptance,
-independent-review, or broad-test work. The operation itself reuses valid
-exact-source evidence, builds only missing AAB/APK/web artifacts, preserves
-isolated signing and 16-KB qualification, publishes, and verifies catalogue
-readback with `playEligible: true` and either an enabled publication action or
-an exact matching completed Play publication,
-without reading or mutating Google Play. If it reports changed source,
-consumed version, or invalid evidence, follow its single `next:` action. For
-an explicit removal, use `game-catalogue remove` with the full source SHA.
+The `publish-catalogue` action runs the operation in the catalogue deployment
+reference and completes only the `catalogue-published` target.
 
 After each result:
 
