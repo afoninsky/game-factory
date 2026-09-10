@@ -11,6 +11,14 @@ adb=""
 
 fail() {
   echo "runtime smoke error: $*" >&2
+  # The orchestrator retains Job logs before deleting a failed Pod. Capture
+  # diagnostics while ADB and the emulator are still available to that log.
+  if [[ -n "$adb" && -x "$adb" ]]; then
+    "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
+  fi
+  if [[ -f /work/emulator.log ]]; then
+    tail -80 /work/emulator.log >&2 || true
+  fi
   exit 1
 }
 

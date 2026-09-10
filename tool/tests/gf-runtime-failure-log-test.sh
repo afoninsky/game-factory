@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+fixture="$(mktemp -d /tmp/gf-runtime-failure-log-test.XXXXXXXX)"
+trap 'rm -rf -- "$fixture"' EXIT
+source <(sed -n '/^fail() {$/,/^}$/p' "$source_root/tools/k8s/runtime-16k/smoke.sh")
+adb="$fixture/adb"
+cat >"$adb" <<'EOF'
+#!/usr/bin/env bash
+[[ "$*" == 'logcat -d -b crash -t 200' ]] || exit 2
+echo 'FATAL EXCEPTION: retained crash diagnosis'
+exit 1
+EOF
+chmod +x "$adb"
+set +e
+(fail 'semantic marker missing') >"$fixture/log" 2>&1
+status=$?
+set -e
+[[ "$status" == 1 ]]
+grep -Fq 'runtime smoke error: semantic marker missing' "$fixture/log"
+grep -Fq 'FATAL EXCEPTION: retained crash diagnosis' "$fixture/log"
+adb=""
+if (fail 'early failure') >"$fixture/early" 2>&1; then exit 1; fi
+grep -Fq 'runtime smoke error: early failure' "$fixture/early"
+echo 'PASS: failed runtime retains crash diagnostics without changing failure status'
