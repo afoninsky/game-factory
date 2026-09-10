@@ -259,8 +259,16 @@ pid="$($adb shell pidof "$package" | tr -d '\r' | awk '{print $1}')"
 [[ "$pid" =~ ^[0-9]+$ ]] || fail "$package did not remain running"
 "$adb" shell cmd statusbar collapse >/dev/null 2>&1 || true
 
+assert_app_running() {
+  local observed_pid
+  observed_pid="$("$adb" shell pidof "$package" 2>/dev/null | tr -d '\r' || true)"
+  [[ "$observed_pid" =~ ^[0-9]+([[:space:]][0-9]+)*$ ]] ||
+    fail "$package exited while waiting for semantic: $1"
+}
+
 marker_found=false
 for ((attempt = 0; attempt < 30; attempt++)); do
+  assert_app_running "$marker"
   "$adb" shell uiautomator dump /sdcard/gf-runtime-16k.xml >/dev/null 2>&1 || true
   "$adb" exec-out cat /sdcard/gf-runtime-16k.xml \
     > "$output_root/window.xml" 2>/dev/null || true
@@ -292,6 +300,7 @@ wait_for_semantic() {
       tail -200 /work/emulator.log >&2 || true
       fail "the 16 KB emulator exited during scenario step: $value"
     }
+    assert_app_running "$value"
     if dump_ui /work/current-window.xml; then
       node="$(sed 's/></>\n</g' /work/current-window.xml |
         grep -F "$value" | head -1 || true)"
