@@ -69,7 +69,8 @@ lock_game() {
 }
 
 commit_evidence() {
-  local game="$1" version="$2" message="$3" root="games/$game/docs/releases/$version"
+  local game="$1" version="$2" message="$3"
+  local root="games/$game/docs/releases/$version"
   local changes path
   changes="$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)"
   [[ -n "$changes" ]] || return 0
@@ -125,6 +126,52 @@ catalogue_doctor() {
     fail "catalogue access failed; next: restore the approved catalogue credential binding"
   jq -e '.ok==true and .tokenConfigured==true and .health.status=="ok"'     <<<"$result" >/dev/null ||
     fail "catalogue access is unhealthy; next: repair the configured endpoint or credential"
+}
+
+ensure_catalogue_environment() {
+  local common primary
+  [[ -z "${CATALOGUE_URL:-}" || -z "${CATALOGUE_TOKEN:-}" ]] || return 0
+  [[ -z "${GF_CATALOGUE_DIRENV_ACTIVE:-}" ]] || return 0
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
+  primary="${common%/.git}"
+  [[ "$primary" != "$common" && -d "$primary" && ! -L "$primary" &&
+    "$(realpath -e -- "$primary")" == "$primary" &&
+    "$(stat -c %u -- "$primary")" == "$(id -u)" &&
+    -f "$primary/.envrc" && ! -L "$primary/.envrc" ]] || return 0
+  command -v direnv >/dev/null || fail "direnv is required to load the approved catalogue environment"
+  # Reexec must not inherit our own game lock or leak the first preflight tempdir.
+  if [[ -n "$lock_fd" ]]; then
+    flock -u "$lock_fd"
+    exec {lock_fd}>&-
+    lock_fd=""
+  fi
+  cleanup
+  tmp=""
+  GF_CATALOGUE_DIRENV_ACTIVE=1 exec direnv exec "$primary" "$0" "$@"
+}
+
+catalogue_readback_matches() {
+  jq -e --arg source "$source" --arg version "$version" --argjson code "$code" \
+    --arg aab "$aab_sha" --arg apk "$apk_sha" --arg web "$web_sha" \
+    --arg package "$(jq -r .package <<<"$status")" --arg cert "$certificate" '
+    .ok==true and .release.sourceSha256==$source and .release.version==$version and
+    .release.versionCode==$code and .release.playEligible==true and
+    ((.release.playPublicationAction.enabled==true and
+      (.release.playPublicationAction.label=="Publish to Google Play" or
+        .release.playPublicationAction.label=="Retry Google Play publication")) or
+     (.release.playPublication.status=="succeeded" and
+      .release.playPublication.sourceSha256==$source and
+      .release.playPublication.artifactSha256==$aab and
+      .release.playPublication.packageName==$package and
+      .release.playPublication.versionName==$version and
+      .release.playPublication.versionCode==$code and
+      .release.playPublication.track=="alpha" and
+      .release.playPublication.releaseStatus=="completed")) and
+    .release.playArtifact.sha256==$aab and
+    .release.playArtifact.packageName==$package and .release.playArtifact.versionName==$version and
+    .release.playArtifact.versionCode==$code and
+    .release.playArtifact.uploadCertificateSha256==$cert and
+    .release.apk.sha256==$apk and .release.web.sha256==$web' <<<"$1" >/dev/null
 }
 
 release_catalogue_status() {
@@ -195,19 +242,35 @@ publish_candidate() {
   local start result runtime_outcome plan dry published readback aab_sha apk_sha web_sha elapsed
   local runtime_root runtime_prevalidated=false need_runner=false
   local need_runtime_preflight=false infrastructure_outcome=reused
+  local prior_publication=false access_ms access_outcome=executed
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "invalid game slug: $game"
   [[ "${GF_EXECUTION_CONTEXT:-}" != kubernetes ]] ||
     fail "catalogue orchestration must run on the NAS host"
   [[ -x "$gf" ]] || fail "missing tool/gf; next: restore the repository CLI"
   [[ -n "$catalogue" && -x "$catalogue" ]] ||
     fail "game-catalogue is unavailable; next: install the approved client"
+  local -a environment_args=(publish-candidate "$game")
+  [[ "$json" != true ]] || environment_args+=(--json)
   lock_game "$game"; tmp="$(mktemp -d "${TMPDIR:-/tmp}/gf-catalogue.XXXXXXXX")"
 
   "$gf" workflow assert-release-target "$game" \
     "$(sed -n 's/^version:[[:space:]]*//p' "$repo_root/games/$game/pubspec.yaml")" ||
     fail "requested revision/version mismatch; next: resume the active delivery goal in its requested source worktree"
   status="$(release_catalogue_status "$game" true)"
-  start="$(now_ms)"; catalogue_doctor
+  ensure_catalogue_environment "${environment_args[@]}"
+  code="$(jq -r .versionCode <<<"$status")"
+  local prior_journal="$repo_root/.gf/releases/$game/$code/catalogue-release.json"
+  if [[ -f "$prior_journal" && ! -L "$prior_journal" ]] &&
+    jq -e --arg source "$(jq -r '.sourceSha256 // empty' <<<"$status")" \
+      --arg game "$game" --argjson code "$code" '
+      .status=="completed" and .game==$game and .versionCode==$code and
+      .sourceSha256==$source' "$prior_journal" >/dev/null; then
+    prior_publication=true
+    access_outcome=reused
+  fi
+  start="$(now_ms)"
+  [[ "$prior_publication" == true ]] || catalogue_doctor
+  access_ms="$(( $(now_ms)-start ))"
   if [[ "$(jq -r .releaseStateDirty <<<"$status")" == true ]]; then
     version="$(jq -r .versionName <<<"$status")"
     commit_evidence "$game" "$version" "chore($game): retain qualified catalogue candidate"
@@ -241,7 +304,7 @@ publish_candidate() {
      schemaVersion:1,game:$game,version:$version,versionCode:$versionCode,
      sourceSha256:$sourceSha256,status:"running",startedAt:$at,updatedAt:$at,
      elapsedMs:0,blocker:null,phases:[]}' | atomic_json "$journal"
-  phase catalogue-access executed "$(( $(now_ms)-start ))" "credentials and endpoint validated first"
+  phase catalogue-access "$access_outcome" "$access_ms" "first publication probes access; retries verify exact remote readback"
   phase approval reused 0 "exact review and owner GO reused; no product gate ran"
   phase freeze "$freeze" 0 "approved source frozen without another review"
   phase snapshot "$snapshot_outcome" 0 "immutable source identity resolved"
@@ -324,6 +387,14 @@ publish_candidate() {
 
   aab_sha="$(sha256sum "$aab"|awk '{print $1}')"; apk_sha="$(sha256sum "$apk"|awk '{print $1}')"
   web_sha="$(sha256sum "$web"|awk '{print $1}')"
+  start="$(now_ms)"
+  readback="$("$catalogue" show "$game" "$source" --json 2>"$tmp/catalogue-readback.err")" || readback='{}'
+  if catalogue_readback_matches "$readback"; then
+    phase catalogue-dry-run reused 0 "exact remote source, version and artifacts already verified"
+    phase catalogue-publication reused 0 "exact candidate already present; no upload needed"
+  else
+  # A failed read or a mismatching record cannot serve as cached completion.
+  [[ "$prior_publication" != true ]] || catalogue_doctor
   start="$(now_ms)"; dry="$("$catalogue" publish "$dir" --dry-run --json)" ||
     fail "catalogue dry-run failed; next: fix its exact validation error"
   jq -e --arg source "$source" '.ok==true and .dryRun==true and .release.sourceSha256==$source'     <<<"$dry" >/dev/null || fail "dry-run did not bind the exact source; next: inspect its response"
@@ -335,29 +406,13 @@ publish_candidate() {
   phase catalogue-publication executed "$(( $(now_ms)-start ))" "idempotent exact-source upload"
   start="$(now_ms)"; readback="$("$catalogue" show "$game" "$source" --json)" ||
     fail "catalogue readback failed; next: restore read access and retry"
-  jq -e --arg source "$source" --arg version "$version" --argjson code "$code"     --arg aab "$aab_sha" --arg apk "$apk_sha" --arg web "$web_sha"     --arg package "$(jq -r .package <<<"$status")" --arg cert "$certificate" '
-    .ok==true and .release.sourceSha256==$source and .release.version==$version and
-    .release.versionCode==$code and .release.playEligible==true and
-    ((.release.playPublicationAction.enabled==true and
-      (.release.playPublicationAction.label=="Publish to Google Play" or
-        .release.playPublicationAction.label=="Retry Google Play publication")) or
-     (.release.playPublication.status=="succeeded" and
-      .release.playPublication.sourceSha256==$source and
-      .release.playPublication.artifactSha256==$aab and
-      .release.playPublication.packageName==$package and
-      .release.playPublication.versionName==$version and
-      .release.playPublication.versionCode==$code and
-      .release.playPublication.track=="alpha" and
-      .release.playPublication.releaseStatus=="completed")) and
-    .release.playArtifact.sha256==$aab and
-    .release.playArtifact.packageName==$package and .release.playArtifact.versionCode==$code and
-    .release.playArtifact.uploadCertificateSha256==$cert and
-    .release.apk.sha256==$apk and .release.web.sha256==$web' <<<"$readback" >/dev/null ||
+  catalogue_readback_matches "$readback" ||
     fail "readback lacks the exact Play-eligible build or enabled action; next: inspect catalogue state"
+  fi
   phase catalogue-readback executed "$(( $(now_ms)-start ))" "playEligible=true; publication action or exact completed Play publication verified"
   journal_status completed ""; elapsed="$(( $(now_ms)-started_ms ))"
 
-  if [[ "$json" == true ]]; then
+  local publication_receipt="$repo_root/.gf/catalogue/$game/$source/publication.json"
     jq -n --arg game "$game" --arg version "$version" --argjson versionCode "$code"       --arg sourceSha256 "$source" --arg aab "$aab" --arg aabSha "$aab_sha"       --arg apk "$apk" --arg apkSha "$apk_sha" --arg web "$web" --arg webSha "$web_sha"       --arg dir "$dir" --arg cert "$certificate" --arg journal "$journal"       --argjson elapsedMs "$elapsed" --argjson phases "$(jq -c .phases "$journal")"       --argjson readback "$readback" '
       {ok:true,game:$game,version:$version,versionCode:$versionCode,sourceSha256:$sourceSha256,
        signingIdentity:{uploadCertificateSha256:$cert},
@@ -369,7 +424,33 @@ publish_candidate() {
        catalogue:{playEligible:true,
          publishToGooglePlayEnabled:$readback.release.playPublicationAction.enabled,
          alreadyPublished:($readback.release.playPublication.status=="succeeded"),playAccessed:false,
-         readback:$readback}}'
+         readback:$readback}}' >"$tmp/result.json"
+  # Keep the evidence digest stable across retries; timing belongs to this run.
+  if [[ ! -f "$publication_receipt" || -L "$publication_receipt" ]] ||
+    ! jq -e --slurpfile current "$tmp/result.json" '
+      [.ok,.game,.version,.versionCode,.sourceSha256,.signingIdentity,.artifacts] ==
+      ($current[0] | [.ok,.game,.version,.versionCode,.sourceSha256,.signingIdentity,.artifacts])' \
+      "$publication_receipt" >/dev/null ||
+    ! catalogue_readback_matches "$(jq -c .catalogue.readback "$publication_receipt")"; then
+    atomic_json "$publication_receipt" <"$tmp/result.json"
+  fi
+  local common goal_file publication_sha
+  common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
+  goal_file="$common/games-factory/workflows/$game.json"
+  publication_sha="$(sha256sum "$publication_receipt" | awk '{print $1}')"
+  if [[ -f "$goal_file" ]] && jq -e --arg sha "$publication_sha" '
+      .activeGoal.target=="catalogue-published" and
+      (.activeGoal.status=="ACTIVE" or (.activeGoal.status=="COMPLETED" and
+       ([.activeGoal.evidence[] | select(.conclusion=="CATALOGUE_PUBLISHED" and
+         .kind=="catalogue-receipt" and .sha256==$sha)] | length)==0))' \
+      "$goal_file" >/dev/null; then
+    "$gf" workflow transition "$game" --status COMPLETED --outcome catalogue-published \
+      --evidence "catalogue-receipt:${publication_receipt#"$repo_root"/}:$publication_sha" \
+      --json >"$tmp/workflow-completion.json" ||
+      fail "catalogue publication verified but workflow completion failed; next: repair the reported goal binding and retry"
+  fi
+  if [[ "$json" == true ]]; then
+    jq . "$tmp/result.json"
   else
     printf 'catalogue candidate published: %s %s+%s\nsource SHA-256: %s\nAAB SHA-256: %s\nrelease directory: %s\nelapsed: %sms\n'       "$game" "$version" "$code" "$source" "$aab_sha" "$dir" "$elapsed"
   fi

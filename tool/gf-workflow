@@ -38,7 +38,7 @@ Usage:
 
 Outcomes:
   design-approved | web-feedback-ready | playable-verified |
-  android-accepted | closed-test-delivered
+  android-accepted | closed-test-delivered | catalogue-published
 
 Change classes:
   unclassified | defect-presentation | balance-content | minor-mechanic |
@@ -193,7 +193,7 @@ validate_sha() {
 
 validate_goal() {
   case "$1" in
-    design-approved|web-feedback-ready|playable-verified|android-accepted|closed-test-delivered) ;;
+    design-approved|web-feedback-ready|playable-verified|android-accepted|closed-test-delivered|catalogue-published) ;;
     *) fail "invalid workflow goal: $1" ;;
   esac
 }
@@ -235,7 +235,7 @@ validate_facet() {
 
 validate_evidence_kind() {
   case "$1" in
-    decision-receipt|product-source|preview-artifact|feedback-receipt|verification-receipt|android-decision-receipt|handoff-receipt|release-state) ;;
+    decision-receipt|product-source|preview-artifact|feedback-receipt|verification-receipt|android-decision-receipt|handoff-receipt|release-state|catalogue-receipt) ;;
     *) fail "invalid workflow evidence kind: $1" ;;
   esac
 }
@@ -642,6 +642,10 @@ validate_evidence_semantics() {
       validate_evidence_ref "$(jq -r .releaseState.path "$file")" \
         "$(jq -r .releaseState.sha256 "$file")"
       ;;
+    CATALOGUE_PUBLISHED:catalogue-receipt)
+      catalogue_receipt_valid "$game" "$goal_json" "$path" ||
+        fail "catalogue receipt does not prove the exact requested source, version, and artifacts"
+      ;;
     CLOSED_TEST_DELIVERED:release-state)
       jq -e --arg file "$path" '
           .valid == true and
@@ -667,7 +671,7 @@ phase_rank() {
     VERIFIED) printf '50\n' ;;
     ANDROID_ACCEPTED) printf '60\n' ;;
     HANDOFF_READY) printf '70\n' ;;
-    CLOSED_TEST_DELIVERED) printf '80\n' ;;
+    CLOSED_TEST_DELIVERED|CATALOGUE_PUBLISHED) printf '80\n' ;;
     *) printf '0\n' ;;
   esac
 }
@@ -705,7 +709,7 @@ evidence_facets_for() {
         . == "material-experience" or . == "toolchain-packaging")] +
         ["product-source","artifact"]) | unique' <<<"$goal_json"
       ;;
-    HANDOFF_READY|CLOSED_TEST_DELIVERED)
+    HANDOFF_READY|CLOSED_TEST_DELIVERED|CATALOGUE_PUBLISHED)
       jq -c '(.change.facets // []) + ["product-source","artifact",
         "runtime-scenario","release-version-notes","tester-group"] | unique' \
         <<<"$goal_json"
@@ -903,7 +907,7 @@ validate_journal() {
         (.id | test("^[a-z0-9-]+-[0-9a-f]{16}$")) and
         (.occurrence | type == "number" and . >= 1 and floor == .) and
         (.intent as $intent | ["create","improve","deliver"] | index($intent) != null) and
-        (.target as $target | ["design-approved","web-feedback-ready","playable-verified","android-accepted","closed-test-delivered"] | index($target) != null) and
+        (.target as $target | ["design-approved","web-feedback-ready","playable-verified","android-accepted","closed-test-delivered","catalogue-published"] | index($target) != null) and
         (.requestSha256 | test("^[0-9a-f]{64}$")) and
         (.requestSummary | type == "string" and length > 0 and length <= 2000 and
           (explode | all(. >= 32 and . != 127))) and
@@ -936,10 +940,10 @@ validate_journal() {
            .fromTarget == "web-feedback-ready" or
            .fromTarget == "playable-verified" or
            .fromTarget == "android-accepted") and
-          .toTarget == "closed-test-delivered" and
+          (.toTarget == "closed-test-delivered" or .toTarget == "catalogue-published") and
           (.extendedAt | type == "string" and length > 0))) and
         (.status as $status | ["ACTIVE","FEEDBACK_REQUESTED","HUMAN_DECISION","HUMAN_ASSIST","WAIT_EXTERNAL","COMPLETED","STOPPED","BLOCKED"] | index($status) != null) and
-        (.outcome == null or (.outcome as $outcome | ["design-approved","web-feedback-ready","playable-verified","android-accepted","closed-test-delivered"] | index($outcome) != null)) and
+        (.outcome == null or (.outcome as $outcome | ["design-approved","web-feedback-ready","playable-verified","android-accepted","closed-test-delivered","catalogue-published"] | index($outcome) != null)) and
         (.reason == null or (.reason | type == "string" and length <= 1000)) and
         (.change == null or
           (((.change | keys | sort) == (["classification","facets","phase",
@@ -971,8 +975,8 @@ validate_journal() {
           (.releaseTarget.versionCode | type == "number" and . >= 1 and floor == .))) and
         (.evidence | type == "array" and all(.[];
           (keys | sort) == (["conclusion","facets","kind","path","requestSha256","sha256","successCriteriaSha256","upstream"] | sort) and
-          (.conclusion as $conclusion | ["DECISION_APPROVED","IMPLEMENTED","WEB_VALIDATED","FEEDBACK_REVIEWED","VERIFIED","ANDROID_ACCEPTED","HANDOFF_READY","CLOSED_TEST_DELIVERED"] | index($conclusion) != null) and
-          (.kind as $kind | ["decision-receipt","product-source","preview-artifact","feedback-receipt","verification-receipt","android-decision-receipt","handoff-receipt","release-state"] | index($kind) != null) and
+          (.conclusion as $conclusion | ["DECISION_APPROVED","IMPLEMENTED","WEB_VALIDATED","FEEDBACK_REVIEWED","VERIFIED","ANDROID_ACCEPTED","HANDOFF_READY","CLOSED_TEST_DELIVERED","CATALOGUE_PUBLISHED"] | index($conclusion) != null) and
+          (.kind as $kind | ["decision-receipt","product-source","preview-artifact","feedback-receipt","verification-receipt","android-decision-receipt","handoff-receipt","release-state","catalogue-receipt"] | index($kind) != null) and
           (.path | test("^[A-Za-z0-9._/-]+$")) and
           (.sha256 | test("^[0-9a-f]{64}$")) and
           (.requestSha256 | test("^[0-9a-f]{64}$")) and
@@ -1205,6 +1209,52 @@ knowledge_block_route() {
       nextAction:{skill:"games-factory-knowledge",action:$action,reason:$reason}}'
 }
 
+catalogue_receipt_valid() {
+  local game="$1" goal="$2" path="$3" file source status artifact artifact_path artifact_sha
+  file="$repo_root/$path"
+  [[ -f "$file" && ! -L "$file" ]] || return 1
+  source="$(jq -r '.sourceSha256 // empty' "$file")"
+  [[ "$source" =~ ^[0-9a-f]{64}$ && "$path" == ".gf/catalogue/$game/$source/publication.json" ]] || return 1
+  status="$("$release_tool" catalogue-status "$game" --json 2>/dev/null)" || return 1
+  jq -e --arg game "$game" --argjson goal "$goal" --argjson status "$status" '
+    . as $receipt | .ok == true and .game == $game and
+    .sourceSha256 == $status.sourceSha256 and
+    .version == $goal.releaseTarget.versionName and .versionCode == $goal.releaseTarget.versionCode and
+    .version == $status.versionName and .versionCode == $status.versionCode and
+    .catalogue.playEligible == true and .catalogue.playAccessed == false and
+    .catalogue.readback.ok == true and
+    .catalogue.readback.release.sourceSha256 == .sourceSha256 and
+    .catalogue.readback.release.version == .version and
+    .catalogue.readback.release.versionCode == .versionCode and
+    .catalogue.readback.release.playEligible == true and
+    .catalogue.readback.release.playArtifact.packageName == $status.package and
+    .catalogue.readback.release.playArtifact.uploadCertificateSha256 == $status.uploadCertificateSha256 and
+    .signingIdentity.uploadCertificateSha256 == $status.uploadCertificateSha256 and
+    .catalogue.readback.release.playArtifact.versionCode == .versionCode and
+    .catalogue.readback.release.playArtifact.versionName == .version and
+    .catalogue.readback.release.playArtifact.sha256 == .artifacts.aab.sha256 and
+    .catalogue.readback.release.apk.sha256 == .artifacts.apk.sha256 and
+    .catalogue.readback.release.web.sha256 == .artifacts.web.sha256 and
+    ((.catalogue.readback.release.playPublicationAction.enabled == true and
+      (.catalogue.readback.release.playPublicationAction.label == "Publish to Google Play" or
+       .catalogue.readback.release.playPublicationAction.label == "Retry Google Play publication")) or
+     (.catalogue.readback.release.playPublication as $play |
+      $play.status == "succeeded" and $play.sourceSha256 == $receipt.sourceSha256 and
+      $play.artifactSha256 == $receipt.artifacts.aab.sha256 and $play.packageName == $status.package and
+      $play.versionName == $receipt.version and $play.versionCode == $receipt.versionCode and
+      $play.track == "alpha" and $play.releaseStatus == "completed")) and
+    ([.artifacts.aab,.artifacts.apk,.artifacts.web] | all(.[];
+      (.sha256 | test("^[0-9a-f]{64}$")) and (.path | type == "string")))
+  ' "$file" >/dev/null || return 1
+  for artifact in aab apk web; do
+    artifact_path="$(jq -r --arg kind "$artifact" '.artifacts[$kind].path' "$file")"
+    artifact_sha="$(jq -r --arg kind "$artifact" '.artifacts[$kind].sha256' "$file")"
+    [[ "$artifact_path" == "$repo_root/"* && -f "$artifact_path" && ! -L "$artifact_path" &&
+      "$(realpath -e "$artifact_path")" == "$repo_root/"* &&
+      "$(sha256sum "$artifact_path" | awk '{print $1}')" == "$artifact_sha" ]] || return 1
+  done
+}
+
 route_active_goal() {
   local game="$1" goal_json="$2" release_json="$3" preview_json="$4" knowledge_json="$5"
   local target workflow_status outcome classification change_phase release_state game_exists
@@ -1242,7 +1292,7 @@ route_active_goal() {
   game_exists=false
   [[ -d "$repo_root/games/$game" ]] && game_exists=true
 
-  if [[ "$target" == closed-test-delivered &&
+  if [[ "$target" =~ ^(closed-test-delivered|catalogue-published)$ &&
     "$(jq -r '.requestedProductSourceSha256 // empty' <<<"$goal_json")" != "" &&
     "$(jq -r .requestedProductSourceSha256 <<<"$goal_json")" != "$(require_current_product_source_sha "$game")" ]]; then
     jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-development",action:"restore-requested-revision",reason:"This worktree differs from the requested release revision. Resume its bound source; an older qualified candidate cannot satisfy this goal."}}'
@@ -1250,6 +1300,16 @@ route_active_goal() {
   fi
 
   if [[ "$workflow_status" != ACTIVE ]]; then
+    if [[ "$target" == catalogue-published && "$workflow_status" == COMPLETED ]]; then
+      local completed_path completed_sha
+      completed_path="$(jq -r '[.evidence[] | select(.conclusion == "CATALOGUE_PUBLISHED" and .kind == "catalogue-receipt")] | last.path // empty' <<<"$goal_json")"
+      completed_sha="$(jq -r '[.evidence[] | select(.conclusion == "CATALOGUE_PUBLISHED" and .kind == "catalogue-receipt")] | last.sha256 // empty' <<<"$goal_json")"
+      if ! evidence_ref_is_current "$completed_path" "$completed_sha" ||
+        ! catalogue_receipt_valid "$game" "$goal_json" "$completed_path"; then
+        jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory",action:"publish-catalogue",reason:"Retained catalogue publication evidence or artifacts drifted; republish and verify this exact candidate."}}'
+        return
+      fi
+    fi
     local pause_reason pause_action pause_skill
     pause_reason="$(jq -r '.reason // "Resume condition was not recorded."' <<<"$goal_json")"
     case "$workflow_status" in
@@ -1277,6 +1337,26 @@ route_active_goal() {
 
   if [[ "$knowledge_valid" != true ]]; then
     knowledge_block_route "$knowledge_json"
+    return
+  fi
+
+  if [[ "$target" == catalogue-published && -n "$target_version" &&
+    "$release_valid" == true && "$release_version" == "$target_version" &&
+    "$release_code" -eq "$target_code" &&
+    "$release_state" =~ ^(MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
+    local catalogue_path
+    catalogue_path="$(jq -r '[.evidence[] | select(.conclusion == "CATALOGUE_PUBLISHED" and .kind == "catalogue-receipt")] | last.path // empty' <<<"$goal_json")"
+    if [[ -n "$catalogue_path" ]] && catalogue_receipt_valid "$game" "$goal_json" "$catalogue_path"; then
+      jq -n '{status:"ACTIVE",targetReached:true,nextAction:{skill:"games-factory",action:"record-completion",reason:"Exact catalogue publication and all three artifacts are verified."}}'
+    else
+      jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory",action:"publish-catalogue",reason:"Publish the exact approved candidate with catalogue publish-candidate; reuse current qualification and artifacts."}}'
+    fi
+    return
+  fi
+  if [[ "$target" == catalogue-published &&
+    "$release_state" =~ ^(MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ &&
+    ( -n "$target_version" || -z "$classification" ) ]]; then
+    jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory",action:"reconcile-release-version-drift",reason:"Catalogue publication requires a bound current candidate version; canonical Play delivery does not prove catalogue publication."}}'
     return
   fi
 
@@ -1346,7 +1426,12 @@ route_active_goal() {
         fi
         ;;
       IMPLEMENTED)
-        jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        if [[ "$target" == catalogue-published && "$classification" != core-mechanic &&
+          "$classification" != release-contract && "$feedback_required" == false ]]; then
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"verify-revision",reason:"Verify the bounded current source and reuse exact unaffected reviews; catalogue publication builds its final web artifact after successor allocation."}}'
+        else
+          jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Publish the implemented shared source for focused browser validation."}}'
+        fi
         ;;
       WEB_VALIDATED)
         if [[ "$preview_current" != true ]]; then
@@ -1383,7 +1468,8 @@ route_active_goal() {
         esac
         ;;
       VERIFIED)
-        if [[ "$preview_current" != true ]]; then
+        if [[ "$preview_current" != true && ( "$target" != catalogue-published ||
+          "$classification" == core-mechanic || "$feedback_required" == true ) ]]; then
           jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-preview",action:"publish-and-smoke",reason:"Playable verification requires a healthy preview of the current browser-representable product source."}}'
         elif [[ "$feedback_required" == true &&
           "$(jq -r '[.evidence[] | select(.conclusion == "FEEDBACK_REVIEWED")] | length' <<<"$goal_json")" -eq 0 ]]; then
@@ -1396,7 +1482,7 @@ route_active_goal() {
           android-accepted)
             jq -n '{status:"ACTIVE",targetReached:false,nextAction:{skill:"games-factory-development",action:"obtain-android-experience-acceptance",reason:"The requested terminal outcome requires exact Android experience evidence."}}'
             ;;
-          closed-test-delivered)
+          closed-test-delivered|catalogue-published)
             if [[ "$release_valid" != true ]]; then
               jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"repair-release-state",reason:"Reconcile the delivered baseline without changing the requested product source, then allocate its successor before building a review APK."}}'
             elif [[ ( "$baseline_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ &&
@@ -1432,6 +1518,8 @@ route_active_goal() {
         if [[ "$release_valid" != true ]]; then
           jq -n --arg reason "$(jq -r '.error // "canonical release state is invalid"' <<<"$release_json")" \
             '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-delivery",action:"repair-release-state",reason:$reason}}'
+        elif [[ "$target" == catalogue-published ]]; then
+          jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory",action:"reconcile-release-version-drift",reason:"Catalogue handoff must bind the current release version before publication."}}'
         elif [[ "$target" == closed-test-delivered ]]; then
           if [[ "$release_state" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]] &&
             [[ -n "$target_version" && "$release_version" == "$target_version" &&
@@ -1546,8 +1634,18 @@ render_status() {
     goal=null
   fi
   release="$(current_release "$game")"
-  preview="$(preview_status "$game")"
-  knowledge="$(knowledge_status "$game")"
+  local catalogue_ready=false
+  if [[ "$(jq -r '.target // empty' <<<"$goal")" == catalogue-published &&
+    "$(jq -r '.releaseTarget.versionName // empty' <<<"$goal")" == "$(jq -r '.version // empty' <<<"$release")" &&
+    "$(jq -r '.valid // false' <<<"$release")" == true &&
+    "$(jq -r .state <<<"$release")" =~ ^(MVP_FROZEN|CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
+    catalogue_ready=true
+    preview=null
+    knowledge='{"valid":true,"current":true,"basis":"canonical-release-validation"}'
+  else
+    preview="$(preview_status "$game")"
+    knowledge="$(knowledge_status "$game")"
+  fi
 
   if [[ "$goal" == null ]]; then
     if [[ -n "$goal_override" ]]; then
@@ -1560,7 +1658,9 @@ render_status() {
       fail "--goal conflicts with the active durable goal; finish or stop it before beginning another"
     fi
     goal_override="$(jq -r .target <<<"$goal")"
-    evidence_refs_current "$game" "$goal" "$preview" || evidence_current=false
+    if [[ "$catalogue_ready" != true ]]; then
+      evidence_refs_current "$game" "$goal" "$preview" || evidence_current=false
+    fi
     if [[ "$evidence_current" != true &&
       "$(jq -r .status <<<"$goal")" == ACTIVE ]]; then
       route="$(jq -n '{status:"BLOCKED",targetReached:false,nextAction:{skill:"games-factory-development",action:"invalidate-stale-evidence",reason:"Run workflow invalidate --stale with the observed reason, then recompute only the removed downstream closure."}}')"
@@ -1679,8 +1779,8 @@ begin_goal() {
   validate_goal "$target"
   [[ -z "$release_version" || "$intent" == deliver ]] ||
     fail "--release-version is valid only for a deliver intent"
-  [[ -z "$release_version" || "$target" == closed-test-delivered ]] ||
-    fail "--release-version is valid only for a closed-test-delivered goal"
+  [[ -z "$release_version" || "$target" =~ ^(closed-test-delivered|catalogue-published)$ ]] ||
+    fail "--release-version is valid only for a publication goal"
   if [[ "$intent" == create ]]; then
     [[ -n "$change_class" ]] || change_class=core-mechanic
   elif [[ "$intent" == improve ]]; then
@@ -1699,6 +1799,10 @@ begin_goal() {
   local source_ref source_path source_sha source_facets goal_stub
   file="$(read_or_initialize_journal "$game")"
   existing="$(jq -c .activeGoal "$file")"
+  if [[ "$target" == catalogue-published && "$(jq -r '.target // empty' <<<"$existing")" == closed-test-delivered &&
+    "$(jq -r '.status // empty' <<<"$existing")" != COMPLETED ]]; then
+    existing="$(jq -c '.status = "STOPPED" | .reason = "Superseded by an explicit catalogue-only publication request; no Play outcome claimed."' <<<"$existing")"
+  fi
   if [[ "$existing" != null ]]; then
     existing_status="$(jq -r .status <<<"$existing")"
     case "$existing_status" in
@@ -1707,15 +1811,15 @@ begin_goal() {
     esac
   fi
   observed_release="$(current_release "$game")"
-  if [[ "$intent" == deliver && "$target" == closed-test-delivered &&
+  if [[ "$intent" == deliver && "$target" =~ ^(closed-test-delivered|catalogue-published)$ &&
     "$existing_status" == COMPLETED ]] &&
-    jq -e --arg request "$request_sha" --arg summary "$request_summary" \
+    jq -e --arg request "$request_sha" --arg summary "$request_summary" --arg target "$target" \
       --arg product "$(require_current_product_source_sha "$game")" \
       --arg version "$release_version" --arg class "$change_class" \
       --argjson classExplicit "$change_class_explicit" \
       --arg mode "$validation_mode" --argjson modeExplicit "$validation_mode_explicit" \
       --argjson constraints "$constraints" '
-      .target == "closed-test-delivered" and .outcome == .target and
+      .target == $target and .outcome == .target and
       ((.requestSha256 == $request and .requestSummary == $summary) or
        (.extensions[-1].requestSha256 == $request and .extensions[-1].requestSummary == $summary)) and
       .constraints == $constraints and .requestedProductSourceSha256 == $product and
@@ -1747,7 +1851,7 @@ begin_goal() {
   if [[ "$release_version_explicit" != true && "$reuse_existing_defaults" == true ]]; then
     release_target="$(jq -c .beginParameters.releaseTarget <<<"$existing")"
   else
-    if [[ "$intent" == deliver && "$target" == closed-test-delivered &&
+    if [[ "$intent" == deliver && "$target" =~ ^(closed-test-delivered|catalogue-published)$ &&
       -f "$repo_root/games/$game/pubspec.yaml" ]]; then
       version_file="$repo_root/games/$game/pubspec.yaml"
       version_value="$(sed -n 's/^version:[[:space:]]*//p' "$version_file" | head -1)"
@@ -1783,8 +1887,10 @@ begin_goal() {
     ')"
   if [[ "$existing" != null ]]; then
     if [[ "$existing_status" == COMPLETED && "$intent" == deliver &&
-      "$target" == closed-test-delivered &&
-      "$(jq -r .target <<<"$existing")" != closed-test-delivered ]]; then
+      "$target" =~ ^(closed-test-delivered|catalogue-published)$ &&
+      ! "$(jq -r .target <<<"$existing")" =~ ^(closed-test-delivered|catalogue-published)$ &&
+      ( "$target" != catalogue-published ||
+        "$(product_source_binding_for_goal "$game" "$existing" 2>/dev/null | jq -r '.productSourceSha256 // empty')" == "$(require_current_product_source_sha "$game")" ) ]]; then
       fail "the current product goal is complete but undelivered; use workflow extend to preserve its proved revision"
     fi
     if [[ "$(jq -r .intent <<<"$existing")" == "$intent" &&
@@ -1852,9 +1958,9 @@ begin_goal() {
     --argjson constraints "$constraints" --argjson baseline "$baseline" \
     --argjson beginParameters "$begin_parameters" \
     --argjson releaseTarget "$release_target" --argjson defaultFacets "$default_facets" \
-    --argjson initialEvidence "$initial_evidence" \
+    --argjson initialEvidence "$initial_evidence" --argjson previousGoal "$existing" \
     --arg requestedProduct "$(if [[ "$intent" == deliver && "$change_class" != core-mechanic ]]; then require_current_product_source_sha "$game"; fi)" '
-      if .activeGoal != null then .history += [.activeGoal] else . end |
+      if $previousGoal != null then .history += [$previousGoal] else . end |
       .activeGoal = {
         id:$id,occurrence:$occurrence,intent:$intent,target:$target,
         requestSha256:$request,
@@ -1894,8 +2000,8 @@ extend_goal() {
       *) fail "unknown workflow extend option: $1" ;;
     esac
   done
-  [[ "$target" == closed-test-delivered ]] ||
-    fail "workflow extend currently supports only --goal closed-test-delivered"
+  [[ "$target" =~ ^(closed-test-delivered|catalogue-published)$ ]] ||
+    fail "workflow extend requires --goal closed-test-delivered or catalogue-published"
   [[ -n "$request_summary" && ${#request_summary} -le 2000 &&
     ! "$request_summary" =~ [[:cntrl:]] ]] ||
     fail "extension request summary must be 1..2000 characters without control characters"
@@ -1920,8 +2026,8 @@ extend_goal() {
   fi
   [[ "$status" == COMPLETED ]] || fail "workflow extend requires a COMPLETED product goal"
   prior_target="$(jq -r .target <<<"$goal")"
-  [[ "$prior_target" != closed-test-delivered ]] ||
-    fail "closed-test-delivered is already the completed target"
+  [[ ! "$prior_target" =~ ^(closed-test-delivered|catalogue-published)$ ]] ||
+    fail "publication is already the completed target; begin a new publication request"
   jq -e '.outcome == .target' <<<"$goal" >/dev/null ||
     fail "workflow extend requires a goal completed at its requested target"
   preview="$(preview_status "$game")"
@@ -2196,7 +2302,7 @@ invalidate_goal() {
   affected_rank="$(jq -r '
       [{DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
         FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
-        HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80}[.[].conclusion]] | min // 0
+        HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80,CATALOGUE_PUBLISHED:80}[.[].conclusion]] | min // 0
     ' <<<"$selected")"
   if [[ "$affected_rank" -eq 0 ]]; then
     if jq -e 'any(.[]; . == "artifact" or . == "signer" or
@@ -2219,7 +2325,7 @@ invalidate_goal() {
       [.evidence[] | select(
         ({DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
           FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
-          HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80}[.conclusion] // 0) < $rank)]
+          HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80,CATALOGUE_PUBLISHED:80}[.conclusion] // 0) < $rank)]
     ' <<<"$goal")"
   new_phase="$(jq -r '
       ([.[] | {conclusion,
@@ -2319,6 +2425,11 @@ progress_goal() {
   [[ -z "$feedback_path" ]] ||
     feedback_outcome="$(jq -r '.outcome // empty' "$repo_root/$feedback_path" 2>/dev/null || true)"
   case "$current_phase:$phase" in
+    IMPLEMENTED:VERIFIED)
+      [[ "$(jq -r .target <<<"$goal")" == catalogue-published &&
+        "$class" != core-mechanic && "$class" != release-contract &&
+        "$feedback_required" == false ]] && allowed=true
+      ;;
     IMPLEMENTED:WEB_VALIDATED|WEB_VALIDATED:FEEDBACK_REVIEWED|WEB_VALIDATED:IMPLEMENTED|VERIFIED:ANDROID_ACCEPTED|VERIFIED:HANDOFF_READY|ANDROID_ACCEPTED:HANDOFF_READY)
       allowed=true
       ;;
@@ -2433,7 +2544,7 @@ progress_goal() {
       [.evidence[] | select(
        ({DECISION_APPROVED:10,IMPLEMENTED:20,WEB_VALIDATED:30,
          FEEDBACK_REVIEWED:40,VERIFIED:50,ANDROID_ACCEPTED:60,
-         HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80}[.conclusion] // 0) < $rank)]
+         HANDOFF_READY:70,CLOSED_TEST_DELIVERED:80,CATALOGUE_PUBLISHED:80}[.conclusion] // 0) < $rank)]
     ' <<<"$goal")"
   upstream="$(jq -c '[.[].sha256] | unique' <<<"$retained")"
   facets="$(evidence_facets_for "$phase" "$goal")"
@@ -2788,7 +2899,12 @@ transition_goal() {
   current="$(jq -r '.activeGoal.status // empty' "$file")"
   [[ -n "$current" ]] || fail "transition requires an active workflow goal"
   case "$current" in
-    COMPLETED|STOPPED) fail "$current workflow goal is terminal" ;;
+    COMPLETED)
+      [[ "$status" == COMPLETED && "$outcome" == catalogue-published &&
+        "$(jq -r .activeGoal.target "$file")" == catalogue-published ]] ||
+        fail "$current workflow goal is terminal"
+      ;;
+    STOPPED) fail "$current workflow goal is terminal" ;;
   esac
   feedback_path="$(jq -r '[.activeGoal.evidence[] | select(
       .conclusion == "FEEDBACK_REVIEWED" and .kind == "feedback-receipt")] |
@@ -2806,14 +2922,23 @@ transition_goal() {
   fi
   if [[ -n "$outcome" ]]; then
     release="$(current_release "$game")"
-    preview="$(preview_status "$game")"
-    knowledge="$(knowledge_status "$game")"
+    if [[ "$outcome" == catalogue-published && "$(jq -r '.valid // false' <<<"$release")" == true ]]; then
+      preview=null
+      knowledge='{"valid":true,"current":true,"basis":"canonical-release-validation"}'
+    else
+      preview="$(preview_status "$game")"
+      knowledge="$(knowledge_status "$game")"
+    fi
     goal="$(jq -c .activeGoal "$file")"
     case "$outcome" in
       design-approved) conclusion=DECISION_APPROVED ;;
       web-feedback-ready) conclusion=WEB_VALIDATED ;;
       playable-verified) conclusion=VERIFIED ;;
       android-accepted) conclusion=ANDROID_ACCEPTED ;;
+      catalogue-published)
+        conclusion=CATALOGUE_PUBLISHED
+        assert_release_target "$game" "$(jq -r '.version + "+" + (.versionCode|tostring)' <<<"$release")"
+        ;;
       closed-test-delivered)
         conclusion=CLOSED_TEST_DELIVERED
         assert_release_target "$game" "$(jq -r '.version + "+" + (.versionCode|tostring)' <<<"$release")"
@@ -2837,11 +2962,14 @@ transition_goal() {
       ' <<<"$evidence")"
     proof_goal="$(jq -c --arg outcome "$outcome" --argjson evidence "$typed_evidence" \
       '.activeGoal | .status = "ACTIVE" | .target = $outcome | .outcome = null |
-       .evidence = ((.evidence + $evidence) |
+       .evidence = (((if $outcome == "catalogue-published" then
+         [.evidence[] | select(.conclusion != "CATALOGUE_PUBLISHED")] else .evidence end) + $evidence) |
          unique_by(.conclusion,.kind,.path,.sha256))' \
       "$file")"
-    evidence_refs_current "$game" "$proof_goal" "$preview" ||
-      fail "the current evidence closure is stale for outcome $outcome"
+    if [[ "$outcome" != catalogue-published ]]; then
+      evidence_refs_current "$game" "$proof_goal" "$preview" ||
+        fail "the current evidence closure is stale for outcome $outcome"
+    fi
     route="$(route_active_goal "$game" "$proof_goal" "$release" "$preview" "$knowledge")"
     jq -e '.targetReached == true' <<<"$route" >/dev/null ||
       fail "the current canonical state does not prove outcome $outcome"
@@ -2861,7 +2989,8 @@ transition_goal() {
       .activeGoal.status = $status |
       .activeGoal.outcome = (if ($outcome | length) == 0 then null else $outcome end) |
       .activeGoal.reason = (if ($reason | length) == 0 then null else $reason end) |
-      .activeGoal.evidence = ((.activeGoal.evidence + $evidence) |
+      .activeGoal.evidence = (((if $outcome == "catalogue-published" then
+        [.activeGoal.evidence[] | select(.conclusion != "CATALOGUE_PUBLISHED")] else .activeGoal.evidence end) + $evidence) |
         unique_by(.conclusion,.kind,.path,.sha256)) |
       .activeGoal.updatedAt = $now
     ' "$file" | jq -S . > "$temporary"
@@ -2906,7 +3035,7 @@ assert_release_target() {
   [[ -e "$file" ]] || return 0
   validate_journal "$file" "$game"
   goal="$(jq -c '.activeGoal // null' "$file")"
-  [[ "$(jq -r '.target // empty' <<<"$goal")" == closed-test-delivered &&
+  [[ "$(jq -r '.target // empty' <<<"$goal")" =~ ^(closed-test-delivered|catalogue-published)$ &&
     "$(jq -r .status <<<"$goal")" != STOPPED ]] || return 0
   expected="$(jq -r '.requestedProductSourceSha256 // empty' <<<"$goal")"
   if [[ -z "$expected" ]]; then

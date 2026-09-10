@@ -909,12 +909,16 @@ if [[ "${1:-}" == google && "${2:-}" == play && "${3:-}" == generated-apks &&
 fi
 if [[ "$*" == "google play status test-game" ]]; then
   [[ "${GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE:-0}" != 1 ]] || exit 9
-  if [[ "${GF_RELEASE_TEST_PLAY_PARTIAL:-}" == bundle-only ]]; then
-    jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" \
-      '{tracks: [], bundles: [{versionCode: 7, sha256: $sha}]}'
+  if [[ "${GF_RELEASE_TEST_PLAY_UNCONSUMED:-0}" == 1 ]]; then
+    jq -n '{package:"com.polarthread.testgame",tracks:[],bundles:[]}'
     exit
   fi
-  jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" '{tracks: [
+  if [[ "${GF_RELEASE_TEST_PLAY_PARTIAL:-}" == bundle-only ]]; then
+    jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" \
+      '{package:"com.polarthread.testgame",tracks: [], bundles: [{versionCode: 7, sha256: $sha}]}'
+    exit
+  fi
+  jq -n --arg sha "$(jq -r .sourceAabSha256 "$GF_RELEASE_TEST_PLAY_APK.receipt.json")" '{package:"com.polarthread.testgame",tracks: [
     {track: "internal", releases: [{status: "completed", versionCodes: ["7"]}]},
     {track: "alpha", releases: [{status: "completed", versionCodes: ["7"]}]}
   ], bundles: [{versionCode: 7, sha256: $sha}]}'
@@ -932,9 +936,9 @@ if [[ "$*" == "google play testers status test-game alpha" ]]; then
     printf '\033[0mdirenv: loading /redacted/test/.envrc\n' >&2
   fi
   if [[ "${GF_RELEASE_TEST_TESTERS_PARTIAL:-0}" == 1 ]]; then
-    jq -n '{googleGroups: []}'
+    jq -n '{package:"com.polarthread.testgame",track:"alpha",googleGroups: []}'
   else
-    jq -n '{googleGroups: ["factory-testers@example.com"]}'
+    jq -n '{package:"com.polarthread.testgame",track:"alpha",googleGroups: ["factory-testers@example.com"]}'
   fi
   exit
 fi
@@ -1053,6 +1057,7 @@ run_release() {
     GF_RELEASE_TEST_LISTING_CHANGE="$fixture/.gf/listing-change" \
     GF_RELEASE_TEST_PLAY_PARTIAL="${GF_RELEASE_TEST_PLAY_PARTIAL:-}" \
     GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE="${GF_RELEASE_TEST_PLAY_STATUS_UNAVAILABLE:-0}" \
+    GF_RELEASE_TEST_PLAY_UNCONSUMED="${GF_RELEASE_TEST_PLAY_UNCONSUMED:-0}" \
     GF_RELEASE_TEST_TESTERS_PARTIAL="${GF_RELEASE_TEST_TESTERS_PARTIAL:-0}" \
     GF_RELEASE_TEST_KNOWLEDGE_STATUS="${GF_RELEASE_TEST_KNOWLEDGE_STATUS:-VALID_CURRENT}" \
     GF_RELEASE_TEST_KNOWLEDGE_BODY_SHA="${GF_RELEASE_TEST_KNOWLEDGE_BODY_SHA:-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}" \
@@ -2535,6 +2540,34 @@ jq -e --arg sha "$artifact_sha" '
   (.candidate.runtimeEvidence | startswith(".gf/evidence/test-game/runtime-16k/")) and
   (.candidate.runtimeContractSha256 | test("^[0-9a-f]{64}$"))
 ' <<<"$candidate_state" >/dev/null
+git -C "$fixture" add games/test-game/docs/releases/1.2.3/release-state.json
+git -C "$fixture" commit -qm 'test: retain qualified catalogue predecessor'
+qualified_update_original="$fixture/.gf/qualified-update-original.pubspec"
+cp -- "$fixture/games/test-game/pubspec.yaml" "$qualified_update_original"
+printf '\nconst catalogueUpdate = true;\n' >> "$fixture/games/test-game/lib/reviewed-loop.dart"
+git -C "$fixture" add games/test-game/lib/reviewed-loop.dart
+git -C "$fixture" commit -qm 'test: verified presentation update for catalogue'
+assert_fails 'absent from Play' run_release supersede test-game \
+  --qualified-update 'accepted catalogue presentation update' \
+  --change-class defect-presentation --facets presentation-assets,product-source
+GF_RELEASE_TEST_PLAY_UNCONSUMED=1
+qualified_update="$(run_release supersede test-game \
+  --qualified-update 'accepted catalogue presentation update' \
+  --change-class defect-presentation --facets presentation-assets,product-source)"
+unset GF_RELEASE_TEST_PLAY_UNCONSUMED
+jq -e '.successor.versionName=="1.2.4" and .successor.versionCode==8 and
+  .successor.state=="PROTOTYPE_ACCEPTED"' <<<"$qualified_update" >/dev/null ||
+  fail 'qualified catalogue update did not allocate a monotonic successor'
+run_release status test-game --json >/dev/null
+qualified_retry="$(run_release supersede test-game \
+  --qualified-update 'accepted catalogue presentation update' \
+  --change-class defect-presentation --facets presentation-assets,product-source)"
+jq -e '.changed==false and .successor.versionCode==8' <<<"$qualified_retry" >/dev/null ||
+  fail 'qualified catalogue retry allocated another version'
+rm -f -- "$fixture/games/test-game/docs/releases/1.2.4/release-state.json"
+rmdir -- "$fixture/games/test-game/docs/releases/1.2.4"
+mv -f -- "$qualified_update_original" "$fixture/games/test-game/pubspec.yaml"
+git -C "$fixture" revert --no-edit HEAD >/dev/null
 : > "$fixture/.gf/gf-calls.log"
 assert_fails 'missing its immutable direct closed release plan' \
   run_release advance test-game --until closed-testing
@@ -2808,6 +2841,42 @@ jq -e '
 ' <<<"$closed_state" >/dev/null
 
 assert_fails 'requires --closed-test-update' run_release supersede test-game
+reconcile_backup="$fixture/.gf/reconcile-state.backup.json"
+cp -- "$fixture_state" "$reconcile_backup"
+jq '.state="CANDIDATE_QUALIFIED" | .external.appStatus="draft" |
+  .external.internalTrack.status="pending" | .external.closedTrack.status="pending" |
+  del(.external.generatedApks,.external.consoleReadiness) | .externalWait=null' \
+  "$fixture_state" > "$fixture_state.tmp"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
+reconcile_before="$(sha256sum "$fixture_state" | awk '{print $1}')"
+GF_RELEASE_TEST_PLAY_PARTIAL=bundle-only
+assert_fails 'delivery readback does not prove' run_release reconcile-delivery test-game
+unset GF_RELEASE_TEST_PLAY_PARTIAL
+[[ "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$reconcile_before" ]] ||
+  fail 'failed delivery reconciliation changed canonical state'
+GF_RELEASE_TEST_TESTERS_PARTIAL=1
+assert_fails 'delivery readback does not prove' run_release reconcile-delivery test-game
+unset GF_RELEASE_TEST_TESTERS_PARTIAL
+: > "$fixture/.gf/gf-calls.log"
+reconciled="$(run_release reconcile-delivery test-game)"
+jq -e '.changed and .state=="CLOSED_TEST_STARTED" and .versionCode==7' \
+  <<<"$reconciled" >/dev/null || fail 'qualified delivery was not reconciled'
+[[ "$(wc -l < "$fixture/.gf/gf-calls.log")" == 2 ]] ||
+  fail 'delivery reconciliation did more than exact Play and tester readback'
+if grep -Eq 'publish|promote|sync|build|check' "$fixture/.gf/gf-calls.log"; then
+  fail 'delivery reconciliation invoked a mutation or qualification'
+fi
+reconcile_sha="$(sha256sum "$fixture_state" | awk '{print $1}')"
+: > "$fixture/.gf/gf-calls.log"
+jq -e '.changed==false' <<<"$(run_release reconcile-delivery test-game)" >/dev/null ||
+  fail 'completed reconciliation was not idempotent'
+[[ ! -s "$fixture/.gf/gf-calls.log" &&
+  "$(sha256sum "$fixture_state" | awk '{print $1}')" == "$reconcile_sha" ]] ||
+  fail 'completed reconciliation repeated external reads or changed evidence'
+run_release status test-game --json >/dev/null
+reconcile_receipt="$fixture/$(jq -r .external.deliveryReadback.path "$fixture_state")"
+mv -f -- "$reconcile_backup" "$fixture_state"
+rm -f -- "$reconcile_receipt"
 git -C "$fixture" add games/test-game/docs/releases/1.2.3/release-state.json
 git -C "$fixture" commit -qm 'test: retain delivered closed-test state'
 closed_update_state_backup="$fixture/.gf/closed-update-state.backup.json"
@@ -3380,6 +3449,29 @@ jq -e '.state == "PROTOTYPE_ACCEPTED" and
   fail 'bounded successor did not become canonically valid after its targeted review'
 git -C "$fixture" add games/test-game/docs/releases/1.2.4
 git -C "$fixture" commit -qm 'test: retain targeted closed-test update review'
+
+# A current independent replacement must be accepted even when its old pointer
+# has become stale after recording workflow paperwork.
+replacement_note='games/test-game/docs/evidence/workflow/rebound-verification.json'
+mkdir -p "$(dirname "$fixture/$replacement_note")"
+printf '%s\n' '{"kind":"retained-verification"}' > "$fixture/$replacement_note"
+git -C "$fixture" add "$replacement_note"
+git -C "$fixture" commit -qm 'test: retain workflow verification after delta review'
+assert_fails 'closed-test update review is malformed' run_release status test-game --json
+replacement_review="$fixture/.gf/replacement-delta-review.json"
+jq --arg commit "$(git -C "$fixture" rev-parse HEAD)" \
+  --arg tree "$(git -C "$fixture" rev-parse 'HEAD^{tree}')" \
+  --arg source "$(fixture_review_digest test-game)" --arg note "$replacement_note" \
+  --arg sha "$(sha256sum "$fixture/$replacement_note" | awk '{print $1}')" '
+  .binding.currentSource={gitCommit:$commit,gitTree:$tree,sourceSha256:$source} |
+  .binding.changedFiles += [{path:$note,beforeSha256:null,afterSha256:$sha}]
+' "$bounded_review" > "$replacement_review"
+assert_fails 'does not bind the exact predecessor, changed files' \
+  run_release review-record test-game --evidence "$bounded_review_missing_file"
+run_release review-record test-game --evidence "$replacement_review" >/dev/null
+run_release status test-game --json >/dev/null
+git -C "$fixture" add games/test-game/docs/releases/1.2.4
+git -C "$fixture" commit -qm 'test: retain independently rebound delta review'
 
 bounded_candidate_commit="$(git -C "$fixture" rev-parse HEAD)"
 bounded_candidate_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
