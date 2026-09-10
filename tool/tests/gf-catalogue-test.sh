@@ -26,6 +26,14 @@ case "$*" in
   'workflow assert-release-target test-game 1.2.3+7')
     [[ "${GF_TEST_WRONG_REVISION:-false}" != true ]] || { echo wrong-requested-revision >&2; exit 1; }
     ;;
+  'workflow transition test-game --status COMPLETED --outcome catalogue-published --evidence '* )
+    journal="$root/.git/games-factory/workflows/test-game.json"
+    spec="${9}"
+    jq --arg sha "${spec##*:}" '.activeGoal.status="COMPLETED" |
+      .activeGoal.evidence=[{conclusion:"CATALOGUE_PUBLISHED",kind:"catalogue-receipt",sha256:$sha}]' \
+      "$journal" >"$journal.tmp"
+    mv "$journal.tmp" "$journal"
+    ;;
   'release catalogue-status test-game --json'|'release catalogue-status test-game --json --allow-release-state-dirty')
     [[ "${GF_TEST_CONSUMED:-false}" != true ]] ||
       { echo 'error: version code 7 is already consumed; next: allocate a successor' >&2; exit 1; }
@@ -202,6 +210,24 @@ jq -e '(.reusedPhases|index("signed-aab"))!=null and
 [[ "$(wc -l <"$fixture/.gf/catalogue-calls")" -eq 1 ]]
 jq -e '.ok and .sourceSha256=="'"$source_sha"'"' \
   "$fixture/.gf/catalogue/test-game/$source_sha/publication.json" >/dev/null
+
+# Publication completes an active catalogue goal and repairs lost completion
+# evidence on the same goal, without reuploading or repeating intact completion.
+mkdir -p "$fixture/.git/games-factory/workflows"
+goal_file="$fixture/.git/games-factory/workflows/test-game.json"
+printf '{"activeGoal":{"target":"catalogue-published","status":"ACTIVE","evidence":[]}}\n' >"$goal_file"
+: >"$fixture/.gf/calls"
+run_release >/dev/null
+grep -q '^workflow transition ' "$fixture/.gf/calls"
+: >"$fixture/.gf/calls"
+run_release >/dev/null
+! grep -q '^workflow transition ' "$fixture/.gf/calls"
+rm "$fixture/.gf/catalogue/test-game/$source_sha/publication.json"
+: >"$fixture/.gf/calls"; : >"$fixture/.gf/catalogue-calls"
+run_release >/dev/null
+grep -q '^workflow transition ' "$fixture/.gf/calls"
+! grep -q '^publish ' "$fixture/.gf/catalogue-calls"
+rm "$goal_file"
 
 # A lost upload response resumes by remote identity, even without a completed journal.
 reset_case
