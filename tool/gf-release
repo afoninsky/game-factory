@@ -4364,7 +4364,7 @@ validate_runtime_evidence_binding() {
       .sourceAabSha256 == $aab and .aabSha256 == $aab and
       .contractSha256 == $contract and
       (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
-      .scenarioVersion == 1 and
+      (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
       .scenarioCoverage == "launch-play-result-replay" and
       (.scenarioStepCount | type == "number" and . >= 1) and
       .scenarioCompleted == true and .pageSizeBytes == 16384 and
@@ -4407,7 +4407,7 @@ validate_recorded_candidate_runtime_binding() {
       .sourceKind == "signed-aab-derived-apk" and
       .sourceArtifactSha256 == $source and .sourceAabSha256 == $source and
       .aabSha256 == $source and .contractSha256 == $contract and
-      .scenarioSha256 == $scenario and .scenarioVersion == 1 and
+      .scenarioSha256 == $scenario and (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
       .scenarioCoverage == "launch-play-result-replay" and
       (.scenarioStepCount | type == "number" and . >= 1) and
       .scenarioCompleted == true and .pageSizeBytes == 16384 and

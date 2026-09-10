@@ -82,7 +82,7 @@ jq -e \
     (.contractSha256 | test("^[0-9a-f]{64}$")) and
     .cacheContractSha256 == $cacheContract and
     (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
-    .scenarioVersion == 1 and
+    (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
     .scenarioCoverage == "launch-play-result-replay" and
     (.scenarioStepCount | type == "number" and . >= 1 and . <= 20) and
     (.versionName | type == "string" and length > 0) and

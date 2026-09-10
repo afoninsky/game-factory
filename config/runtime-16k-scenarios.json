@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "scenarios": {
     "cascade-dispatch": {
-      "version": 1,
+      "version": 2,
       "coverage": "launch-play-result-replay",
       "steps": [
         {
@@ -16,8 +16,8 @@
           "id": "start-first-shift",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "Start first shift",
-          "waitFor": "Tap glowing A",
+          "value": "Play first shift",
+          "waitFor": "Tap glowing A — lane clear.",
           "timeoutSeconds": 20
         },
         {
@@ -25,7 +25,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Suitcase A, row 1, column 1, arrow left",
-          "waitFor": "Move C aside to free A",
+          "waitFor": "Move C aside. It waits below.",
           "timeoutSeconds": 20
         },
         {
@@ -33,7 +33,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Suitcase C, row 1, column 2, arrow up",
-          "waitFor": "Send A",
+          "waitFor": "Send A. C boards next.",
           "timeoutSeconds": 20
         },
         {
@@ -81,7 +81,7 @@
           "phase": "result",
           "action": "tap-semantic",
           "value": "Suitcase A, row 3, column 1, arrow up",
-          "waitFor": "Beautifully dispatched",
+          "waitFor": "8 suitcases made the flight.",
           "timeoutSeconds": 20
         },
         {
@@ -89,7 +89,7 @@
           "phase": "replay",
           "action": "tap-semantic",
           "value": "Next shift",
-          "waitFor": "SHIFT 2",
+          "waitFor": "SHIFT 02",
           "timeoutSeconds": 20
         }
       ]

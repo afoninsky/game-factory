@@ -256,7 +256,7 @@ require_runtime_contract() {
     (.scenarios | type == "object" and length >= 1) and
     all(.scenarios | to_entries[];
       (.key | test("^[a-z0-9-]+$")) and
-      .value.version == 1 and
+      (.value.version | type == "number" and . >= 1 and floor == .) and
       .value.coverage == "launch-play-result-replay" and
       (.value.steps | type == "array" and length >= 4 and length <= 20) and
       ([.value.steps[].id] | length == (unique | length)) and
@@ -735,7 +735,7 @@ validate_evidence() {
     (.contractSha256 | test("^[0-9a-f]{64}$")) and
     (.cacheContractSha256 | test("^[0-9a-f]{64}$")) and
     (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
-    .scenarioVersion == 1 and
+    (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
     .scenarioCoverage == "launch-play-result-replay" and
     (.scenarioStepCount | type == "number" and . >= 1 and . <= 20) and
     .scenarioCompleted == true and
@@ -812,10 +812,11 @@ validate_evidence() {
   scenario_tar="$directory/scenario-steps.tar"
   jq -e --arg game "$receipt_game" \
     --arg sha "$(jq -r .scenarioSha256 "$receipt")" \
+    --argjson version "$(jq -r .scenarioVersion "$receipt")" \
     --argjson count "$(jq -r .scenarioStepCount "$receipt")" '
     .schemaVersion == 1 and .game == $game and .result == "PASS" and
     .scenarioSha256 == $sha and
-    (.scenarioDefinition.version == 1) and
+    (.scenarioDefinition.version == $version) and
     .scenarioDefinition.coverage == "launch-play-result-replay" and
     (.scenarioDefinition.steps | length) == $count and
     (.steps | length) == $count
