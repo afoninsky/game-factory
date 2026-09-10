@@ -66,7 +66,10 @@
   "candidate": null,
   "currentHumanDecision": null,
   "evidence": {
-    "candidateReview": null,
+    "candidateReview": {
+      "path": "games/program-pulse/docs/releases/0.1.4/evidence/reviews/c778612532350d87d792571db4a8e7b027efb7df1ffd28e46a20a03b435c9270.json",
+      "sha256": "c778612532350d87d792571db4a8e7b027efb7df1ffd28e46a20a03b435c9270"
+    },
     "closedTestUpdateReview": {
       "path": "games/program-pulse/docs/releases/0.1.4/evidence/reviews/0931e883c54a1e80682f52ae475aed8fccb55141c4a319f72d7c3938e6353f70.json",
       "sha256": "0931e883c54a1e80682f52ae475aed8fccb55141c4a319f72d7c3938e6353f70"
@@ -168,7 +171,7 @@
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "PROTOTYPE_ACCEPTED",
+  "state": "MVP_FROZEN",
   "versionCode": 5,
   "versionName": "0.1.4"
 }
