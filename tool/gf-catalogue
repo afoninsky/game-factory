@@ -239,7 +239,7 @@ build_missing() {
 publish_candidate() {
   local game="$1" json="$2" status state version code certificate freeze snapshot_outcome
   local snapshot source dir aab apk web sa sp sw need_aab=false need_apk=false need_web=false
-  local start result runtime_outcome plan dry published readback aab_sha apk_sha web_sha elapsed
+  local start result runtime_outcome dry published readback aab_sha apk_sha web_sha elapsed
   local runtime_root runtime_prevalidated=false need_runner=false
   local need_runtime_preflight=false infrastructure_outcome=reused
   local prior_publication=false access_ms access_outcome=executed
@@ -371,13 +371,18 @@ publish_candidate() {
       phase runtime-16k "$runtime_outcome" "$(( $(now_ms)-start ))" "exact AAB runtime proof retained"
     fi
     start="$(now_ms)"
-    plan="$("$gf" release plan "$game" --track closed --artifact "$aab")" ||
+    "$gf" release plan "$game" --track closed --artifact "$aab" >"$tmp/qualification-plan.json" ||
       fail "candidate qualification failed; next: inspect the local plan blocker"
-    jq -e '.state=="CANDIDATE_QUALIFIED"' <<<"$plan" >/dev/null ||
-      fail "candidate plan did not qualify the release; next: inspect its output"
+    # The plan response describes transport, not lifecycle state. Read the
+    # validated canonical state that qualification persisted before publishing.
+    status="$(release_catalogue_status "$game" true)"
+    jq -e --arg source "$source" --arg version "$version" --argjson code "$code" '
+      .ok == true and .state == "CANDIDATE_QUALIFIED" and
+      .sourceSha256 == $source and .versionName == $version and .versionCode == $code
+    ' <<<"$status" >/dev/null ||
+      fail "candidate plan did not qualify the exact release; next: inspect canonical release state"
     phase release-plan executed "$(( $(now_ms)-start ))" "unapplied plan binds all identities"
     commit_evidence "$game" "$version" "chore($game): qualify $version catalogue candidate"
-    status="$(release_catalogue_status "$game")"
   elif [[ "$state" == CANDIDATE_QUALIFIED ]]; then
     phase runtime-16k reused 0 "retained 16-KB PASS reused"
   fi

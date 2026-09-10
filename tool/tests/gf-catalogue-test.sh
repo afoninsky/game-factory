@@ -102,8 +102,12 @@ case "$*" in
     fi
     ;;
   'release plan test-game --track closed --artifact '*)
-    jq '.state="CANDIDATE_QUALIFIED"' "$state_file" >"$state_file.tmp"; mv "$state_file.tmp" "$state_file"
-    printf '{"state":"CANDIDATE_QUALIFIED"}\n'
+    if [[ "${GF_TEST_PLAN_NOT_QUALIFIED:-false}" != true ]]; then
+      jq '.state="CANDIDATE_QUALIFIED"' "$state_file" >"$state_file.tmp"; mv "$state_file.tmp" "$state_file"
+    fi
+    # Match the real producer: lifecycle state is persisted, not in its response.
+    jq -n --arg file "$state_file" '{schemaVersion:1,game:"test-game",
+      versionCode:7,requestedTrack:"closed",releaseStatus:"completed",releaseState:$file}'
     ;;
   *) echo "unexpected gf call: $*" >&2; exit 2 ;;
 esac
@@ -392,6 +396,12 @@ jq -e '
     (.outcome=="reused" or .outcome=="executed") and
     .durationMs>=0 and (.detail|length)>0)
 ' "$journal" >/dev/null
+
+# A successful plan command without its canonical transition cannot publish.
+reset_case
+if GF_TEST_PLAN_NOT_QUALIFIED=true run_release >"$fixture/unqualified.out" 2>&1; then exit 1; fi
+grep -Fq 'candidate plan did not qualify the exact release' "$fixture/unqualified.out"
+! grep -q '^publish ' "$fixture/.gf/catalogue-calls"
 
 printf 'gf catalogue streamlined release tests passed (cold=%sms, warm=%sms)\n' \
   "$(jq -r .elapsedMs <<<"$cold")" "$(jq -r .elapsedMs <<<"$warm")"
