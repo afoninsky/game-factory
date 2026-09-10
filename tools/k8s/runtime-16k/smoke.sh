@@ -11,6 +11,14 @@ adb=""
 
 fail() {
   echo "runtime smoke error: $*" >&2
+  # The orchestrator retains Job logs before deleting a failed Pod. Capture
+  # diagnostics while ADB and the emulator are still available to that log.
+  if [[ -n "$adb" && -x "$adb" ]]; then
+    "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
+  fi
+  if [[ -f /work/emulator.log ]]; then
+    tail -80 /work/emulator.log >&2 || true
+  fi
   exit 1
 }
 
@@ -74,7 +82,7 @@ jq -e \
     (.contractSha256 | test("^[0-9a-f]{64}$")) and
     .cacheContractSha256 == $cacheContract and
     (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
-    .scenarioVersion == 1 and
+    (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
     .scenarioCoverage == "launch-play-result-replay" and
     (.scenarioStepCount | type == "number" and . >= 1 and . <= 20) and
     (.versionName | type == "string" and length > 0) and
@@ -251,8 +259,16 @@ pid="$($adb shell pidof "$package" | tr -d '\r' | awk '{print $1}')"
 [[ "$pid" =~ ^[0-9]+$ ]] || fail "$package did not remain running"
 "$adb" shell cmd statusbar collapse >/dev/null 2>&1 || true
 
+assert_app_running() {
+  local observed_pid
+  observed_pid="$("$adb" shell pidof "$package" 2>/dev/null | tr -d '\r' || true)"
+  [[ "$observed_pid" =~ ^[0-9]+([[:space:]][0-9]+)*$ ]] ||
+    fail "$package exited while waiting for semantic: $1"
+}
+
 marker_found=false
 for ((attempt = 0; attempt < 30; attempt++)); do
+  assert_app_running "$marker"
   "$adb" shell uiautomator dump /sdcard/gf-runtime-16k.xml >/dev/null 2>&1 || true
   "$adb" exec-out cat /sdcard/gf-runtime-16k.xml \
     > "$output_root/window.xml" 2>/dev/null || true
@@ -284,6 +300,7 @@ wait_for_semantic() {
       tail -200 /work/emulator.log >&2 || true
       fail "the 16 KB emulator exited during scenario step: $value"
     }
+    assert_app_running "$value"
     if dump_ui /work/current-window.xml; then
       node="$(sed 's/></>\n</g' /work/current-window.xml |
         grep -F "$value" | head -1 || true)"
