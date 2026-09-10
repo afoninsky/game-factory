@@ -102,12 +102,14 @@ Usage:
   ./tool/gf release decision-record <game> --evidence <absolute-decision-json>
   ./tool/gf release decision-import <game> --workflow-evidence <absolute-json>
   ./tool/gf release review-record <game> --evidence <absolute-review-json>
+  ./tool/gf release freeze-approved-source <game>
+  ./tool/gf release catalogue-status <game> --json
   ./tool/gf release play-bootstrap-record <game> --evidence <absolute-observation-json>
   ./tool/gf release validate-build-receipt <game> --receipt <absolute-json> --artifact <absolute-aab>
   ./tool/gf release snapshot <game>
   ./tool/gf release authorize <game> <allowed-action> [--plan <absolute-plan>]
   ./tool/gf release console-record <game> --evidence <absolute-observation-json>
-  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> | --core-mechanic-change <reason>]
+  ./tool/gf release supersede <game> [--qualified-remediation <reason> | --closed-test-update <reason> --change-class <defect-presentation|balance-content|minor-mechanic> --facets <comma-list> [--device-review-waiver <exact-owner-authorization>] | --core-mechanic-change <reason>]
   ./tool/gf release plan <game> --track internal --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed --artifact <absolute-aab>
   ./tool/gf release plan <game> --track closed  (diagnostic/recovery promotion only)
@@ -357,7 +359,7 @@ validate_android_capability_policy() {
 }
 
 review_source_sha() {
-  local game="$1"
+  local game="$1" normalize_version="${2:-false}" file_sha
   (
     cd "$repo_root"
     git ls-files --cached --others --exclude-standard -z -- \
@@ -367,6 +369,13 @@ review_source_sha() {
         case "$path" in
           "games/$game/docs/releases/"*) continue ;;
         esac
+        if [[ "$normalize_version" == true ]]; then
+          # Allocation/waiver identity excludes release paperwork and catalogue
+          # metadata; the independent review digest above remains unchanged.
+          case "$path" in
+            "games/$game/docs/"*|"games/$game/publishing/"*|"games/$game/store-assets/"*|"games/$game/README.md"|"games/$game/game.yaml") continue ;;
+          esac
+        fi
         if [[ -L "$path" ]]; then
           echo "error: independent review source contains a symlink: $path" >&2
           exit 1
@@ -375,7 +384,12 @@ review_source_sha() {
           echo "error: independent review source is not a regular file: $path" >&2
           exit 1
         }
-        printf '%s  %s\n' "$(sha256sum "$path" | awk '{print $1}')" "$path"
+        if [[ "$normalize_version" == true && "$path" == "games/$game/pubspec.yaml" ]]; then
+          file_sha="$(sed 's/^version:.*/version: 0.0.0+0/' "$path" | sha256sum | awk '{print $1}')"
+        else
+          file_sha="$(sha256sum "$path" | awk '{print $1}')"
+        fi
+        printf '%s  %s\n' "$file_sha" "$path"
       done |
       sha256sum | awk '{print $1}'
   )
@@ -392,6 +406,20 @@ prototype_review_manifest_sha() {
     }
     { print }
   ' "$manifest" | sha256sum | awk '{print $1}'
+}
+
+prototype_review_manifest_sha_at_commit() {
+  local game="$1" commit="$2"
+  git -C "$repo_root" show "$commit:games/$game/game.yaml" 2>/dev/null |
+    awk '
+      /^(play_console_app_id|play_app_signing_status|android_app_signing_classical_certificate_sha256):/ { next }
+      /^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):/ { next }
+      /^release_signing_configured:/ {
+        print "release_signing_configured: false"
+        next
+      }
+      { print }
+    ' | sha256sum | awk '{print $1}'
 }
 
 frontmatter_scalar() {
@@ -942,6 +970,52 @@ receipt_evidence_contains() {
   return 1
 }
 
+delegated_workflow_authority_valid() {
+  local game="$1" receipt="$2" authority path sha file actual authorization_sha goal_id
+  authority="$(jq -c '.binding.workflowAuthority // null' "$receipt" 2>/dev/null)"
+  [[ "$authority" != null ]] || return 1
+  path="$(jq -r .path <<<"$authority")"
+  sha="$(jq -r .sha256 <<<"$authority")"
+  [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || return 1
+  [[ "$path" =~ ^games/$game/docs/evidence/workflow/([a-z0-9-]+-[0-9a-f]{16})/authority-$sha\.json$ ]] ||
+    return 1
+  goal_id="${BASH_REMATCH[1]}"
+  file="$repo_root/$path"
+  [[ -f "$file" && ! -L "$file" &&
+    "$(sha256sum "$file" | awk '{print $1}')" == "$sha" ]] || return 1
+  authorization_sha="$(jq -r '.authorizationSha256 // empty' "$file")"
+  actual="$(printf '%s' "$(jq -r '.authorizationText // empty' "$file")" |
+    sha256sum | awk '{print $1}')"
+  [[ "$actual" == "$authorization_sha" ]] || return 1
+  jq -e --arg game "$game" --arg goal "$goal_id" '
+      (keys | sort) == (["authorizationSha256","authorizationText","authorizedAt",
+        "authorizedByRole","delegatedToRole","game","goalId","kind","occurrence",
+        "requestSha256","schemaVersion","scope"] | sort) and
+      .schemaVersion == 1 and .kind == "workflow-delegated-development-authority" and
+      .game == $game and .goalId == $goal and
+      (.occurrence | type == "number" and . >= 1 and floor == .) and
+      (.requestSha256 | test("^[0-9a-f]{64}$")) and
+      (.authorizationSha256 | test("^[0-9a-f]{64}$")) and
+      (.authorizationText | type == "string" and length > 0 and length <= 2000 and
+        (explode | all(. >= 32 and . != 127))) and
+      .authorizedByRole == "game-owner" and .delegatedToRole == "agent" and
+      (.scope.target == "design-approved" or .scope.target == "web-feedback-ready" or
+        .scope.target == "playable-verified") and
+      .scope.coreDesignDecision == true and
+      .scope.browserFeedbackRequired == false and
+      .scope.playerExperience == "unknown" and
+      .scope.androidDisposition == false and .scope.releaseContract == false and
+      .scope.externalMutation == false and
+      (.scope | keys | sort) == (["androidDisposition","browserFeedbackRequired",
+        "coreDesignDecision","externalMutation","playerExperience","releaseContract",
+        "target"] | sort) and
+      (.authorizedAt | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))
+    ' "$file" >/dev/null 2>&1 || return 1
+  jq -e --arg path "$path" --arg sha "$sha" '
+      any(.evidence[]; .path == $path and .sha256 == $sha)
+    ' "$receipt" >/dev/null 2>&1
+}
+
 supersession_chain_contains_version() {
   supersession_chain_state_file "$@" >/dev/null
 }
@@ -1154,7 +1228,7 @@ review_receipt_matches_current_source() {
 }
 
 review_source_sha_at_commit() {
-  local game="$1" commit="$2"
+  local game="$1" commit="$2" normalize_version="${3:-false}" file_sha
   (
     cd "$repo_root"
     git ls-tree -r -z --name-only "$commit" -- \
@@ -1164,8 +1238,19 @@ review_source_sha_at_commit() {
         case "$path" in
           "games/$game/docs/releases/"*) continue ;;
         esac
-        printf '%s  %s\n' \
-          "$(git show "$commit:$path" | sha256sum | awk '{print $1}')" "$path"
+        if [[ "$normalize_version" == true ]]; then
+          # Allocation/waiver identity excludes release paperwork and catalogue
+          # metadata; the independent review digest above remains unchanged.
+          case "$path" in
+            "games/$game/docs/"*|"games/$game/publishing/"*|"games/$game/store-assets/"*|"games/$game/README.md"|"games/$game/game.yaml") continue ;;
+          esac
+        fi
+        if [[ "$normalize_version" == true && "$path" == "games/$game/pubspec.yaml" ]]; then
+          file_sha="$(git show "$commit:$path" | sed 's/^version:.*/version: 0.0.0+0/' | sha256sum | awk '{print $1}')"
+        else
+          file_sha="$(git show "$commit:$path" | sha256sum | awk '{print $1}')"
+        fi
+        printf '%s  %s\n' "$file_sha" "$path"
       done |
       sha256sum | awk '{print $1}'
   )
@@ -1191,8 +1276,40 @@ candidate_review_allows_release_metadata_delta() {
     "games/$game" framework pubspec.yaml pubspec.lock)
 }
 
+approved_source_release_delta_valid() {
+  local game="$1" state_file="$2" disposition review baseline path
+  evidence_pointer_file "$game" "$state_file" prototypeDisposition decisions || return 1
+  disposition="$validated_receipt_file"
+  [[ "$(jq -r .provenance "$disposition")" == native &&
+    "$(jq -r .outcome "$disposition")" == GO ]] || return 1
+  baseline="$(jq -r '.binding.source.gitCommit // empty' "$disposition")"
+  [[ "$baseline" =~ ^[0-9a-f]{40}$ ]] || return 1
+  git -C "$repo_root" merge-base --is-ancestor "$baseline" HEAD 2>/dev/null || return 1
+  validate_review_receipt "$game" "$state_file" prototypeReview \
+    prototype-independent-review "$baseline" || return 1
+  review="$validated_receipt_file"
+  [[ "$(jq -r '.binding.source.gitCommit // empty' "$review")" == "$baseline" &&
+    "$(jq -r .binding.source.sourceSha256 "$review")" == \
+      "$(jq -r .binding.source.sourceSha256 "$disposition")" ]] || return 1
+  while IFS= read -r -d '' path; do
+    case "$path" in
+      "games/$game/docs/releases/"*|"games/$game/docs/evidence/workflow/"*) ;;
+      "games/$game/game.yaml")
+        [[ "$(prototype_review_manifest_sha "$repo_root/$path")" == \
+          "$(prototype_review_manifest_sha_at_commit "$game" "$baseline")" ]] || return 1
+        ;;
+      *) return 1 ;;
+    esac
+  done < <(git -C "$repo_root" diff --name-only -z "$baseline" HEAD -- \
+    "games/$game" framework pubspec.yaml pubspec.lock)
+}
+
 candidate_review_covers_current_source() {
   local game="$1" state_file="$2"
+  if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+    approved_source_release_delta_valid "$game" "$state_file"
+    return
+  fi
   review_receipt_matches_current_source "$game" "$state_file" candidateReview \
     candidate-independent-review && return 0
   candidate_review_allows_release_metadata_delta "$game" "$state_file" \
@@ -1216,10 +1333,14 @@ decision_receipt_file_valid() {
       (.decidedOn | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and
       (.decisionMaker | keys | sort) == (["identity","role"] | sort) and
       (.decisionMaker.identity | type == "string" and length > 0 and length <= 120) and
-      .decisionMaker.role == "product_owner" and
-      (.provenance == "native" or .provenance == "legacy-migration") and
-      (.binding | keys | sort) == (["brief","contractSha256","deviceReview",
-        "prototypeReview","reviewedArtifact","source"] | sort) and
+      (.provenance == "native" or .provenance == "native-delegated" or
+        .provenance == "legacy-migration") and
+      ((.provenance == "native-delegated" and .decisionMaker.role == "agent") or
+       (.provenance != "native-delegated" and .decisionMaker.role == "product_owner")) and
+      (((.binding | keys | sort) == (["brief","contractSha256","deviceReview",
+          "prototypeReview","reviewedArtifact","source"] | sort)) or
+       ((.binding | keys | sort) == (["brief","contractSha256","deviceReview",
+          "prototypeReview","reviewedArtifact","source","workflowAuthority"] | sort))) and
       (.binding.source | keys | sort) == (["gitCommit","gitTree","sourceSha256"] | sort) and
       (.binding.source.sourceSha256 | test("^[0-9a-f]{64}$")) and
       ((.binding.source.gitCommit == null) or
@@ -1255,7 +1376,12 @@ decision_receipt_file_valid() {
         ((.checks | map(.id) | sort) ==
           (["core_mechanic","originality_assets","prototype_scope","success_pivot_kill"] | sort))
       ' "$receipt" >/dev/null || return 1
-      if [[ "$provenance" == native ]]; then
+      if [[ "$provenance" == native-delegated ]]; then
+        delegated_workflow_authority_valid "$game" "$receipt" || return 1
+      else
+        jq -e '.binding.workflowAuthority == null' "$receipt" >/dev/null || return 1
+      fi
+      if [[ "$provenance" == native || "$provenance" == native-delegated ]]; then
         current_contract="$(inactive_contract_sha "$state_file")"
         jq -e --arg contract "$current_contract" '
           .binding.contractSha256 == $contract and
@@ -1272,6 +1398,9 @@ decision_receipt_file_valid() {
       fi
       ;;
     prototype-disposition)
+      [[ "$provenance" != native-delegated ]] || return 1
+      jq -e '.decisionMaker.role == "product_owner" and
+        .binding.workflowAuthority == null' "$receipt" >/dev/null || return 1
       jq -e '
         (.outcome == "GO" or .outcome == "PIVOT" or .outcome == "KILL") and
         (.binding.prototypeReview | type == "object") and
@@ -1297,8 +1426,8 @@ decision_receipt_file_valid() {
       receipt_artifact_valid "$game" "$state_file" "$receipt" \
         .binding.reviewedArtifact debug-apk || return 1
       if jq -e '
-          .external.closedTestUpdate.facets |
-            index("material-experience") != null
+          .external.closedTestUpdate |
+            (.facets | index("material-experience") != null) and .deviceReviewWaiver == null
         ' "$state_file" >/dev/null 2>&1; then
         jq -e --arg versionName "$release_version_name" \
           --argjson versionCode "$release_version_code" '
@@ -1413,6 +1542,15 @@ require_candidate_review_committed() {
   require_evidence_pointer_committed "$state_file" candidateReview
 }
 
+require_candidate_qualification_committed() {
+  local state_file="$1"
+  if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+    require_product_evidence_committed "$state_file"
+  else
+    require_candidate_review_committed "$state_file"
+  fi
+}
+
 closed_test_update_scope_valid() {
   local change_class="$1" facets="$2"
   jq -e --arg changeClass "$change_class" --argjson facets "$facets" '
@@ -1450,6 +1588,25 @@ closed_test_update_scope_valid() {
     ' >/dev/null <<<"$facets"
 }
 
+update_device_waiver_valid() {
+  local game="$1" state_file="$2" source
+  if [[ "${validation_scope:-}" == delivered-successor &&
+    "$(jq -r .state "$state_file")" =~ ^CLOSED_TEST_(STARTED|OBSERVING|COMPLETE)$ ]]; then
+    source="$(review_source_sha_at_commit "$game" "$(jq -r .candidate.gitCommit "$state_file")" true)" || return 1
+  else
+    source="$(review_source_sha "$game" true)" || return 1
+  fi
+  jq -e --arg source "$source" '
+    .external.closedTestUpdate as $update |
+    $update.deviceReviewWaiver |
+    (keys | sort) == (["authorizationText","authorizedByRole","playerExperience","sourceSha256"] | sort) and
+    .authorizedByRole == "product_owner" and .playerExperience == "unknown" and
+    (.authorizationText | type == "string" and length > 0 and length <= 2000 and
+      (explode | all(. >= 32 and . != 127))) and
+    .sourceSha256 == $source and .sourceSha256 == $update.requestSourceSha256
+  ' "$state_file" >/dev/null
+}
+
 closed_test_update_baseline_valid() {
   local game="$1" state_file="$2" update baseline historical relative
   local expected_state_sha actual_state_sha committed_state_sha baseline_commit
@@ -1457,7 +1614,8 @@ closed_test_update_baseline_valid() {
   update="$(jq -c '.external.closedTestUpdate // null' "$state_file")"
   [[ "$update" != null ]] || return 1
   jq -e --arg game "$game" '
-      (keys | sort) == (["baseline","changeClass","facets","reason","schemaVersion"] | sort) and
+      (del(.requestSourceSha256,.deviceReviewWaiver) | keys | sort) == (["baseline","changeClass","facets","reason","schemaVersion"] | sort) and
+      (.requestSourceSha256 == null or (.requestSourceSha256 | test("^[0-9a-f]{64}$"))) and
       .schemaVersion == 1 and
       (.reason | type == "string" and length > 0 and length <= 200 and
         (test("[\\r\\n]") | not)) and
@@ -1518,6 +1676,10 @@ closed_test_update_baseline_valid() {
     "$(jq -r .contractSha256 <<<"$baseline")" ]] || return 1
   material_experience="$(jq -r '.facets | index("material-experience") != null' \
     <<<"$update")"
+  if jq -e '.deviceReviewWaiver != null' <<<"$update" >/dev/null; then
+    update_device_waiver_valid "$game" "$state_file" || return 1
+    material_experience=false
+  fi
   if [[ "$material_experience" == true ]]; then
     historical_stable_contract="$(jq -cS '.automationContract | del(.active)' \
       "$historical")" || return 1
@@ -1876,6 +2038,10 @@ validate_release_state() {
     closed_update_material="$(jq -r \
       '.external.closedTestUpdate.facets | index("material-experience") != null' \
       "$state_file")"
+    if jq -e '.external.closedTestUpdate.deviceReviewWaiver != null' "$state_file" >/dev/null; then
+      update_device_waiver_valid "$game" "$state_file" || fail "device-review waiver does not bind the current revision"
+      closed_update_material=false
+    fi
     if [[ "$closed_update_material" != true ]]; then
       prototype_baseline_commit="$design_baseline_commit"
     fi
@@ -1950,9 +2116,14 @@ validate_release_state() {
       fi
       ;;
     CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-      validate_review_receipt "$game" "$state_file" candidateReview \
-        candidate-independent-review "$candidate_review_baseline_commit" ||
-        fail "qualified candidate lacks an exact independent agent-review receipt"
+      if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+        approved_source_release_delta_valid "$game" "$state_file" ||
+          fail "qualified candidate source differs from the exact independently reviewed owner-approved source"
+      else
+        validate_review_receipt "$game" "$state_file" candidateReview \
+          candidate-independent-review "$candidate_review_baseline_commit" ||
+          fail "qualified candidate lacks an exact independent agent-review receipt"
+      fi
       ;;
     STOPPED)
       if jq -e '.evidence.designDecision != null' "$state_file" >/dev/null; then
@@ -2758,8 +2929,10 @@ record_decision_evidence() {
   require_current_game_knowledge "$game"
   validate_release_state "$game"
   state_file="$active_release_state_file"
-  [[ "$(jq -r '.provenance // empty' "$evidence" 2>/dev/null)" == native ]] ||
-    fail "decision-record accepts only a current native owner-decision receipt"
+  case "$(jq -r '.provenance // empty' "$evidence" 2>/dev/null)" in
+    native|native-delegated) ;;
+    *) fail "decision-record accepts only a current native decision receipt" ;;
+  esac
   kind="$(jq -r '.kind // empty' "$evidence" 2>/dev/null)"
   outcome="$(jq -r '.outcome // empty' "$evidence" 2>/dev/null)"
   if [[ "$kind" == core-design-decision ]]; then
@@ -2825,12 +2998,12 @@ record_decision_evidence() {
     core-design-decision)
       require_release_state_one_of "$state_file" "core-design decision" DESIGN_PENDING
       decision_receipt_file_valid "$game" "$state_file" "$evidence" "$kind" ||
-        fail "core-design decision does not bind the exact current brief/source and required owner checks"
+        fail "core-design decision does not bind the exact current brief/source, authority, and required checks"
       if [[ "$outcome" == APPROVE ]]; then
         jq -e 'all(.checks[];
           .result == "PASS" or .result == "ACCEPTED_LIMITATION")' \
           "$evidence" >/dev/null ||
-          fail "core-design APPROVE cannot contain a failed owner check"
+          fail "core-design APPROVE cannot contain a failed decision-maker check"
       fi
       commit="$(jq -r .binding.source.gitCommit "$evidence")"
       tree="$(jq -r .binding.source.gitTree "$evidence")"
@@ -2872,7 +3045,7 @@ record_decision_evidence() {
         fail "prototype disposition references an unavailable or mismatched Git source"
       handoff_manifest="$(jq -r '.binding.deviceReview.evidence[0].path // empty' "$evidence")"
       handoff_sha="$(jq -r '.binding.deviceReview.evidence[0].sha256 // empty' "$evidence")"
-      handoff_verification="$("$gf_tool" device handoff verify-existing "$game" \
+      handoff_verification="$("$gf_tool" device handoff verify "$game" \
         --manifest "$handoff_manifest" --sha256 "$handoff_sha")"
       jq -e --arg game "$game" --arg manifest "$handoff_manifest" \
         --arg sha "$handoff_sha" '
@@ -2932,6 +3105,7 @@ import_workflow_core_decision() {
   local game="$1" workflow_evidence="$2" state_file workflow_relative workflow_sha
   local goal_id knowledge proposal brief_relative brief_sha current_commit current_tree
   local current_source contract_sha observed_at decided_on predecessor_relative predecessor
+  local workflow_provenance workflow_authority authority_path initial_design=false
   local stable_predecessor_contract stable_successor_contract temporary result
   [[ "$workflow_evidence" == /* && -f "$workflow_evidence" &&
     ! -L "$workflow_evidence" &&
@@ -2954,12 +3128,21 @@ import_workflow_core_decision() {
     "games/$game/docs/evidence/workflow/$goal_id/decision-$workflow_sha.json" ]] ||
     fail "workflow decision evidence must use its canonical goal-scoped content-addressed path"
   jq -e --arg game "$game" '
-      (keys | sort) == (["checks","facets","game","goalId","kind",
-        "observation","observedAt","occurrence","outcome","ownerRole",
-        "proposal","requestSha256","schemaVersion",
-        "successCriteriaSha256"] | sort) and
+      (((keys | sort) == (["checks","facets","game","goalId","kind",
+          "observation","observedAt","occurrence","outcome","ownerRole",
+          "proposal","requestSha256","schemaVersion","successCriteriaSha256"] | sort) and
+        .ownerRole == "game-owner") or
+       ((keys | sort) == (["checks","decisionMaker","facets","game","goalId",
+          "kind","observation","observedAt","occurrence","outcome","proposal",
+          "provenance","requestSha256","schemaVersion","successCriteriaSha256",
+          "workflowAuthority"] | sort) and
+        .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+        .provenance == "native-delegated" and
+        (.workflowAuthority | keys | sort) == (["path","sha256"] | sort) and
+        (.workflowAuthority.path | test("^[A-Za-z0-9._/-]+$")) and
+        (.workflowAuthority.sha256 | test("^[0-9a-f]{64}$")))) and
       .schemaVersion == 1 and .kind == "workflow-core-design-decision" and
-      .ownerRole == "game-owner" and .game == $game and
+      .game == $game and
       (.goalId | test("^[a-z0-9-]+-[0-9a-f]{16}$")) and
       (.occurrence | type == "number" and . >= 1 and floor == .) and
       (.requestSha256 | test("^[0-9a-f]{64}$")) and .outcome == "APPROVE" and
@@ -2997,6 +3180,20 @@ import_workflow_core_decision() {
   receipt_timestamp_valid "$observed_at" ||
     fail "workflow decision evidence has an invalid or future observation time"
   require_tracked_unchanged "$workflow_evidence"
+  workflow_provenance="$(jq -r '.provenance // "native"' "$workflow_evidence")"
+  workflow_authority="$(jq -c '.workflowAuthority // null' "$workflow_evidence")"
+  if [[ "$workflow_provenance" == native-delegated ]]; then
+    authority_path="$(jq -r .path <<<"$workflow_authority")"
+    temporary="$(mktemp)"
+    jq -n --argjson authority "$workflow_authority" \
+      '{binding:{workflowAuthority:$authority},evidence:[$authority]}' > "$temporary"
+    delegated_workflow_authority_valid "$game" "$temporary" || {
+      rm -f -- "$temporary"
+      fail "workflow decision does not reference valid delegated development authority"
+    }
+    rm -f -- "$temporary"
+    require_tracked_unchanged "$repo_root/$authority_path"
+  fi
 
   proposal="$(jq -c .proposal "$workflow_evidence")"
   brief_relative="games/$game/docs/design/brief.md"
@@ -3012,40 +3209,49 @@ import_workflow_core_decision() {
     ' <<<"$knowledge" >/dev/null ||
     fail "workflow decision no longer matches the current high-level proposal"
 
+  if jq -e '
+      .state == "DESIGN_PENDING" and .automationContract.active == false and
+      all(.evidence[]; . == null) and .external == {}
+    ' "$state_file" >/dev/null; then
+    initial_design=true
+  fi
   jq -e '
       .state == "DESIGN_PENDING" and .automationContract.active == false and
       all(.evidence[]; . == null) and
-      (.external.closedTestUpdate == null) and
-      (.external.supersededFrom.reason |
-        startswith("core-mechanic change requires renewed design and prototype approval: "))
+      (.external == {} or
+       ((.external.closedTestUpdate == null) and
+        (.external.supersededFrom.reason |
+          startswith("core-mechanic change requires renewed design and prototype approval: "))))
     ' "$state_file" >/dev/null ||
-    fail "workflow decision import requires an untouched core-mechanic successor"
-  predecessor_relative="$(jq -r '.external.supersededFrom.stateFile // empty' \
-    "$state_file")"
-  [[ "$predecessor_relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
-    "$predecessor_relative" != *..* ]] ||
-    fail "core successor has no safe delivered predecessor"
-  predecessor="$repo_root/$predecessor_relative"
-  [[ -f "$predecessor" && ! -L "$predecessor" &&
-    "$(realpath -e -- "$predecessor" 2>/dev/null)" == "$predecessor" ]] ||
-    fail "core successor delivered predecessor is unavailable"
-  require_tracked_unchanged "$predecessor"
-  jq -e --argjson superseded "$(jq -c .external.supersededFrom "$state_file")" '
-      (.state == "CLOSED_TEST_STARTED" or .state == "CLOSED_TEST_OBSERVING" or
-       .state == "CLOSED_TEST_COMPLETE") and
-      .state == $superseded.state and .versionName == $superseded.versionName and
-      .versionCode == $superseded.versionCode and
-      .candidate.reproducible == true and
-      .candidate.gitCommit == $superseded.sourceCommit and
-      .automationContract.active == true
-    ' "$predecessor" >/dev/null ||
-    fail "core successor does not identify its exact delivered candidate predecessor"
-  stable_predecessor_contract="$(jq -cS '.automationContract | .active = false' \
-    "$predecessor")"
-  stable_successor_contract="$(jq -cS '.automationContract | .active = false' \
-    "$state_file")"
-  [[ "$stable_predecessor_contract" == "$stable_successor_contract" ]] ||
-    fail "workflow decision cannot import across a changed release contract"
+    fail "workflow decision import requires an untouched initial design or core-mechanic successor"
+  if [[ "$initial_design" != true ]]; then
+    predecessor_relative="$(jq -r '.external.supersededFrom.stateFile // empty' \
+      "$state_file")"
+    [[ "$predecessor_relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/release-state\.json$ &&
+      "$predecessor_relative" != *..* ]] ||
+      fail "core successor has no safe delivered predecessor"
+    predecessor="$repo_root/$predecessor_relative"
+    [[ -f "$predecessor" && ! -L "$predecessor" &&
+      "$(realpath -e -- "$predecessor" 2>/dev/null)" == "$predecessor" ]] ||
+      fail "core successor delivered predecessor is unavailable"
+    require_tracked_unchanged "$predecessor"
+    jq -e --argjson superseded "$(jq -c .external.supersededFrom "$state_file")" '
+        (.state == "CLOSED_TEST_STARTED" or .state == "CLOSED_TEST_OBSERVING" or
+         .state == "CLOSED_TEST_COMPLETE") and
+        .state == $superseded.state and .versionName == $superseded.versionName and
+        .versionCode == $superseded.versionCode and
+        .candidate.reproducible == true and
+        .candidate.gitCommit == $superseded.sourceCommit and
+        .automationContract.active == true
+      ' "$predecessor" >/dev/null ||
+      fail "core successor does not identify its exact delivered candidate predecessor"
+    stable_predecessor_contract="$(jq -cS '.automationContract | .active = false' \
+      "$predecessor")"
+    stable_successor_contract="$(jq -cS '.automationContract | .active = false' \
+      "$state_file")"
+    [[ "$stable_predecessor_contract" == "$stable_successor_contract" ]] ||
+      fail "workflow decision cannot import across a changed release contract"
+  fi
 
   brief_sha="$(sha256sum "$repo_root/$brief_relative" | awk '{print $1}')"
   current_commit="$(git -C "$repo_root" rev-parse HEAD)"
@@ -3059,15 +3265,19 @@ import_workflow_core_decision() {
     --arg briefSha "$brief_sha" --arg contract "$contract_sha" \
     --arg commit "$current_commit" --arg tree "$current_tree" \
     --arg source "$current_source" --arg workflow "$workflow_relative" \
-    --arg workflowSha "$workflow_sha" --arg goal "$goal_id" '
+    --arg workflowSha "$workflow_sha" --arg goal "$goal_id" \
+    --arg provenance "$workflow_provenance" --argjson authority "$workflow_authority" '
       {"$schema":"../../../../../../../schemas/release-decision-receipt.schema.json",
        schemaVersion:1,kind:"core-design-decision",game:$game,
        recordedVersion:$version,decidedOn:$decidedOn,
-       decisionMaker:{identity:"Workflow-confirmed game owner",role:"product_owner"},
-       provenance:"native",outcome:"APPROVE",
-       binding:{brief:{path:$brief,sha256:$briefSha},contractSha256:$contract,
+       decisionMaker:(if $provenance == "native-delegated"
+         then {identity:"Games Factory development agent",role:"agent"}
+         else {identity:"Workflow-confirmed game owner",role:"product_owner"} end),
+       provenance:$provenance,outcome:"APPROVE",
+       binding:({brief:{path:$brief,sha256:$briefSha},contractSha256:$contract,
          source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},
-         prototypeReview:null,reviewedArtifact:null,deviceReview:null},
+         prototypeReview:null,reviewedArtifact:null,deviceReview:null} +
+         (if $provenance == "native-delegated" then {workflowAuthority:$authority} else {} end)),
        checks:[
          {id:"core_mechanic",result:"PASS",
           detail:("Goal " + $goal + " approves the exact current player promise and core rules.")},
@@ -3078,8 +3288,9 @@ import_workflow_core_decision() {
          {id:"originality_assets",result:"PASS",
           detail:("Goal " + $goal + " approves the exact current proposal, including its originality and asset boundary.")}
        ],
-       evidence:[{path:$brief,sha256:$briefSha},
-         {path:$workflow,sha256:$workflowSha}]}
+       evidence:([{path:$brief,sha256:$briefSha},
+         {path:$workflow,sha256:$workflowSha}] +
+         (if $provenance == "native-delegated" then [$authority] else [] end))}
     ' > "$temporary"
   if ! decision_receipt_file_valid "$game" "$state_file" "$temporary" \
       core-design-decision; then
@@ -3408,8 +3619,8 @@ release_authorize() {
     build_sign_and_qualify_candidate)
       require_release_state_one_of "$state_file" "candidate build/signing" MVP_FROZEN
       candidate_review_covers_current_source "$game" "$state_file" ||
-        fail "candidate build/signing requires an independent review of the exact current source"
-      require_candidate_review_committed "$state_file"
+        fail "candidate build/signing requires the exact reviewed and owner-approved source"
+      require_candidate_qualification_committed "$state_file"
       require_clean_source
       snapshot="$(current_snapshot_manifest "$game")"
       [[ "$(jq -r .gitCommit "$snapshot")" == "$current_head" ]] ||
@@ -3420,14 +3631,19 @@ release_authorize() {
       ;;
     upload_internal)
       require_release_state_one_of "$state_file" "internal upload" MVP_FROZEN CANDIDATE_QUALIFIED
-      validate_review_receipt "$game" "$state_file" candidateReview \
-        candidate-independent-review ||
-        fail "internal upload requires the exact candidate-review receipt"
+      if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+        approved_source_release_delta_valid "$game" "$state_file" ||
+          fail "internal upload requires the exact reviewed and owner-approved source"
+      else
+        validate_review_receipt "$game" "$state_file" candidateReview \
+          candidate-independent-review ||
+          fail "internal upload requires the exact candidate-review receipt"
+      fi
       if [[ "$(jq -r .state "$state_file")" == MVP_FROZEN ]]; then
         candidate_review_covers_current_source "$game" "$state_file" ||
           fail "internal upload source differs from the independently reviewed candidate"
       fi
-      require_candidate_review_committed "$state_file"
+      require_candidate_qualification_committed "$state_file"
       require_release_source_unchanged "$state_file"
       if [[ -n "$plan" ]]; then
         snapshot="$(jq -r .snapshotManifest "$plan")"
@@ -3469,11 +3685,97 @@ release_authorize() {
        authorizedThrough: "CLOSED_TEST_STARTED"}'
 }
 
+catalogue_status() {
+  local game="$1" allow_release_state_dirty="${2:-false}" state_file state
+  local current_code maximum_code duplicate_count source changes path release_state_dirty=false
+  validate_automation_config
+  validate_release_state "$game"
+  state_file="$active_release_state_file"
+  state="$(jq -r .state "$state_file")"
+  case "$state" in
+    PROTOTYPE_ACCEPTED|MVP_FROZEN|CANDIDATE_QUALIFIED) ;;
+    INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
+      fail "version code $(jq -r .versionCode "$state_file") is already consumed by Play delivery state $state; next: allocate an approved monotonic successor before catalogue publication"
+      ;;
+    *)
+      fail "catalogue publication requires an owner-approved release; found $state; next: complete the existing prototype approval"
+      ;;
+  esac
+  candidate_review_covers_current_source "$game" "$state_file" ||
+    fail "current product source differs from the exact independently reviewed owner-approved source; next: complete review and owner acceptance for the changed source"
+  require_product_evidence_committed "$state_file"
+  if jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
+    require_candidate_review_committed "$state_file"
+  fi
+  require_contract_committed "$state_file"
+  changes="$(worktree_porcelain)"
+  if [[ -n "$changes" ]]; then
+    if [[ "$allow_release_state_dirty" != true ]]; then
+      fail "catalogue publication requires a clean committed worktree; next: commit or remove the listed source changes"
+    fi
+    while IFS= read -r path; do
+      path="${path:3}"
+      [[ "$path" == "${state_file#"$repo_root"/}" ]] ||
+        fail "catalogue resume found a non-release-state change: $path; next: resolve it before retrying"
+    done <<<"$changes"
+    release_state_dirty=true
+  fi
+  current_code="$(jq -r .versionCode "$state_file")"
+  maximum_code="$(
+    find "$(dirname "$state_file")/.." -mindepth 2 -maxdepth 2 \
+      -type f -name release-state.json -print0 |
+      xargs -0 -r jq -r '.versionCode' | sort -n | tail -1
+  )"
+  [[ "$maximum_code" == "$current_code" ]] ||
+    fail "version code $current_code is not the latest locally allocated code $maximum_code; next: select the latest approved release state"
+  duplicate_count="$(
+    find "$(dirname "$state_file")/.." -mindepth 2 -maxdepth 2 \
+      -type f -name release-state.json -print0 |
+      xargs -0 -r jq -r --argjson code "$current_code" \
+        'select(.versionCode == $code) | .versionCode' | wc -l | tr -d ' '
+  )"
+  [[ "$duplicate_count" == 1 ]] ||
+    fail "version code $current_code appears in multiple local release states; next: repair the release history before building"
+  source="$(jq -r '.candidate.sourceSha256 // empty' "$state_file")"
+  jq -n --arg game "$game" --arg state "$state" \
+    --arg versionName "$release_version_name" --argjson versionCode "$release_version_code" \
+    --arg stateFile "$state_file" --arg sourceSha256 "$source" \
+    --arg package "$(jq -r .automationContract.package "$state_file")" \
+    --arg uploadCertificate "$(manifest_value "$(game_directory "$game")/game.yaml" android_upload_certificate_sha256)" \
+    --argjson releaseStateDirty "$release_state_dirty" '
+      {ok:true,game:$game,state:$state,versionName:$versionName,
+       versionCode:$versionCode,stateFile:$stateFile,
+       sourceSha256:(if ($sourceSha256 | length) > 0 then $sourceSha256 else null end),
+       package:$package,uploadCertificateSha256:$uploadCertificate,
+       approval:{ownerAccepted:true,productSourceUnchanged:true},
+       releaseStateDirty:$releaseStateDirty,
+       playAccessed:false}
+    '
+}
+freeze_approved_source() {
+  local game="$1" status state state_file temporary
+  status="$(catalogue_status "$game")"
+  state="$(jq -r .state <<<"$status")"
+  state_file="$(jq -r .stateFile <<<"$status")"
+  case "$state" in
+    MVP_FROZEN|CANDIDATE_QUALIFIED)
+      jq '. + {changed:false}' <<<"$status"
+      return
+      ;;
+    PROTOTYPE_ACCEPTED) ;;
+  esac
+  temporary="$(mktemp "$(dirname "$state_file")/.release-state.tmp.XXXXXXXX")"
+  jq '.state = "MVP_FROZEN" | .evidence.candidateReview = null' \
+    "$state_file" | jq -S . >"$temporary"
+  mv -f -- "$temporary" "$state_file"
+  jq '.state = "MVP_FROZEN" | . + {changed:true}' <<<"$status"
+}
+
 release_status() {
   local game="$1" output_mode="${2:-human}" state_file head dirty changes tester_group
   validate_automation_config
   require_current_game_knowledge "$game"
-  validate_release_state "$game"
+  validate_release_state "$game" '' "${3:-}"
   state_file="$active_release_state_file"
   tester_group="$(resolved_tester_group "$state_file")"
   head="$(git -C "$repo_root" rev-parse HEAD)"
@@ -3510,8 +3812,8 @@ release_snapshot() {
   validate_release_state "$game"
   require_release_state_one_of "$active_release_state_file" "release snapshot" MVP_FROZEN
   candidate_review_covers_current_source "$game" "$active_release_state_file" ||
-    fail "release snapshot requires an independent review of the exact current source"
-  require_candidate_review_committed "$active_release_state_file"
+    fail "release snapshot requires the exact reviewed and owner-approved source"
+  require_candidate_qualification_committed "$active_release_state_file"
   require_clean_source
   directory="$(game_directory "$game")"
   state_file="$active_release_state_file"
@@ -6173,8 +6475,56 @@ release_supersede() {
   local classification=AUTO_PENDING supersession_reason action
   local predecessor_tree previous_state_sha predecessor_source_sha previous_contract_sha
   local baseline_product_evidence
+  local waiver_text="${7:-}" request_source
   validate_automation_config
   require_current_game_knowledge "$game"
+  directory="$(game_directory "$game")"
+  version_fields "$directory"
+  state_file="$(release_state_file "$game")"
+  request_source="$(review_source_sha "$game" true)"
+  if [[ -n "$waiver_text" ]]; then
+    [[ ${#waiver_text} -le 2000 && ! "$waiver_text" =~ [[:cntrl:]] &&
+      "$(jq -r 'index("material-experience") != null' <<<"$update_facets")" == true ]] ||
+      fail "device-review waiver requires a material in-contract update and exact single-line owner authorization"
+  fi
+  if [[ -n "$update_reason" ]] && jq -e --arg reason "$update_reason" \
+      --arg class "$update_class" --argjson facets "$update_facets" \
+      --arg source "$request_source" '
+      .external.closedTestUpdate |
+      .reason == $reason and .changeClass == $class and .facets == $facets and
+      .requestSourceSha256 == $source
+    ' "$state_file" >/dev/null; then
+    validate_release_state "$game"
+    local waiver_recorded=false existing_waiver
+    existing_waiver="$(jq -r '.external.closedTestUpdate.deviceReviewWaiver.authorizationText // ""' "$state_file")"
+    if [[ -n "$waiver_text" && "$waiver_text" != "$existing_waiver" ]]; then
+      [[ -z "$existing_waiver" && "$(jq -r .state "$state_file")" =~ ^(DESIGN_APPROVED|PROTOTYPE_READY)$ ]] ||
+        fail "allocated successor already has different acceptance authority; resume its recorded decision"
+      temporary="$(mktemp "$(dirname "$state_file")/.waiver.XXXXXXXX")"
+      jq --arg text "$waiver_text" --arg source "$request_source" \
+        --arg internal "$(jq -r .publisherProfile.internalTrack "$automation_config")" \
+        --arg closed "$(jq -r .publisherProfile.closedTrack "$automation_config")" '
+        .state = "PROTOTYPE_ACCEPTED" | .automationContract.active = true |
+        .humanAssist = [] | .currentHumanDecision = null |
+        .evidence.prototypeReview = .external.closedTestUpdate.baseline.productEvidence.prototypeReview |
+        .evidence.prototypeDisposition = .external.closedTestUpdate.baseline.productEvidence.prototypeDisposition |
+        .external.internalTrack = {name:$internal,status:"pending",versionCode:.versionCode} |
+        .external.closedTrack = {name:$closed,status:"pending",versionCode:.versionCode} |
+        .external.closedTestUpdate.deviceReviewWaiver = {
+          authorizationText:$text,authorizedByRole:"product_owner",
+          playerExperience:"unknown",sourceSha256:$source}
+      ' "$state_file" | jq -S . > "$temporary"
+      mv -f -- "$temporary" "$state_file"
+      validate_release_state "$game"
+      waiver_recorded=true
+    fi
+    jq --arg stateFile "${state_file#"$repo_root"/}" --argjson changed "$waiver_recorded" \
+      '{game,changed:$changed,classification:"AUTO_PENDING",
+      previousVersion:(.external.supersededFrom | {versionName,versionCode}),
+      successor:{versionName,versionCode,state,stateFile:$stateFile},
+      action:"Resume workflow status for this allocated successor; do not allocate another version."}' "$state_file"
+    return
+  fi
   validate_release_state "$game" '' delivered-successor
   directory="$(game_directory "$game")"
   state_file="$active_release_state_file"
@@ -6222,6 +6572,12 @@ release_supersede() {
           fail "--closed-test-update requires an in-contract --change-class and nonempty validated --facets"
         material_experience="$(jq -r 'index("material-experience") != null' \
           <<<"$update_facets")"
+        if [[ -n "$waiver_text" ]]; then
+          [[ "$material_experience" == true && ${#waiver_text} -le 2000 &&
+            ! "$waiver_text" =~ [[:cntrl:]] ]] ||
+            fail "device-review waiver requires a material in-contract update and exact single-line owner authorization"
+          material_experience=false
+        fi
       fi
       jq -e '
           .automationContract.active == true and
@@ -6326,6 +6682,7 @@ release_supersede() {
     --arg previousContractSha "$previous_contract_sha" \
     --argjson baselineProductEvidence "$baseline_product_evidence" \
     --arg updateReason "$update_reason" \
+    --arg requestSource "$request_source" --arg waiver "$waiver_text" \
     --arg updateClass "$update_class" --argjson updateFacets "$update_facets" \
     --argjson materialExperience "$material_experience" \
     --arg supersessionReason "$supersession_reason" \
@@ -6357,6 +6714,7 @@ release_supersede() {
         .evidence.closedTestUpdateReview = null |
         .external.closedTestUpdate = {
           schemaVersion: 1,
+          requestSourceSha256: $requestSource,
           changeClass: $updateClass,
           facets: $updateFacets,
           reason: $updateReason,
@@ -6371,6 +6729,12 @@ release_supersede() {
             contractSha256: $previousContractSha,
             productEvidence: $baselineProductEvidence
           }
+        }
+      else . end |
+      if ($waiver | length) > 0 then
+        .external.closedTestUpdate.deviceReviewWaiver = {
+          authorizationText:$waiver,authorizedByRole:"product_owner",
+          playerExperience:"unknown",sourceSha256:$requestSource
         }
       else . end |
       if $materialExperience then
@@ -6447,6 +6811,7 @@ release_supersede() {
 
 release_supersede_command() {
   local game="${1:-}" mode="${2:-}" reason="${3:-}"
+  local waiver_text=""
   local change_class='' facets_csv='' facets_json='[]'
   [[ "$game" =~ ^[a-z0-9-]+$ ]] || fail "supersede requires a game"
   if (($# == 1)); then
@@ -6484,6 +6849,10 @@ release_supersede_command() {
             facets_csv="$2"
             shift 2
             ;;
+          --device-review-waiver)
+            (($# >= 2)) && [[ -n "$2" && -z "$waiver_text" ]] || fail "--device-review-waiver requires exact owner authorization once"
+            waiver_text="$2"; shift 2
+            ;;
           *) fail "unknown closed-test update option: $1" ;;
         esac
       done
@@ -6495,7 +6864,7 @@ release_supersede_command() {
       closed_test_update_scope_valid "$change_class" "$facets_json" ||
         fail "closed-test update class/facets are invalid or exceed the unchanged release contract"
       acquire_release_lock "$game"
-      release_supersede "$game" '' "$reason" '' "$change_class" "$facets_json"
+      release_supersede "$game" '' "$reason" '' "$change_class" "$facets_json" "$waiver_text"
       ;;
     *)
       fail "supersede requires optional --qualified-remediation, --closed-test-update, or --core-mechanic-change mode"
@@ -6743,6 +7112,16 @@ main() {
         release_status "$2"
       fi
       ;;
+    successor-status)
+      [[ $# -eq 3 && "$3" == --json ]] || fail "successor-status requires a game and --json"
+      release_status "$2" json delivered-successor
+      ;;
+    catalogue-status)
+      [[ ( $# -eq 3 || $# -eq 4 ) && "$3" == --json &&
+        ( $# -eq 3 || "$4" == --allow-release-state-dirty ) ]] ||
+        fail "catalogue-status requires a game, --json, and optional --allow-release-state-dirty"
+      catalogue_status "$2" "$([[ "${4:-}" == --allow-release-state-dirty ]] && echo true || echo false)"
+      ;;
     decision-record)
       [[ $# -eq 4 && "$3" == --evidence ]] ||
         fail "decision-record requires a game and --evidence <absolute-decision-json>"
@@ -6760,6 +7139,11 @@ main() {
         fail "review-record requires a game and --evidence <absolute-review-json>"
       acquire_release_lock "$2"
       record_review_evidence "$2" "$4"
+      ;;
+    freeze-approved-source)
+      [[ $# -eq 2 ]] || fail "freeze-approved-source requires a game"
+      acquire_release_lock "$2"
+      freeze_approved_source "$2"
       ;;
     validate-build-receipt)
       [[ $# -eq 6 && "$3" == --receipt && "$5" == --artifact ]] ||

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://games-factory.local/schemas/game-workflow-authority.schema.json",
+  "title": "Games Factory delegated local-development authority",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "game",
+    "goalId",
+    "occurrence",
+    "requestSha256",
+    "authorizationText",
+    "authorizationSha256",
+    "authorizedByRole",
+    "delegatedToRole",
+    "scope",
+    "authorizedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "workflow-delegated-development-authority" },
+    "game": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "goalId": { "type": "string", "pattern": "^[a-z0-9-]+-[0-9a-f]{16}$" },
+    "occurrence": { "type": "integer", "minimum": 1 },
+    "requestSha256": { "$ref": "#/$defs/sha256" },
+    "authorizationText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "authorizationSha256": { "$ref": "#/$defs/sha256" },
+    "authorizedByRole": { "const": "game-owner" },
+    "delegatedToRole": { "const": "agent" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "coreDesignDecision",
+        "browserFeedbackRequired",
+        "playerExperience",
+        "androidDisposition",
+        "releaseContract",
+        "externalMutation"
+      ],
+      "properties": {
+        "target": {
+          "enum": ["design-approved", "web-feedback-ready", "playable-verified"]
+        },
+        "coreDesignDecision": { "const": true },
+        "browserFeedbackRequired": { "const": false },
+        "playerExperience": { "const": "unknown" },
+        "androidDisposition": { "const": false },
+        "releaseContract": { "const": false },
+        "externalMutation": { "const": false }
+      }
+    },
+    "authorizedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

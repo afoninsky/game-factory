@@ -34,6 +34,15 @@ constraints:
 
 When the user explicitly requests a route or deployment smoke test and authorizes delegated continuation, add `--validation-mode workflow-smoke`. This removes the intermediate browser-feedback requirement for core work while preserving mechanic approval, implementation, verification, runtime-scenario, Android, and release transitions. It grants no player evidence: comprehension, fun, replay pull, and retention remain `unknown` unless someone actually observes them. Never infer this mode from urgency alone.
 
+When the user explicitly delegates selection of the mechanic and prototype for
+a local target through `playable-verified`, retain the exact authorization with
+`workflow delegate-development <game> --authorization-text '<exact text>'` on
+the active pre-evidence goal. This is a normal-mode, goal-bound authority for an
+agent core-design decision and omission of the intermediate browser-feedback
+gate. It grants no player evidence, Android disposition, release contract, or
+external mutation authority. Do not use it for a farther target or infer it
+from general requests for autonomy.
+
 Use these default targets unless the user sets a nearer stop:
 
 | Intent | Target |
@@ -47,6 +56,19 @@ Use these default targets unless the user sets a nearer stop:
 Extend a completed development goal when the same accepted revision is later
 requested for delivery. Preserve the original request; successor versions for
 changed games are allocated only after the changed revision is verified.
+
+Bind "publish the new build/design" to the requested revision in its existing
+worktree. `begin --intent deliver` and `extend` retain its product fingerprint
+in the shared workflow journal. A delivered version is the baseline for a new
+successor, not the release target. Use `--release-version` only when the owner
+explicitly requests that already-allocated version. Never switch to an older
+qualified candidate to avoid a missing transition. Catalogue and Play transport
+check this binding before external access.
+
+After verification, allocate the closed-test successor once with `release
+supersede --closed-test-update`. Repeating the same reason, facets, revision,
+and optional device-review waiver reuses that successor without another Play
+inventory request. Resume its missing qualification or transport steps.
 
 ## State-led route
 
@@ -68,6 +90,23 @@ Read each selected worker or craft skill once per task and retain its contract;
 re-read only when routing selects a different skill, the file changed, or a
 specific referenced section is needed. A status-loop iteration alone is not a
 reason to reload the same instructions.
+
+Private catalogue candidate publication is outside the worker routing table.
+For an unchanged owner-approved source, run only:
+
+```bash
+./tool/gf catalogue publish-candidate <game> --json
+```
+
+This is an execution task. Do not reopen gameplay, UX, screenshot, acceptance,
+independent-review, or broad-test work. The operation itself reuses valid
+exact-source evidence, builds only missing AAB/APK/web artifacts, preserves
+isolated signing and 16-KB qualification, publishes, and verifies catalogue
+readback with `playEligible: true` and either an enabled publication action or
+an exact matching completed Play publication,
+without reading or mutating Google Play. If it reports changed source,
+consumed version, or invalid evidence, follow its single `next:` action. For
+an explicit removal, use `game-catalogue remove` with the full source SHA.
 
 After each result:
 
@@ -91,6 +130,16 @@ target-player evidence; only the last two can support claims about observed
 player experience.
 
 Keep authorization separate from observation. A user may authorize continuation or later approvals without claiming to have played. Record that scope as workflow authority; record owner-played or target-player evidence only from the actual question, response or observed behavior, artifact, and resulting decision. Ask for browser feedback only when its answer can change the route. Where the same material experience question can be answered during Android review, combine it with the GO/PIVOT/KILL disposition instead of creating a second approval request.
+
+For an in-contract closed-test update, an explicit instruction to release the
+revision without another physical-device review is supported by
+`release supersede --closed-test-update ... --device-review-waiver '<exact owner text>'`.
+It preserves historical acceptance as historical evidence and records current
+player experience as unknown. It does not remove delta/candidate review,
+tests, signing, or Android runtime qualification. Do not infer a waiver from
+urgency or apply it to a first release, core-mechanic approval, or contract change.
+The same option can record the waiver on an already-allocated material update;
+it preserves that successor version. Subsequent retries reuse the recorded authority.
 
 Use pause labels as contracts:
 

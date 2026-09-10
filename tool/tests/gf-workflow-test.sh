@@ -16,6 +16,8 @@ mkdir -p "$repo/tool" "$repo/schemas" "$repo/games" "$state_root"
 cp "$source_root/tool/gf-workflow" "$repo/tool/gf-workflow"
 cp "$source_root/schemas/game-workflow-goal.schema.json" \
   "$repo/schemas/game-workflow-goal.schema.json"
+cp "$source_root/schemas/game-workflow-authority.schema.json" \
+  "$repo/schemas/game-workflow-authority.schema.json"
 cp "$source_root/schemas/game-workflow-decision.schema.json" \
   "$repo/schemas/game-workflow-decision.schema.json"
 cp "$source_root/schemas/game-workflow-feedback.schema.json" \
@@ -307,6 +309,105 @@ assert_route() {
     <<<"$json" >/dev/null
 }
 
+# A fresh delivery request starts a successor, and all worktrees must retain its revision.
+make_game new-release CLOSED_TEST_STARTED
+result="$($workflow begin new-release --intent deliver --request-summary 'Publish the new design.' --json)"
+jq -e '.activeGoal.change.classification == "unclassified" and
+  .activeGoal.releaseTarget == null and
+  (.activeGoal.requestedProductSourceSha256 | test("^[0-9a-f]{64}$"))' <<<"$result" >/dev/null
+original_product="$(cat "$repo/games/new-release/.product-source-sha")"
+if $workflow assert-release-target new-release 0.2.0+2 >/dev/null 2>&1; then
+  echo 'new release accepted its consumed predecessor version' >&2; exit 1
+fi
+if $workflow assert-release-target new-release 0.2.1+3 >/dev/null 2>&1; then
+  echo 'publication accepted an unbound successor' >&2; exit 1
+fi
+# Represent the target binding that HANDOFF_READY records after qualification.
+jq '.activeGoal.releaseTarget = {versionName:"0.2.1",versionCode:3}' \
+  "$state_root/new-release.json" > "$state_root/new-release.tmp"
+mv "$state_root/new-release.tmp" "$state_root/new-release.json"
+$workflow assert-release-target new-release 0.2.1+3
+printf '%s\n' "$(sha 999)" > "$repo/games/new-release/.product-source-sha"
+if $workflow assert-release-target new-release 0.2.1+3 >/dev/null 2>&1; then
+  echo 'new release accepted another worktree source' >&2; exit 1
+fi
+result="$($workflow status new-release --json)"
+jq -e '.nextAction.action == "restore-requested-revision" and .targetReached == false' <<<"$result" >/dev/null
+printf '%s\n' "$original_product" > "$repo/games/new-release/.product-source-sha"
+$workflow assert-release-target new-release 0.2.1+3
+# A manifest-only version bump does not replace the goal or bind the old version.
+sed -i 's/version: 0.2.0+2/version: 0.2.1+3/' "$repo/games/new-release/pubspec.yaml"
+retry="$($workflow begin new-release --intent deliver --request-summary 'Publish the new design.' --json)"
+jq -e --arg id "$(jq -r .activeGoal.id <<<"$result")" '.activeGoal.id == $id and .activeGoal.releaseTarget == {versionName:"0.2.1",versionCode:3}' <<<"$retry" >/dev/null
+echo 'workflow release revision guard tests passed'
+
+# Repeating a completed publication request is a no-op; a different explicit
+# version must still be validated rather than silently returning the old goal.
+make_game new-release CLOSED_TEST_STARTED 0.2.1 3
+jq '.activeGoal.status = "COMPLETED" | .activeGoal.outcome = "closed-test-delivered"' \
+  "$state_root/new-release.json" > "$state_root/new-release.tmp"
+mv "$state_root/new-release.tmp" "$state_root/new-release.json"
+completed_retry="$($workflow begin new-release --intent deliver --request-summary 'Publish the new design.' --json)"
+jq -e --arg id "$(jq -r .activeGoal.id <<<"$retry")" '.activeGoal.id == $id and .status == "COMPLETED"' <<<"$completed_retry" >/dev/null
+if $workflow begin new-release --intent deliver --request-summary 'Publish the new design.' \
+  --release-version 0.2.2+4 --json >/dev/null 2>&1; then
+  echo 'completed retry ignored a different explicitly requested version' >&2; exit 1
+fi
+
+# Delivery extensions retain their own idempotency identity after completion.
+jq '.activeGoal.extensions = [{requestSha256:("Publish the verified revision." | @base64),
+  requestSummary:"Publish the verified revision.",fromTarget:"playable-verified",
+  toTarget:"closed-test-delivered",extendedAt:.activeGoal.startedAt}]' \
+  "$state_root/new-release.json" > "$state_root/new-release.tmp"
+extension_sha="$(printf 'Publish the verified revision.' | sha256sum | awk '{print $1}')"
+jq --arg sha "$extension_sha" '.activeGoal.extensions[0].requestSha256=$sha' \
+  "$state_root/new-release.tmp" > "$state_root/new-release.json"
+result="$($workflow extend new-release --goal closed-test-delivered \
+  --request-summary 'Publish the verified revision.' --json)"
+jq -e '.status == "COMPLETED"' <<<"$result" >/dev/null
+result="$($workflow begin new-release --intent deliver \
+  --request-summary 'Publish the verified revision.' --json)"
+jq -e --arg id "$(jq -r .activeGoal.id <<<"$completed_retry")" \
+  '.activeGoal.id == $id and .status == "COMPLETED"' <<<"$result" >/dev/null
+
+# A first-release scaffold is not pinned before gameplay has been implemented.
+make_game first-delivery DESIGN_PENDING
+result="$($workflow begin first-delivery --intent deliver --request-summary 'Develop and release the approved game.' --json)"
+jq -e '.activeGoal.requestedProductSourceSha256 == null and .activeGoal.releaseTarget == null' <<<"$result" >/dev/null
+
+# A material replacement with validated owner waiver routes to handoff, while
+# the same change without a waiver still requires Android acceptance.
+make_game waived-routing PROTOTYPE_ACCEPTED
+$workflow begin waived-routing --intent improve --goal closed-test-delivered \
+  --change-class defect-presentation --request-summary 'Release the new airport design.' --json >/dev/null
+classify_for waived-routing defect-presentation presentation-assets,material-experience >/dev/null
+$workflow progress waived-routing --phase IMPLEMENTED --json >/dev/null
+$workflow progress waived-routing --phase WEB_VALIDATED \
+  --evidence "$(preview_evidence_for waived-routing)" --json >/dev/null
+result="$($workflow progress waived-routing --phase VERIFIED \
+  --evidence "$(verification_evidence_for waived-routing)" --json)"
+assert_route "$result" games-factory-development obtain-android-experience-acceptance
+waived_path="$repo/games/waived-routing/docs/releases/0.2.0/release-state.json"
+jq '.external.closedTestUpdate.deviceReviewWaiver = {authorizedByRole:"product_owner"}' \
+  "$waived_path" > "$waived_path.tmp"
+mv "$waived_path.tmp" "$waived_path"
+result="$($workflow status waived-routing --json)"
+assert_route "$result" games-factory-development prepare-delivery-handoff
+
+# A stale baseline must be repaired and superseded before asking for a device
+# build. Restoring its canonical evidence does not switch the requested source.
+jq '.state="INVALID"' "$waived_path" > "$waived_path.tmp"
+mv "$waived_path.tmp" "$waived_path"
+result="$($workflow status waived-routing --json)"
+assert_route "$result" games-factory-delivery repair-release-state
+jq '.activeGoal.releaseBaseline.state="INVALID"' "$state_root/waived-routing.json" > "$state_root/waived-routing.tmp"
+mv "$state_root/waived-routing.tmp" "$state_root/waived-routing.json"
+make_game waived-routing CLOSED_TEST_STARTED
+result="$($workflow status waived-routing --json)"
+assert_route "$result" games-factory-development open-bounded-successor
+
+if [[ "${1:-}" == --release-intent-only ]]; then exit 0; fi
+
 # New game: the create default continues to closed testing, starting at scaffold.
 result="$($workflow begin new-path --intent create \
   --request-summary 'Create a compact replayable game and deliver it to closed testing.' --json)"
@@ -393,6 +494,115 @@ $workflow progress smoke-route --phase VERIFIED \
   --evidence "$(verification_evidence_for smoke-route)" --json >/dev/null
 result="$($workflow status smoke-route --json)"
 assert_route "$result" games-factory-development obtain-android-experience-acceptance
+
+# Explicit owner delegation is a distinct normal-mode authority. It records the
+# exact grant, permits an agent core decision, and stops at local verification
+# without manufacturing player feedback or Android/release authority.
+make_game delegated-route DESIGN_PENDING
+result="$($workflow begin delegated-route --intent create --goal playable-verified \
+  --request-summary 'Create a local playable chosen by the delegated agent.' --json)"
+authorization='Choose the exact mechanic and prototype without intermediate decisions; stop at the first owner APK review.'
+authorization_sha="$(printf '%s' "$authorization" | sha256sum | awk '{print $1}')"
+result="$($workflow delegate-development delegated-route \
+  --authorization-text "$authorization" --authorization-sha256 "$authorization_sha" --json)"
+jq -e --arg authorizationSha "$authorization_sha" '
+    .activeGoal.beginParameters.validationMode == "normal" and
+    .activeGoal.target == "playable-verified" and
+    .activeGoal.delegatedDevelopmentAuthority.authorizationSha256 == $authorizationSha and
+    (.activeGoal.change.facets | index("feedback-required") | not)
+  ' <<<"$result" >/dev/null
+authority_path="$(jq -r .activeGoal.delegatedDevelopmentAuthority.path <<<"$result")"
+authority_receipt_sha="$(jq -r .activeGoal.delegatedDevelopmentAuthority.sha256 <<<"$result")"
+[[ "$(sha256sum "$repo/$authority_path" | awk '{print $1}')" == "$authority_receipt_sha" ]]
+jq -e --arg authorization "$authorization" --arg authorizationSha "$authorization_sha" '
+    .authorizationText == $authorization and .authorizationSha256 == $authorizationSha and
+    .authorizedByRole == "game-owner" and .delegatedToRole == "agent" and
+    .scope == {target:"playable-verified",coreDesignDecision:true,
+      browserFeedbackRequired:false,playerExperience:"unknown",
+      androidDisposition:false,releaseContract:false,externalMutation:false}
+  ' "$repo/$authority_path" >/dev/null
+result="$(classify_for delegated-route core-mechanic rules,controls,feedback-required)"
+jq -e '.activeGoal.beginParameters.validationMode == "normal" and
+  (.activeGoal.change.facets | index("feedback-required") | not)' <<<"$result" >/dev/null
+delegated_decision="$($workflow record-decision delegated-route --outcome APPROVE \
+  --observation 'Agent approves the exact current mechanic and bounded prototype contract.')"
+delegated_decision_path="$(cut -d: -f2 <<<"$delegated_decision")"
+jq -e --arg authorityPath "$authority_path" --arg authoritySha "$authority_receipt_sha" '
+    .decisionMaker == {identity:"Games Factory development agent",role:"agent"} and
+    .provenance == "native-delegated" and .outcome == "APPROVE" and
+    .workflowAuthority == {path:$authorityPath,sha256:$authoritySha} and
+    all(.checks[]; .result == "APPROVED")
+  ' "$repo/$delegated_decision_path" >/dev/null
+$workflow progress delegated-route --phase DECISION_APPROVED \
+  --evidence "$delegated_decision" --json >/dev/null
+$workflow progress delegated-route --phase IMPLEMENTED --json >/dev/null
+$workflow progress delegated-route --phase WEB_VALIDATED \
+  --evidence "$(preview_evidence_for delegated-route)" --json >/dev/null
+result="$($workflow status delegated-route --json)"
+assert_route "$result" games-factory-development verify-revision
+$workflow progress delegated-route --phase VERIFIED \
+  --evidence "$(verification_evidence_for delegated-route)" --json >/dev/null
+result="$($workflow status delegated-route --json)"
+jq -e '.targetReached == true and
+  ([.activeGoal.evidence[].conclusion] | index("FEEDBACK_REVIEWED") | not)' \
+  <<<"$result" >/dev/null
+
+make_game delegated-too-far DESIGN_PENDING
+$workflow begin delegated-too-far --intent create --goal android-accepted \
+  --request-summary 'Try to delegate through Android acceptance.' --json >/dev/null
+if $workflow delegate-development delegated-too-far \
+  --authorization-text "$authorization" --json >/dev/null 2>&1; then
+  echo 'workflow delegated authority beyond playable-verified' >&2
+  exit 1
+fi
+
+make_game delegated-reject DESIGN_PENDING
+$workflow begin delegated-reject --intent create --goal design-approved \
+  --request-summary 'Let the delegated agent reject an unsuitable design.' --json >/dev/null
+$workflow delegate-development delegated-reject \
+  --authorization-text "$authorization" --json >/dev/null
+classify_for delegated-reject core-mechanic rules >/dev/null
+delegated_reject="$($workflow record-decision delegated-reject --outcome REJECT \
+  --observation 'Agent rejects the current design against its bounded criteria.')"
+delegated_reject_path="$(cut -d: -f2 <<<"$delegated_reject")"
+jq -e '.decisionMaker.role == "agent" and .provenance == "native-delegated" and
+  .outcome == "REJECT" and all(.checks[]; .result == "REJECTED")' \
+  "$repo/$delegated_reject_path" >/dev/null
+if $workflow progress delegated-reject --phase DECISION_APPROVED \
+  --evidence "$delegated_reject" --json >/dev/null 2>&1; then
+  echo 'workflow treated a delegated REJECT as design approval' >&2
+  exit 1
+fi
+
+# A journal that claims delegation must never fall back to owner provenance when
+# the bound authority receipt has drifted or disappeared.
+make_game delegated-invalid-classify DESIGN_PENDING
+$workflow begin delegated-invalid-classify --intent create --goal playable-verified \
+  --request-summary 'Reject stale authority while classifying.' --json >/dev/null
+invalid_result="$($workflow delegate-development delegated-invalid-classify \
+  --authorization-text "$authorization" --json)"
+invalid_authority="$(jq -r .activeGoal.delegatedDevelopmentAuthority.path <<<"$invalid_result")"
+jq '.scope.externalMutation = true' "$repo/$invalid_authority" > "$repo/$invalid_authority.tmp"
+mv "$repo/$invalid_authority.tmp" "$repo/$invalid_authority"
+if classify_for delegated-invalid-classify core-mechanic rules >/dev/null 2>&1; then
+  echo 'workflow classified a goal with invalid delegated authority' >&2
+  exit 1
+fi
+
+make_game delegated-invalid-decision DESIGN_PENDING
+$workflow begin delegated-invalid-decision --intent create --goal playable-verified \
+  --request-summary 'Reject stale authority while recording a decision.' --json >/dev/null
+invalid_result="$($workflow delegate-development delegated-invalid-decision \
+  --authorization-text "$authorization" --json)"
+classify_for delegated-invalid-decision core-mechanic rules >/dev/null
+invalid_authority="$(jq -r .activeGoal.delegatedDevelopmentAuthority.path <<<"$invalid_result")"
+jq '.scope.externalMutation = true' "$repo/$invalid_authority" > "$repo/$invalid_authority.tmp"
+mv "$repo/$invalid_authority.tmp" "$repo/$invalid_authority"
+if $workflow record-decision delegated-invalid-decision --outcome APPROVE \
+  --observation 'This must fail instead of fabricating an owner decision.' >/dev/null 2>&1; then
+  echo 'workflow fell back to owner provenance for invalid delegated authority' >&2
+  exit 1
+fi
 result="$($workflow transition early-pivot --status FEEDBACK_REQUESTED \
   --outcome web-feedback-ready --reason 'Review the represented mechanic in browser.' \
   --json)"
