@@ -102,6 +102,8 @@ Usage:
   ./tool/gf release decision-record <game> --evidence <absolute-decision-json>
   ./tool/gf release decision-import <game> --workflow-evidence <absolute-json>
   ./tool/gf release review-record <game> --evidence <absolute-review-json>
+  ./tool/gf release freeze-approved-source <game>
+  ./tool/gf release catalogue-status <game> --json
   ./tool/gf release play-bootstrap-record <game> --evidence <absolute-observation-json>
   ./tool/gf release validate-build-receipt <game> --receipt <absolute-json> --artifact <absolute-aab>
   ./tool/gf release snapshot <game>
@@ -392,6 +394,20 @@ prototype_review_manifest_sha() {
     }
     { print }
   ' "$manifest" | sha256sum | awk '{print $1}'
+}
+
+prototype_review_manifest_sha_at_commit() {
+  local game="$1" commit="$2"
+  git -C "$repo_root" show "$commit:games/$game/game.yaml" 2>/dev/null |
+    awk '
+      /^(play_console_app_id|play_app_signing_status|android_app_signing_classical_certificate_sha256):/ { next }
+      /^android_upload_(keystore_ref|store_password_ref|key_password_ref|key_alias_ref|certificate_ref|certificate_sha256|certificate_expires):/ { next }
+      /^release_signing_configured:/ {
+        print "release_signing_configured: false"
+        next
+      }
+      { print }
+    ' | sha256sum | awk '{print $1}'
 }
 
 frontmatter_scalar() {
@@ -1237,8 +1253,40 @@ candidate_review_allows_release_metadata_delta() {
     "games/$game" framework pubspec.yaml pubspec.lock)
 }
 
+approved_source_release_delta_valid() {
+  local game="$1" state_file="$2" disposition review baseline path
+  evidence_pointer_file "$game" "$state_file" prototypeDisposition decisions || return 1
+  disposition="$validated_receipt_file"
+  [[ "$(jq -r .provenance "$disposition")" == native &&
+    "$(jq -r .outcome "$disposition")" == GO ]] || return 1
+  baseline="$(jq -r '.binding.source.gitCommit // empty' "$disposition")"
+  [[ "$baseline" =~ ^[0-9a-f]{40}$ ]] || return 1
+  git -C "$repo_root" merge-base --is-ancestor "$baseline" HEAD 2>/dev/null || return 1
+  validate_review_receipt "$game" "$state_file" prototypeReview \
+    prototype-independent-review "$baseline" || return 1
+  review="$validated_receipt_file"
+  [[ "$(jq -r '.binding.source.gitCommit // empty' "$review")" == "$baseline" &&
+    "$(jq -r .binding.source.sourceSha256 "$review")" == \
+      "$(jq -r .binding.source.sourceSha256 "$disposition")" ]] || return 1
+  while IFS= read -r -d '' path; do
+    case "$path" in
+      "games/$game/docs/releases/"*|"games/$game/docs/evidence/workflow/"*) ;;
+      "games/$game/game.yaml")
+        [[ "$(prototype_review_manifest_sha "$repo_root/$path")" == \
+          "$(prototype_review_manifest_sha_at_commit "$game" "$baseline")" ]] || return 1
+        ;;
+      *) return 1 ;;
+    esac
+  done < <(git -C "$repo_root" diff --name-only -z "$baseline" HEAD -- \
+    "games/$game" framework pubspec.yaml pubspec.lock)
+}
+
 candidate_review_covers_current_source() {
   local game="$1" state_file="$2"
+  if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+    approved_source_release_delta_valid "$game" "$state_file"
+    return
+  fi
   review_receipt_matches_current_source "$game" "$state_file" candidateReview \
     candidate-independent-review && return 0
   candidate_review_allows_release_metadata_delta "$game" "$state_file" \
@@ -1469,6 +1517,15 @@ require_product_evidence_committed() {
 require_candidate_review_committed() {
   local state_file="$1"
   require_evidence_pointer_committed "$state_file" candidateReview
+}
+
+require_candidate_qualification_committed() {
+  local state_file="$1"
+  if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+    require_product_evidence_committed "$state_file"
+  else
+    require_candidate_review_committed "$state_file"
+  fi
 }
 
 closed_test_update_scope_valid() {
@@ -2074,9 +2131,14 @@ validate_release_state() {
       fi
       ;;
     CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-      validate_review_receipt "$game" "$state_file" candidateReview \
-        candidate-independent-review "$candidate_review_baseline_commit" ||
-        fail "qualified candidate lacks an exact independent agent-review receipt"
+      if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+        approved_source_release_delta_valid "$game" "$state_file" ||
+          fail "qualified candidate source differs from the exact independently reviewed owner-approved source"
+      else
+        validate_review_receipt "$game" "$state_file" candidateReview \
+          candidate-independent-review "$candidate_review_baseline_commit" ||
+          fail "qualified candidate lacks an exact independent agent-review receipt"
+      fi
       ;;
     STOPPED)
       if jq -e '.evidence.designDecision != null' "$state_file" >/dev/null; then
@@ -3572,8 +3634,8 @@ release_authorize() {
     build_sign_and_qualify_candidate)
       require_release_state_one_of "$state_file" "candidate build/signing" MVP_FROZEN
       candidate_review_covers_current_source "$game" "$state_file" ||
-        fail "candidate build/signing requires an independent review of the exact current source"
-      require_candidate_review_committed "$state_file"
+        fail "candidate build/signing requires the exact reviewed and owner-approved source"
+      require_candidate_qualification_committed "$state_file"
       require_clean_source
       snapshot="$(current_snapshot_manifest "$game")"
       [[ "$(jq -r .gitCommit "$snapshot")" == "$current_head" ]] ||
@@ -3584,14 +3646,19 @@ release_authorize() {
       ;;
     upload_internal)
       require_release_state_one_of "$state_file" "internal upload" MVP_FROZEN CANDIDATE_QUALIFIED
-      validate_review_receipt "$game" "$state_file" candidateReview \
-        candidate-independent-review ||
-        fail "internal upload requires the exact candidate-review receipt"
+      if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+        approved_source_release_delta_valid "$game" "$state_file" ||
+          fail "internal upload requires the exact reviewed and owner-approved source"
+      else
+        validate_review_receipt "$game" "$state_file" candidateReview \
+          candidate-independent-review ||
+          fail "internal upload requires the exact candidate-review receipt"
+      fi
       if [[ "$(jq -r .state "$state_file")" == MVP_FROZEN ]]; then
         candidate_review_covers_current_source "$game" "$state_file" ||
           fail "internal upload source differs from the independently reviewed candidate"
       fi
-      require_candidate_review_committed "$state_file"
+      require_candidate_qualification_committed "$state_file"
       require_release_source_unchanged "$state_file"
       if [[ -n "$plan" ]]; then
         snapshot="$(jq -r .snapshotManifest "$plan")"
@@ -3631,6 +3698,92 @@ release_authorize() {
        snapshotManifest: (if ($snapshotManifest | length) > 0 then $snapshotManifest else null end),
        plan: (if ($plan | length) > 0 then $plan else null end),
        authorizedThrough: "CLOSED_TEST_STARTED"}'
+}
+
+catalogue_status() {
+  local game="$1" allow_release_state_dirty="${2:-false}" state_file state
+  local current_code maximum_code duplicate_count source changes path release_state_dirty=false
+  validate_automation_config
+  validate_release_state "$game"
+  state_file="$active_release_state_file"
+  state="$(jq -r .state "$state_file")"
+  case "$state" in
+    PROTOTYPE_ACCEPTED|MVP_FROZEN|CANDIDATE_QUALIFIED) ;;
+    INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
+      fail "version code $(jq -r .versionCode "$state_file") is already consumed by Play delivery state $state; next: allocate an approved monotonic successor before catalogue publication"
+      ;;
+    *)
+      fail "catalogue publication requires an owner-approved release; found $state; next: complete the existing prototype approval"
+      ;;
+  esac
+  candidate_review_covers_current_source "$game" "$state_file" ||
+    fail "current product source differs from the exact independently reviewed owner-approved source; next: complete review and owner acceptance for the changed source"
+  require_product_evidence_committed "$state_file"
+  if jq -e '.evidence.candidateReview != null' "$state_file" >/dev/null; then
+    require_candidate_review_committed "$state_file"
+  fi
+  require_contract_committed "$state_file"
+  changes="$(worktree_porcelain)"
+  if [[ -n "$changes" ]]; then
+    if [[ "$allow_release_state_dirty" != true ]]; then
+      fail "catalogue publication requires a clean committed worktree; next: commit or remove the listed source changes"
+    fi
+    while IFS= read -r path; do
+      path="${path:3}"
+      [[ "$path" == "${state_file#"$repo_root"/}" ]] ||
+        fail "catalogue resume found a non-release-state change: $path; next: resolve it before retrying"
+    done <<<"$changes"
+    release_state_dirty=true
+  fi
+  current_code="$(jq -r .versionCode "$state_file")"
+  maximum_code="$(
+    find "$(dirname "$state_file")/.." -mindepth 2 -maxdepth 2 \
+      -type f -name release-state.json -print0 |
+      xargs -0 -r jq -r '.versionCode' | sort -n | tail -1
+  )"
+  [[ "$maximum_code" == "$current_code" ]] ||
+    fail "version code $current_code is not the latest locally allocated code $maximum_code; next: select the latest approved release state"
+  duplicate_count="$(
+    find "$(dirname "$state_file")/.." -mindepth 2 -maxdepth 2 \
+      -type f -name release-state.json -print0 |
+      xargs -0 -r jq -r --argjson code "$current_code" \
+        'select(.versionCode == $code) | .versionCode' | wc -l | tr -d ' '
+  )"
+  [[ "$duplicate_count" == 1 ]] ||
+    fail "version code $current_code appears in multiple local release states; next: repair the release history before building"
+  source="$(jq -r '.candidate.sourceSha256 // empty' "$state_file")"
+  jq -n --arg game "$game" --arg state "$state" \
+    --arg versionName "$release_version_name" --argjson versionCode "$release_version_code" \
+    --arg stateFile "$state_file" --arg sourceSha256 "$source" \
+    --arg package "$(jq -r .automationContract.package "$state_file")" \
+    --arg uploadCertificate "$(manifest_value "$(game_directory "$game")/game.yaml" android_upload_certificate_sha256)" \
+    --argjson releaseStateDirty "$release_state_dirty" '
+      {ok:true,game:$game,state:$state,versionName:$versionName,
+       versionCode:$versionCode,stateFile:$stateFile,
+       sourceSha256:(if ($sourceSha256 | length) > 0 then $sourceSha256 else null end),
+       package:$package,uploadCertificateSha256:$uploadCertificate,
+       approval:{ownerAccepted:true,productSourceUnchanged:true},
+       releaseStateDirty:$releaseStateDirty,
+       playAccessed:false}
+    '
+}
+freeze_approved_source() {
+  local game="$1" status state state_file temporary
+  status="$(catalogue_status "$game")"
+  state="$(jq -r .state <<<"$status")"
+  state_file="$(jq -r .stateFile <<<"$status")"
+  case "$state" in
+    MVP_FROZEN|CANDIDATE_QUALIFIED)
+      jq '. + {changed:false}' <<<"$status"
+      return
+      ;;
+    PROTOTYPE_ACCEPTED) ;;
+  esac
+  temporary="$(mktemp "$(dirname "$state_file")/.release-state.tmp.XXXXXXXX")"
+  jq '.state = "MVP_FROZEN" | .evidence.candidateReview = null' \
+    "$state_file" | jq -S . >"$temporary"
+  mv -f -- "$temporary" "$state_file"
+  jq '.state = "MVP_FROZEN" | . + {changed:true}' <<<"$status"
 }
 
 release_status() {
@@ -3674,8 +3827,8 @@ release_snapshot() {
   validate_release_state "$game"
   require_release_state_one_of "$active_release_state_file" "release snapshot" MVP_FROZEN
   candidate_review_covers_current_source "$game" "$active_release_state_file" ||
-    fail "release snapshot requires an independent review of the exact current source"
-  require_candidate_review_committed "$active_release_state_file"
+    fail "release snapshot requires the exact reviewed and owner-approved source"
+  require_candidate_qualification_committed "$active_release_state_file"
   require_clean_source
   directory="$(game_directory "$game")"
   state_file="$active_release_state_file"
@@ -6932,6 +7085,12 @@ main() {
         release_status "$2"
       fi
       ;;
+    catalogue-status)
+      [[ ( $# -eq 3 || $# -eq 4 ) && "$3" == --json &&
+        ( $# -eq 3 || "$4" == --allow-release-state-dirty ) ]] ||
+        fail "catalogue-status requires a game, --json, and optional --allow-release-state-dirty"
+      catalogue_status "$2" "$([[ "${4:-}" == --allow-release-state-dirty ]] && echo true || echo false)"
+      ;;
     decision-record)
       [[ $# -eq 4 && "$3" == --evidence ]] ||
         fail "decision-record requires a game and --evidence <absolute-decision-json>"
@@ -6949,6 +7108,11 @@ main() {
         fail "review-record requires a game and --evidence <absolute-review-json>"
       acquire_release_lock "$2"
       record_review_evidence "$2" "$4"
+      ;;
+    freeze-approved-source)
+      [[ $# -eq 2 ]] || fail "freeze-approved-source requires a game"
+      acquire_release_lock "$2"
+      freeze_approved_source "$2"
       ;;
     validate-build-receipt)
       [[ $# -eq 6 && "$3" == --receipt && "$5" == --artifact ]] ||

@@ -241,6 +241,21 @@ The explicit audit/recovery path exposes the same immutable boundaries:
   --artifact /absolute/path/to/app-release.aab
 ```
 
+An unchanged owner-approved catalogue candidate uses the narrower execution
+path instead:
+
+```bash
+./tool/gf catalogue publish-candidate <game> --json
+```
+
+It does not rerun the release doctor, candidate review, broad checks,
+screenshots, or device/browser work. It validates catalogue access first, probes only
+infrastructure required for missing artifacts, reuses content-addressed
+outputs, and runs missing AAB/APK/web builds concurrently. It never calls
+Google Play. Its retained journal reports reused/executed phases and timings;
+catalogue readback must report `playEligible: true` and an enabled publication
+action.
+
 The doctor proves factory, account, tester, and KVM readiness early. The snapshot
 requires clean committed source and retains its archive/manifest; full runtime
 smoke binds retained PASS evidence to the exact AAB and runtime contract; the
