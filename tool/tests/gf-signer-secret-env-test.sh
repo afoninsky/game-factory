@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The canonical factory check may itself run inside the approved credential
+# environment. This isolated fixture supplies its own synthetic values below;
+# no inherited credential may reach setup commands or guarded assertions.
+unset OP_SERVICE_ACCOUNT_TOKEN OP_CONNECT_TOKEN
+
 source_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 test_root="$(mktemp -d /tmp/games-factory-release-tools-test.XXXXXXXX)"
 fixture_root="$test_root/repo"
