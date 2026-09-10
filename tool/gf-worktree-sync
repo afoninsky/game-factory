@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
+usage() {
+  printf '%s\n' 'Usage: ./tool/gf worktree sync-tools <game> [--worktree <path>] [--source-ref main] [--json]'
+}
+
+[[ "${GF_EXECUTION_CONTEXT:-}" != kubernetes ]] || fail 'tool synchronization runs on the NAS host'
+game="${1:-}"
+[[ "$game" =~ ^[a-z0-9-]+$ ]] || { usage >&2; exit 2; }
+shift
+destination='' source_ref=main json=false
+while (($#)); do
+  case "$1" in
+    --worktree|--source-ref)
+      (($# >= 2)) || fail "missing value for $1"
+      if [[ "$1" == --worktree ]]; then destination="$2"; else source_ref="$2"; fi
+      shift 2 ;;
+    --json) json=true; shift ;;
+    *) usage >&2; fail "unknown argument: $1" ;;
+  esac
+done
+source_sha="$(git -C "$repo_root" rev-parse --verify --end-of-options "$source_ref^{commit}")" ||
+  fail "source ref must resolve to a committed snapshot: $source_ref"
+common="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir)"
+primary="$(git -C "$repo_root" worktree list --porcelain | sed -n '1s/^worktree //p')"
+[[ "$repo_root" == "$primary" ]] || fail "run sync-tools from the primary worktree: $primary"
+
+declare -a candidates=()
+while IFS= read -r -d '' record; do
+  [[ "$record" == 'worktree '* ]] || continue
+  candidate="${record#worktree }"
+  [[ "$candidate" != "$primary" ]] || continue
+  marker="$candidate/.gf/worktree-game"
+  [[ -f "$marker" && ! -L "$marker" && "$(realpath -e -- "$marker")" == "$marker" ]] || continue
+  [[ "$(<"$marker")" == "$game" ]] || continue
+  candidates+=("$candidate")
+done < <(git -C "$repo_root" worktree list --porcelain -z)
+if [[ -n "$destination" ]]; then
+  destination="$(realpath -e -- "$destination")" || fail 'worktree path does not exist'
+  found=false
+  for candidate in "${candidates[@]}"; do [[ "$candidate" != "$destination" ]] || found=true; done
+  [[ "$found" == true ]] || fail "destination must be a registered linked worktree bound to $game"
+else
+  ((${#candidates[@]} > 0)) || fail "no linked worktree is bound to $game; create and bind its intended source worktree first"
+  if ((${#candidates[@]} != 1)); then
+    printf 'error: multiple worktrees are bound to %s; select the intended source with --worktree:\n' "$game" >&2
+    printf '  %s\n' "${candidates[@]}" >&2
+    exit 1
+  fi
+  destination="${candidates[0]}"
+fi
+[[ -f "$destination/games/$game/pubspec.yaml" ]] || fail "destination has no $game source"
+[[ -n "$(git -C "$destination" symbolic-ref -q HEAD)" ]] || fail 'destination must be on a branch'
+mkdir -p "$common/games-factory/worktree-sync"
+exec {lock_fd}>"$common/games-factory/worktree-sync/$game.lock"
+flock "$lock_fd"
+destination_head="$(git -C "$destination" rev-parse HEAD)"
+baseline="$(git -C "$repo_root" merge-base "$source_sha" "$destination_head")" || fail 'source and destination have no common history'
+previous_source="$(git -C "$destination" log -1 --format='%(trailers:key=Games-Factory-Tools-Source,valueonly)' --grep='^Games-Factory-Tools-Source: ' HEAD)"
+if [[ -n "$previous_source" ]]; then
+  [[ "$previous_source" =~ ^[a-f0-9]{40}$ ]] || fail 'invalid previous tools source trailer'
+  git -C "$repo_root" merge-base --is-ancestor "$previous_source" "$source_sha" ||
+    fail 'source would downgrade or diverge from the previously synchronized tools'
+  baseline="$previous_source"
+fi
+
+# These paths contain tooling and its contract, never game code or runtime configuration.
+scopes=(tool schemas .agents/skills docs/development AGENTS.md)
+declare -A source_files=() destination_files=() baseline_files=() all_paths=()
+read_tree() {
+  local ref="$1" map_name="$2" entry path object
+  local -n files="$map_name"
+  while IFS= read -r -d '' entry; do
+    path="${entry#*$'\t'}"; object="${entry%%$'\t'*}"
+    # shellcheck disable=SC2034 # Assignment through nameref populates the caller's map.
+    files["$path"]="$object"
+    [[ "$map_name" == baseline_files ]] || all_paths["$path"]=1
+  done < <(git -C "$repo_root" ls-tree -r -z "$ref" -- "${scopes[@]}")
+}
+read_tree "$source_sha" source_files
+read_tree "$destination_head" destination_files
+read_tree "$baseline" baseline_files
+declare -a changed=()
+for path in "${!all_paths[@]}"; do
+  source_object="${source_files[$path]:-}"
+  destination_object="${destination_files[$path]:-}"
+  [[ "$source_object" != "$destination_object" ]] || continue
+  [[ "$destination_object" == "${baseline_files[$path]:-}" ]] ||
+    fail "committed worktree tooling diverges at $path; reconcile that exact change before syncing"
+  [[ -z "$source_object" || "$source_object" == '100644 blob '* || "$source_object" == '100755 blob '* ]] ||
+    fail "unsupported source file type at $path"
+  [[ -z "$destination_object" || "$destination_object" == '100644 blob '* || "$destination_object" == '100755 blob '* ]] ||
+    fail "unsupported destination file type at $path"
+  [[ -n "$destination_object" || ! -e "$destination/$path" ]] ||
+    fail "untracked destination collision at $path; preserve that file before syncing"
+  [[ "$(realpath -m -- "$destination/$path")" == "$destination/$path" && ! -L "$destination/$path" ]] ||
+    fail "unsafe destination path: $path"
+  [[ ! -d "$destination/$path" ]] || fail "directory collision at $path"
+  changed+=("$path")
+done
+
+result() {
+  local commit="$1" did_change="$2"
+  if [[ "$json" == true ]]; then
+    jq -n --arg game "$game" --arg worktree "$destination" --arg sourceCommit "$source_sha" \
+      --arg commit "$commit" --argjson changed "$did_change" --argjson changedPaths "${#changed[@]}" \
+      '{ok:true,game:$game,worktree:$worktree,sourceCommit:$sourceCommit,commit:$commit,changed:$changed,changedPaths:$changedPaths}'
+  else
+    printf 'shared tools %s: %s\nsource: %s\ncommit: %s\n' "$did_change" "$destination" "$source_sha" "$commit"
+  fi
+}
+if ((${#changed[@]} == 0)); then result "$destination_head" false; exit 0; fi
+dirty="$(git -C "$destination" status --porcelain=v1 --untracked-files=all -- "${changed[@]}")"
+[[ -z "$dirty" ]] || fail "uncommitted changes overlap synchronized paths; preserve or commit them first: $dirty"
+[[ "$(git -C "$destination" rev-parse HEAD)" == "$destination_head" ]] || fail 'destination HEAD changed during preflight; retry'
+scratch="$(mktemp -d /tmp/gf-worktree-sync.XXXXXXXX)"
+trap 'rm -r -- "$scratch"' EXIT
+printf '%s\0' "${changed[@]}" >"$scratch/paths"
+printf 'chore(%s): sync shared release tooling\n\nGames-Factory-Tools-Source: %s\n' "$game" "$source_sha" >"$scratch/message"
+git -C "$destination" restore --source="$source_sha" --staged --worktree \
+  --pathspec-from-file="$scratch/paths" --pathspec-file-nul
+git -C "$destination" commit --quiet --only --file="$scratch/message" \
+  --pathspec-from-file="$scratch/paths" --pathspec-file-nul
+result "$(git -C "$destination" rev-parse HEAD)" true
