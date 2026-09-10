@@ -44,7 +44,8 @@
             "VERIFIED",
             "ANDROID_ACCEPTED",
             "HANDOFF_READY",
-            "CLOSED_TEST_DELIVERED"
+            "CLOSED_TEST_DELIVERED",
+            "CATALOGUE_PUBLISHED"
           ]
         },
         "kind": {
@@ -56,7 +57,8 @@
             "verification-receipt",
             "android-decision-receipt",
             "handoff-receipt",
-            "release-state"
+            "release-state",
+            "catalogue-receipt"
           ]
         },
         "path": {
@@ -294,7 +296,8 @@
             "web-feedback-ready",
             "playable-verified",
             "android-accepted",
-            "closed-test-delivered"
+            "closed-test-delivered",
+            "catalogue-published"
           ]
         },
         "requestSha256": {
@@ -340,7 +343,7 @@
                   "android-accepted"
                 ]
               },
-              "toTarget": { "const": "closed-test-delivered" },
+              "toTarget": { "enum": ["closed-test-delivered", "catalogue-published"] },
               "extendedAt": { "type": "string", "minLength": 1 }
             }
           }
@@ -366,7 +369,8 @@
                 "web-feedback-ready",
                 "playable-verified",
                 "android-accepted",
-                "closed-test-delivered"
+                "closed-test-delivered",
+                "catalogue-published"
               ]
             }
           ]
