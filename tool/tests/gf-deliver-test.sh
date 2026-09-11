@@ -2,7 +2,14 @@
 set -euo pipefail
 
 test_root="$(mktemp -d /tmp/gf-deliver-test.XXXXXXXX)"
-trap 'rm -rf -- "$test_root"' EXIT
+cleanup() {
+  if [[ -n "${long_pid:-}" ]]; then
+    touch "$repo/slow-release"
+    wait "$long_pid" 2>/dev/null || true
+  fi
+  rm -rf -- "$test_root"
+}
+trap cleanup EXIT
 repo="$test_root/repo"
 mkdir -p "$repo/tool" "$repo/config" \
   "$repo/games/test-game/docs/releases/1.2.3" \
@@ -125,7 +132,14 @@ case "$*" in
     fi
     ;;
   "play listing plan test-game")
-    [[ ! -f "$repo/slow" ]] || sleep 2
+    if [[ -f "$repo/slow" ]]; then
+      touch "$repo/slow-entered"
+      for _ in {1..600}; do
+        [[ ! -f "$repo/slow-release" ]] || break
+        sleep 0.1
+      done
+      [[ -f "$repo/slow-release" ]] || exit 1
+    fi
     if [[ -f "$repo/listing-synced" ]]; then changed=false; else changed=true; fi
     jq -n --argjson changed "$changed" '
       {apiContentSha256:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -216,14 +230,20 @@ chmod 0755 "$repo/tool/gf"
 
 run_json() { (cd "$repo" && ./tool/gf-deliver test-game 1.2.3 --json); }
 
-# JSON progress appears before a deliberately long network operation.
+# Hold the network operation until progress has been observed, independently
+# of how quickly the process reaches it on a busy test host.
 touch "$repo/slow"
 run_json >"$repo/long.out" &
 long_pid=$!
-for _ in {1..20}; do
-  grep -q '"stage":"listing","status":"started"' "$repo/long.out" 2>/dev/null && break
+for _ in {1..600}; do
+  [[ ! -f "$repo/slow-entered" ]] || break
+  kill -0 "$long_pid" 2>/dev/null || break
   sleep 0.1
 done
+[[ -f "$repo/slow-entered" ]] || {
+  echo 'delivery did not reach the simulated network operation' >&2
+  exit 1
+}
 kill -0 "$long_pid" 2>/dev/null || {
   echo 'delivery did not remain active during the simulated long operation' >&2
   exit 1
@@ -232,7 +252,9 @@ grep -q '"stage":"listing","status":"started"' "$repo/long.out" || {
   echo 'JSON progress was not emitted before the long operation' >&2
   exit 1
 }
+touch "$repo/slow-release"
 wait "$long_pid"
+long_pid=""
 rm "$repo/slow"
 jq -s -e 'last | .type=="result" and .outcome=="delivered" and
   .productionMutated==false' "$repo/long.out" >/dev/null

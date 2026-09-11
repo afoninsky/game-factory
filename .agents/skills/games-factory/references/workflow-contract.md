@@ -12,6 +12,10 @@ RECEIVED -> ASSESSED -> DECISION_APPROVED -> IMPLEMENTED -> WEB_VALIDATED
          -> CLOSED_TEST_DELIVERED
 ```
 
+Catalogue requests branch from the qualified handoff to `CATALOGUE_PUBLISHED`.
+That terminal conclusion proves catalogue artifact publication and requires no
+Play mutation or closed-track observation.
+
 The graph is conditional, not a checklist. New and core-mechanic work needs
 `DECISION_APPROVED`; browser-representable experience needs `WEB_VALIDATED`;
 material Android delivery needs `ANDROID_ACCEPTED`. Changed inputs reopen only
@@ -102,6 +106,17 @@ authorizes only its closed-testing contract.
 - Review, full check, signing, inspection, and runtime proof cover that candidate.
 - The exact AAB/version and tester group are live on Alpha/closed and readback
   agrees. Provider-controlled waiting is reported separately.
+
+`catalogue-published`
+
+- The requested product revision and allocated version match the qualified
+  immutable candidate; a predecessor cannot satisfy a successor request.
+- Catalogue readback proves the exact web, APK, AAB, package, signer and version
+  with Play eligibility and a valid publication action or exact completed Play
+  publication.
+- The content-addressed workflow evidence binds the retained publication
+  receipt and actual artifacts. Retries revalidate these identities; a local
+  completed flag alone is insufficient.
 
 ## Worker result
 

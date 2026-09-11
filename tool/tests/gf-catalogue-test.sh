@@ -26,6 +26,15 @@ case "$*" in
   'workflow assert-release-target test-game 1.2.3+7')
     [[ "${GF_TEST_WRONG_REVISION:-false}" != true ]] || { echo wrong-requested-revision >&2; exit 1; }
     ;;
+  'workflow transition test-game --status COMPLETED --outcome catalogue-published --evidence '* )
+    sleep "${GF_TEST_WORKFLOW_DELAY:-0}"
+    journal="$root/.git/games-factory/workflows/test-game.json"
+    spec="${9}"
+    jq --arg sha "${spec##*:}" '.activeGoal.status="COMPLETED" |
+      .activeGoal.evidence=[{conclusion:"CATALOGUE_PUBLISHED",kind:"catalogue-receipt",sha256:$sha}]' \
+      "$journal" >"$journal.tmp"
+    mv "$journal.tmp" "$journal"
+    ;;
   'release catalogue-status test-game --json'|'release catalogue-status test-game --json --allow-release-state-dirty')
     [[ "${GF_TEST_CONSUMED:-false}" != true ]] ||
       { echo 'error: version code 7 is already consumed; next: allocate a successor' >&2; exit 1; }
@@ -94,8 +103,12 @@ case "$*" in
     fi
     ;;
   'release plan test-game --track closed --artifact '*)
-    jq '.state="CANDIDATE_QUALIFIED"' "$state_file" >"$state_file.tmp"; mv "$state_file.tmp" "$state_file"
-    printf '{"state":"CANDIDATE_QUALIFIED"}\n'
+    if [[ "${GF_TEST_PLAN_NOT_QUALIFIED:-false}" != true ]]; then
+      jq '.state="CANDIDATE_QUALIFIED"' "$state_file" >"$state_file.tmp"; mv "$state_file.tmp" "$state_file"
+    fi
+    # Match the real producer: lifecycle state is persisted, not in its response.
+    jq -n --arg file "$state_file" '{schemaVersion:1,game:"test-game",
+      versionCode:7,requestedTrack:"closed",releaseStatus:"completed",releaseState:$file}'
     ;;
   *) echo "unexpected gf call: $*" >&2; exit 2 ;;
 esac
@@ -118,9 +131,12 @@ case "$*" in
     ;;
   publish*'--json')
     [[ "${GF_TEST_CATALOGUE_FAIL:-false}" != true ]] || exit 1
+    : >"$root/.gf/catalogue-present"
+    [[ "${GF_TEST_RESPONSE_LOST:-false}" != true ]] || exit 1
     printf '{"ok":true,"sourceSha256":"%s"}\n' "$source"
     ;;
   "show test-game $source --json")
+    [[ -f "$root/.gf/catalogue-present" ]] || exit 1
     aab="$(sha256sum "$dir/android-bundle/app-release.aab"|awk '{print $1}')"
     apk="$(sha256sum "$dir/android/app-debug.apk"|awk '{print $1}')"
     web="$(sha256sum "$dir/web/web-release.tar.gz"|awk '{print $1}')"
@@ -137,7 +153,9 @@ case "$*" in
           label:(if $published then "Published to Google Play" else "Publish to Google Play" end),reason:null},
         playArtifact:{sha256:$aab,packageName:"com.example.test",versionName:"1.2.3",
           versionCode:7,uploadCertificateSha256:$cert},
-        apk:{sha256:$apk},web:{sha256:$web}}}'
+        apk:{sha256:$apk},web:{sha256:$web}}} |
+        if env.GF_TEST_REMOTE_VERSION_DRIFT=="true" then
+          .release.playArtifact.versionName="9.9.9" else . end'
     ;;
   *) echo "unexpected catalogue call: $*" >&2; exit 2 ;;
 esac
@@ -182,6 +200,7 @@ jq -e '.ok and .catalogue.playEligible and .catalogue.publishToGooglePlayEnabled
 ! grep -Eq 'play-publication|google' "$fixture/.gf/catalogue-calls"
 
 # Warm path: no review, tests, signing, builds, runtime, or infrastructure probes.
+receipt_sha="$(sha256sum "$fixture/.gf/catalogue/test-game/$source_sha/publication.json")"
 : >"$fixture/.gf/calls"; : >"$fixture/.gf/catalogue-calls"
 warm_start="$(date +%s)"
 warm="$(run_release)"
@@ -191,6 +210,38 @@ jq -e '(.reusedPhases|index("signed-aab"))!=null and
   (.reusedPhases|index("debug-apk"))!=null and (.reusedPhases|index("web"))!=null and
   (.reusedPhases|index("runtime-16k"))!=null' <<<"$warm" >/dev/null
 ! grep -Eq '^(build|runner|signer|runtime-smoke-16k)' "$fixture/.gf/calls"
+! grep -Eq '^(publish|doctor)' "$fixture/.gf/catalogue-calls"
+[[ "$(sha256sum "$fixture/.gf/catalogue/test-game/$source_sha/publication.json")" == "$receipt_sha" ]]
+[[ "$(wc -l <"$fixture/.gf/catalogue-calls")" -eq 1 ]]
+jq -e '.ok and .sourceSha256=="'"$source_sha"'"' \
+  "$fixture/.gf/catalogue/test-game/$source_sha/publication.json" >/dev/null
+
+# Publication completes an active catalogue goal and repairs lost completion
+# evidence on the same goal, without reuploading or repeating intact completion.
+mkdir -p "$fixture/.git/games-factory/workflows"
+goal_file="$fixture/.git/games-factory/workflows/test-game.json"
+printf '{"activeGoal":{"target":"catalogue-published","status":"ACTIVE","evidence":[]}}\n' >"$goal_file"
+: >"$fixture/.gf/calls"
+completed="$(GF_TEST_WORKFLOW_DELAY=0.3 run_release)"
+jq -e '(.phaseTimings[] | select(.name=="workflow-completion") | .durationMs) >= 300 and
+  (.elapsedMs >= ([.phaseTimings[].durationMs] | add))' <<<"$completed" >/dev/null
+grep -q '^workflow transition ' "$fixture/.gf/calls"
+: >"$fixture/.gf/calls"
+run_release >/dev/null
+! grep -q '^workflow transition ' "$fixture/.gf/calls"
+rm "$fixture/.gf/catalogue/test-game/$source_sha/publication.json"
+: >"$fixture/.gf/calls"; : >"$fixture/.gf/catalogue-calls"
+run_release >/dev/null
+grep -q '^workflow transition ' "$fixture/.gf/calls"
+! grep -q '^publish ' "$fixture/.gf/catalogue-calls"
+rm "$goal_file"
+
+# A lost upload response resumes by remote identity, even without a completed journal.
+reset_case
+if GF_TEST_RESPONSE_LOST=true run_release >"$fixture/response-lost.out" 2>&1; then exit 1; fi
+: >"$fixture/.gf/catalogue-calls"
+run_release >/dev/null
+! grep -Eq '^publish' "$fixture/.gf/catalogue-calls"
 
 # A partial cold resume builds only the missing format. Existing AAB signing
 # and runtime proof are reused without probing signer/KVM infrastructure.
@@ -264,6 +315,42 @@ if GF_TEST_READBACK_BAD=true run_release >"$fixture/readback.out" 2>&1; then exi
 grep -Fq 'readback lacks the exact Play-eligible build or enabled action' "$fixture/readback.out"
 grep -Fq 'next: inspect catalogue state' "$fixture/readback.out"
 
+# A previously completed journal never masks drift in remote artifact identity.
+reset_case
+run_release >/dev/null
+if GF_TEST_REMOTE_VERSION_DRIFT=true run_release >"$fixture/remote-drift.out" 2>&1; then exit 1; fi
+grep -Fq 'readback lacks the exact Play-eligible build' "$fixture/remote-drift.out"
+
+# The credential file stays opaque: direnv loads the primary repository even
+# when invoking a linked worktree, and already configured callers do not reexec.
+reset_case
+printf '.envrc\nlinked/\nbin/direnv\n' >>"$fixture/.git/info/exclude"
+printf '# opaque test environment\n' >"$fixture/.envrc"
+cat >"$fixture/bin/direnv" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == exec && "$2" == "$GF_CATALOGUE_TEST_ROOT" ]]
+printf 'loaded-primary\n' >>"$GF_CATALOGUE_TEST_ROOT/.gf/environment-calls"
+shift 2
+export CATALOGUE_URL=https://catalogue.invalid CATALOGUE_TOKEN=fixture-only
+exec "$@"
+EOF
+chmod +x "$fixture/bin/direnv"
+if env -u CATALOGUE_URL -u CATALOGUE_TOKEN PATH="$fixture/bin:$PATH" \
+  GF_CATALOGUE_TEST_ROOT="$fixture" GF_TEST_WRONG_REVISION=true \
+  "$fixture/tool/gf-catalogue" publish-candidate test-game --json \
+  >"$fixture/environment-blocked.out" 2>&1; then exit 1; fi
+[[ ! -e "$fixture/.gf/environment-calls" ]]
+git -C "$fixture" worktree add --quiet --detach "$fixture/linked" HEAD
+cp "$repo_root/tool/gf-catalogue" "$fixture/linked/tool/gf-catalogue"
+if env -u CATALOGUE_URL -u CATALOGUE_TOKEN PATH="$fixture/bin:$PATH" \
+  GF_CATALOGUE_TEST_ROOT="$fixture" GF_TEST_CATALOGUE_DOCTOR_FAIL=true \
+  "$fixture/linked/tool/gf-catalogue" publish-candidate test-game --json \
+  >"$fixture/environment.out" 2>&1; then exit 1; fi
+[[ "$(<"$fixture/.gf/environment-calls")" == loaded-primary ]]
+! grep -Fq fixture-only "$fixture/environment.out"
+rm "$fixture/.envrc"
+
 # A matching completed Play publication is a stronger terminal readback than
 # an enabled action and must make retries idempotently succeed.
 reset_case
@@ -279,35 +366,26 @@ run_release >/dev/null
 : >"$fixture/.gf/preview.lock"; : >"$fixture/.gf/device.lock"
 lock_path="$fixture/.git/games-factory/catalogue/test-game.lock"
 mkdir -p "$(dirname "$lock_path")"
-(
-  exec 9>"$lock_path"
-  flock 9
-  sleep 3
-) &
-lock_holder=$!
-sleep 0.2
-if GF_CATALOGUE_LOCK_TIMEOUT_SECONDS=1 run_release >"$fixture/lock.out" 2>&1; then
-  kill "$lock_holder" 2>/dev/null || true
+exec 9>"$lock_path"
+flock 9
+if GF_CATALOGUE_LOCK_TIMEOUT_SECONDS=1 run_release 9>&- >"$fixture/lock.out" 2>&1; then
   exit 1
 fi
 grep -Fq 'another release for test-game owns the bounded lock' "$fixture/lock.out"
-wait "$lock_holder"
-lock_start="$(date +%s)"
+flock -u 9
+exec 9>&-
 run_release >/dev/null
-(( $(date +%s)-lock_start < 120 ))
 
 other_lock="$fixture/.git/games-factory/catalogue/other-game.lock"
-(
-  exec 9>"$other_lock"
-  flock 9
-  sleep 4
-) &
-other_holder=$!
-sleep 0.2
-run_release >/dev/null
-kill -0 "$other_holder" 2>/dev/null ||
-  { echo 'another game lock unexpectedly serialized this release' >&2; exit 1; }
-wait "$other_holder"
+exec 9>"$other_lock"
+flock 9
+GF_CATALOGUE_LOCK_TIMEOUT_SECONDS=1 run_release 9>&- >/dev/null
+if flock -n "$other_lock" true; then
+  echo 'other-game lock was not retained during publication' >&2
+  exit 1
+fi
+flock -u 9
+exec 9>&-
 
 # The retained journal uses the published schema location and records a
 # completed, source-bound run with typed phase outcomes and nonnegative timing.
@@ -321,6 +399,12 @@ jq -e '
     (.outcome=="reused" or .outcome=="executed") and
     .durationMs>=0 and (.detail|length)>0)
 ' "$journal" >/dev/null
+
+# A successful plan command without its canonical transition cannot publish.
+reset_case
+if GF_TEST_PLAN_NOT_QUALIFIED=true run_release >"$fixture/unqualified.out" 2>&1; then exit 1; fi
+grep -Fq 'candidate plan did not qualify the exact release' "$fixture/unqualified.out"
+! grep -q '^publish ' "$fixture/.gf/catalogue-calls"
 
 printf 'gf catalogue streamlined release tests passed (cold=%sms, warm=%sms)\n' \
   "$(jq -r .elapsedMs <<<"$cold")" "$(jq -r .elapsedMs <<<"$warm")"
