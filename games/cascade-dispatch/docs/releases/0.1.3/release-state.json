@@ -67,7 +67,10 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "closedTestUpdateReview": null,
+    "closedTestUpdateReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.3/evidence/reviews/4d2fd1463394fc99ac46646615e9d2e470542b91611ecec82e550aebbd3cb311.json",
+      "sha256": "4d2fd1463394fc99ac46646615e9d2e470542b91611ecec82e550aebbd3cb311"
+    },
     "designDecision": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
       "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
