@@ -23,7 +23,7 @@ void main() {
       find.bySemanticsLabel(RegExp('^Fuse Garden game ready')),
       findsOneWidget,
     );
-    expect(find.text('The dotted stem shows the next growth.'), findsOneWidget);
+    expect(find.text('Hold a flower to preview its vine.'), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp('Row 3, column 3, mature, root bed')),
       findsOneWidget,
@@ -51,7 +51,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('burn-preview')), findsOneWidget);
-    expect(find.text('4 POINT BURN'), findsOneWidget);
+    expect(find.text('4 POINT PRUNE'), findsOneWidget);
 
     await gesture.up();
     await tester.pump();
@@ -94,15 +94,15 @@ void main() {
     await tester.tap(find.byTooltip('How to play'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(session.active, isFalse);
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('GOT IT'), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('BACK TO THE GARDEN'), findsOneWidget);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
-    await tester.tap(find.text('GOT IT'));
+    await tester.tap(find.text('BACK TO THE GARDEN'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(session.active, isTrue);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
   });
 
   testWidgets('compact and wide layouts render without overflow', (

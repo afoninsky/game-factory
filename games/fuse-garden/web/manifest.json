@@ -3,8 +3,8 @@
   "short_name": "Fuse Garden",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
+  "background_color": "#6faf3b",
+  "theme_color": "#174a2a",
   "description": "Fuse Garden Games Factory prototype.",
   "prefer_related_applications": false
 }
