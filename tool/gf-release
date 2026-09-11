@@ -1539,8 +1539,7 @@ closed_test_update_scope_valid() {
 
 update_device_waiver_valid() {
   local game="$1" state_file="$2" source
-  if [[ "${validation_scope:-}" =~ ^(delivered-successor|delivery-reconciliation|qualified-predecessor)$ &&
-    "$(jq -r .state "$state_file")" =~ ^(CANDIDATE_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
+  if [[ "$(jq -r .state "$state_file")" =~ ^(CANDIDATE_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
     source="$(review_source_sha_at_commit "$game" "$(jq -r .candidate.gitCommit "$state_file")" true)" || return 1
   else
     source="$(review_source_sha "$game" true)" || return 1
