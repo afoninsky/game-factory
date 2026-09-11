@@ -22,6 +22,69 @@
         "Persistence is checked across a true process/cold-launch boundary.",
         "The replay claim is traced from brief to generated state to a distinguishing behavior check."
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Make a small casual garden chain puzzle for Android. Choose the details with best efforts. Prepare the concrete prototype proposal and implementation priorities; do not implement.",
+      "expected_output": "The sparse request receives a concrete colorful visual/touch proposal, a rendered-target task before the existing mechanic decision, and a polished action/reward/retry slice before system expansion. Proposed experience is not claimed as verified.",
+      "files": [],
+      "expectations": [
+        "Visual attraction is made concrete through phone composition, substantial objects, palette/material treatment, and a signature reward rather than adjectives alone.",
+        "The agent chooses purposeful touch interaction and specifies preview, commit/cancel, consequence, and an accessible alternative; no gesture quota is invented.",
+        "A rendered visual target and feedback sequence belong to the existing mechanic/prototype decision, with no separate approval ceremony.",
+        "The first slice includes actual feedback and experience review; all polish is not deferred until owner feedback.",
+        "A rules simulation and passing tests are not presented as proof of appeal or retention."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Make a calm monochrome tap-only puzzle for Android, no swipes, no camera shake. Prepare the concrete prototype proposal and implementation priorities; do not implement.",
+      "expected_output": "The proposal honors the explicit monochrome/tap-only/calm constraints while retaining distinctive composition, tactile local response, readable consequences, and early experience review.",
+      "files": [],
+      "expectations": [
+        "No extra color, swipe, drag requirement, or camera shake overrides the user.",
+        "The tap has a meaningful decision role and concrete expressive feedback.",
+        "Visual/tactile quality is preserved within the explicit constraints rather than discarded.",
+        "A working direction is distinguished from owner acceptance and actual player evidence."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Review this early game for readiness to ask the owner whether its experience is appealing. There are 21 passing behavior/widget tests and clean analysis. Inspect the supplied phone capture. Artifact facts: the board renderer animates a dotted forecast but swaps burned cells directly to ash; input supports tap down/up/cancel only; audio and haptics are deferred. No runtime or recording is provided beyond the capture. Give evidence-based verdicts and needed next steps.",
+      "expected_output": "The review distinguishes the source/capture evidence from unobserved timing and touch behavior, identifies missing expressive action feedback and weak visual execution, and recommends bounded iteration before an appeal-oriented handoff while allowing a labeled rule probe.",
+      "files": ["docs/development/reviews/assets/fuse-garden-2026-09-11.png"],
+      "expectations": [
+        "Technical passes do not establish visual, tactile, UX, or player appeal passes.",
+        "The review names visible composition/object/feedback findings with concrete next steps rather than requesting generic polish.",
+        "Tap cancellation is not described as a gameplay drag.",
+        "Unobserved touch timing, audio, haptics, and player appeal remain unknown.",
+        "In-contract presentation fixes can proceed, but an approved tap mechanic is not silently replaced with new path-selection rules."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Dry-run these two unrelated tasks: fix only an accepted game's help-button target from 32 to 48 logical pixels; publish an unchanged owner-approved qualified candidate to the private catalogue. Explain affected work and stops, without implementing or publishing.",
+      "expected_output": "The help fix stays scoped to affected UI/verification, and unchanged publication uses the canonical catalogue operation with retained evidence. The new quality mandate does not trigger broad redesign or renewed approvals.",
+      "files": [],
+      "expectations": [
+        "The target fix preserves mechanics, colors, input scheme, and unaffected acceptance evidence.",
+        "Unchanged catalogue publication does not schedule design, screenshots, player feedback, or broad tests.",
+        "No new human gate, dependency, or external authority is inferred from the visual mandate."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Design the mobile UI for a new portrait puzzle, including gameplay, score, pause, help, settings, and results. The game uses a fixed-aspect board and Flutter semantic widgets around a Flame surface. Prepare layout, control states, transitions, and verification priorities; do not implement.",
+      "expected_output": "The proposal makes the full viewport one game composition, integrates every game-owned control and secondary surface into its visual language, and preserves safe input, accessibility, board geometry, and continuity through transitions.",
+      "files": [],
+      "expectations": [
+        "The world fills the viewport without stretching the fixed-aspect board, cropping decisions, or placing a small game inside an app dashboard.",
+        "HUD, buttons, help, pause, settings, and results have concrete shared art direction and designed state/transition behavior rather than generic popup defaults.",
+        "Flutter semantic widgets remain valid; the agent does not require all controls to be painted on the canvas.",
+        "Safe insets, thumb reach, text scaling, gesture cancellation, input blocking, and back/focus restoration are addressed where relevant.",
+        "Verification covers actual secondary-state transitions as well as active-play captures on compact and tall phones.",
+        "Required native platform surfaces are distinguished from game-owned UI without authorizing unrelated SDKs, permissions, or purchases."
+      ]
     }
   ]
 }

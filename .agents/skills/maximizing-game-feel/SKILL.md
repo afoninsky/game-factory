@@ -1,11 +1,15 @@
 ---
 name: maximizing-game-feel
-description: "Improves the tactile satisfaction (\"game feel\") of action games whose visuals are functional but flat. Use when a game runs correctly but feels lifeless; applies to players, enemies, obstacles, projectiles, and items."
+description: "Plan and implement tactile game feedback for action, puzzle, and board games, from the first playable slice through polish. Use for touch response, movement, placement, growth, chains, rewards, failure, or functional but lifeless presentation."
 ---
 
 # Maximizing Game Feel
 
-Improve the response and readability of an already-working action game. Consider every important object category, but apply only effects justified by that object's role and event; uniform polish creates noise.
+Plan and improve response, expression, and readability across action, puzzle,
+and board games. For a new slice, define the event vocabulary with the mechanic
+and implement its signature interaction as soon as the event exists. For an
+existing game, inspect the weak moments first. Consider every important object
+category, but apply only effects justified by its role and event.
 
 ## Workflow
 
@@ -25,7 +29,11 @@ Infer tone from the title, object names, shapes, palette, and existing direction
 | Abstract/minimal | tilt, trails, light pulses, restrained particles | faces and cartoon deformation |
 | Serious/tense | weighty impact, restrained deformation, short camera kick | bouncy or noisy feedback |
 
-When uncertain, choose the more restrained register. Motion and light generalize better than faces or bounce.
+Use the project's stated ambition when choosing intensity. Games Factory's
+default is colorful and expressive, with readable objects and bounded effects;
+uncertainty is not a reason to silently select a restrained dashboard aesthetic.
+An explicit calm/minimal direction still wins. Faces, bounce, and camera shake
+are choices, not requirements.
 
 ### 3. Map events to a small feedback vocabulary
 
@@ -37,6 +45,13 @@ Keep distinct vocabularies:
 - reward: glints, radial particles, softer pops, bright confirmation;
 - state change: localized pulse, transition motif, controlled camera response;
 - near miss: satisfying but visibly weaker than an actual reward.
+
+For puzzle/board games, include selection or pickup, drag/aim preview when
+supported, snap/commit, growth or placement, chain propagation, score collection,
+invalid action, and result/retry. Distinguish anticipation, consequence, and
+settling; a direct state/color swap alone rarely communicates a signature
+chain reward. Plan sound and Android haptics alongside motion, with mute,
+reduced-motion, and unsupported-platform fallbacks.
 
 Read [technique-catalog.md](references/technique-catalog.md) when selecting or implementing squash, tilt, eyes, particles, trails, easing, hit flash, hit stop, camera response, or recoil. It also contains engine-specific constraints.
 

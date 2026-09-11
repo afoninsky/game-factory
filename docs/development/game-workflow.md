@@ -5,6 +5,12 @@ stores only the small resumable goal journal and exposes one combined status
 view. It does not replace the game's release state, decision/review receipts,
 source evidence, or high-level Obsidian notes.
 
+For new games and broad experience work, agents also apply the
+[mobile experience quality standard](mobile-experience-quality.md). The existing
+brief, prototype review, and feedback opportunity carry visual, touch/feel, and
+first-use evidence separately from technical checks. The CLI's healthy preview
+and source-bound receipts do not establish subjective experience quality.
+
 ## Start or resume
 
 Normalize the material user request without credentials or unrelated transcript

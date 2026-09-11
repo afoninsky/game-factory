@@ -27,10 +27,37 @@
   capable of generating durable hobby income. Game design must evaluate
   commercial fit alongside player experience, not treat monetization as an
   unrelated step added after implementation.
+- The default product is a shiny, colorful, visually attractive, tactile mobile
+  game. Apply this ambition even when a prompt only says "make a game", names a
+  queue candidate, or asks for best efforts. Treat omitted visual/UX detail as
+  agent-owned design work. Explicit user constraints still take precedence.
+- Treat the whole mobile screen as the game composition. The game canvas/world
+  fills the viewport, with HUD, buttons, tutorials, pause, help, settings, and
+  results designed as parts of that same visual world. Avoid a small game board
+  embedded in app cards, unused screen bands, or stock dialogs that break the
+  scene. Keep controls readable, reachable, and clear of system insets; preserve
+  the world's continuity through transitions. Full-screen art does not require
+  stretching a board or obscuring gameplay with controls.
+- Design the physical play experience with the mechanic: direct taps, drags,
+  swipes, flicks, holds, or other gestures should express what the player does
+  to the world. Maximize meaningful use of touch, not the number of gestures.
+  Simple or one-thumb controls can be rich; cancellation alone is not a
+  gameplay drag. Preserve accessible alternatives and comfortable targets.
 - Prefer concepts that are inexpensive for a solo operator and agents to build,
-  test, release, and maintain: simple controls, compact deterministic rules,
-  low original-art and content burden, offline-first operation, and no backend
+  test, release, and maintain: learnable controls, compact deterministic rules,
+  a small reusable art vocabulary, offline-first operation, and no backend
   or manually authored content treadmill unless evidence justifies the cost.
+  Reduce feature count and content volume before reducing presentation quality.
+  Low art burden does not mean placeholder geometry or a generic app dashboard.
+- For new games, core changes, and broad experience redesigns, follow
+  `docs/development/mobile-experience-quality.md`. Include a rendered visual
+  target and a touch/feedback contract in the existing mechanic/prototype
+  decision. Build one polished action–reward–retry slice before expanding.
+  Review visual appeal, tactile feedback, and first-use UX separately from
+  rules, accessibility, and build correctness before presenting it for feedback.
+  Early diagnostic previews may be rough if labeled; they do not satisfy the
+  experience review. These are agent execution requirements, not new human gates.
+  Narrow fixes and unchanged approved publication reuse unaffected evidence.
 - Design for short, complete sessions with an immediate reason to replay. Short
   sessions should create frequent natural result boundaries where an optional
   rewarded offer or a policy-compliant interstitial could fit; never interrupt
@@ -59,7 +86,11 @@
   and random sources; do not make gameplay correctness depend on a render loop.
 - Use Flame components for the playable surface and temporal feedback. Prefer
   Flutter widgets/overlays for menus, settings, consent, purchases, and other
-  semantic or accessibility-heavy UI.
+  semantic or accessibility-heavy UI. This is an implementation boundary, not a
+  separate visual style: game-owned widgets must use the game's materials,
+  typography, shapes, motion, and interaction feedback. Do not substitute stock
+  app dialogs for designed game surfaces. Required OS/payment/authentication
+  surfaces retain their native identity and return cleanly to the game.
 - Keep vendor SDK types behind capability adapters. Extract shared production
   code only after at least two games demonstrate the same stable requirement.
 - Interactive prototypes use the same Flutter/Flame production source compiled

@@ -7,6 +7,14 @@ description: "Turns an abstract game-design seed into a minimal discrete-state r
 
 Produce a small rule machine that survives basic rule, strategy, and reachability attacks before implementation. Reject candidates whose appeal depends on numeric tuning, manual content, exception rules, or presentation quality.
 
+This is a diagnostic isolation of rules, not the finished product's quality
+target. "Without aesthetic polish" means the strategic conflict survives a
+headless trace. Preserve the project's visual direction, physical touch
+interaction, and feedback promises for implementation. Remove redundant rules,
+not expressive animation, art, sound, or meaningful gestures merely because they
+are unnecessary to the simulator. Return the surviving rules to `game-design`
+for the visual/tactile contract before game-specific implementation.
+
 ## Core test
 
 Every surviving candidate must answer:

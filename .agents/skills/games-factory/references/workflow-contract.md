@@ -75,6 +75,8 @@ authorizes only its closed-testing contract.
 
 - Player, promise, core loop, rules, prototype boundary, success/PIVOT/KILL
   criteria, replay supply, cost, and commercial fit are explicit.
+- New-game contracts include the rendered visual target, touch grammar, and
+  signature feedback sequence from `docs/development/mobile-experience-quality.md`.
 - The exact mechanic/prototype contract has either an owner decision receipt or
   an agent decision bound to explicit goal-scoped delegated-development
   authority.
@@ -84,6 +86,11 @@ authorizes only its closed-testing contract.
 - Production Flutter/Flame source compiled to web is privately hosted.
 - Status proves a verified artifact, healthy runtime, and current product-source
   fingerprint; Android-only limits are stated.
+- For new/broad experience work, the development worker also performs the
+  mobile experience review before presenting the build as an experience
+  prototype. An explicitly scoped diagnostic preview may precede that review
+  but proves only its named rule/input question. The machine hosting receipt
+  does not enforce or prove visual/tactile quality.
 
 `playable-verified`
 
