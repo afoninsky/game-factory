@@ -720,7 +720,7 @@ grep -Fq '"contactWebsite":"https://support.example.com"' "$request_log" ||
   fail "listing sync did not preserve an unmanaged contact website"
 grep -Fq 'PUT https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/listings/en-US' \
   "$request_log" || fail "listing sync did not update the localized listing"
-grep -Fq '"shortDescription":"Turn the kitchen at the right beat and deliver every dish."' \
+grep -Fq '"shortDescription":"Flip the route, serve the rush, and master every diner shift."' \
   "$request_log" || fail "listing sync sent unexpected localized copy"
 grep -Fq 'DELETE https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.polarthread.one_flip_ahead/edits/edit-test/listings/en-US/icon' \
   "$request_log" || fail "listing sync did not replace the changed language-scoped icon"
