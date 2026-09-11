@@ -15,8 +15,11 @@ void main() {
       expect(l.belt.center.dx, size.width / 2);
       expect(l.pocket(0).dx + l.pocket(2).dx, size.width);
       expect(l.pocket(1), Offset(size.width / 2, l.belt.bottom));
-      expect(l.gate(0).dy, l.belt.top);
-      expect(l.gate(2).dy, l.belt.top);
+      expect(l.gateBounds(0).contains(l.gate(0)), isTrue);
+      expect(l.gateBounds(2).contains(l.gate(2)), isTrue);
+      expect(l.heroPlaneBounds.bottom, lessThan(l.manifest.top));
+      expect(l.manifest.bottom, lessThan(l.gateBounds(0).top));
+      expect(l.gateBounds(2).bottom, lessThanOrEqualTo(l.yard.top + 5));
       expect((l.yard.width - 8) / 5, greaterThanOrEqualTo(48));
       expect((l.yard.height - 8) / 5, greaterThanOrEqualTo(48));
       expect(l.guidanceY, lessThan(size.height - 64));

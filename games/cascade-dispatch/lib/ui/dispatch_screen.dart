@@ -311,8 +311,11 @@ class _DispatchScreenState extends State<DispatchScreen>
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
               color: DispatchTheme.paper,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: DispatchTheme.ink, width: 1.5),
+              borderRadius: BorderRadius.circular(21),
+              border: Border.all(color: DispatchTheme.ink, width: 2),
+              boxShadow: const [
+                BoxShadow(color: Color(0x34203749), offset: Offset(0, 4)),
+              ],
             ),
             child: game.largeText
                 ? Text(
@@ -330,7 +333,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                       Text(
                         'Shift ${session.shift + 1}',
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -375,10 +378,14 @@ class _DispatchScreenState extends State<DispatchScreen>
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
             color: DispatchTheme.paper,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: DispatchTheme.ink, width: 2),
             boxShadow: const [
-              BoxShadow(color: Color(0x24243747), offset: Offset(0, 3)),
+              BoxShadow(
+                color: Color(0x34203749),
+                offset: Offset(0, 5),
+                blurRadius: 2,
+              ),
             ],
           ),
           child: Column(
@@ -390,7 +397,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                     child: Text(
                       'Boarding order',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900,
                         color: DispatchTheme.ink,
                       ),
@@ -399,7 +406,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                   Text(
                     '$delivered/${session.puzzle.orders.length}',
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: DispatchTheme.muted,
                       fontWeight: FontWeight.w800,
                     ),
@@ -710,7 +717,13 @@ class _DispatchScreenState extends State<DispatchScreen>
         child: FilledButton(
           key: const Key('undo'),
           onPressed: session.canUndo ? session.undo : null,
-          style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+          style: FilledButton.styleFrom(
+            padding: EdgeInsets.zero,
+            backgroundColor: DispatchTheme.accent,
+            disabledBackgroundColor: const Color(0xffd98276),
+            foregroundColor: DispatchTheme.paper,
+            disabledForegroundColor: const Color(0xffffeee3),
+          ),
           child: const Tooltip(
             message: 'Undo last move',
             child: Icon(Icons.undo_rounded, semanticLabel: 'Undo last move'),

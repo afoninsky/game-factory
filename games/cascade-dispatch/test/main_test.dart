@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cascade_dispatch/main.dart';
 import 'package:cascade_dispatch/game/dispatch_session.dart';
 import 'package:cascade_dispatch/game/dispatch_rules.dart';
+import 'package:cascade_dispatch/game/dispatch_scene_layout.dart';
 
 import 'fake_platform.dart';
 
@@ -59,6 +60,36 @@ Future<void> finishJourney(WidgetTester tester) async {
 }
 
 void main() {
+  test('airport, boarding order and terminal gates keep separate layers', () {
+    for (final entry in [
+      (size: const Size(360, 640), largeText: false),
+      (size: const Size(390, 844), largeText: false),
+      (size: const Size(320, 1100), largeText: true),
+    ]) {
+      final layout = DispatchSceneLayout(
+        entry.size,
+        largeText: entry.largeText,
+      );
+      expect(
+        layout.heroPlaneBounds.bottom,
+        lessThan(layout.manifest.top),
+        reason: 'The apron aircraft must stay above the boarding order.',
+      );
+      for (var gate = 0; gate < 3; gate++) {
+        expect(
+          layout.manifest.bottom,
+          lessThan(layout.gateBounds(gate).top),
+          reason: 'Gate $gate must start below the boarding order.',
+        );
+        expect(
+          layout.gateBounds(gate).bottom,
+          lessThanOrEqualTo(layout.yard.top + 5),
+          reason: 'Gate $gate should meet, not cover, the luggage board.',
+        );
+      }
+    }
+  });
+
   testWidgets(
     'first launch teaches a delivery, hold and cascade using real moves',
     (tester) async {
@@ -141,9 +172,9 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsNothing);
       final yard = tester.getRect(find.byKey(const Key('dispatch-yard')));
       final dock = tester.getRect(find.byKey(const Key('holding-dock')));
-      expect(yard.left, 36);
-      expect(yard.width, size.width - 72);
-      expect(dock.center.dy, yard.bottom + 10);
+      expect(yard.left, 22);
+      expect(yard.width, size.width - 44);
+      expect(dock.center.dy, yard.bottom + 12);
       expect(dock.bottom, lessThanOrEqualTo(size.height));
       expect(
         tester.getSize(find.byKey(const Key('parcel-0'))).width,
