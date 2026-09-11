@@ -289,18 +289,6 @@ class _GardenScreenState extends State<GardenScreen>
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                minHeight: 6,
-                value: session.stepProgress.clamp(0.0, 1.0),
-                backgroundColor: GardenTheme.woodDark.withValues(alpha: .23),
-                color: GardenTheme.leaf,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -452,7 +440,7 @@ class _GardenScreenState extends State<GardenScreen>
                               ],
                             ),
                             child: Text(
-                              '${session.previewPoints(_pressed!)} POINT PRUNE',
+                              'RELEASE TO PRUNE • ${session.previewPoints(_pressed!)} PETALS',
                               style: const TextStyle(
                                 color: GardenTheme.forestDark,
                                 fontWeight: FontWeight.w900,
@@ -649,47 +637,68 @@ class _GardenScreenState extends State<GardenScreen>
   }
 
   Widget _guidance() {
-    final state = session.state;
-    final text = state.step == 0 && state.score == 0
-        ? 'Hold a flower to preview its vine.'
-        : state.score == 0
-        ? 'Release to prune before growth reaches the border.'
-        : 'Bigger flower clusters score more. Ash stays.';
-    final forecast = state.forecast;
+    final outlook = session.outlook;
+    final danger = outlook.waitCausesBreach;
+    final seconds = session.secondsUntilGrowth
+        .clamp(0.0, 2.0)
+        .toStringAsFixed(1);
+    final growthLabel = danger
+        ? 'BORDER IN ${seconds}s'
+        : 'NEXT BLOOM IN ${seconds}s';
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: GardenTheme.paper(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              text,
-              key: const Key('guidance'),
-              style: const TextStyle(
-                color: GardenTheme.forestDark,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          const SizedBox(height: 7),
           Row(
             children: <Widget>[
-              const Icon(Icons.auto_awesome_rounded, color: GardenTheme.wood),
+              Icon(
+                danger
+                    ? Icons.warning_amber_rounded
+                    : Icons.hourglass_top_rounded,
+                color: danger ? GardenTheme.danger : GardenTheme.forest,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
-                  label: forecast == null
-                      ? 'No open growth lane this step.'
-                      : 'Next growth from row ${forecast.source.row + 1}, column ${forecast.source.column + 1}, to row ${forecast.target.row + 1}, column ${forecast.target.column + 1}.',
-                  child: const ExcludeSemantics(
+                  liveRegion: true,
+                  child: Text(
+                    growthLabel,
+                    key: const Key('growth-countdown'),
+                    style: TextStyle(
+                      color: danger
+                          ? GardenTheme.danger
+                          : GardenTheme.forestDark,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .4,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 112,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: GardenTheme.parchment,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: GardenTheme.wood),
+                  ),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Text(
-                      'Golden pollen shows the next growth.',
+                      'GROWTH IS AUTOMATIC',
+                      maxLines: 1,
                       style: TextStyle(
                         color: GardenTheme.woodDark,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .5,
                       ),
                     ),
                   ),
@@ -697,10 +706,154 @@ class _GardenScreenState extends State<GardenScreen>
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Semantics(
+            label:
+                '$growthLabel. Growth happens automatically when this timer fills.',
+            child: ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: LinearProgressIndicator(
+                  key: const Key('growth-timer'),
+                  minHeight: 9,
+                  value: session.stepProgress.clamp(0.0, 1.0),
+                  backgroundColor: GardenTheme.woodDark.withValues(alpha: .18),
+                  color: danger ? GardenTheme.danger : GardenTheme.leaf,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 11),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cards = <Widget>[
+                _decisionChoice(
+                  key: const Key('wait-choice'),
+                  icon: danger
+                      ? Icons.close_rounded
+                      : Icons.hourglass_bottom_rounded,
+                  color: danger ? GardenTheme.danger : GardenTheme.leaf,
+                  title: 'WAIT — DO NOTHING',
+                  value: danger
+                      ? 'GARDEN LOST'
+                      : outlook.potentialGain > 0
+                      ? '+${outlook.potentialGain} POTENTIAL'
+                      : '${outlook.budsOpening} ${outlook.budsOpening == 1 ? 'BUD' : 'BUDS'} OPEN',
+                  detail: danger
+                      ? 'Golden pollen reaches a red border bud.'
+                      : outlook.budsOpening > 0
+                      ? '${outlook.budsOpening} ${outlook.budsOpening == 1 ? 'bud blooms' : 'buds bloom'} • best prune ${outlook.currentPrunePoints} → ${outlook.waitPrunePoints}'
+                      : 'Pollen grows a new bud • best prune ${outlook.currentPrunePoints} → ${outlook.waitPrunePoints}',
+                  emphasized: !danger,
+                ),
+                _decisionChoice(
+                  key: const Key('prune-choice'),
+                  icon: danger
+                      ? Icons.touch_app_rounded
+                      : Icons.content_cut_rounded,
+                  color: danger ? GardenTheme.leaf : GardenTheme.wood,
+                  title: danger ? 'TAP GLOWING FLOWER' : 'TAP A FLOWER',
+                  value: danger
+                      ? '${outlook.rescuePoints} PETALS + SAFE'
+                      : outlook.currentPrunePoints > 0
+                      ? '${outlook.currentPrunePoints} PETALS NOW'
+                      : 'NO PRUNE READY',
+                  detail: danger
+                      ? 'Prune it before the timer fills.'
+                      : outlook.currentPrunePoints > 0
+                      ? 'Collect its vine. Mature stems leave ash.'
+                      : 'Wait for a closed bud to open.',
+                  emphasized: danger,
+                ),
+              ];
+              if (constraints.maxWidth < 320) {
+                return Column(
+                  children: <Widget>[
+                    cards.first,
+                    const SizedBox(height: 8),
+                    cards.last,
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(child: cards.first),
+                  const SizedBox(width: 8),
+                  Expanded(child: cards.last),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
   }
+
+  Widget _decisionChoice({
+    required Key key,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String value,
+    required String detail,
+    required bool emphasized,
+  }) => Semantics(
+    container: true,
+    label: '$title. $value. $detail',
+    child: Container(
+      key: key,
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: emphasized ? .18 : .08),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: color, width: emphasized ? 2.5 : 1.5),
+      ),
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(icon, color: color, size: 19),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: .45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              style: const TextStyle(
+                color: GardenTheme.forestDark,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              detail,
+              style: const TextStyle(
+                color: GardenTheme.ink,
+                fontSize: 11,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _result() {
     final state = session.state;
@@ -864,28 +1017,28 @@ class _GardenScreenState extends State<GardenScreen>
                     child: Column(
                       children: <Widget>[
                         _helpStep(
-                          Icons.auto_awesome_rounded,
-                          GardenTheme.forecast,
-                          'FOLLOW THE POLLEN',
-                          'The golden trail shows where the garden grows next.',
-                        ),
-                        _helpStep(
-                          Icons.touch_app_rounded,
-                          GardenTheme.flowerPink,
-                          'HOLD, THEN RELEASE',
-                          'Hold any open flower to preview its whole vine. Release to prune it.',
+                          Icons.hourglass_top_rounded,
+                          GardenTheme.leaf,
+                          'GROWTH IS AUTOMATIC',
+                          'Every 2 seconds, closed buds open and golden pollen plants the next bud. Do nothing to wait.',
                         ),
                         _helpStep(
                           Icons.spa_rounded,
-                          GardenTheme.leaf,
-                          'GROW OR GATHER',
-                          'Large flower clusters score 1, 4, 9, 16… but mature plants leave permanent ash.',
+                          GardenTheme.flowerPink,
+                          'WAIT FOR A BIGGER PRUNE',
+                          'Connected mature flowers score count × count: 1, 4, 9, 16… The WAIT panel shows the next best value.',
+                        ),
+                        _helpStep(
+                          Icons.touch_app_rounded,
+                          GardenTheme.wood,
+                          'TAP TO PRUNE',
+                          'Tap a mature flower to collect its whole vine. Young buds clear safely; mature non-root stems leave ash.',
                         ),
                         _helpStep(
                           Icons.warning_amber_rounded,
                           GardenTheme.danger,
-                          'PROTECT THE BORDER',
-                          'Prune the forecast source to cancel that growth. Survive 30 steps without reaching the thorn edge.',
+                          'RED BORDER = LOSS',
+                          'If pollen points to a red edge bud, waiting loses. Tap the glowing source before the timer fills. Survive 30 blooms.',
                         ),
                       ],
                     ),

@@ -211,6 +211,68 @@ void main() {
       final waited = rules.advance(safeMerger);
       expect(rules.previewPoints(waited, const GardenPosition(2, 2)), 4);
     });
+
+    test('safe outlook exposes the exact reward for waiting one growth', () {
+      final rules = GardenRules(XorShiftRandom(9));
+      final state = fixture(
+        <GardenPosition, CellStage>{
+          GardenPosition(2, 2): CellStage.mature,
+          GardenPosition(2, 3): CellStage.young,
+        },
+        forecast: const GrowthForecast(
+          source: GardenPosition(2, 3),
+          target: GardenPosition(3, 3),
+        ),
+      );
+
+      final outlook = rules.outlook(state);
+
+      expect(outlook.waitCausesBreach, isFalse);
+      expect(outlook.budsOpening, 1);
+      expect(outlook.currentPrunePoints, 1);
+      expect(outlook.waitPrunePoints, 4);
+      expect(outlook.potentialGain, 3);
+    });
+
+    test('danger outlook exposes both failure and the rescue value', () {
+      final rules = GardenRules(XorShiftRandom(9));
+      final state = fixture(
+        <GardenPosition, CellStage>{
+          GardenPosition(1, 2): CellStage.mature,
+          GardenPosition(2, 2): CellStage.mature,
+        },
+        forecast: const GrowthForecast(
+          source: GardenPosition(1, 2),
+          target: GardenPosition(0, 2),
+        ),
+      );
+
+      final outlook = rules.outlook(state);
+
+      expect(outlook.waitCausesBreach, isTrue);
+      expect(outlook.currentPrunePoints, 4);
+      expect(outlook.rescuePoints, 4);
+    });
+
+    test('reading the outlook does not consume forecast randomness', () {
+      final observedRules = GardenRules(XorShiftRandom(73));
+      final controlRules = GardenRules(XorShiftRandom(73));
+      final observedStart = observedRules.create(73);
+      final controlStart = controlRules.create(73);
+
+      for (var read = 0; read < 20; read++) {
+        observedRules.outlook(observedStart);
+      }
+      final observed = observedRules.advance(observedStart);
+      final control = controlRules.advance(controlStart);
+
+      expect(observed.forecast?.source, control.forecast?.source);
+      expect(observed.forecast?.target, control.forecast?.target);
+      expect(
+        observed.forecast?.dormantRootSource,
+        control.forecast?.dormantRootSource,
+      );
+    });
   });
 }
 

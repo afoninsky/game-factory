@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fuse_garden/game/garden_rules.dart';
 import 'package:fuse_garden/game/garden_session.dart';
 import 'package:fuse_garden/main.dart';
 import 'package:fuse_garden/ui/garden_screen.dart';
@@ -24,7 +25,10 @@ void main() {
       find.bySemanticsLabel(RegExp('^Fuse Garden game ready')),
       findsOneWidget,
     );
-    expect(find.text('Hold a flower to preview its vine.'), findsOneWidget);
+    expect(find.text('GROWTH IS AUTOMATIC'), findsOneWidget);
+    expect(find.text('WAIT — DO NOTHING'), findsOneWidget);
+    expect(find.textContaining('POTENTIAL'), findsOneWidget);
+    expect(find.text('4 PETALS NOW'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
         RegExp('Row 3, column 3, mature, [a-z]+ flower, root bed'),
@@ -64,7 +68,7 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('burn-preview')), findsOneWidget);
-    expect(find.text('4 POINT PRUNE'), findsOneWidget);
+    expect(find.text('RELEASE TO PRUNE • 4 PETALS'), findsOneWidget);
 
     await gesture.up();
     await tester.pump();
@@ -106,6 +110,30 @@ void main() {
 
     expect(session.state.score, 0);
     expect(find.byKey(const Key('burn-preview')), findsNothing);
+  });
+
+  testWidgets('imminent border growth shows the loss and rescue action', (
+    tester,
+  ) async {
+    final session = GardenSession(seed: 7);
+    while (session.state.isActive &&
+        session.state.forecast?.target.isOuterRing != true) {
+      session.elapse(growthStepDuration);
+    }
+    expect(session.state.isActive, isTrue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(find.text('GARDEN LOST'), findsOneWidget);
+    expect(find.text('TAP GLOWING FLOWER'), findsOneWidget);
+    expect(find.textContaining('BORDER IN'), findsOneWidget);
   });
 
   testWidgets('help is reachable, pauses the session, and has sized actions', (

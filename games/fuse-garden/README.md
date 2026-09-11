@@ -7,6 +7,11 @@ remains inactive until the exact prototype receives an owner GO disposition.
 ## Prototype loop
 
 - A deterministic 7×6 garden grows along one visible two-second forecast.
+- A persistent decision sign makes that timer causal: `WAIT — DO NOTHING`
+  previews how many buds open and the exact best-prune increase, while the tap
+  side shows the petals available now and the ash tradeoff. When the forecast
+  reaches a red border bud, the sign changes before the timer completes to
+  `GARDEN LOST` versus `TAP GLOWING FLOWER` with the rescue value.
 - Pressing a mature flower lifts and previews its whole connected vine and
   quadratic score; releasing sends a pruning spark, a medium impact, and a
   short platform click through the cluster. Young growth clears, mature

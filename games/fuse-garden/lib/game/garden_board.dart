@@ -286,6 +286,9 @@ final class GardenBoardGame extends FlameGame {
     if (forecast == null) return;
     final source = _cellCenter(forecast.source, cellWidth, cellHeight);
     final target = _cellCenter(forecast.target, cellWidth, cellHeight);
+    final isDanger = forecast.target.isOuterRing;
+    final forecastColor = isDanger ? GardenTheme.danger : GardenTheme.forecast;
+    final sourceColor = isDanger ? GardenTheme.forecast : forecastColor;
     final delta = target - source;
     final control = (source + target) / 2 + Offset(-delta.dy, delta.dx) * .12;
     final path = Path()
@@ -297,8 +300,8 @@ final class GardenBoardGame extends FlameGame {
       ..shader = null
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3.4
-      ..color = GardenTheme.forecast;
+      ..strokeWidth = isDanger ? 5 : 3.4
+      ..color = forecastColor;
     for (final metric in path.computeMetrics()) {
       for (double distance = phase; distance < metric.length; distance += 13) {
         canvas.drawPath(
@@ -314,26 +317,35 @@ final class GardenBoardGame extends FlameGame {
       11 + pulse * .35,
       paint
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = GardenTheme.forecast.withValues(alpha: .9),
+        ..strokeWidth = isDanger ? 5 : 3
+        ..color = sourceColor.withValues(alpha: .95),
     );
+    if (isDanger) {
+      canvas.drawCircle(
+        source,
+        5.5,
+        paint
+          ..style = PaintingStyle.fill
+          ..color = GardenTheme.flowerYellow,
+      );
+    }
     canvas.drawOval(
       Rect.fromCenter(
         center: target + const Offset(0, 5),
-        width: 25 + pulse,
-        height: 13 + pulse * .35,
+        width: (isDanger ? 34 : 25) + pulse,
+        height: (isDanger ? 21 : 13) + pulse * .35,
       ),
       paint
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = GardenTheme.forecast,
+        ..strokeWidth = isDanger ? 5 : 3
+        ..color = forecastColor,
     );
     canvas.drawCircle(
       target - const Offset(0, 4),
-      3.2 + pulse * .12,
+      (isDanger ? 5 : 3.2) + pulse * .12,
       paint
         ..style = PaintingStyle.fill
-        ..color = GardenTheme.flowerYellow,
+        ..color = isDanger ? GardenTheme.danger : GardenTheme.flowerYellow,
     );
   }
 
