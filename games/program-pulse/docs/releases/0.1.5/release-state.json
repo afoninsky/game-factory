@@ -142,14 +142,20 @@
     },
     "closedTrack": {
       "name": "alpha",
-      "status": "pending",
+      "status": "completed",
+      "testerGroup": "polar-thread-qa@googlegroups.com",
       "versionCode": 6
+    },
+    "deliveryReadback": {
+      "path": "games/program-pulse/docs/releases/0.1.5/evidence/delivery/21ea7cf2f613f85c597aca30458de36b9f9ac19eb95687737af6a88be4e55345.json",
+      "sha256": "21ea7cf2f613f85c597aca30458de36b9f9ac19eb95687737af6a88be4e55345"
     },
     "internalTrack": {
       "name": "internal",
       "status": "pending",
       "versionCode": 6
     },
+    "lastVerified": "2026-09-11",
     "playAppId": "4975012747391510692",
     "playAppSigningCertificateSha256": "B1:78:64:5C:A1:40:DD:A1:79:98:8B:0A:D2:A1:51:94:31:CD:90:53:9A:9F:9F:A3:8B:99:93:04:2E:11:09:D3",
     "playAppSigningStatus": "active",
@@ -183,11 +189,11 @@
       "versionName": "0.1.4"
     }
   },
-  "externalWait": null,
+  "externalWait": "Closed-test participation, required elapsed time, and Google review are external waits; automation cannot manufacture tester evidence.",
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "CANDIDATE_QUALIFIED",
+  "state": "CLOSED_TEST_STARTED",
   "versionCode": 6,
   "versionName": "0.1.5"
 }
