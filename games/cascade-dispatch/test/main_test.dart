@@ -172,9 +172,12 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsNothing);
       final yard = tester.getRect(find.byKey(const Key('dispatch-yard')));
       final dock = tester.getRect(find.byKey(const Key('holding-dock')));
-      expect(yard.left, 22);
-      expect(yard.width, size.width - 44);
-      expect(dock.center.dy, yard.bottom + 12);
+      final compact = size.height - 54 < 740;
+      final side = compact ? 22.0 : 32.0;
+      final beltInset = compact ? 12.0 : 8.0;
+      expect(yard.left, side);
+      expect(yard.width, size.width - side * 2);
+      expect(dock.center.dy, yard.bottom + beltInset);
       expect(dock.bottom, lessThanOrEqualTo(size.height));
       expect(
         tester.getSize(find.byKey(const Key('parcel-0'))).width,

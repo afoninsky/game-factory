@@ -210,6 +210,29 @@ class _Yard extends Component {
       Rect.fromLTWH(0, 0, width, height),
       const Radius.circular(24),
     );
+    final rim = RRect.fromRectAndRadius(
+      (Offset.zero & Size(width, height)).inflate(5),
+      const Radius.circular(29),
+    );
+    canvas.drawRRect(
+      rim.shift(const Offset(0, 6)),
+      paint..color = const Color(0x6b203749),
+    );
+    paint.shader = ui.Gradient.linear(
+      const Offset(0, -5),
+      Offset(width, height + 5),
+      const [Color(0xfff7fbf8), Color(0xff85989b)],
+    );
+    canvas.drawRRect(rim, paint);
+    paint.shader = null;
+    canvas.drawRRect(
+      rim,
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.3,
+    );
+    paint.style = PaintingStyle.fill;
     canvas.drawRRect(
       outer.shift(const Offset(0, 7)),
       paint..color = const Color(0x66203749),
@@ -497,9 +520,37 @@ class _Yard extends Component {
     );
     paint.style = PaintingStyle.fill;
 
+    final lowerRoad = Path()
+      ..moveTo(-24, l.size.height - 45)
+      ..quadraticBezierTo(
+        l.size.width * .45,
+        l.size.height - 4,
+        l.size.width + 26,
+        l.size.height - 56,
+      )
+      ..lineTo(l.size.width + 26, l.size.height + 18)
+      ..lineTo(-24, l.size.height + 18)
+      ..close();
+    canvas.drawPath(lowerRoad, paint..color = const Color(0xff85888d));
+    canvas.drawPath(
+      lowerRoad,
+      paint
+        ..color = const Color(0xffffcb37)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+    paint.style = PaintingStyle.fill;
+    canvas.drawLine(
+      Offset(l.size.width * .45, l.size.height - 23),
+      Offset(l.size.width * .7, l.size.height - 12),
+      paint
+        ..color = const Color(0xffffd24a)
+        ..strokeWidth = 6
+        ..strokeCap = StrokeCap.square,
+    );
+
     _drawHeroPlane(canvas, l);
-    _drawServiceCart(canvas, Offset(l.size.width * .72, 45));
-    _drawTower(canvas, Offset(15, l.yard.top - 68));
+    _drawServiceCart(canvas, Offset(l.size.width * .73, 48), loaded: true);
     _drawShrub(canvas, Offset(7, l.yard.top - 18), 21);
     _drawShrub(canvas, Offset(l.size.width - 5, l.yard.top - 10), 24);
     _drawShrub(canvas, Offset(6, l.yard.bottom + 42), 18);
@@ -509,6 +560,7 @@ class _Yard extends Component {
     _drawCone(canvas, Offset(l.size.width - 22, l.yard.top - 60));
 
     final next = board.displayedNextDestination;
+    _drawTerminalBuilding(canvas, l);
     for (final destination in Destination.values) {
       _drawGate(
         canvas,
@@ -518,6 +570,8 @@ class _Yard extends Component {
         arrived: _arrived == destination,
       );
     }
+    _drawTower(canvas, Offset(24, l.yard.top - 58));
+    _drawWindsock(canvas, Offset(l.size.width - 12, l.yard.top - 62));
 
     final b = l.belt;
     _belt(canvas, [
@@ -528,8 +582,14 @@ class _Yard extends Component {
       b.topLeft,
     ]);
     _drawBeltArrow(canvas, Offset(l.size.width / 2, b.top), 0);
-    _drawBeltArrow(canvas, Offset(b.right, l.yard.center.dy), math.pi / 2);
-    _drawBeltArrow(canvas, Offset(b.left, l.yard.center.dy), -math.pi / 2);
+    for (final fraction in [.34, .68]) {
+      final y = l.yard.top + l.yard.height * fraction;
+      _drawBeltArrow(canvas, Offset(b.right, y), math.pi / 2);
+      _drawBeltArrow(canvas, Offset(b.left, y), -math.pi / 2);
+    }
+    for (final destination in Destination.values) {
+      _drawGateChute(canvas, l, destination);
+    }
 
     final holdingBay = Rect.fromCenter(
       center: Offset(l.size.width / 2, l.belt.bottom),
@@ -589,8 +649,17 @@ class _Yard extends Component {
 
     // Foreground props carry the diorama to the bottom edge without covering
     // the recovery controls drawn by Flutter.
-    _drawServiceCart(canvas, Offset(94, l.size.height - 17), scale: 1.15);
-    _drawPlaneCrop(canvas, Offset(l.size.width - 55, l.size.height + 8));
+    _drawServiceCart(
+      canvas,
+      Offset(96, l.size.height - 30),
+      scale: 1.82,
+      loaded: true,
+    );
+    _drawPlaneCrop(
+      canvas,
+      Offset(l.size.width - 55, l.size.height - 23),
+      scale: 1.9,
+    );
 
     if (!board.reducedMotion &&
         board.session.lastDeliveryCount > 1 &&
@@ -623,7 +692,11 @@ class _Yard extends Component {
     final paint = Paint();
     canvas.save();
     canvas.translate(center.dx, center.dy);
-    canvas.scale(1 + departure * .16);
+    canvas.scale(
+      layout.heroPlaneBounds.width / 100 * (1 + departure * .16),
+      layout.heroPlaneBounds.height / 78 * (1 + departure * .16),
+    );
+    canvas.rotate(math.pi);
     final plane = Path()
       ..moveTo(0, -39)
       ..quadraticBezierTo(9, -34, 10, -13)
@@ -662,6 +735,52 @@ class _Yard extends Component {
         ..strokeWidth = 2,
     );
     paint.style = PaintingStyle.fill;
+    for (final x in [-27.0, 27.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(x, 9),
+          width: 13,
+          height: 17,
+        ).shift(const Offset(2, 3)),
+        paint..color = const Color(0x57203749),
+      );
+      paint.shader = ui.Gradient.radial(Offset(x - 2, 6), 10, const [
+        Color(0xfff4f7f4),
+        Color(0xff7d8c94),
+      ]);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, 9), width: 13, height: 17),
+        paint,
+      );
+      paint.shader = null;
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, 11), width: 7, height: 10),
+        paint..color = DispatchTheme.ink,
+      );
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-9, -27, 18, 12),
+        const Radius.circular(6),
+      ),
+      paint..color = const Color(0xff2d6f8d),
+    );
+    for (final x in [-5.5, 0.0, 5.5]) {
+      canvas.drawCircle(
+        Offset(x, -21),
+        1.5,
+        paint..color = const Color(0xffbce7ef),
+      );
+    }
+    for (final x in [-46.0, 46.0]) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(x, 9), width: 10, height: 9),
+          const Radius.circular(4),
+        ),
+        paint..color = const Color(0xffff6945),
+      );
+    }
     canvas.drawCircle(
       const Offset(0, -32),
       4.5,
@@ -686,6 +805,76 @@ class _Yard extends Component {
     canvas.restore();
   }
 
+  void _drawTerminalBuilding(Canvas canvas, DispatchSceneLayout layout) {
+    final first = layout.gateBounds(0);
+    final last = layout.gateBounds(2);
+    final body = Rect.fromLTRB(
+      math.max(18, first.left - 16),
+      first.top + first.height * .43,
+      math.min(layout.size.width - 18, last.right + 16),
+      layout.yard.top + 3,
+    );
+    final paint = Paint();
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        body.shift(const Offset(3, 7)),
+        const Radius.circular(13),
+      ),
+      paint..color = const Color(0x63203749),
+    );
+    paint.shader = ui.Gradient.linear(body.topLeft, body.bottomRight, const [
+      Color(0xfffff8e8),
+      Color(0xffc9d4d4),
+    ]);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(13)),
+      paint,
+    );
+    paint.shader = null;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(13)),
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.3,
+    );
+    paint.style = PaintingStyle.fill;
+    final moduleCenters = [for (var i = 0; i < 3; i++) layout.gate(i).dx];
+    for (var i = 0; i < moduleCenters.length - 1; i++) {
+      final left = moduleCenters[i] + 39;
+      final right = moduleCenters[i + 1] - 39;
+      if (right <= left) continue;
+      final window = Rect.fromCenter(
+        center: Offset((left + right) / 2, body.center.dy + 4),
+        width: math.min(38, right - left - 4),
+        height: 22,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(window, const Radius.circular(4)),
+        paint..color = const Color(0xff397996),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(window.left + 4, window.top + 4, window.width - 8, 5),
+        paint..color = const Color(0xffbde8e9),
+      );
+      canvas.drawLine(
+        Offset(window.center.dx, window.top + 2),
+        Offset(window.center.dx, window.bottom - 2),
+        paint
+          ..color = DispatchTheme.ink.withValues(alpha: .55)
+          ..strokeWidth = 1.5,
+      );
+    }
+    canvas.drawLine(
+      Offset(body.left + 12, body.top + 8),
+      Offset(body.right - 12, body.top + 8),
+      paint
+        ..color = const Color(0xb8ffffff)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
   void _drawGate(
     Canvas canvas,
     DispatchSceneLayout layout,
@@ -696,6 +885,23 @@ class _Yard extends Component {
     final bounds = layout.gateBounds(destination.index);
     final paint = Paint();
     final pulse = board.reducedMotion ? .5 : (math.sin(_time * 4) + 1) / 2;
+    final arch = Path()
+      ..moveTo(bounds.left, bounds.bottom)
+      ..lineTo(bounds.left, bounds.top + bounds.height * .42)
+      ..quadraticBezierTo(
+        bounds.left + bounds.width * .08,
+        bounds.top + bounds.height * .08,
+        bounds.center.dx,
+        bounds.top,
+      )
+      ..quadraticBezierTo(
+        bounds.right - bounds.width * .08,
+        bounds.top + bounds.height * .08,
+        bounds.right,
+        bounds.top + bounds.height * .42,
+      )
+      ..lineTo(bounds.right, bounds.bottom)
+      ..close();
     if (focused && board.session.status == DispatchStatus.playing) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -705,19 +911,37 @@ class _Yard extends Component {
         paint..color = DispatchTheme.gold.withValues(alpha: .28 - pulse * .07),
       );
     }
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        bounds.shift(const Offset(2, 6)),
-        const Radius.circular(24),
-      ),
-      paint..color = const Color(0x5c203749),
+    canvas.save();
+    canvas.translate(3, 7);
+    canvas.drawPath(arch, paint..color = const Color(0x66203749));
+    canvas.restore();
+    paint.shader = ui.Gradient.linear(
+      bounds.topLeft,
+      bounds.bottomRight,
+      const [Color(0xfffffbef), Color(0xffb6c3c4)],
     );
-    final shell = RRect.fromRectAndCorners(
-      bounds,
-      topLeft: const Radius.circular(28),
-      topRight: const Radius.circular(28),
-      bottomLeft: const Radius.circular(8),
-      bottomRight: const Radius.circular(8),
+    canvas.drawPath(arch, paint);
+    paint.shader = null;
+    canvas.drawPath(
+      arch,
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5,
+    );
+    paint.style = PaintingStyle.fill;
+    final coloredBounds = Rect.fromLTRB(
+      bounds.left + 7,
+      bounds.top + 7,
+      bounds.right - 7,
+      bounds.bottom + 1,
+    );
+    final coloredShell = RRect.fromRectAndCorners(
+      coloredBounds,
+      topLeft: const Radius.circular(24),
+      topRight: const Radius.circular(24),
+      bottomLeft: const Radius.circular(6),
+      bottomRight: const Radius.circular(6),
     );
     paint.shader = ui.Gradient.linear(bounds.topLeft, bounds.bottomRight, [
       Color.lerp(
@@ -727,21 +951,58 @@ class _Yard extends Component {
       )!,
       Color.lerp(DispatchTheme.parcel(destination), DispatchTheme.ink, .15)!,
     ]);
-    canvas.drawRRect(shell, paint);
+    canvas.drawRRect(coloredShell, paint);
     paint.shader = null;
     canvas.drawRRect(
-      shell,
+      coloredShell,
       paint
         ..color = focused ? DispatchTheme.gold : DispatchTheme.ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = focused ? 4 : 2.5,
     );
     paint.style = PaintingStyle.fill;
+    // Concentric roof ribs turn the bay into a small domed terminal rather
+    // than a flat label plaque. All highlights face the scene's top-left.
+    for (final inset in [12.0, 18.0]) {
+      final rib = Rect.fromLTRB(
+        bounds.left + inset,
+        bounds.top + inset * .58,
+        bounds.right - inset,
+        bounds.bottom - 4,
+      );
+      canvas.drawArc(
+        rib,
+        math.pi,
+        math.pi,
+        false,
+        paint
+          ..color = inset == 12
+              ? const Color(0x78ffffff)
+              : DispatchTheme.ink.withValues(alpha: .18)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = inset == 12 ? 2.8 : 1.6,
+      );
+    }
+    paint.style = PaintingStyle.fill;
+    final leftDepth = Path()
+      ..moveTo(bounds.left + 2, bounds.top + bounds.height * .46)
+      ..lineTo(bounds.left + 9, bounds.top + bounds.height * .38)
+      ..lineTo(bounds.left + 9, bounds.bottom - 2)
+      ..lineTo(bounds.left + 2, bounds.bottom)
+      ..close();
+    final rightDepth = Path()
+      ..moveTo(bounds.right - 9, bounds.top + bounds.height * .38)
+      ..lineTo(bounds.right - 2, bounds.top + bounds.height * .46)
+      ..lineTo(bounds.right - 2, bounds.bottom)
+      ..lineTo(bounds.right - 9, bounds.bottom - 2)
+      ..close();
+    canvas.drawPath(leftDepth, paint..color = const Color(0x70ffffff));
+    canvas.drawPath(rightDepth, paint..color = const Color(0x38203749));
     final door = Rect.fromLTWH(
-      bounds.left + bounds.width * .25,
-      bounds.top + bounds.height * .48,
-      bounds.width * .5,
-      bounds.height * .52,
+      bounds.left + bounds.width * .27,
+      bounds.top + bounds.height * .5,
+      bounds.width * .46,
+      bounds.height * .5,
     );
     canvas.drawRRect(
       RRect.fromRectAndCorners(
@@ -751,19 +1012,57 @@ class _Yard extends Component {
       ),
       paint..color = DispatchTheme.ink,
     );
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
       canvas.drawLine(
-        Offset(door.left + 5, door.top + 9 + i * 8),
-        Offset(door.right - 5, door.top + 9 + i * 8),
+        Offset(door.left + 4, door.top + 8 + i * 8),
+        Offset(door.right - 4, door.top + 8 + i * 8),
         paint
           ..color = const Color(0x727ca0ad)
           ..strokeWidth = 2,
       );
     }
+    final chute = Path()
+      ..moveTo(door.left + 3, door.bottom - 18)
+      ..lineTo(door.right - 3, door.bottom - 18)
+      ..lineTo(door.right + 9, layout.belt.top + 10)
+      ..lineTo(door.left - 9, layout.belt.top + 10)
+      ..close();
+    canvas.drawPath(
+      chute.shift(const Offset(2, 4)),
+      paint..color = const Color(0x5c203749),
+    );
+    paint.shader = ui.Gradient.linear(
+      Offset(door.left, door.bottom - 18),
+      Offset(door.right, layout.belt.top + 10),
+      const [Color(0xff728a98), Color(0xff233d50)],
+    );
+    canvas.drawPath(chute, paint);
+    paint.shader = null;
+    canvas.drawPath(
+      chute,
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    for (var i = 1; i <= 4; i++) {
+      final t = i / 5;
+      final y = (door.bottom - 18) * (1 - t) + (layout.belt.top + 10) * t;
+      final halfWidth = door.width * .42 + 8 * t;
+      canvas.drawLine(
+        Offset(bounds.center.dx - halfWidth, y),
+        Offset(bounds.center.dx + halfWidth, y),
+        paint
+          ..color = const Color(0x8cffffff)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
+    }
+    paint.style = PaintingStyle.fill;
     final sign = Rect.fromCenter(
-      center: Offset(bounds.center.dx, bounds.top + 28),
-      width: bounds.width * .48,
-      height: 35,
+      center: Offset(bounds.center.dx, bounds.top + bounds.height * .31),
+      width: bounds.width * .5,
+      height: math.min(39, bounds.height * .36),
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -818,6 +1117,55 @@ class _Yard extends Component {
     }
   }
 
+  void _drawGateChute(
+    Canvas canvas,
+    DispatchSceneLayout layout,
+    Destination destination,
+  ) {
+    final bounds = layout.gateBounds(destination.index);
+    final topY = bounds.bottom - 28;
+    final bottomY = layout.belt.top + 13;
+    final topHalf = bounds.width * .2;
+    final bottomHalf = bounds.width * .31;
+    final chute = Path()
+      ..moveTo(bounds.center.dx - topHalf, topY)
+      ..lineTo(bounds.center.dx + topHalf, topY)
+      ..lineTo(bounds.center.dx + bottomHalf, bottomY)
+      ..lineTo(bounds.center.dx - bottomHalf, bottomY)
+      ..close();
+    final paint = Paint();
+    canvas.drawPath(
+      chute.shift(const Offset(2, 4)),
+      paint..color = const Color(0x68203749),
+    );
+    paint.shader = ui.Gradient.linear(
+      Offset(bounds.center.dx - topHalf, topY),
+      Offset(bounds.center.dx + bottomHalf, bottomY),
+      const [Color(0xff8298a4), Color(0xff1f394c)],
+    );
+    canvas.drawPath(chute, paint);
+    paint.shader = null;
+    for (var i = 0; i < 5; i++) {
+      final t = (i + .5) / 5;
+      final halfWidth = topHalf * (1 - t) + bottomHalf * t;
+      final y = topY * (1 - t) + bottomY * t;
+      canvas.drawLine(
+        Offset(bounds.center.dx - halfWidth + 2, y),
+        Offset(bounds.center.dx + halfWidth - 2, y),
+        paint
+          ..color = i.isEven ? const Color(0xa7d9e4e7) : const Color(0x95203749)
+          ..strokeWidth = 2.3,
+      );
+    }
+    canvas.drawPath(
+      chute,
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
   void _drawCone(Canvas canvas, Offset center) {
     final paint = Paint();
     final cone = Path()
@@ -866,24 +1214,53 @@ class _Yard extends Component {
 
   void _drawTower(Canvas canvas, Offset center) {
     final paint = Paint();
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: center + const Offset(0, 23),
-          width: 25,
-          height: 52,
-        ),
-        const Radius.circular(6),
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + const Offset(3, 52),
+        width: 43,
+        height: 12,
       ),
-      paint..color = const Color(0xfff7efe0),
+      paint..color = const Color(0x4f203749),
     );
+    final shaft = Rect.fromCenter(
+      center: center + const Offset(0, 29),
+      width: 31,
+      height: 62,
+    );
+    paint.shader = ui.Gradient.linear(shaft.topLeft, shaft.bottomRight, const [
+      Color(0xfffffbef),
+      Color(0xffaebfc4),
+    ]);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: center, width: 40, height: 22),
-        const Radius.circular(9),
-      ),
-      paint..color = const Color(0xff3b88a6),
+      RRect.fromRectAndRadius(shaft, const Radius.circular(6)),
+      paint,
     );
+    paint.shader = null;
+    canvas.drawLine(
+      Offset(shaft.left + 5, shaft.top + 5),
+      Offset(shaft.left + 5, shaft.bottom - 6),
+      paint
+        ..color = const Color(0x9cffffff)
+        ..strokeWidth = 2.4,
+    );
+    final cab = Rect.fromCenter(center: center, width: 48, height: 25);
+    paint.shader = ui.Gradient.linear(cab.topLeft, cab.bottomRight, const [
+      Color(0xff66bad0),
+      Color(0xff22637e),
+    ]);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(cab, const Radius.circular(9)),
+      paint,
+    );
+    paint.shader = null;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(cab, const Radius.circular(9)),
+      paint
+        ..color = DispatchTheme.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    paint.style = PaintingStyle.fill;
     for (final x in [-10.0, 0.0, 10.0]) {
       canvas.drawRect(
         Rect.fromCenter(center: center + Offset(x, 0), width: 6, height: 9),
@@ -895,14 +1272,101 @@ class _Yard extends Component {
       3.5,
       paint..color = DispatchTheme.accent,
     );
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: center - const Offset(0, 11),
+        width: 31,
+        height: 15,
+      ),
+      math.pi,
+      math.pi,
+      false,
+      paint
+        ..color = const Color(0xc8ffffff)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+    paint.style = PaintingStyle.fill;
   }
 
-  void _drawServiceCart(Canvas canvas, Offset center, {double scale = 1}) {
+  void _drawWindsock(Canvas canvas, Offset center) {
+    final paint = Paint();
+    canvas.drawLine(
+      center + const Offset(0, -20),
+      center + const Offset(0, 18),
+      paint
+        ..color = DispatchTheme.ink
+        ..strokeWidth = 3.2,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + const Offset(0, 19),
+        width: 30,
+        height: 8,
+      ),
+      paint..color = const Color(0x4d203749),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: center + const Offset(0, 17),
+        width: 22,
+        height: 6,
+      ),
+      paint..color = const Color(0xffd7c39b),
+    );
+    final sock = Path()
+      ..moveTo(center.dx, center.dy - 19)
+      ..quadraticBezierTo(
+        center.dx - 19,
+        center.dy - 23,
+        center.dx - 33,
+        center.dy - 15,
+      )
+      ..lineTo(center.dx - 31, center.dy - 7)
+      ..quadraticBezierTo(
+        center.dx - 17,
+        center.dy - 13,
+        center.dx,
+        center.dy - 10,
+      )
+      ..close();
+    canvas.drawPath(sock, paint..color = const Color(0xfffff8e9));
+    canvas.save();
+    canvas.clipPath(sock);
+    for (var i = 0; i < 4; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(center.dx - 31 + i * 8.5, center.dy - 26, 5, 23),
+        paint..color = const Color(0xffff6848),
+      );
+    }
+    canvas.restore();
+    canvas.drawPath(
+      sock,
+      paint
+        ..color = DispatchTheme.ink.withValues(alpha: .55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+    canvas.drawLine(
+      center + const Offset(-2, -17),
+      center + const Offset(-27, -13),
+      paint
+        ..color = const Color(0xb8ffffff)
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  void _drawServiceCart(
+    Canvas canvas,
+    Offset center, {
+    double scale = 1,
+    bool loaded = false,
+  }) {
     final paint = Paint();
     final body = Rect.fromCenter(
       center: center,
-      width: 34 * scale,
-      height: 15 * scale,
+      width: 46 * scale,
+      height: 16 * scale,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -911,19 +1375,85 @@ class _Yard extends Component {
       ),
       paint..color = const Color(0x54203749),
     );
+    paint.shader = ui.Gradient.linear(body.topLeft, body.bottomRight, const [
+      Color(0xffffdf56),
+      Color(0xffe09a13),
+    ]);
     canvas.drawRRect(
       RRect.fromRectAndRadius(body, Radius.circular(4 * scale)),
-      paint..color = DispatchTheme.gold,
+      paint,
     );
-    canvas.drawRect(
-      Rect.fromLTWH(
-        body.left + 4 * scale,
-        body.top - 8 * scale,
-        12 * scale,
-        10 * scale,
+    paint.shader = null;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, Radius.circular(4 * scale)),
+      paint
+        ..color = DispatchTheme.ink.withValues(alpha: .72)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4 * scale,
+    );
+    paint.style = PaintingStyle.fill;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          body.left + 3 * scale,
+          body.top - 10 * scale,
+          13 * scale,
+          12 * scale,
+        ),
+        Radius.circular(2 * scale),
       ),
       paint..color = const Color(0xff45c8c7),
     );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        body.left + 6 * scale,
+        body.top - 7 * scale,
+        7 * scale,
+        5 * scale,
+      ),
+      paint..color = const Color(0xffbce9e9),
+    );
+    canvas.drawLine(
+      Offset(body.left + 4 * scale, body.top + 3 * scale),
+      Offset(body.right - 4 * scale, body.top + 3 * scale),
+      paint
+        ..color = const Color(0xaaffffff)
+        ..strokeWidth = 1.2 * scale,
+    );
+    if (loaded) {
+      final bagColors = [
+        const Color(0xff42c8c7),
+        const Color(0xffb98be8),
+        const Color(0xffff806d),
+      ];
+      for (var i = 0; i < bagColors.length; i++) {
+        final bag = Rect.fromLTWH(
+          body.left + (18 + i * 8.5) * scale,
+          body.top - (10 + (i.isOdd ? 2 : 0)) * scale,
+          8 * scale,
+          (12 + (i.isOdd ? 2 : 0)) * scale,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(bag, Radius.circular(2 * scale)),
+          paint..color = bagColors[i],
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(bag, Radius.circular(2 * scale)),
+          paint
+            ..color = DispatchTheme.ink.withValues(alpha: .55)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .8 * scale,
+        );
+        paint.style = PaintingStyle.fill;
+        canvas.drawLine(
+          Offset(bag.center.dx, bag.top),
+          Offset(bag.center.dx, bag.bottom),
+          paint
+            ..color = const Color(0x55ffffff)
+            ..strokeWidth = scale,
+        );
+      }
+    }
     for (final x in [body.left + 7 * scale, body.right - 7 * scale]) {
       canvas.drawCircle(
         Offset(x, body.bottom + 2 * scale),
@@ -938,11 +1468,12 @@ class _Yard extends Component {
     }
   }
 
-  void _drawPlaneCrop(Canvas canvas, Offset center) {
+  void _drawPlaneCrop(Canvas canvas, Offset center, {double scale = 1}) {
     final paint = Paint();
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(-.32);
+    canvas.scale(scale);
     final wing = RRect.fromRectAndRadius(
       const Rect.fromLTWH(-54, -13, 108, 27),
       const Radius.circular(13),
@@ -951,7 +1482,13 @@ class _Yard extends Component {
       wing.shift(const Offset(3, 5)),
       paint..color = const Color(0x55203749),
     );
-    canvas.drawRRect(wing, paint..color = DispatchTheme.paper);
+    paint.shader = ui.Gradient.linear(
+      wing.outerRect.topLeft,
+      wing.outerRect.bottomRight,
+      const [Color(0xffffffff), Color(0xffcfd8db)],
+    );
+    canvas.drawRRect(wing, paint);
+    paint.shader = null;
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         const Rect.fromLTWH(-14, -56, 28, 86),
@@ -959,29 +1496,86 @@ class _Yard extends Component {
       ),
       paint..color = const Color(0xfff8fbf8),
     );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-14, -56, 28, 86),
+        const Radius.circular(14),
+      ),
+      paint
+        ..color = DispatchTheme.ink.withValues(alpha: .7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    paint.style = PaintingStyle.fill;
+    canvas.drawPath(
+      Path()
+        ..moveTo(-48, -7)
+        ..lineTo(-6, 1)
+        ..lineTo(-6, 8)
+        ..lineTo(-48, 3)
+        ..close(),
+      paint..color = const Color(0xa8ffffff),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(8, 5)
+        ..lineTo(49, -4)
+        ..lineTo(49, 7)
+        ..lineTo(8, 12)
+        ..close(),
+      paint..color = const Color(0x35203749),
+    );
     canvas.drawCircle(
       const Offset(0, -44),
       7,
       paint..color = const Color(0xffff6c3e),
     );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-10, -38, 20, 15),
+        const Radius.circular(7),
+      ),
+      paint..color = const Color(0xff337e9f),
+    );
+    for (final x in [-6.0, 0.0, 6.0]) {
+      canvas.drawCircle(
+        Offset(x, -29),
+        1.5,
+        paint..color = const Color(0xffbde9ec),
+      );
+    }
+    canvas.drawLine(
+      const Offset(-8, -48),
+      const Offset(-8, 17),
+      paint
+        ..color = const Color(0x8cffffff)
+        ..strokeWidth = 2,
+    );
     canvas.restore();
   }
 
   void _drawBeltArrow(Canvas canvas, Offset center, double rotation) {
-    final paint = Paint()..color = DispatchTheme.paper;
+    final paint = Paint();
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.rotate(rotation);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(-14, -12, 28, 24),
+        const Radius.circular(8),
+      ),
+      paint..color = const Color(0x4d152b3b),
+    );
     final arrow = Path()
-      ..moveTo(-7, -3)
-      ..lineTo(2, -3)
-      ..lineTo(2, -7)
-      ..lineTo(9, 0)
-      ..lineTo(2, 7)
-      ..lineTo(2, 3)
-      ..lineTo(-7, 3)
+      ..moveTo(-9, -4)
+      ..lineTo(2, -4)
+      ..lineTo(2, -9)
+      ..lineTo(12, 0)
+      ..lineTo(2, 9)
+      ..lineTo(2, 4)
+      ..lineTo(-9, 4)
       ..close();
-    canvas.drawPath(arrow, paint);
+    canvas.drawPath(arrow, paint..color = DispatchTheme.paper);
     canvas.restore();
   }
 
@@ -1176,11 +1770,27 @@ class _Yard extends Component {
       paint.style = PaintingStyle.fill;
     }
     canvas.drawRRect(
+      handle.shift(const Offset(1.5, 2.5)),
+      paint
+        ..color = const Color(0x5c182a38)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(3, rect.width * .075),
+    );
+    canvas.drawRRect(
       handle,
       paint
         ..color = DispatchTheme.ink
         ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(2, rect.width * .055),
+        ..strokeWidth = math.max(2.5, rect.width * .068),
+    );
+    canvas.drawArc(
+      handle.outerRect.deflate(math.max(1.2, rect.width * .028)),
+      math.pi * 1.08,
+      math.pi * .82,
+      false,
+      paint
+        ..color = const Color(0x9cffffff)
+        ..strokeWidth = math.max(.8, rect.width * .016),
     );
     paint.style = PaintingStyle.fill;
     canvas.drawRRect(
@@ -1199,6 +1809,28 @@ class _Yard extends Component {
     );
     canvas.drawRRect(front, paint);
     paint.shader = null;
+    // A darker bottom/right extrusion and top-left glint make the tiny cases
+    // read as molded toy luggage even at five-column density.
+    canvas.drawArc(
+      body.deflate(1),
+      .04,
+      math.pi * .55,
+      false,
+      paint
+        ..color = const Color(0x6b172b3a)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(2, rect.width * .045),
+    );
+    canvas.drawArc(
+      body.deflate(2),
+      math.pi * 1.04,
+      math.pi * .48,
+      false,
+      paint
+        ..color = const Color(0xa8ffffff)
+        ..strokeWidth = math.max(1.4, rect.width * .026),
+    );
+    paint.style = PaintingStyle.fill;
     canvas.save();
     canvas.clipRRect(front);
     final strap = Rect.fromLTWH(
@@ -1207,7 +1839,28 @@ class _Yard extends Component {
       body.width * .14,
       body.height,
     );
-    canvas.drawRect(strap, paint..color = const Color(0x55fff1c5));
+    paint.shader = ui.Gradient.linear(
+      strap.topLeft,
+      strap.topRight,
+      const [Color(0x30ffffff), Color(0x88fff1c5), Color(0x30203749)],
+      const [0, .48, 1],
+    );
+    canvas.drawRect(strap, paint);
+    paint.shader = null;
+    canvas.drawLine(
+      strap.topLeft,
+      strap.bottomLeft,
+      paint
+        ..color = const Color(0x66ffffff)
+        ..strokeWidth = 1,
+    );
+    canvas.drawLine(
+      strap.topRight,
+      strap.bottomRight,
+      paint
+        ..color = const Color(0x42203749)
+        ..strokeWidth = 1,
+    );
     if (!compact) {
       for (var i = 1; i <= 2; i++) {
         final x = body.left + body.width * (i == 1 ? .19 : .81);
@@ -1227,10 +1880,15 @@ class _Yard extends Component {
     canvas.drawCircle(
       arrowCenter,
       rect.width * (compact ? .205 : .18),
-      paint..color = const Color(0xbffff8e9),
+      paint..color = const Color(0x55203b50),
     );
     canvas.drawCircle(
-      arrowCenter,
+      arrowCenter - const Offset(1.5, 2),
+      rect.width * (compact ? .205 : .18),
+      paint..color = const Color(0xfffff8e9),
+    );
+    canvas.drawCircle(
+      arrowCenter - const Offset(1.5, 2),
       rect.width * (compact ? .205 : .18),
       paint
         ..color = const Color(0x55203b50)
@@ -1239,7 +1897,7 @@ class _Yard extends Component {
     );
     paint.style = PaintingStyle.fill;
     canvas.save();
-    canvas.translate(arrowCenter.dx, arrowCenter.dy);
+    canvas.translate(arrowCenter.dx - 1.5, arrowCenter.dy - 2);
     canvas.rotate(switch (p.direction) {
       Direction.up => -math.pi / 2,
       Direction.down => math.pi / 2,
@@ -1272,6 +1930,18 @@ class _Yard extends Component {
         ..color = DispatchTheme.ink.withValues(alpha: .7)
         ..strokeWidth = math.max(1, rect.width * .02),
     );
+    canvas.drawCircle(
+      Offset(body.left + body.width * .2, body.top + body.height * .28),
+      math.max(1.2, rect.width * .025),
+      paint..color = const Color(0xfff5d26c),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        tag.shift(const Offset(1.4, 2.2)),
+        Radius.circular(rect.width * .045),
+      ),
+      paint..color = const Color(0x55203b50),
+    );
     canvas.drawRRect(
       RRect.fromRectAndRadius(tag, Radius.circular(rect.width * .045)),
       paint..color = const Color(0xfffff4db),
@@ -1291,19 +1961,37 @@ class _Yard extends Component {
       rect.width * (compact ? .23 : .2),
     );
     canvas.restore();
+    canvas.drawRRect(
+      front.deflate(1.6),
+      paint
+        ..color = const Color(0x6fffffff)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(.8, rect.width * .012),
+    );
+    canvas.drawArc(
+      body.deflate(2),
+      .18,
+      math.pi * .62,
+      false,
+      paint
+        ..color = const Color(0x85203b50)
+        ..strokeWidth = math.max(1, rect.width * .02)
+        ..strokeCap = StrokeCap.round,
+    );
+    paint.style = PaintingStyle.fill;
     for (final x in [
       body.left + body.width * .2,
       body.right - body.width * .2,
     ]) {
       canvas.drawCircle(
         Offset(x, body.bottom + rect.height * .035),
-        rect.width * .045,
+        rect.width * .052,
         paint..color = DispatchTheme.ink,
       );
       canvas.drawCircle(
-        Offset(x, body.bottom + rect.height * .03),
-        rect.width * .018,
-        paint..color = const Color(0xffd9c9a8),
+        Offset(x - 1, body.bottom + rect.height * .02),
+        rect.width * .022,
+        paint..color = const Color(0xffeef6f2),
       );
     }
     canvas.drawRRect(

@@ -68,12 +68,16 @@ sound effects and a four-phrase music loop are reproducible from
 `tool/make_audio.py`. See `docs/assets.md` for provenance and licensing.
 
 The portrait game is one continuous warm toy-airport apron with a pale sorting
-yard, navy machinery, coral/teal/violet luggage, amber route highlights, hangars,
-runway markings, and fixed A/B/C aircraft. The rectangular grid uses the
+yard, navy machinery, coral/teal/violet luggage, amber route highlights, a
+connected dimensional A/B/C terminal, aircraft, tower, windsock, service cart,
+greenery, and runway markings. Domed terminal bays feed segmented chutes into
+the perimeter belt. The rectangular grid uses the
 available height and holding sits immediately below it. One chunky conveyor
 connects collection, waiting pockets, and every aircraft. The ticket, matching
 suitcases, and next gate share an amber focus treatment so the current objective
-reads as one chain. Rounded rails, shadows, simplified dense-board cases, and
+reads as one chain. Rounded rails, metallic trays, molded luggage with corded
+tags and wheel highlights, directional lighting, and soft contact shadows give
+the complete screen one toy-diorama material language. Dense-board cases and
 animated arrivals preserve legibility as shifts grow. Every cascade retains and
 animates the identities of previously held bags, adds a brief celebration, and
 a completed shift launches the aircraft before the result appears. Undo,

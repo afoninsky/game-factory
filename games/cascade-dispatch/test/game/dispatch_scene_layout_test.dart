@@ -4,6 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cascade_dispatch/game/dispatch_scene_layout.dart';
 
 void main() {
+  test('approved 390x844 composition keeps its reference proportions', () {
+    final l = DispatchSceneLayout(const Size(390, 844));
+
+    expect(l.heroPlaneBounds.bottom / l.size.height, closeTo(.084, .002));
+    expect(l.manifest.top / l.size.height, closeTo(.085, .002));
+    expect(l.manifest.bottom / l.size.height, closeTo(.185, .002));
+    expect(l.gateBounds(1).top / l.size.height, closeTo(.186, .002));
+    expect(l.yard.top / l.size.height, closeTo(.314, .002));
+    expect(l.yard.bottom / l.size.height, closeTo(.758, .002));
+    expect(l.belt.width / l.size.width, closeTo(.877, .002));
+    expect(l.guidanceY / l.size.height, closeTo(.809, .002));
+  });
+
   test('one symmetric conveyor integrates holding and aircraft loading', () {
     for (final size in [
       const Size(360, 586),

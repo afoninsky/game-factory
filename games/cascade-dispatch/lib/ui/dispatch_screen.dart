@@ -140,7 +140,7 @@ class _DispatchScreenState extends State<DispatchScreen>
             rect: layout.yard,
             child: _yard(layout.yard.size),
           ),
-          Positioned(top: 0, left: 14, right: 14, child: _hud()),
+          Positioned(top: layout.hudTop, left: 14, right: 14, child: _hud()),
           Positioned.fromRect(rect: layout.manifest, child: _manifest()),
           Positioned(
             top: layout.guidanceY,
@@ -719,10 +719,10 @@ class _DispatchScreenState extends State<DispatchScreen>
           onPressed: session.canUndo ? session.undo : null,
           style: FilledButton.styleFrom(
             padding: EdgeInsets.zero,
-            backgroundColor: DispatchTheme.accent,
-            disabledBackgroundColor: const Color(0xffd98276),
-            foregroundColor: DispatchTheme.paper,
-            disabledForegroundColor: const Color(0xffffeee3),
+            backgroundColor: DispatchTheme.paper,
+            disabledBackgroundColor: const Color(0xffeee4cf),
+            foregroundColor: DispatchTheme.ink,
+            disabledForegroundColor: DispatchTheme.muted,
           ),
           child: const Tooltip(
             message: 'Undo last move',
