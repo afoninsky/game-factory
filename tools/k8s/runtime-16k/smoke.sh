@@ -14,7 +14,7 @@ fail() {
   # The orchestrator retains Job logs before deleting a failed Pod. Capture
   # diagnostics while ADB and the emulator are still available to that log.
   if [[ -n "$adb" && -x "$adb" ]]; then
-    "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
+    timeout 10s "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
   fi
   if [[ -f /work/emulator.log ]]; then
     tail -80 /work/emulator.log >&2 || true
@@ -139,7 +139,7 @@ write_runtime_avd() {
     'tag.display=Google APIs' \
     'disk.dataPartition.size=6G' \
     'hw.gpu.enabled=yes' \
-    'hw.gpu.mode=auto' > "$avd_dir/config.ini"
+    'hw.gpu.mode=guest' > "$avd_dir/config.ini"
   printf 'avd=gf16k\nmode=pinned-direct-images\nacceleration=kvm-required\n' \
     > "$output_root/avd-create.txt"
 }
@@ -164,7 +164,7 @@ export ADB_VENDOR_KEYS=/dev/null
 "$adb" start-server >/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
-  -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
+  -no-snapshot -wipe-data -gpu guest -no-metrics \
   -feature -Vulkan \
   -cores 1 -memory 2048 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
