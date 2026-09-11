@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "candidate-independent-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.3",
+  "versionCode": 4,
+  "reviewedOn": "2026-09-11",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/cascade_terminal_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Separate reviewer inspected the clean current source and the Android-only renderer correction, made no implementation edits, and reused the already-passed strict visual comparison only after proving gameplay and presentation inputs were unchanged."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "source": {
+      "gitCommit": "1d6f5318614a6ad73276365bdcd7fe8c3c588292",
+      "gitTree": "2f6af96a178b66a6a4c9ee4bc48271f334393a3e",
+      "sourceSha256": "132622f4952b072a11a05747e17fd886a1b1180cc12b6002475a30b384c038c8"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "Gameplay, UI, assets, and store media are unchanged from the owner-approved and independently visually passed revision; the manifest change only selects Flutter's supported renderer fallback on Android."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "The Android renderer selection does not alter deterministic session state, persistence, background recovery, undo, reset, shift progression, or rapid-input handling; all 42 tests pass."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The Flutter semantics tree, labeled suitcase actions, non-color destination and direction cues, safe areas, large-text recovery, and touch targets are byte-unchanged and remain covered by the passing suite."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The approved full-screen toy-airport composition and dimensional luggage, terminal, conveyor, runway, guidance, and controls are unchanged; no placeholder presentation was introduced."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The manifest adds no permission, SDK, service, data flow, network, account, advertising, billing, or package change; it only disables Impeller for this Android application."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Selecting the established Skia renderer is a bounded Android compatibility fallback; game recovery, compact layouts, reduced motion, unavailable feedback services, and deterministic generation remain unchanged."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "d31207c1d7310d25849d437b1a1c781276cb60611177f302065d79f13c4aca04"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-a808e013380ce80b/verification-ef55f2d24f35f7588faec4a20d04c2167f1431e7b595259fd1d762ace710b99a.json",
+      "sha256": "ef55f2d24f35f7588faec4a20d04c2167f1431e7b595259fd1d762ace710b99a"
+    },
+    {
+      "path": ".gf/evidence/cascade-dispatch/owner-feedback-2026-09-11/revision-2/shift5-pass5-390x844.png",
+      "sha256": "3c8d948ea393e541f038947010b0cd523e54a4a98de4f156b296364ab87e07c5"
+    }
+  ]
+}
