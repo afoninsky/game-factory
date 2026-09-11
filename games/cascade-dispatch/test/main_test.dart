@@ -224,7 +224,10 @@ void main() {
         await tester.tap(find.byKey(Key('parcel-$id')));
         await finishJourney(tester);
       }
-      expect(find.text('Beautifully\ndispatched!'), findsOneWidget);
+      for (var frame = 0; frame < 15; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Ready for\ntakeoff!'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('next-shift')));
       await tester.tap(find.byKey(const Key('next-shift')));
       await tester.pump(const Duration(milliseconds: 100));
@@ -260,6 +263,58 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets('quiet guidance collapses and a board event restores it', (
+    tester,
+  ) async {
+    final s = await showGame(tester);
+    await tester.pump(const Duration(milliseconds: 2900));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('guidance-collapsed')), findsOneWidget);
+    expect(find.byKey(const Key('guidance-card')), findsNothing);
+
+    final blocked = s.puzzle.parcels.firstWhere(
+      (parcel) => !s.puzzle.canRemove(parcel.id, s.state.removed),
+    );
+    s.remove(blocked.id);
+    await tester.pump();
+
+    expect(find.byKey(const Key('guidance-card')), findsOneWidget);
+    expect(find.textContaining('blocked'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('cleared shift takes off before revealing the result', (
+    tester,
+  ) async {
+    final s = await showGame(tester);
+    final board =
+        (tester.widget(
+              find.byWidgetPredicate((widget) => widget is GameWidget),
+            ) as GameWidget).game
+            as DispatchBoardGame;
+    final solution = solve(s.puzzle)!;
+    for (final id in solution.take(solution.length - 1)) {
+      s.remove(id);
+      await finishJourney(tester);
+    }
+
+    s.remove(solution.last);
+    for (var frame = 0; frame < 40 && board.travelling; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(s.status, DispatchStatus.cleared);
+    expect(board.travelling, isFalse);
+    expect(board.celebrating, isTrue);
+    expect(find.byKey(const Key('dispatch-result')), findsNothing);
+
+    for (var frame = 0; frame < 13; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(board.celebrating, isFalse);
+    expect(find.byKey(const Key('dispatch-result')), findsOneWidget);
+    expect(find.text('FLIGHT CLEARED'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('compact and landscape layouts preserve accessible controls', (
     tester,
   ) async {
@@ -307,6 +362,9 @@ void main() {
       s.remove(id);
     }
     await finishJourney(tester);
+    for (var frame = 0; frame < 15; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await expectAccessibleTarget(tester, find.byKey(const Key('restart')));
     expect(tester.takeException(), isNull);
     await expectAccessibleTarget(tester, find.byKey(const Key('next-shift')));

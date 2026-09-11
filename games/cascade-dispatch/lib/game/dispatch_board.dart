@@ -22,6 +22,7 @@ class DispatchBoardGame extends FlameGame {
   int get displayedDelivered =>
       _yard?.displayedDelivered ?? session.state.delivered;
   int get activeJourneyCount => _yard?._transfers.length ?? 0;
+  bool get celebrating => _yard?.celebrating ?? false;
   final presentation = ValueNotifier<int>(0);
   bool travelling = false;
 
@@ -48,14 +49,22 @@ class _Yard extends Component {
   DispatchState _previous = const DispatchState();
   Destination? _arrived;
   double _arrivalAge = 1;
+  double _takeoffAge = 2;
+  bool _clearCelebrationStarted = false;
   int _displayedDelivered = 0;
   int get displayedDelivered => _displayedDelivered;
+  bool get celebrating =>
+      board.session.status == DispatchStatus.cleared &&
+      !board.reducedMotion &&
+      _takeoffAge < 1.15;
 
   void cancelTravel() {
     _transfers.clear();
     _arrived = null;
     _previous = board.session.state;
     _displayedDelivered = board.session.state.delivered;
+    _takeoffAge = 2;
+    _clearCelebrationStarted = false;
     _syncTravelState();
   }
 
@@ -93,6 +102,10 @@ class _Yard extends Component {
     _event = s.lastEvent;
     _eventParcel = s.lastParcel;
     _eventAge = 0;
+    if (s.status != DispatchStatus.cleared) {
+      _takeoffAge = 2;
+      _clearCelebrationStarted = false;
+    }
     if (_event == 'start' || _event == 'undo') {
       cancelTravel();
       if (_event == 'start') _entryAge = 0;
@@ -103,6 +116,10 @@ class _Yard extends Component {
         if (s.state.delivered > _previous.delivered) {
           _arrived = s.puzzle.orders[s.state.delivered - 1];
           _arrivalAge = 0;
+        }
+        if (s.status == DispatchStatus.cleared) {
+          _clearCelebrationStarted = true;
+          _takeoffAge = 2;
         }
       } else {
         _transfers.add(
@@ -120,6 +137,8 @@ class _Yard extends Component {
   void update(double dt) {
     _time += math.min(dt, .05);
     _arrivalAge += dt;
+    final wasCelebrating = celebrating;
+    _takeoffAge += dt;
     if (_arrivalAge > .6) _arrived = null;
     _eventAge += dt;
     _entryAge += dt;
@@ -153,6 +172,15 @@ class _Yard extends Component {
       }
       if (changed) _syncTravelState();
     }
+    if (_transfers.isEmpty &&
+        board.session.status == DispatchStatus.cleared &&
+        !_clearCelebrationStarted) {
+      _clearCelebrationStarted = true;
+      _takeoffAge = board.reducedMotion ? 2 : 0;
+      board.presentation.value++;
+    } else if (wasCelebrating && !celebrating) {
+      board.presentation.value++;
+    }
     super.update(dt);
   }
 
@@ -176,15 +204,15 @@ class _Yard extends Component {
       const Radius.circular(24),
     );
     paint.shader = ui.Gradient.linear(Offset.zero, Offset(0, height), [
-      const Color(0xff428d99),
-      const Color(0xff2d6575),
+      const Color(0xffdce8e3),
+      const Color(0xffb8cfca),
     ]);
     canvas.drawRRect(outer, paint);
     paint.shader = null;
     canvas.drawRRect(
       outer.deflate(2),
       paint
-        ..color = const Color(0xccfff9e9)
+        ..color = const Color(0xff243747)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5,
     );
@@ -194,8 +222,8 @@ class _Yard extends Component {
         Offset(12, y),
         Offset(width - 12, y),
         paint
-          ..color = const Color(0x1ffff9e9)
-          ..strokeWidth = 5
+          ..color = const Color(0x227aa7a5)
+          ..strokeWidth = 4
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -210,13 +238,13 @@ class _Yard extends Component {
         canvas.drawRRect(
           RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
           paint
-            ..color = const Color(0x20fff9e9)
+            ..color = const Color(0x66fff9e9)
             ..style = PaintingStyle.fill,
         );
         canvas.drawRRect(
           RRect.fromRectAndRadius(slot.deflate(1), const Radius.circular(11)),
           paint
-            ..color = const Color(0x407ed0d2)
+            ..color = const Color(0x30243747)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1,
         );
@@ -249,11 +277,16 @@ class _Yard extends Component {
     }
     for (final p in s.puzzle.parcels) {
       if (s.state.removed & (1 << p.id) != 0) continue;
-      final caseHeight = math.min(rowHeight - 10, (cell - 8) * 1.25);
+      final compact = s.puzzle.size >= 5;
+      final horizontalInset = compact ? 2.5 : 4.0;
+      final caseHeight = math.min(
+        rowHeight - (compact ? 6 : 10),
+        (cell - horizontalInset * 2) * (compact ? 1.34 : 1.25),
+      );
       var rect = Rect.fromLTWH(
-        4 + p.column * cell + 4,
+        4 + p.column * cell + horizontalInset,
         4 + p.row * rowHeight + (rowHeight - caseHeight) / 2,
-        cell - 8,
+        cell - horizontalInset * 2,
         caseHeight,
       );
       final clear = s.puzzle.canRemove(p.id, s.state.removed);
@@ -296,6 +329,10 @@ class _Yard extends Component {
         isPressed ? rect.shift(const Offset(0, 3)).deflate(1) : rect,
         clear: clear,
         pressed: isPressed,
+        focused:
+            s.state.delivered < s.puzzle.orders.length &&
+            p.destination == s.puzzle.orders[s.state.delivered],
+        compact: compact,
       );
     }
     canvas.restore();
@@ -344,6 +381,12 @@ class _Yard extends Component {
         ..color = DispatchTheme.machinery
         ..strokeWidth = width + 2,
     );
+    canvas.drawPath(
+      path,
+      paint
+        ..color = DispatchTheme.gold.withValues(alpha: .92)
+        ..strokeWidth = 2.2,
+    );
     final metric = path.computeMetrics().first;
     final shift = board.travelling && !board.reducedMotion
         ? (_time * 36) % 8
@@ -361,13 +404,41 @@ class _Yard extends Component {
 
   void _airport(Canvas canvas, DispatchSceneLayout l) {
     final paint = Paint();
-    canvas.drawRect(Offset.zero & l.size, paint..color = DispatchTheme.apron);
-    // Sparse painted dots keep the apron playful without competing with play.
-    for (double x = 18; x < l.size.width; x += 36) {
-      canvas.drawCircle(
-        Offset(x, l.yard.center.dy),
-        2,
-        paint..color = DispatchTheme.paper.withValues(alpha: .65),
+    paint.shader = ui.Gradient.linear(Offset.zero, Offset(0, l.size.height), [
+      const Color(0xfffff4dc),
+      DispatchTheme.apron,
+    ]);
+    canvas.drawRect(Offset.zero & l.size, paint);
+    paint.shader = null;
+
+    // Painted apron lanes and corner markings make the whole viewport one toy
+    // airport while remaining safely behind interactive content.
+    canvas.drawLine(
+      Offset(l.size.width / 2, 0),
+      Offset(l.size.width / 2, l.size.height),
+      paint
+        ..color = DispatchTheme.paper.withValues(alpha: .72)
+        ..strokeWidth = 22,
+    );
+    for (double y = 18; y < l.size.height; y += 36) {
+      canvas.drawLine(
+        Offset(l.size.width / 2, y),
+        Offset(l.size.width / 2, math.min(y + 13, l.size.height)),
+        paint
+          ..color = DispatchTheme.gold.withValues(alpha: .42)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    for (final side in [1.0, -1.0]) {
+      final x = side > 0 ? l.size.width - 11 : 11.0;
+      canvas.drawLine(
+        Offset(x, l.yard.top - 8),
+        Offset(x, l.yard.bottom + 8),
+        paint
+          ..color = DispatchTheme.accent.withValues(alpha: .32)
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round,
       );
     }
     final b = l.belt;
@@ -418,9 +489,53 @@ class _Yard extends Component {
     final next = delivered < orders.length ? orders[delivered] : null;
     for (final d in Destination.values) {
       final gate = l.gate(d.index);
-      // Aircraft cargo doors meet the upper edge of the same conveyor.
+      final focus = next == d;
+      final pulse = board.reducedMotion ? 0.0 : (math.sin(_time * 4) + 1) / 2;
+      final hangar = RRect.fromRectAndCorners(
+        Rect.fromCenter(
+          center: gate + const Offset(0, -11),
+          width: 58,
+          height: 43,
+        ),
+        topLeft: const Radius.circular(22),
+        topRight: const Radius.circular(22),
+        bottomLeft: const Radius.circular(8),
+        bottomRight: const Radius.circular(8),
+      );
+      canvas.drawRRect(
+        hangar.shift(const Offset(2, 3)),
+        paint..color = const Color(0x38243747),
+      );
+      canvas.drawRRect(
+        hangar,
+        paint
+          ..color = Color.lerp(
+            DispatchTheme.paper,
+            DispatchTheme.parcel(d),
+            .18,
+          )!,
+      );
+      canvas.drawRRect(
+        hangar,
+        paint
+          ..color = focus
+              ? DispatchTheme.gold.withValues(alpha: .82 + pulse * .18)
+              : DispatchTheme.ink.withValues(alpha: .78)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = focus ? 3.5 : 2,
+      );
+      paint.style = PaintingStyle.fill;
+
+      // Aircraft cargo doors meet the upper edge of the same conveyor. A
+      // cleared shift releases the three toy aircraft before the result card.
+      final takeoffT = ((_takeoffAge - d.index * .10) / .78).clamp(0.0, 1.0);
+      final departure = takeoffT == 0
+          ? 0.0
+          : 1 - math.pow(1 - takeoffT, 3).toDouble();
       canvas.save();
-      canvas.translate(gate.dx, gate.dy - 12);
+      canvas.translate(gate.dx, gate.dy - 12 - departure * 72);
+      final liftScale = 1 + departure * .08;
+      canvas.scale(liftScale, liftScale);
       final plane = Path()
         ..moveTo(0, -31)
         ..quadraticBezierTo(6, -28, 6, -12)
@@ -462,6 +577,17 @@ class _Yard extends Component {
       );
       _text(canvas, d.label, const Offset(0, -1), 16);
       canvas.restore();
+      if (focus && board.session.status == DispatchStatus.playing) {
+        canvas.drawCircle(
+          gate,
+          20 + pulse * 3,
+          paint
+            ..color = DispatchTheme.gold.withValues(alpha: .42 - pulse * .10)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 4,
+        );
+        paint.style = PaintingStyle.fill;
+      }
       if (_arrived == d) {
         canvas.drawCircle(
           gate,
@@ -496,6 +622,26 @@ class _Yard extends Component {
       );
       paint.style = PaintingStyle.fill;
       _text(canvas, '${i + 1}', l.pocket(i), 11);
+    }
+    if (!board.reducedMotion &&
+        board.session.lastDeliveryCount > 1 &&
+        _eventAge < .9) {
+      final strength = (1 - _eventAge / .9).clamp(0.0, 1.0);
+      for (var i = 0; i < 12; i++) {
+        final angle = i * math.pi * 2 / 12 + .35;
+        final distance = 22 + (1 - strength) * (24 + i % 3 * 6);
+        final center = Offset(
+          l.size.width / 2 + math.cos(angle) * distance,
+          l.belt.top + math.sin(angle) * distance * .48,
+        );
+        canvas.drawCircle(
+          center,
+          1.8 + (i % 2) * 1.2,
+          paint
+            ..color = (i.isEven ? DispatchTheme.gold : DispatchTheme.paper)
+                .withValues(alpha: strength),
+        );
+      }
     }
   }
 
@@ -649,13 +795,15 @@ class _Yard extends Component {
     Rect rect, {
     required bool clear,
     bool pressed = false,
+    bool focused = false,
+    bool compact = false,
   }) {
     final color = DispatchTheme.parcel(p.destination), paint = Paint();
     final body = Rect.fromLTWH(
-      rect.left + rect.width * .08,
-      rect.top + rect.height * .13,
-      rect.width * .84,
-      rect.height * .72,
+      rect.left + rect.width * (compact ? .035 : .07),
+      rect.top + rect.height * (compact ? .11 : .13),
+      rect.width * (compact ? .93 : .86),
+      rect.height * (compact ? .76 : .72),
     );
     final radius = Radius.circular(rect.width * .17);
     final front = RRect.fromRectAndRadius(body, radius);
@@ -673,6 +821,20 @@ class _Yard extends Component {
       front.shift(Offset(0, pressed ? 2 : 6)),
       paint..color = const Color(0x55201817),
     );
+    if (focused) {
+      final pulse = board.reducedMotion ? .5 : (math.sin(_time * 4) + 1) / 2;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          body.inflate(2.5 + pulse * 1.5),
+          Radius.circular(rect.width * .21),
+        ),
+        paint
+          ..color = DispatchTheme.gold.withValues(alpha: .78 - pulse * .16)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = compact ? 2.4 : 3.2,
+      );
+      paint.style = PaintingStyle.fill;
+    }
     canvas.drawRRect(
       handle,
       paint
@@ -706,15 +868,17 @@ class _Yard extends Component {
       body.height,
     );
     canvas.drawRect(strap, paint..color = const Color(0x55fff1c5));
-    for (var i = 1; i <= 2; i++) {
-      final x = body.left + body.width * (i == 1 ? .19 : .81);
-      canvas.drawLine(
-        Offset(x, body.top + body.height * .15),
-        Offset(x, body.bottom - body.height * .15),
-        paint
-          ..color = const Color(0x2f203b50)
-          ..strokeWidth = math.max(1, rect.width * .018),
-      );
+    if (!compact) {
+      for (var i = 1; i <= 2; i++) {
+        final x = body.left + body.width * (i == 1 ? .19 : .81);
+        canvas.drawLine(
+          Offset(x, body.top + body.height * .15),
+          Offset(x, body.bottom - body.height * .15),
+          paint
+            ..color = const Color(0x2f203b50)
+            ..strokeWidth = math.max(1, rect.width * .018),
+        );
+      }
     }
     final arrowCenter = Offset(
       body.left + body.width * .58,
@@ -722,12 +886,12 @@ class _Yard extends Component {
     );
     canvas.drawCircle(
       arrowCenter,
-      rect.width * .18,
+      rect.width * (compact ? .205 : .18),
       paint..color = const Color(0xbffff8e9),
     );
     canvas.drawCircle(
       arrowCenter,
-      rect.width * .18,
+      rect.width * (compact ? .205 : .18),
       paint
         ..color = const Color(0x55203b50)
         ..style = PaintingStyle.stroke
@@ -742,7 +906,8 @@ class _Yard extends Component {
       Direction.left => math.pi,
       Direction.right => 0,
     });
-    final length = rect.width * .25, thick = rect.width * .07;
+    final length = rect.width * (compact ? .29 : .25);
+    final thick = rect.width * (compact ? .08 : .07);
     final arrow = Path()
       ..moveTo(-length * .48, -thick * .5)
       ..lineTo(length * .05, -thick * .5)
@@ -757,8 +922,8 @@ class _Yard extends Component {
     final tag = Rect.fromLTWH(
       body.left + body.width * .05,
       body.top + body.height * .42,
-      body.width * .27,
-      body.height * .38,
+      body.width * (compact ? .29 : .27),
+      body.height * (compact ? .42 : .38),
     );
     canvas.drawLine(
       Offset(body.left + body.width * .2, body.top + body.height * .28),
@@ -779,7 +944,12 @@ class _Yard extends Component {
         ..strokeWidth = 1,
     );
     paint.style = PaintingStyle.fill;
-    _text(canvas, p.destination.label, tag.center, rect.width * .2);
+    _text(
+      canvas,
+      p.destination.label,
+      tag.center,
+      rect.width * (compact ? .23 : .2),
+    );
     canvas.restore();
     for (final x in [
       body.left + body.width * .2,
