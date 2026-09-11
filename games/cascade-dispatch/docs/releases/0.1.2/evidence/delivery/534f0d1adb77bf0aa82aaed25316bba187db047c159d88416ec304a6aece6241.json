@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "kind": "closed-test-delivery-readback",
+  "game": "cascade-dispatch",
+  "observedAt": "2026-09-11T19:23:13Z",
+  "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+  "candidate": {
+    "artifactSha256": "384cebddb820732f1f70e2c4beba238e36034e53009224afbac931ef9d9bc09b",
+    "gitCommit": "64cf0d445b472d898824a71105a7a7966aeb9cdd",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "cb1009e402bd70aaa08d091900b5e173470b03f20ae595903acff80c6aea7676",
+    "runtimeEvidence": ".gf/evidence/cascade-dispatch/runtime-16k/384cebddb820732f1f70e2c4beba238e36034e53009224afbac931ef9d9bc09b/cb1009e402bd70aaa08d091900b5e173470b03f20ae595903acff80c6aea7676",
+    "runtimeReceiptSha256": "42cf09bacf476b0fc9cea270f404528bc5831426eef6613cfe6393a68f261d5a",
+    "runtimeScenarioSha256": "46210b3d89aa999d9d968701e3f6bad0c227fc07f345827939b4cca286889a68",
+    "sourceSha256": "fdb7f7ea3e3585a08cc4aa72f5b2c195a0a862d679b2b534536db5ebe152377a"
+  },
+  "versionName": "0.1.2",
+  "versionCode": 3,
+  "play": {
+    "package": "com.polarthread.cascade_dispatch",
+    "tracks": [
+      {
+        "track": "production"
+      },
+      {
+        "track": "beta"
+      },
+      {
+        "track": "alpha",
+        "releases": [
+          {
+            "name": "0.1.2 (3)",
+            "versionCodes": [
+              "3"
+            ],
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "track": "internal"
+      }
+    ],
+    "bundles": [
+      {
+        "versionCode": 1,
+        "sha1": "2d411b9a2099792beda63d8c326282421f9f762a",
+        "sha256": "07325a1069cc05312de3d91626633ef33c539747c594685a753926a5be2a1987"
+      },
+      {
+        "versionCode": 2,
+        "sha1": "211379117664ae6ec2d851a2d6d36e38e2fb4364",
+        "sha256": "b629f73766e68c7ab4a2f4794c44b251eb7a891dd587ce12220b61251c241319"
+      },
+      {
+        "versionCode": 3,
+        "sha1": "a82b0f5f1c78403da9af2a775b5cde88aafcce61",
+        "sha256": "384cebddb820732f1f70e2c4beba238e36034e53009224afbac931ef9d9bc09b"
+      }
+    ]
+  },
+  "testers": {
+    "package": "com.polarthread.cascade_dispatch",
+    "track": "alpha",
+    "googleGroups": [
+      "polar-thread-qa@googlegroups.com"
+    ],
+    "temporaryEditDeleted": true
+  }
+}
