@@ -22,7 +22,7 @@ Use only the smallest relevant set:
 - Enemy or NPC decisions: `game-ai`.
 - Input abstraction, touch behavior, buffering, or control accessibility: `input-systems`.
 - Mix, adaptive music, or repeated-SFX design: `audio-design`.
-- Tactile presentation after the mechanic works: `maximizing-game-feel`.
+- Tactile response and event feedback, planned with the mechanic and implemented in the first slice: `maximizing-game-feel`.
 - Cross-cutting pre-freeze design-to-code coverage: `auditing-gameplay-implementation-coverage`.
 - Menus, tutorials, HUD, settings, responsive UI, and visual product direction: `product-design` and its routed workers.
 
@@ -31,6 +31,13 @@ Do not invoke both mechanic-design workers by default. Choose from the dominant 
 ## New-Game Selection
 
 Before implementation, establish the target player, session context, intended emotion, and the mastery or discovery promise. Generate only enough mechanically distinct candidates to resolve the material design tradeoffs. Three to ten is a useful range for an open brief; one viable candidate is enough when the owner explicitly asks to test the first suggestion. Give candidate generation to the selected mechanic worker and rank its survivors here instead of running a second independent generation pass.
+
+For Games Factory, read `docs/development/mobile-experience-quality.md` for
+creation and broad experience work. Evaluate what the player sees and physically
+does alongside the abstract rule conflict. The minimal-rules worker proves
+strategic structure; it does not select a production art style or justify
+removing tactile expression. Compare touch interactions when unspecified and
+carry the selected visual target and feedback contract into the core decision.
 
 Reject a candidate before ranking when:
 
@@ -45,14 +52,21 @@ Rank survivors with this default rubric, adapting weights only when the brief ma
 
 | Criterion | Weight |
 | --- | ---: |
-| Meaningful decisions and mechanical depth | 22% |
-| Repeatability and decision-relevant variation | 17% |
-| Challenge, learning, and mastery ceiling | 16% |
-| Target-player appeal and return-frequency hypothesis | 15% |
-| Resistance to dominant low-skill policies | 12% |
+| Meaningful decisions and mechanical depth | 18% |
+| Repeatability and decision-relevant variation | 14% |
+| Challenge, learning, and mastery ceiling | 10% |
+| Visual attraction and distinctive world/objects | 15% |
+| Tactile interaction and action/reward feedback | 15% |
+| Target-player appeal and return-frequency hypothesis | 8% |
+| Resistance to dominant low-skill policies | 7% |
 | Commercial fit and natural monetization boundaries | 8% |
-| Goal and control clarity | 5% |
-| Implementation, content, and maintenance risk | 5% |
+| Goal and control clarity | 3% |
+| Implementation, content, and maintenance risk | 2% |
+
+These weights allocate design attention, not predicted retention. A candidate
+with no credible visual/touch hook needs revision regardless of its total score.
+Explain concrete art, movement, and interaction choices; "polish later" is not
+evidence for those rows. Respect an explicit restrained or tap-only brief.
 
 Present up to three survivors with the reason each survived, why the target player might voluntarily continue, the revenue or learning hypothesis, material risks, and one recommendation. If no credible revenue mechanism fits without harming the loop, classify the concept explicitly as a learning experiment. Stop at the repository's core-mechanic `HUMAN_DECISION` gate before game-specific implementation.
 
@@ -68,6 +82,8 @@ After approval, make the design implementable without silently redesigning it. R
 - every claimed source of replay variation and the decision it changes;
 - implementation invariants, tunable values, deterministic seeds, and telemetry needs;
 - onboarding assumptions and player-facing feedback requirements;
+- rendered visual target, physical gesture-to-world mapping, and the first
+  action/reward feedback sequence, with comfortable and accessible alternatives;
 - explicit exclusions and unresolved product decisions.
 
 Use existing artifacts instead of creating a large standalone GDD. Keep rule logic separate from rendering, clocks, and randomness as required by the repository architecture.
@@ -93,7 +109,7 @@ Before freezing a candidate, use `auditing-gameplay-implementation-coverage` onl
 
 - Preserve an approved mechanic and accepted visual baseline unless feedback authorizes a PIVOT.
 - Treat "addictive" as voluntary replay driven by mastery, agency, discovery, variation, and fast meaningful retry; do not introduce manipulative retention or monetization patterns.
-- Do not let visual polish mask an unproven core loop. Apply game feel after the mechanic and its feedback are readable.
+- Prove strategic structure independently and prove visual/tactile execution in the playable slice. Neither substitutes for the other; plan both together and keep effects readable.
 - Do not widen package, SDK, data, permissions, monetization, audience, market, or release scope.
 - Do not duplicate repository release instructions or create new human gates.
 

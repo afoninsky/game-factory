@@ -10,6 +10,12 @@ Advance one game from its durable state to the user's outcome. This is the
 ordinary entrypoint; its state-led routing keeps agents from replaying finished
 work or turning delivery into another design cycle.
 
+For creation and broad experience work, carry the repository's colorful,
+tactile mobile quality mandate into the goal even if the prompt omits design
+detail. Read `docs/development/mobile-experience-quality.md` with the development
+worker. A working build proves execution, not experience quality. Keep narrow
+fixes and unchanged approved transport scoped to their existing contracts.
+
 Read repository instructions, then resolve the game. For an existing game, use
 its slug. For a new unnamed concept, derive a neutral working slug from the
 seed; this locates work and does not decide the public name. Ask only when the
