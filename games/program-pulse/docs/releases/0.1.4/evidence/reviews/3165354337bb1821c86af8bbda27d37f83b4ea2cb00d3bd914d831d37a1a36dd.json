@@ -1,0 +1,185 @@
+{
+  "reviewedOn": "2026-09-10",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/arcane_deploy",
+    "role": "independent_agent_reviewer",
+    "independence": "Independent of Program Pulse implementation and its current qualification executor. Verified exact retained cosmetic source and evidence hashes; reuses the earlier independent review and historical test/runtime observations. No new device, browser, player, signing, or Play observations."
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The current gameplay, tests, packaged assets, Android/web runtime source, shared framework and dependency lock match independently reviewed cosmetic commit 084fc13 exactly. Its preserved rules, generation, scoring, modes, cadence and input conclusions remain applicable; current successor bookkeeping is inspected separately."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Reuse the unchanged-source independent lifecycle assessment and its checksum-verified historical 74-test log: background pause, explicit resume, Step without automatic movement, pause/result/retry callbacks. No new Android lifecycle or cold-launch observation is claimed; signed-AAB runtime qualification remains separate."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Reuse the independent semantic/layout assessment of this exact cosmetic source: semantic score values and modal blocking preserved, compact/landscape controls and enlarged-text result behavior covered by retained evidence. Historical seeded leaderboard values are layout fixtures. Actual screen-reader use and long earned six-digit live HUD values remain unobserved."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "No product-source delta follows the independent cosmetic assessment, which found complete final food/canvas rendering, real controls, and no new placeholders. All 16 final capture hashes and runtime observation metadata match their recorded evidence; this review does not claim newly captured or newly viewed screens."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Exact source comparison preserves game manifest, production dependencies, Android permissions, local platform adapters, packaged assets, audio/haptics and storage. The only root pubspec delta since the reviewed revision adds another game to the workspace. Successor version/release paperwork does not authorize new SDK/data/package/audience or Play scope."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "The independently assessed fallback paths are unchanged: constrained menus/results scroll, semantic scores retain full values, and optional local platform facilities remain guarded. No new adapter branch exists. Unavailable storage/audio injection and fresh physical Android cold launch were not repeated and remain outside this review's new observations."
+    }
+  ],
+  "claims": [
+    {
+      "id": "unchanged-cosmetic-product",
+      "dimension": "spec",
+      "promise": "The requested catalogue successor preserves the independently reviewed latest cosmetic game and deterministic rules.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/source-parity.json",
+          "detail": "Current reviewer compares exact Git blobs and current file hashes with the retained cosmetic revision; release version and bookkeeping are identified separately."
+        },
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+          "detail": "Reuse the original independent review's spec and presentation conclusions for the identical production source."
+        }
+      ]
+    },
+    {
+      "id": "retained-lifecycle-behavior",
+      "dimension": "lifecycle",
+      "promise": "Pause/resume, Step timing, result and retry keep the previously verified behavior.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+          "detail": "Retained independent lifecycle claim explicitly distinguishes tested callbacks from unobserved physical Android lifecycle."
+        },
+        {
+          "method": "integration-test",
+          "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/retained-cosmetic-tests.log",
+          "detail": "Historical checksum-verified Kubernetes log ends with 74 tests passed, including background freeze and Step pause/resume; no rerun claimed."
+        }
+      ]
+    },
+    {
+      "id": "retained-semantic-layout",
+      "dimension": "accessibility",
+      "promise": "The current identical cosmetic source retains semantic values, modal blocking and constrained-layout behavior.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "method": "accessibility-inspection",
+          "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+          "detail": "Reuse the original independent inspection; its screen-reader and long earned-score limitations remain explicit."
+        },
+        {
+          "method": "runtime-observation",
+          "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/runtime-observations.json",
+          "detail": "Historical parent-produced runtime metadata, hash verified now, records 16 final compact/landscape captures and zero recorded errors."
+        }
+      ]
+    },
+    {
+      "id": "retained-complete-product-surface",
+      "dimension": "placeholders",
+      "promise": "The requested source retains the complete product controls and assets assessed in the final cosmetic review.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+          "detail": "Reuse the independently reviewed final-only capture conclusions; excluded interim captures remain excluded."
+        },
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/source-parity.json",
+          "detail": "No production or asset delta can introduce a new placeholder after the reviewed source."
+        }
+      ]
+    },
+    {
+      "id": "preserved-local-capability-boundary",
+      "dimension": "capabilities",
+      "promise": "Version allocation and factory-tool changes preserve the existing local-only package and capability boundary.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/source-parity.json",
+          "detail": "Records unchanged Android/runtime/dependency bytes and enumerates the permitted workspace/version/release metadata differences."
+        }
+      ]
+    },
+    {
+      "id": "retained-optional-platform-fallbacks",
+      "dimension": "fallbacks",
+      "promise": "The reviewed fallback behavior remains unchanged without claiming new device or failure-injection observations.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+          "detail": "Retain the original fallback review, its constrained-layout proof, and its explicit unavailable-storage/audio and cold-launch limitations."
+        },
+        {
+          "method": "source-inspection",
+          "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/source-parity.json",
+          "detail": "Platform adapter, deterministic runtime and test source remain byte-identical to that review."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/source-parity.json",
+      "sha256": "5c39514aa2fa3061015d45c94ad20bcbc842e71d9299a46640c942915a603b03"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+      "sha256": "db7d03647473d4f305e8a1e496880ea62f95a22260d4680b1e050a8894229ec8"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/runtime-observations.json",
+      "sha256": "973fa6347e8097c57eace91defc6b2ce34b5c6a9e117292c2770d5aa330143b1"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/retained-cosmetic-tests.log",
+      "sha256": "c6106f2c4c1102b4a89560a221ae91d34321449492de06aaa3d8a7c6d29e15df"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/qualification-composite.json",
+      "sha256": "7687ee255e2868e805d259cf02703f41daac50670e75cc26020955dd0c7638bd"
+    }
+  ],
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.4",
+  "versionCode": 5,
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "037849faf56e1bf29c2c39a24e740c6692dbfd70",
+      "gitTree": "eb752f1db82ca98bf37af1841d75360dc27ed15a",
+      "sourceSha256": "66422a7578e653f1583ef78ba4503366e10993a02ab96627113c0bed40be9db5"
+    },
+    "artifact": null
+  }
+}

@@ -58,19 +58,29 @@ board reserves the system inset and HUD area above its destination tables.
 Targets show full-color dishes, stack shared orders, and mark delivery with a
 check. Pause and result overlays hide the obscured board from accessibility.
 
-The cosmetic review revision uses quiet warm tiles, enamel turntables with
-directional arrows, and consistent intact/cracked plate marks. Home keeps its
-three equal-sized buttons with Play emphasized; submenu headings clear the
-awning. Pause and results share cream panels, with the final score emphasized
-above the existing local leaderboard. Score displays fit constrained widths
-while preserving their complete semantic labels. Rules, timing, input geometry,
-food identities, audio, and platform behavior are unchanged.
+The tactile diner revision treats the full screen as one dimensional industrial
+service machine: thick distressed teal housings, recessed channels, raised
+tomato-red and mustard-gold belt pads, painted cream direction arrows,
+chrome-fastened circular turntables, oversized plated dishes, cast shadows,
+shift lamps, and a receipt-style result. Dishes sit in the route mechanism
+instead of floating above it. Home keeps its three equal-sized buttons with Play
+emphasized. Animated mode cards explain `Arcade — timed` and `Step — relaxed`,
+while a compact in-world coach teaches the first service without leaving the
+board.
+
+The route pool now contains eight named, solver-certified layouts spanning the
+tutorial and Easy, Medium, and Hard shifts. Turntables use a larger 96-by-96
+logical touch surface with press, rotation overshoot, route glow, sparks, belt
+surge, sound, and capability-dependent haptic feedback. Delivery adds a visible
+table burst and steam payoff. Results retain the local leaderboard while adding
+a truthful New Best state and at most one earned run achievement. Deterministic
+rules, timing, food identities, scoring contracts, audio sources, persistence,
+and platform behavior remain unchanged.
 
 The original music uses aligned sixteen-second 120 BPM stems with soft chord
 and brush textures. Each decoded mono stem is 705,600 bytes. Music continues
 across kitchen clears; settings and lifecycle still control it independently
-of effects. The store, Android, and web launcher icon uses one large pizza from
-the game's food vocabulary on the established warm tiled kitchen background.
+of effects.
 
 ## Commands
 
@@ -91,4 +101,7 @@ game-audio channel; web packages the same files as Flutter assets and plays
 them through browser media elements after a valid user gesture. Browser
 autoplay policy may defer the music start until that gesture, but web retains
 the same music, sound, settings, pause/resume, variation, and ducking semantics.
-Haptics remain capability-dependent on both platforms.
+Haptics remain capability-dependent on both platforms. The store, Android, and
+web launcher icon is byte-identical and depicts the real routing promise: an
+incoming burger on the highlighted route to its matching burger table, with a
+dim sushi-table alternative.

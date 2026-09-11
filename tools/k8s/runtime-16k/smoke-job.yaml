@@ -56,7 +56,7 @@ spec:
           resources:
             requests:
               cpu: "2"
-              memory: 3Gi
+              memory: 2304Mi
               devices.kubevirt.io/kvm: "1"
             limits:
               cpu: "8"

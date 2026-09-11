@@ -1,0 +1,266 @@
+{
+  "$schema": "../../../../../../../schemas/closed-test-update-review.schema.json",
+  "binding": {
+    "baselineSha256": "3165cf89fe024128cfc374c2d1c072a7cfb0522fe4a44f0a18721feb743041d7",
+    "changedFiles": [
+      {
+        "afterSha256": "e332c94da07027008284afb2b58121da20402dddad3b92655b4f9d15c0b136e8",
+        "beforeSha256": "61ba181abd37586f065cec652d8baa8b71e30e8c0c5f173c54b41140adec4e51",
+        "path": "games/program-pulse/README.md"
+      },
+      {
+        "afterSha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc",
+        "beforeSha256": "08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc",
+        "path": "games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png"
+      },
+      {
+        "afterSha256": "788c91a10efefd378be64ff2d65d5505559d186b62a6b0514811e8b31fc5c2f2",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/design/arcade-tester-review-2026-09-07.md"
+      },
+      {
+        "afterSha256": "07ccb61b50c26e8fdc9d2d65ba4943ebaa36c0216d36073d601b572f1ebf154a",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/design/queue-transition-bug-2026-09-07.md"
+      },
+      {
+        "afterSha256": "c68ec9fee42aab4ef3c9f962c01be5794733e6a7d2954d2f4663a5b45321b9f8",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/arcade-feed-source.png"
+      },
+      {
+        "afterSha256": "dba9872740378c8a7b467f1066cc0355b5c5619f63ce8569db2a2b05702b9c04",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/arcade-feed-top.png"
+      },
+      {
+        "afterSha256": "1af336182062aa11bfbf3e82c62272d027ae5705481df9c0b73152e2ca9284e4",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/arcade-first-movement.png"
+      },
+      {
+        "afterSha256": "9dd985972c9e967d84181c3e1450801b7601e9dcbe274ac636e3313cae826abe",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/coverage-audit.md"
+      },
+      {
+        "afterSha256": "5837bcafcdb68e0866e02cb04067484942b5c7c61f4c768c12e3bb6b9af1494c",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/launcher-icon-48.png"
+      },
+      {
+        "afterSha256": "0208dc8a59e8a9673bea1dda0fad2b47404d618ee48fd0b4cf037b548ae8111e",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/product-source-6159e95be881042eca2c40f67fcac27c4c7d1947469504ebb8db4db71846387d.json"
+      },
+      {
+        "afterSha256": "d8262522290ba056115da615f5099bdb4326f94614cff597072904a4dc26a7f5",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/product-source-8e8feed725c3082411e66d185708388b4393b236852ba950c3c7bd0c1f7a6d2a.json"
+      },
+      {
+        "afterSha256": "2f4232f53c7f8a79df980215b5296469a49705adb1f99ac5ce096b5e3f49d4f7",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/product-source-f263f383b8dbdf07225dcf573cb3c2c07db3a932819ecb3b6c10995bc9a2e9e3.json"
+      },
+      {
+        "afterSha256": "8f491eaddaf2c06ef0e481ec120c3563a3c3fe921ca429bc9d01293221e81499",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/targeted-verification.md"
+      },
+      {
+        "afterSha256": "375c04638f5772e39bac1fa6da0a7fa23f6a7fc6317ea8dd7e4cf205f820163e",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-208585f47324a6b6/verification-375c04638f5772e39bac1fa6da0a7fa23f6a7fc6317ea8dd7e4cf205f820163e.json"
+      },
+      {
+        "afterSha256": "0c2b4395845c3e37061efd6c2a929ed7ff2e27aeb36491abe919fa45575708a4",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-2f5b183ab07cf3ab/product-source-4a66ba59620295339b2ba46f3791c4b6e8cb2df4157993703a7e3dbfb766f87d.json"
+      },
+      {
+        "afterSha256": "e9ac9dfa080485b017a3ad989deafa54ce3d93983f78dc07ed6658d9941b0f56",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-2f5b183ab07cf3ab/targeted-verification.md"
+      },
+      {
+        "afterSha256": "196eb04a82bf8dccdf8b62212bca933fc39aac9b1c2ba73f0e70283f2cdb9e89",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-2f5b183ab07cf3ab/verification-196eb04a82bf8dccdf8b62212bca933fc39aac9b1c2ba73f0e70283f2cdb9e89.json"
+      },
+      {
+        "afterSha256": "5b0369cf53072385b8c15a1fd2ca1cbf647e03ce2d5d06a5f9691c9ed934969a",
+        "beforeSha256": null,
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-2f5b183ab07cf3ab/verification-5b0369cf53072385b8c15a1fd2ca1cbf647e03ce2d5d06a5f9691c9ed934969a.json"
+      },
+      {
+        "afterSha256": "e0dfe17dc8af6c0af06e7365c27cad1def8572e45883547c76d59976270b0a9a",
+        "beforeSha256": "7214ba8df44d9d1312e39bb28227ec1fa128a0e5e0964249adc25539abe0e2b6",
+        "path": "games/program-pulse/lib/game/one_flip_ahead_cadence.dart"
+      },
+      {
+        "afterSha256": "61f4b1d88a5d014d2c42975a57e920cf43e9201d05d5e06690ab86f263905a8a",
+        "beforeSha256": "32688d428f18f5ca39f8991a801d40689c64167e8cbe02f30dcfdf13dbf85654",
+        "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart"
+      },
+      {
+        "afterSha256": "10990a9c39f51d735e428ce062b5fde5bdbdc10448d383fb4abca893bfd08bb8",
+        "beforeSha256": "bee4115c2b8ec0f9369b9028e61c4d23452a512745d6279a415d56621b7df387",
+        "path": "games/program-pulse/lib/game/one_flip_ahead_session.dart"
+      },
+      {
+        "afterSha256": "79a127d79a22a2139be72b415d5707ff11561e7c9d9f92a26f6e1125667d7ce8",
+        "beforeSha256": "c97f7e27d2b4a160ee0d903a3ad9365f3329da2596d64ae0a492594c86bc72f8",
+        "path": "games/program-pulse/lib/ui/kitchen_food.dart"
+      },
+      {
+        "afterSha256": "e209f6efec67c3d62c721b7295afceb65b3274a19c2b83eb116c788fbcee37da",
+        "beforeSha256": "4458ce6bb7872911bdcee69fe774de7dc236ffc2e6a959fffd331b33b1634347",
+        "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart"
+      },
+      {
+        "afterSha256": "1dd34c5f3d3ab086aad434ceb5b0b2dccd377048deee1e90994ffe4099e1c3c4",
+        "beforeSha256": null,
+        "path": "games/program-pulse/publishing/play/content-rating/questionnaires/1dd34c5f3d3ab086aad434ceb5b0b2dccd377048deee1e90994ffe4099e1c3c4.json"
+      },
+      {
+        "afterSha256": "3e6df0656c7050623a23b836654157e13e0d245cdac77ec4d64a2dfe0691927b",
+        "beforeSha256": null,
+        "path": "games/program-pulse/publishing/play/content-rating/questionnaires/3e6df0656c7050623a23b836654157e13e0d245cdac77ec4d64a2dfe0691927b.json"
+      },
+      {
+        "afterSha256": "4fc57b79cd9b0fce8f895026a8669dad4130e079570ddba99630d584216b175a",
+        "beforeSha256": "1abc271936c2db07318f393ff424247fd7aea103c7cb74cdbe550b0d1e5e4caa",
+        "path": "games/program-pulse/publishing/play/data-safety-declaration.json"
+      },
+      {
+        "afterSha256": "8514e433636f19019317af23a491579f41bd60daeaa7ab0caed40fb7f5b6873d",
+        "beforeSha256": "483df095a246f58490652157d3c30c3b9f5065bb894876057625acd3831c7a2a",
+        "path": "games/program-pulse/publishing/play/store.json"
+      },
+      {
+        "afterSha256": "0efbc31b52199b1a93f7ea0fa2bcfa0244082b9d7cc2a475db510bc83d0a3aab",
+        "beforeSha256": "9428c5518645e931dd95f76a7a284cf8a2274475bbb37cc40358ecfef7e4c85d",
+        "path": "games/program-pulse/pubspec.yaml"
+      },
+      {
+        "afterSha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc",
+        "beforeSha256": "08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc",
+        "path": "games/program-pulse/store-assets/icon.png"
+      },
+      {
+        "afterSha256": "de65eb2a3f2beeca275da0bde7da148fd4713280fca7dc43f95c072cf39815b6",
+        "beforeSha256": "762a1ceed6263e88f5969f0429f6678dccf0af1046ef087e7605ef7d6849369f",
+        "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart"
+      },
+      {
+        "afterSha256": "0fb2d838751f1df3dc14a4b691d45a5d0dac2e0af5c892a73290e8cb7eec63ed",
+        "beforeSha256": "d652a3ef4dbe348db967002cccb5b13a3141894e842c530bca258da629d1e28a",
+        "path": "games/program-pulse/test/main_test.dart"
+      },
+      {
+        "afterSha256": "6a85370c9d5ceae1d2ef7509b8b82b4e514b1a8b608cda7b88b79d10cbf86008",
+        "beforeSha256": "ec465aec091e94a38e7fa1ee2c84464a09eb5860f6ec41cc77fa004441356cd3",
+        "path": "games/program-pulse/test/ui/kitchen_food_test.dart"
+      },
+      {
+        "afterSha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc",
+        "beforeSha256": "08e5bc3c9305984855726e0057f092699021d13a0e69aacd21521d46e579a8cc",
+        "path": "games/program-pulse/web/icon.png"
+      },
+      {
+        "afterSha256": "448ef5ddf273dcc8b6d52044696da5e0e68af0137ac8dd9faf236866da40a34c",
+        "beforeSha256": "0789ddb91c1d5c0865e62e4d3bf05efce9a1393a1742d6fa37c94e7d655afb1e",
+        "path": "pubspec.yaml"
+      }
+    ],
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "currentSource": {
+      "gitCommit": "cdccb10cbc42c6b607359f475fa05e6600c7db63",
+      "gitTree": "378527ffac6ca75784842882fa99eee4ece5ae88",
+      "sourceSha256": "5ade789ec9594637e33f3cdf1380964bcc25ed818f044f7fb874d19f8a91bc3a"
+    }
+  },
+  "changeClass": "minor-mechanic",
+  "checks": [
+    {
+      "detail": "The bounded Arcade progression and queued-dish changes preserve the deterministic one-flip kitchen-routing promise and keep Step behavior distinct. Version-bound Play declarations reflect the unchanged product identity and capability contract.",
+      "id": "scope_preserves_core_promise",
+      "result": "PASS"
+    },
+    {
+      "detail": "Retained targeted regressions cover queued-dish continuity across movement and return boundaries, including preservation of later queued dish position and order.",
+      "id": "targeted_regression",
+      "result": "PASS"
+    },
+    {
+      "detail": "Retained evidence covers pause and resume, failure recovery, game-over and restart, and Step mode remaining explicitly one-move-at-a-time without automatic advancement.",
+      "id": "lifecycle",
+      "result": "PASS"
+    },
+    {
+      "detail": "Semantic labels, geometry and text redundancy, safe insets, compact and short layouts, and mode-specific controls remain addressed by the accepted implementation and retained review evidence.",
+      "id": "accessibility",
+      "result": "PASS"
+    },
+    {
+      "detail": "Package identity, local-only no-SDK posture, manifest permissions, direct dependencies, commercial model, audience, ads, and data scope are unchanged.",
+      "id": "capabilities",
+      "result": "PASS"
+    },
+    {
+      "detail": "Deterministic puzzle fallback and optional platform, storage, audio, and haptics degradation remain fail-safe; no new network or service dependency was introduced.",
+      "id": "fallbacks",
+      "result": "PASS"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/releases/0.1.3/evidence/reviews/703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda.json",
+      "sha256": "703737861d80d5d6d7d46390a2f1643782e6ba58e439c96dd87e16d79cfa4dda"
+    },
+    {
+      "path": "games/program-pulse/test/game/one_flip_ahead_session_test.dart",
+      "sha256": "de65eb2a3f2beeca275da0bde7da148fd4713280fca7dc43f95c072cf39815b6"
+    },
+    {
+      "path": "games/program-pulse/android/app/src/main/AndroidManifest.xml",
+      "sha256": "29bd157af0f69f8b18cdb98d7c1d41912afaca147674e89a832603c4c14e8f5d"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/store.json",
+      "sha256": "8514e433636f19019317af23a491579f41bd60daeaa7ab0caed40fb7f5b6873d"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/content-rating/questionnaires/3e6df0656c7050623a23b836654157e13e0d245cdac77ec4d64a2dfe0691927b.json",
+      "sha256": "3e6df0656c7050623a23b836654157e13e0d245cdac77ec4d64a2dfe0691927b"
+    },
+    {
+      "path": "games/program-pulse/publishing/play/data-safety-declaration.json",
+      "sha256": "4fc57b79cd9b0fce8f895026a8669dad4130e079570ddba99630d584216b175a"
+    }
+  ],
+  "facets": [
+    "balance-generation",
+    "content-onboarding",
+    "controls",
+    "material-experience",
+    "presentation-assets",
+    "product-source",
+    "rules"
+  ],
+  "game": "program-pulse",
+  "kind": "closed-test-update-review",
+  "provenance": "native",
+  "reason": "Accepted Arcade progression and queued-dish transition revisions replace the unuploaded 0.1.2 candidate",
+  "result": "PASS",
+  "reviewedOn": "2026-09-08",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/release_gate_fast",
+    "independence": "Independent inspection of the bounded delivered-baseline-to-0.1.3 source and release-metadata delta. The reviewer made no implementation, release-state, device, signing, or Play mutations; retained verification and Pixel handoff evidence were evaluated without rerunning broad tests.",
+    "role": "independent_agent_reviewer"
+  },
+  "schemaVersion": 1,
+  "versionCode": 4,
+  "versionName": "0.1.3"
+}

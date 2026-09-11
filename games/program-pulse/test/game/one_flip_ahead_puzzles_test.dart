@@ -48,7 +48,41 @@ void main() {
     );
     expect(first.certifiedSolution, replay.certifiedSolution);
     expect(first.nodePositions, replay.nodePositions);
+    expect(first.templateId, replay.templateId);
+    expect(first.templateName, replay.templateName);
   });
+
+  test(
+    'the shift pool exposes eight named solver-validated route templates',
+    () {
+      final levels = <OneFlipAheadLevel>[
+        factory.generate(PulseDifficulty.tutorial, 101),
+        factory.generate(PulseDifficulty.easy, 40),
+        factory.generate(PulseDifficulty.easy, 41),
+        factory.generate(PulseDifficulty.normal, 40),
+        factory.generate(PulseDifficulty.normal, 41),
+        factory.generate(PulseDifficulty.hard, 42),
+        factory.generate(PulseDifficulty.hard, 43),
+        factory.generate(PulseDifficulty.hard, 44),
+      ];
+
+      expect(levels.map((level) => level.templateId).toSet(), hasLength(8));
+      expect(levels.map((level) => level.templateName).toSet(), hasLength(8));
+      for (final level in levels) {
+        expect(level.templateName, isNotEmpty);
+        expect(
+          rules.run(level.puzzle, level.certifiedSolution).succeeded,
+          isTrue,
+          reason: level.templateId,
+        );
+        expect(
+          () => const OneFlipAheadLevelValidator().validate(level),
+          returnsNormally,
+          reason: level.templateId,
+        );
+      }
+    },
+  );
 
   test('seed parity varies routing while keeping its proof', () {
     final even = factory.generate(PulseDifficulty.easy, 12);

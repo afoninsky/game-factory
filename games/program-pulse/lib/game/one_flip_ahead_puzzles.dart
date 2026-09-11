@@ -37,6 +37,8 @@ final class OneFlipAheadLevel {
     required this.seed,
     required this.difficulty,
     required this.title,
+    required this.templateId,
+    required this.templateName,
     required this.objective,
     required this.puzzle,
     required this.certifiedSolution,
@@ -52,6 +54,8 @@ final class OneFlipAheadLevel {
   final int seed;
   final PulseDifficulty difficulty;
   final String title;
+  final String templateId;
+  final String templateName;
   final String objective;
   final PulsePuzzle puzzle;
   final List<FlipCommand> certifiedSolution;
@@ -132,6 +136,8 @@ final class OneFlipAheadPuzzleFactory {
       seed: seed,
       difficulty: difficulty,
       title: draft.title,
+      templateId: draft.templateId,
+      templateName: draft.templateName,
       objective: draft.objective,
       puzzle: certifiedPuzzle,
       certifiedSolution: solution.commands,
@@ -177,6 +183,8 @@ final class OneFlipAheadPuzzleFactory {
     return _LevelDraft(
       puzzle: puzzle,
       title: 'First Reversal',
+      templateId: 'counter-club',
+      templateName: 'Counter Club',
       objective: 'Send ▲1 LEFT, then ●2 RIGHT.',
       nodePositions: const <String, NodePoint>{
         'S': NodePoint(.08, .5),
@@ -195,6 +203,9 @@ final class OneFlipAheadPuzzleFactory {
   }
 
   _LevelDraft _easy(int seed) {
+    final template = seed.isEven
+        ? _RouteTemplate.sunriseSplit
+        : _RouteTemplate.boothSwitchback;
     final bStartsLeft = seed.isEven;
     final aStartsRight = seed.isOdd;
     final firstExit = bStartsLeft ? 'E2' : 'E1';
@@ -237,16 +248,11 @@ final class OneFlipAheadPuzzleFactory {
     );
     return _LevelDraft(
       puzzle: puzzle,
-      title: 'Crossed Intent',
+      title: template.title,
+      templateId: template.id,
+      templateName: template.name,
       objective: 'Send ▲1 $firstExitLabel and ●2 EAST.',
-      nodePositions: const <String, NodePoint>{
-        'S': NodePoint(.06, .52),
-        'A': NodePoint(.3, .52),
-        'B': NodePoint(.58, .34),
-        'E1': NodePoint(.9, .16),
-        'E2': NodePoint(.9, .43),
-        'E3': NodePoint(.75, .78),
-      },
+      nodePositions: template.positions,
       nodeLabels: <String, String>{
         'S': 'SOURCE',
         'A': 'A',
@@ -259,11 +265,29 @@ final class OneFlipAheadPuzzleFactory {
     );
   }
 
-  _LevelDraft _normal(int seed) => _sharedMerge(seed, hard: false);
+  _LevelDraft _normal(int seed) => _sharedMerge(
+    seed,
+    hard: false,
+    template: seed.isEven
+        ? _RouteTemplate.breakfastBraid
+        : _RouteTemplate.cornerMerge,
+  );
 
-  _LevelDraft _hard(int seed) => _sharedMerge(seed, hard: true);
+  _LevelDraft _hard(int seed) => _sharedMerge(
+    seed,
+    hard: true,
+    template: switch (seed % 3) {
+      0 => _RouteTemplate.rushHourRail,
+      1 => _RouteTemplate.lateShiftLoop,
+      _ => _RouteTemplate.serviceDiamond,
+    },
+  );
 
-  _LevelDraft _sharedMerge(int seed, {required bool hard}) {
+  _LevelDraft _sharedMerge(
+    int seed, {
+    required bool hard,
+    required _RouteTemplate template,
+  }) {
     final bStartsLeft = seed.isEven;
     final initialExit = bStartsLeft ? 'E1' : 'E2';
     final oppositeExit = bStartsLeft ? 'E2' : 'E1';
@@ -343,21 +367,13 @@ final class OneFlipAheadPuzzleFactory {
     ];
     return _LevelDraft(
       puzzle: puzzle,
-      title: hard ? 'Double Reversal' : 'Collision Window',
+      title: template.title,
+      templateId: template.id,
+      templateName: template.name,
       objective: hard
           ? 'Route ▲1 $firstLabel, ●2 $secondLabel, ◆3 EAST, then ■4 $fourthLabel.'
           : 'Route ▲1 $firstLabel, ●2 $secondLabel, and ◆3 EAST.',
-      nodePositions: const <String, NodePoint>{
-        'S1': NodePoint(.05, .24),
-        'S2': NodePoint(.05, .76),
-        'A': NodePoint(.27, .24),
-        'T': NodePoint(.27, .76),
-        'M': NodePoint(.49, .5),
-        'B': NodePoint(.68, .5),
-        'E1': NodePoint(.93, .3),
-        'E2': NodePoint(.93, .67),
-        'E3': NodePoint(.55, .08),
-      },
+      nodePositions: template.positions,
       nodeLabels: <String, String>{
         'S1': 'SOURCE 1',
         'S2': 'SOURCE 2',
@@ -571,6 +587,8 @@ final class _LevelDraft {
   const _LevelDraft({
     required this.puzzle,
     required this.title,
+    required this.templateId,
+    required this.templateName,
     required this.objective,
     required this.nodePositions,
     required this.nodeLabels,
@@ -580,9 +598,138 @@ final class _LevelDraft {
 
   final PulsePuzzle puzzle;
   final String title;
+  final String templateId;
+  final String templateName;
   final String objective;
   final Map<String, NodePoint> nodePositions;
   final Map<String, String> nodeLabels;
   final Map<String, String> pulseLabels;
   final List<FlipCommand>? collisionWitness;
+}
+
+final class _RouteTemplate {
+  const _RouteTemplate({
+    required this.id,
+    required this.name,
+    required this.title,
+    required this.positions,
+  });
+
+  final String id;
+  final String name;
+  final String title;
+  final Map<String, NodePoint> positions;
+
+  static const sunriseSplit = _RouteTemplate(
+    id: 'sunrise-split',
+    name: 'Sunrise Split',
+    title: 'Sunrise Split',
+    positions: <String, NodePoint>{
+      'S': NodePoint(.05, .52),
+      'A': NodePoint(.29, .52),
+      'B': NodePoint(.57, .31),
+      'E1': NodePoint(.92, .13),
+      'E2': NodePoint(.92, .42),
+      'E3': NodePoint(.76, .79),
+    },
+  );
+
+  static const boothSwitchback = _RouteTemplate(
+    id: 'booth-switchback',
+    name: 'Booth Switchback',
+    title: 'Booth Switchback',
+    positions: <String, NodePoint>{
+      'S': NodePoint(.05, .48),
+      'A': NodePoint(.3, .48),
+      'B': NodePoint(.58, .69),
+      'E1': NodePoint(.92, .58),
+      'E2': NodePoint(.92, .86),
+      'E3': NodePoint(.76, .18),
+    },
+  );
+
+  static const breakfastBraid = _RouteTemplate(
+    id: 'breakfast-braid',
+    name: 'Breakfast Braid',
+    title: 'Breakfast Braid',
+    positions: <String, NodePoint>{
+      'S1': NodePoint(.04, .22),
+      'S2': NodePoint(.04, .77),
+      'A': NodePoint(.25, .22),
+      'T': NodePoint(.27, .77),
+      'M': NodePoint(.48, .5),
+      'B': NodePoint(.69, .5),
+      'E1': NodePoint(.94, .28),
+      'E2': NodePoint(.94, .7),
+      'E3': NodePoint(.54, .08),
+    },
+  );
+
+  static const cornerMerge = _RouteTemplate(
+    id: 'corner-merge',
+    name: 'Corner Merge',
+    title: 'Corner Merge',
+    positions: <String, NodePoint>{
+      'S1': NodePoint(.04, .16),
+      'S2': NodePoint(.04, .66),
+      'A': NodePoint(.26, .28),
+      'T': NodePoint(.27, .78),
+      'M': NodePoint(.48, .64),
+      'B': NodePoint(.7, .46),
+      'E1': NodePoint(.94, .17),
+      'E2': NodePoint(.94, .75),
+      'E3': NodePoint(.55, .1),
+    },
+  );
+
+  static const rushHourRail = _RouteTemplate(
+    id: 'rush-hour-rail',
+    name: 'Rush Hour Rail',
+    title: 'Rush Hour Rail',
+    positions: <String, NodePoint>{
+      'S1': NodePoint(.04, .34),
+      'S2': NodePoint(.04, .79),
+      'A': NodePoint(.27, .34),
+      'T': NodePoint(.3, .76),
+      'M': NodePoint(.5, .58),
+      'B': NodePoint(.7, .58),
+      'E1': NodePoint(.94, .3),
+      'E2': NodePoint(.94, .78),
+      'E3': NodePoint(.54, .08),
+    },
+  );
+
+  static const lateShiftLoop = _RouteTemplate(
+    id: 'late-shift-loop',
+    name: 'Late Shift Loop',
+    title: 'Late Shift Loop',
+    positions: <String, NodePoint>{
+      'S1': NodePoint(.04, .14),
+      'S2': NodePoint(.04, .7),
+      'A': NodePoint(.29, .2),
+      'T': NodePoint(.3, .72),
+      'M': NodePoint(.5, .48),
+      'B': NodePoint(.7, .38),
+      'E1': NodePoint(.94, .13),
+      'E2': NodePoint(.94, .63),
+      'E3': NodePoint(.57, .08),
+    },
+  );
+
+  static const serviceDiamond = _RouteTemplate(
+    id: 'service-diamond',
+    name: 'Service Diamond',
+    title: 'Service Diamond',
+    positions: <String, NodePoint>{
+      'S1': NodePoint(.04, .25),
+      'S2': NodePoint(.04, .77),
+      'A': NodePoint(.26, .37),
+      'T': NodePoint(.28, .69),
+      'M': NodePoint(.48, .53),
+      'B': NodePoint(.69, .53),
+      'E1': NodePoint(.94, .22),
+      'E2': NodePoint(.94, .8),
+      'E3': NodePoint(.52, .08),
+    },
+  );
 }

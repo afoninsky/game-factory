@@ -1,0 +1,159 @@
+{
+  "$schema": "../../../../../../../schemas/closed-test-update-review.schema.json",
+  "schemaVersion": 1,
+  "kind": "closed-test-update-review",
+  "game": "program-pulse",
+  "versionName": "0.1.4",
+  "versionCode": 5,
+  "changeClass": "defect-presentation",
+  "facets": [
+    "presentation-assets",
+    "product-source",
+    "toolchain-packaging"
+  ],
+  "reason": "Publish the accepted cosmetic design to the private catalogue.",
+  "reviewedOn": "2026-09-10",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/arcane_deploy",
+    "role": "independent_agent_reviewer",
+    "independence": "Independent of Program Pulse implementation and its current qualification executor. Verified exact retained cosmetic source and evidence hashes; reuses the earlier independent review and historical test/runtime observations. No new device, browser, player, signing, or Play observations."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "baselineSha256": "80ab4650e7eb67002bad77a5fa5eb1806e142b3c26f97f599fd63d4b53888cce",
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "currentSource": {
+      "gitCommit": "1924da2dbf2e3b7b11b082deec5f8c612234a7fe",
+      "gitTree": "3338e1f8d41060245d487c2b8d96d5010af622c8",
+      "sourceSha256": "87ac28335b675ac46d5dbc03c4ef8b143b90dad6f213a94f086f306eefcf581a"
+    },
+    "changedFiles": [
+      {
+        "path": "games/program-pulse/README.md",
+        "beforeSha256": "e332c94da07027008284afb2b58121da20402dddad3b92655b4f9d15c0b136e8",
+        "afterSha256": "b93aa15b6366342a5243a84bcb03cd622c11ff05b835c0c0664c7fc5e27348bc"
+      },
+      {
+        "path": "games/program-pulse/docs/design/cosmetic-polish-2026-09-09.md",
+        "beforeSha256": null,
+        "afterSha256": "a24593bee8ad8fa14b7136d8ac347bb2734cd2f0ad524574a07cb432ceb4647f"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-d906ea41f0b2011d/product-source-0e9323e1e008c1bce8b4345c0189fbe50beb91a70285e8cb545fb46dd975a4af.json",
+        "beforeSha256": null,
+        "afterSha256": "b114198f4ad2b84899102ae32cf3a22e4e4ecaa5eeb27efa4d70035640b88f0d"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-d906ea41f0b2011d/verification-4685da22236adc43e00c4ac1bd97e5f5be07592b86dcfe47c749733fded917b7.json",
+        "beforeSha256": null,
+        "afterSha256": "4685da22236adc43e00c4ac1bd97e5f5be07592b86dcfe47c749733fded917b7"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-dab9258f3c787bb2/product-source-0afc68956db8ea726e278de1f325039c5ffce3ad4b08e9dd068d56f79fe9bb21.json",
+        "beforeSha256": null,
+        "afterSha256": "75441b536e61e75d2f1ae8069ce4e232e7e57b0867d9e45d047cca0ab37215c2"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-dab9258f3c787bb2/verification-e64dc1bb28e62f8e9c6aa7f8154889cfd5dd9a03ea739d882254fdfccf5c3bd6.json",
+        "beforeSha256": null,
+        "afterSha256": "e64dc1bb28e62f8e9c6aa7f8154889cfd5dd9a03ea739d882254fdfccf5c3bd6"
+      },
+      {
+        "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart",
+        "beforeSha256": "61f4b1d88a5d014d2c42975a57e920cf43e9201d05d5e06690ab86f263905a8a",
+        "afterSha256": "21692ef41fd2933aabb2d80f1bca2a6813968c246ba93681bc5cf69a8ce6a7ac"
+      },
+      {
+        "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+        "beforeSha256": "e209f6efec67c3d62c721b7295afceb65b3274a19c2b83eb116c788fbcee37da",
+        "afterSha256": "4ba85288acd41aecb865e93a44a3f4a188e2bd3453a7e3cdd7b07c37aede1751"
+      },
+      {
+        "path": "games/program-pulse/lib/ui/one_flip_ahead_theme.dart",
+        "beforeSha256": "82400eccea660862628c0e61c4ab77bcfee574ece1ad5efd0572167f2d38362c",
+        "afterSha256": "63eff4059ba952f2ce7eaccf38601985eb921ab1ff54a7a425d57175c8d9e8a3"
+      },
+      {
+        "path": "games/program-pulse/publishing/play/content-rating/questionnaires/d2dda1a925ec9686c4a2ca3856430c855fe6a5ef6cae42d80ddc7e2fe3886719.json",
+        "beforeSha256": null,
+        "afterSha256": "d2dda1a925ec9686c4a2ca3856430c855fe6a5ef6cae42d80ddc7e2fe3886719"
+      },
+      {
+        "path": "games/program-pulse/publishing/play/data-safety-declaration.json",
+        "beforeSha256": "4fc57b79cd9b0fce8f895026a8669dad4130e079570ddba99630d584216b175a",
+        "afterSha256": "cd504e36d169ca3f4ec305888cc4e384936089b08e74d2651f57ffc6c0b9f654"
+      },
+      {
+        "path": "games/program-pulse/publishing/play/store.json",
+        "beforeSha256": "8514e433636f19019317af23a491579f41bd60daeaa7ab0caed40fb7f5b6873d",
+        "afterSha256": "51a45559f7bb21519cd475e38a2a219d7137a1bc1809bf2b919eaf538b8d7fc7"
+      },
+      {
+        "path": "games/program-pulse/pubspec.yaml",
+        "beforeSha256": "0efbc31b52199b1a93f7ea0fa2bcfa0244082b9d7cc2a475db510bc83d0a3aab",
+        "afterSha256": "6570e3042c2a05e76e89c3608c892d0e016697a1387acdcb6c0574510d4a3ce3"
+      },
+      {
+        "path": "games/program-pulse/test/main_test.dart",
+        "beforeSha256": "0fb2d838751f1df3dc14a4b691d45a5d0dac2e0af5c892a73290e8cb7eec63ed",
+        "afterSha256": "5c0101e3bb6e0cdac040d866e69117dadb1298f65a5425b31432ac0f67e359f7"
+      },
+      {
+        "path": "pubspec.yaml",
+        "beforeSha256": "448ef5ddf273dcc8b6d52044696da5e0e68af0137ac8dd9faf236866da40a34c",
+        "afterSha256": "7a103d6e16af08ae68d6cef768f6a1b51eebc56df0ba7930eda507d8d3d14a33"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Reuse the unchanged-source independent lifecycle assessment and its checksum-verified historical 74-test log: background pause, explicit resume, Step without automatic movement, pause/result/retry callbacks. No new Android lifecycle or cold-launch observation is claimed; signed-AAB runtime qualification remains separate."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Reuse the independent semantic/layout assessment of this exact cosmetic source: semantic score values and modal blocking preserved, compact/landscape controls and enlarged-text result behavior covered by retained evidence. Historical seeded leaderboard values are layout fixtures. Actual screen-reader use and long earned six-digit live HUD values remain unobserved."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Exact source comparison preserves game manifest, production dependencies, Android permissions, local platform adapters, packaged assets, audio/haptics and storage. The only root pubspec delta since the reviewed revision adds another game to the workspace. Successor version/release paperwork does not authorize new SDK/data/package/audience or Play scope."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "The independently assessed fallback paths are unchanged: constrained menus/results scroll, semantic scores retain full values, and optional local platform facilities remain guarded. No new adapter branch exists. Unavailable storage/audio injection and fresh physical Android cold launch were not repeated and remain outside this review's new observations."
+    },
+    {
+      "id": "scope_preserves_core_promise",
+      "result": "PASS",
+      "detail": "The current gameplay, tests, packaged assets, Android/web runtime source, shared framework and dependency lock match independently reviewed cosmetic commit 084fc13 exactly. Its preserved rules, generation, scoring, modes, cadence and input conclusions remain applicable; current successor bookkeeping is inspected separately."
+    },
+    {
+      "id": "targeted_regression",
+      "result": "PASS",
+      "detail": "Exact cosmetic product and test source matches the prior independent review and checksum-verified 74-test Kubernetes pass. Current version-only declarations retain their factual answers; content-rating questionnaire validation passes. Current canonical full check is a separate qualification requirement, not claimed here."
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/source-parity.json",
+      "sha256": "5c39514aa2fa3061015d45c94ad20bcbc842e71d9299a46640c942915a603b03"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/independent-assessment.json",
+      "sha256": "db7d03647473d4f305e8a1e496880ea62f95a22260d4680b1e050a8894229ec8"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/cosmetic-polish-2026-09-09/runtime-observations.json",
+      "sha256": "973fa6347e8097c57eace91defc6b2ce34b5c6a9e117292c2770d5aa330143b1"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/catalogue-qualification-2026-09-10/retained-cosmetic-tests.log",
+      "sha256": "c6106f2c4c1102b4a89560a221ae91d34321449492de06aaa3d8a7c6d29e15df"
+    }
+  ]
+}

@@ -130,7 +130,7 @@ void main() {
 
     expect(start.dy, lessThan(end.dy));
     expect(end.dx, closeTo(source.dx, .001));
-    expect(end.dy, closeTo(source.dy - 31, .001));
+    expect(end.dy, closeTo(source.dy, .001));
   });
 
   test('a queued dish stays at its feeder when movement begins', () {
@@ -348,6 +348,8 @@ void main() {
     await tester.pump();
     final arcade = tester.getSize(find.byKey(const Key('mode-arcade')));
     final step = tester.getSize(find.byKey(const Key('mode-step')));
+    expect(find.text('Arcade — timed'), findsOneWidget);
+    expect(find.text('Step — relaxed'), findsOneWidget);
     expect(arcade, step);
     expect(step.width, greaterThanOrEqualTo(280));
     expect(tester.takeException(), isNull);
@@ -617,6 +619,7 @@ void main() {
     await _pumpFrames(tester);
     await _startGame(tester, OneFlipAheadMode.step);
     expect(find.byKey(const Key('service-bell-cue')), findsNothing);
+    expect(find.byKey(const Key('tutorial-coach')), findsOneWidget);
 
     for (var step = 0; step < 2; step += 1) {
       await tester.tap(find.byKey(const Key('service-bell')));
@@ -624,6 +627,7 @@ void main() {
     }
     expect(find.byKey(const Key('turntable-A')), findsOneWidget);
     expect(find.byKey(const Key('turntable-cue')), findsNothing);
+    expect(find.textContaining('FLIP NOW'), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp(r'Active dish: .* needs the .*table')),
       findsOneWidget,
