@@ -126,14 +126,14 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "PLAY",
-          "waitFor": "STEP. RING TO MOVE",
+          "waitFor": "RING WHEN YOUR ROUTE IS READY",
           "timeoutSeconds": 20
         },
         {
           "id": "select-step",
           "phase": "play",
           "action": "tap-semantic",
-          "value": "STEP. RING TO MOVE",
+          "value": "RING WHEN YOUR ROUTE IS READY",
           "waitFor": "Service bell. Tap to move",
           "timeoutSeconds": 20
         },
