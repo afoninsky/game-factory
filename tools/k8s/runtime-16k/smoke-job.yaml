@@ -22,7 +22,6 @@ spec:
       enableServiceLinks: false
       nodeSelector:
         games-factory.openai.com/kvm: "true"
-        kubernetes.io/hostname: harmony
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
