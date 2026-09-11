@@ -1,5 +1,7 @@
-import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+
+import 'ui/garden_screen.dart';
+import 'ui/garden_theme.dart';
 
 void main() {
   runApp(const FuseGardenApp());
@@ -13,37 +15,8 @@ class FuseGardenApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Fuse Garden',
-      home: const FuseGardenPrototype(),
+      theme: GardenTheme.data(),
+      home: const GardenScreen(),
     );
   }
 }
-
-class FuseGardenPrototype extends StatefulWidget {
-  const FuseGardenPrototype({super.key});
-
-  @override
-  State<FuseGardenPrototype> createState() => _FuseGardenPrototypeState();
-}
-
-class _FuseGardenPrototypeState extends State<FuseGardenPrototype> {
-  final FuseGardenPrototypeGame game = FuseGardenPrototypeGame();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Semantics(
-        label: 'Fuse Garden game ready',
-        container: true,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            GameWidget<FuseGardenPrototypeGame>(game: game),
-            const Center(child: Text('Prototype ready')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class FuseGardenPrototypeGame extends FlameGame {}

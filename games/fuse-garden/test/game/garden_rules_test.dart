@@ -1,0 +1,216 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fuse_garden/game/garden_rules.dart';
+
+void main() {
+  group('GardenRules', () {
+    test('starts from two rooted mature buds with one visible forecast', () {
+      final state = GardenRules(XorShiftRandom(7)).create(7);
+
+      expect(state.stageAt(const GardenPosition(2, 2)), CellStage.mature);
+      expect(state.stageAt(const GardenPosition(4, 3)), CellStage.mature);
+      expect(state.forecast, isNotNull);
+      expect(state.step, 0);
+      expect(state.score, 0);
+    });
+
+    test('only a mature tap burns and scores once', () {
+      final rules = GardenRules(XorShiftRandom(7));
+      final start = rules.create(7);
+
+      expect(
+        identical(rules.burn(start, const GardenPosition(2, 1)), start),
+        isTrue,
+      );
+
+      final burned = rules.burn(start, const GardenPosition(2, 2));
+      expect(burned.score, 4);
+      expect(burned.bestBurn, 4);
+      expect(burned.lastBurn?.matureCount, 2);
+      expect(burned.stageAt(const GardenPosition(2, 2)), CellStage.empty);
+      expect(burned.stageAt(const GardenPosition(4, 3)), CellStage.empty);
+      expect(burned.stageAt(const GardenPosition(2, 1)), CellStage.empty);
+    });
+
+    test('mature non-root growth becomes ash while young growth clears', () {
+      final rules = GardenRules(XorShiftRandom(1));
+      final state = fixture(<GardenPosition, CellStage>{
+        GardenPosition(3, 2): CellStage.mature,
+        GardenPosition(3, 3): CellStage.young,
+        GardenPosition(4, 3): CellStage.mature,
+      });
+
+      final burned = rules.burn(state, const GardenPosition(3, 2));
+
+      expect(burned.score, 4);
+      expect(burned.stageAt(const GardenPosition(3, 2)), CellStage.ash);
+      expect(burned.stageAt(const GardenPosition(3, 3)), CellStage.empty);
+      expect(burned.stageAt(const GardenPosition(4, 3)), CellStage.empty);
+    });
+
+    test('burning the forecast source cancels exactly that growth', () {
+      final rules = GardenRules(XorShiftRandom(2));
+      final source = const GardenPosition(2, 2);
+      final target = const GardenPosition(1, 2);
+      final state = fixture(<GardenPosition, CellStage>{
+        source: CellStage.mature,
+      }, forecast: GrowthForecast(source: source, target: target));
+
+      final advanced = rules.advance(rules.burn(state, source));
+
+      expect(advanced.stageAt(target), CellStage.empty);
+      expect(advanced.step, 1);
+    });
+
+    test(
+      'a safe forecast matures survivors before adding its young target',
+      () {
+        final rules = GardenRules(XorShiftRandom(3));
+        final source = const GardenPosition(2, 2);
+        final young = const GardenPosition(2, 3);
+        final target = const GardenPosition(1, 2);
+        final state = fixture(<GardenPosition, CellStage>{
+          source: CellStage.mature,
+          young: CellStage.young,
+        }, forecast: GrowthForecast(source: source, target: target));
+
+        final advanced = rules.advance(state);
+
+        expect(advanced.stageAt(young), CellStage.mature);
+        expect(advanced.stageAt(target), CellStage.young);
+      },
+    );
+
+    test('an uncancelled outer-ring target ends in breach', () {
+      final rules = GardenRules(XorShiftRandom(4));
+      final source = const GardenPosition(1, 2);
+      final target = const GardenPosition(0, 2);
+      final state = fixture(<GardenPosition, CellStage>{
+        source: CellStage.mature,
+      }, forecast: GrowthForecast(source: source, target: target));
+
+      final advanced = rules.advance(state);
+
+      expect(advanced.outcome, SeasonOutcome.breach);
+      expect(advanced.stageAt(target), CellStage.empty);
+    });
+
+    test('the first five forecasts keep onboarding growth inside the ring', () {
+      final rules = GardenRules(XorShiftRandom(73));
+      var state = rules.create(73);
+
+      while (state.step < breachForecastGraceSteps) {
+        expect(state.forecast, isNotNull);
+        expect(state.forecast!.target.isOuterRing, isFalse);
+        state = rules.advance(state);
+      }
+    });
+
+    test('empty roots sprout every third completed step', () {
+      final rules = GardenRules(XorShiftRandom(5));
+      final root = const GardenPosition(2, 2);
+      final state = fixture(
+        <GardenPosition, CellStage>{},
+        step: 2,
+        forecast: const GrowthForecast(
+          source: GardenPosition(4, 3),
+          target: GardenPosition(4, 4),
+        ),
+      );
+
+      final advanced = rules.advance(state);
+
+      expect(advanced.step, 3);
+      expect(advanced.stageAt(root), CellStage.young);
+      expect(advanced.stageAt(const GardenPosition(4, 3)), CellStage.young);
+    });
+
+    test('step thirty completes a surviving season', () {
+      final rules = GardenRules(XorShiftRandom(6));
+      final state = fixture(
+        <GardenPosition, CellStage>{GardenPosition(2, 2): CellStage.mature},
+        step: 29,
+        forecast: const GrowthForecast(
+          source: GardenPosition(2, 2),
+          target: GardenPosition(2, 3),
+        ),
+      );
+
+      expect(rules.advance(state).outcome, SeasonOutcome.complete);
+    });
+
+    test('same seed and policy produce the same season', () {
+      GardenState play(int seed) {
+        final rules = GardenRules(XorShiftRandom(seed));
+        var state = rules.create(seed);
+        while (state.isActive) {
+          expect(state.forecast, isNotNull);
+          final forecast = state.forecast;
+          if (forecast != null && forecast.target.isOuterRing) {
+            final component = rules.connectedLiveCells(state, forecast.source);
+            final mature = component.where(
+              (cell) => state.stageAt(cell) == CellStage.mature,
+            );
+            if (mature.isNotEmpty) state = rules.burn(state, mature.first);
+          }
+          state = rules.advance(state);
+        }
+        return state;
+      }
+
+      final first = play(1337);
+      final second = play(1337);
+      expect(second.outcome, first.outcome);
+      expect(second.step, first.step);
+      expect(second.score, first.score);
+      expect(second.cells, orderedEquals(first.cells));
+    });
+
+    test('opposite forecast states prefer opposite player actions', () {
+      final rules = GardenRules(XorShiftRandom(9));
+      final imminent = fixture(
+        <GardenPosition, CellStage>{
+          GardenPosition(1, 2): CellStage.mature,
+          GardenPosition(2, 2): CellStage.mature,
+        },
+        forecast: const GrowthForecast(
+          source: GardenPosition(1, 2),
+          target: GardenPosition(0, 2),
+        ),
+      );
+      final safeMerger = fixture(
+        <GardenPosition, CellStage>{
+          GardenPosition(2, 2): CellStage.mature,
+          GardenPosition(2, 3): CellStage.young,
+        },
+        forecast: const GrowthForecast(
+          source: GardenPosition(2, 3),
+          target: GardenPosition(3, 3),
+        ),
+      );
+
+      expect(rules.advance(imminent).outcome, SeasonOutcome.breach);
+      expect(
+        rules.advance(rules.burn(imminent, const GardenPosition(1, 2))).outcome,
+        SeasonOutcome.active,
+      );
+      expect(rules.previewPoints(safeMerger, const GardenPosition(2, 2)), 1);
+      final waited = rules.advance(safeMerger);
+      expect(rules.previewPoints(waited, const GardenPosition(2, 2)), 4);
+    });
+  });
+}
+
+GardenState fixture(
+  Map<GardenPosition, CellStage> occupied, {
+  int step = 0,
+  GrowthForecast? forecast,
+}) {
+  final cells = List<CellStage>.filled(
+    gardenRows * gardenColumns,
+    CellStage.empty,
+  );
+  for (final entry in occupied.entries) {
+    cells[entry.key.index] = entry.value;
+  }
+  return GardenState(cells: cells, seed: 1, step: step, forecast: forecast);
+}

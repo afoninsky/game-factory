@@ -1,11 +1,28 @@
 # Fuse Garden
 
-Status: `DESIGN_PENDING` debug prototype scaffold. It is not publishing
-eligible and contains no approved game-specific mechanic yet.
+Status: `DESIGN_APPROVED` playable prototype. The approved `Forecast Ash`
+mechanic is implemented in shared Flutter/Flame source; release automation
+remains inactive until the exact prototype receives an owner GO disposition.
+
+## Prototype loop
+
+- A deterministic 7×6 garden grows along one visible two-second forecast.
+- Pressing a mature amber bud previews its whole connected vine and quadratic
+  score; releasing burns it. Young growth clears, mature non-root growth leaves
+  permanent crosshatched ash, and root beds can recover.
+- Burning the mature forecast source cancels exactly that growth. The first
+  five forecasts remain inside the breach ring so onboarding completes before
+  failure pressure begins. A visible root forecast recovers sealed gardens.
+- Reaching the outer ring ends the season; surviving 30 steps completes it.
+  Results retain total score, best burn, ash, steps, seed, and the best score in
+  the current app session.
+- Touch, pointer, keyboard activation, drag-away cancellation, reduced motion,
+  large text, portrait/wide layouts, semantic cell state, and lifecycle pause
+  are included in this slice.
 
 ## Boundaries
 
-- Create and approve the core mechanic and prototype contract through the
+- Keep the approved core mechanic and prototype contract in the
   `games-factory` workflow, storing its owner-reviewable brief through
   `games-factory-knowledge`; `docs/design/brief.md` is its stable repository
   locator. Keep the approved note content hash bound in that pointer and
@@ -13,10 +30,12 @@ eligible and contains no approved game-specific mechanic yet.
   status.
 - Keep deterministic rules and transitions in plain Dart. Flame owns the
   playable surface; Flutter owns semantic menus and overlays.
-- Treat the generated package/name/profile as an inactive proposal in the first
-  design packet. Do not create Play state, signing material, SDKs, accounts,
-  data collection, billing, ads, analytics, or store configuration before it is
-  approved.
+- Treat the generated package/name/profile as approved product intent but an
+  inactive release contract until reviewed-prototype GO. Do not create Play
+  state, signing material, SDKs, accounts, data collection, billing, ads,
+  analytics, or store configuration before that disposition.
+- Durable cold-launch save/recovery, audio, and haptics are intentionally
+  deferred until the early browser feedback gate validates the core loop.
 
 ## Commands
 
@@ -34,7 +53,6 @@ From the repository root, resolve the updated workspace once and then verify:
 runner and exposes the verified build from a private, locked-down Docker static
 server. It is the fast feedback artifact; it is not a separate web game.
 
-The Android ID `com.polarthread.fuse_garden` is the publisher-prefix proposal. The scaffold is
-still publishing-ineligible and must never be uploaded to Play. Initialize the
-inactive release state and record the owner design decision before enabling it;
-the later reviewed-prototype GO activates external authority.
+The Android ID `com.polarthread.fuse_garden` is the approved publisher-prefix
+proposal. The prototype must not be uploaded to Play; the later exact-artifact
+GO disposition activates the bounded closed-testing contract.
