@@ -21,6 +21,13 @@ class DispatchBoardGame extends FlameGame {
   Destination? get arrivalDestination => _yard?._arrived;
   int get displayedDelivered =>
       _yard?.displayedDelivered ?? session.state.delivered;
+  Destination? get displayedNextDestination {
+    final delivered = displayedDelivered;
+    return delivered < session.puzzle.orders.length
+        ? session.puzzle.orders[delivered]
+        : null;
+  }
+
   int get activeJourneyCount => _yard?._transfers.length ?? 0;
   bool get celebrating => _yard?.celebrating ?? false;
   final presentation = ValueNotifier<int>(0);
@@ -329,9 +336,7 @@ class _Yard extends Component {
         isPressed ? rect.shift(const Offset(0, 3)).deflate(1) : rect,
         clear: clear,
         pressed: isPressed,
-        focused:
-            s.state.delivered < s.puzzle.orders.length &&
-            p.destination == s.puzzle.orders[s.state.delivered],
+        focused: p.destination == board.displayedNextDestination,
         compact: compact,
       );
     }
@@ -484,9 +489,7 @@ class _Yard extends Component {
           ..strokeWidth = 2,
       );
     }
-    final delivered = displayedDelivered;
-    final orders = board.session.puzzle.orders;
-    final next = delivered < orders.length ? orders[delivered] : null;
+    final next = board.displayedNextDestination;
     for (final d in Destination.values) {
       final gate = l.gate(d.index);
       final focus = next == d;

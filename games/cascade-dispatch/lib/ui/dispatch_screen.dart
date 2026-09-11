@@ -497,15 +497,7 @@ class _DispatchScreenState extends State<DispatchScreen>
                       session.tutorialParcel != null &&
                           session.tutorialParcel != suitcase.id
                       ? 'Follow the glowing suitcase first'
-                      : session.puzzle.canRemove(
-                          suitcase.id,
-                          session.state.removed,
-                        )
-                      ? suitcase.destination ==
-                                session.puzzle.orders[session.state.delivered]
-                            ? 'Next flight, lane clear'
-                            : 'Lane clear'
-                      : 'Lane blocked',
+                      : '${suitcase.destination == game.displayedNextDestination ? 'Next flight, ' : ''}${session.puzzle.canRemove(suitcase.id, session.state.removed) ? 'lane clear' : 'lane blocked'}',
                   onTap: _canActivate(suitcase.id)
                       ? () => _activate(suitcase.id)
                       : null,

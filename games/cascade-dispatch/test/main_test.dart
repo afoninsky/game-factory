@@ -315,6 +315,57 @@ void main() {
     expect(find.text('FLIGHT CLEARED'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('ticket, gate, luggage and semantics share the visual clock', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final s = await showGame(tester);
+    final board =
+        (tester.widget(
+              find.byWidgetPredicate((widget) => widget is GameWidget),
+            ) as GameWidget).game
+            as DispatchBoardGame;
+    for (final id in [0, 1]) {
+      s.remove(id);
+      await finishJourney(tester);
+    }
+
+    s.remove(4);
+    await tester.pump();
+    expect(s.state.delivered, 3);
+    expect(board.displayedDelivered, 1);
+    expect(board.displayedNextDestination, Destination.a);
+    final nextA = s.puzzle.parcels.firstWhere(
+      (parcel) =>
+          parcel.destination == Destination.a &&
+          s.state.removed & (1 << parcel.id) == 0,
+    );
+    expect(
+      tester
+          .getSemantics(find.byKey(Key('parcel-${nextA.id}')))
+          .getSemanticsData()
+          .value,
+      contains('Next flight'),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(board.displayedDelivered, 2);
+    expect(board.displayedNextDestination, Destination.c);
+    final nextC = s.puzzle.parcels.firstWhere(
+      (parcel) =>
+          parcel.destination == Destination.c &&
+          s.state.removed & (1 << parcel.id) == 0,
+    );
+    expect(
+      tester
+          .getSemantics(find.byKey(Key('parcel-${nextC.id}')))
+          .getSemanticsData()
+          .value,
+      contains('Next flight'),
+    );
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('compact and landscape layouts preserve accessible controls', (
     tester,
   ) async {
