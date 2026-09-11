@@ -8,5 +8,6 @@ environment:
 workspace:
   - games/arcane-frontier
   - games/cascade-dispatch
+  - games/fuse-garden
   - games/program-pulse
   - games/vault-expedition
