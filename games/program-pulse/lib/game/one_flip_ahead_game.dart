@@ -861,6 +861,37 @@ final class OneFlipAheadGame extends FlameGame {
             ..close(),
           Paint()..color = KitchenColors.tomatoDark,
         );
+        // The dish covers the selector arm when it reaches the turntable. Keep
+        // the chosen route readable with a mechanical pointer mounted on the
+        // exposed outer rim. Its silhouette remains unambiguous without color.
+        final rimPointer = Path()
+          ..moveTo(39 * _scale, -12 * _scale)
+          ..lineTo(62 * _scale, 0)
+          ..lineTo(39 * _scale, 12 * _scale)
+          ..lineTo(43 * _scale, 0)
+          ..close();
+        canvas
+          ..drawPath(
+            rimPointer.shift(Offset(2 * _scale, 3 * _scale)),
+            Paint()..color = KitchenColors.walnut.withAlpha(130),
+          )
+          ..drawPath(rimPointer, Paint()..color = KitchenColors.metalTealDark)
+          ..drawPath(
+            Path()
+              ..moveTo(42 * _scale, -7 * _scale)
+              ..lineTo(57 * _scale, 0)
+              ..lineTo(42 * _scale, 7 * _scale)
+              ..lineTo(45 * _scale, 0)
+              ..close(),
+            Paint()..color = KitchenColors.enamel,
+          );
+        if (isDecision) {
+          canvas.drawCircle(
+            Offset(47 * _scale, 0),
+            (3.2 + turnPulse * 1.4) * _scale,
+            Paint()..color = KitchenColors.mustard,
+          );
+        }
         canvas.drawCircle(
           Offset.zero,
           6 * _scale,
