@@ -1624,6 +1624,7 @@ final class _ServiceBell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      excludeSemantics: true,
       button: true,
       enabled: enabled,
       label: enabled

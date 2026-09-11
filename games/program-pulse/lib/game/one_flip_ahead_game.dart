@@ -192,6 +192,7 @@ final class OneFlipAheadGame extends FlameGame {
           layout.point(target),
           selected: selected,
           moving: _movementActive && movingEdges.contains('${node.id}>$target'),
+          directionCue: node is SwitchNode,
         );
       }
     }
@@ -223,17 +224,30 @@ final class OneFlipAheadGame extends FlameGame {
 
   void _drawKitchenBackground(Canvas canvas) {
     final bounds = Rect.fromLTWH(0, 0, size.x, size.y);
-    canvas.drawRect(bounds, Paint()..color = KitchenColors.tile);
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          Offset(size.x * .58, size.y * .45),
+          math.max(size.x, size.y) * .72,
+          const <Color>[
+            Color(0xFFF8E3BA),
+            KitchenColors.tile,
+            Color(0xFFD5AE78),
+          ],
+          const <double>[0, .68, 1],
+        ),
+    );
     final grout = Paint()
-      ..color = KitchenColors.grout
-      ..strokeWidth = 1;
-    final tileSize = 38 * _scale;
+      ..color = Colors.white.withAlpha(46)
+      ..strokeWidth = .8 * _scale;
+    final tileSize = 54 * _scale;
     for (var row = 0, y = 0.0; y < size.y; row += 1, y += tileSize) {
       for (var column = 0, x = 0.0; x < size.x; column += 1, x += tileSize) {
         if ((row + column).isEven) {
           canvas.drawRect(
             Rect.fromLTWH(x, y, tileSize, tileSize),
-            Paint()..color = KitchenColors.tileLight.withAlpha(75),
+            Paint()..color = KitchenColors.tileLight.withAlpha(30),
           );
         }
       }
@@ -244,6 +258,16 @@ final class OneFlipAheadGame extends FlameGame {
     for (var y = 0.0; y < size.y; y += tileSize) {
       canvas.drawLine(Offset(0, y), Offset(size.x, y), grout);
     }
+
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          bounds.center,
+          math.max(size.x, size.y) * .62,
+          <Color>[Colors.transparent, KitchenColors.walnut.withAlpha(36)],
+        ),
+    );
 
     final shiftGlow = (session.kitchensCleared / 5).clamp(0, 1).toDouble();
     final lampY = 71 * _scale + safeTopInset;
@@ -287,33 +311,53 @@ final class OneFlipAheadGame extends FlameGame {
     );
     canvas
       ..drawRRect(
-        belt,
+        belt.shift(Offset(4 * _scale, 7 * _scale)),
         Paint()
-          ..color = KitchenColors.woodDark
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7 * _scale,
+          ..color = KitchenColors.walnut.withAlpha(120)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * _scale),
       )
-      ..drawRRect(belt, Paint()..color = KitchenColors.belt);
+      ..drawRRect(belt, Paint()..color = KitchenColors.metalTealDark)
+      ..drawRRect(
+        belt.deflate(4 * _scale),
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(left, 0),
+            Offset(queueWidth, 0),
+            const <Color>[
+              KitchenColors.metalTeal,
+              KitchenColors.metalTealLight,
+              KitchenColors.metalTeal,
+            ],
+          ),
+      );
 
-    final roller = Paint()
-      ..color = KitchenColors.beltDark.withAlpha(125)
-      ..strokeWidth = 2.4 * _scale
-      ..strokeCap = StrokeCap.round;
-    final phaseOffset = _phase * 28 * _scale;
-    for (var y = top + phaseOffset; y < bottom; y += 28 * _scale) {
-      final centerX = (left + queueWidth - 7 * _scale) / 2;
+    final centerX = (left + queueWidth - 7 * _scale) / 2;
+    final padWidth = queueWidth - left - 20 * _scale;
+    final phaseOffset = _phase * 25 * _scale;
+    for (var y = top - 8 * _scale + phaseOffset; y < bottom; y += 25 * _scale) {
+      final pad = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(centerX, y),
+          width: padWidth,
+          height: 20 * _scale,
+        ),
+        Radius.circular(4 * _scale),
+      );
       canvas
-        ..drawLine(
-          Offset(centerX - 11 * _scale, y - 5 * _scale),
-          Offset(centerX, y + 5 * _scale),
-          roller,
+        ..drawRRect(
+          pad.shift(Offset(0, 2.5 * _scale)),
+          Paint()..color = KitchenColors.beltRedDark,
         )
-        ..drawLine(
-          Offset(centerX, y + 5 * _scale),
-          Offset(centerX + 11 * _scale, y - 5 * _scale),
-          roller,
+        ..drawRRect(pad, Paint()..color = KitchenColors.beltRed)
+        ..drawRRect(
+          pad.deflate(2 * _scale),
+          Paint()
+            ..color = Colors.white.withAlpha(34)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1 * _scale,
         );
     }
+    _drawMetalWear(canvas, belt.outerRect, vertical: true);
   }
 
   void _drawInfeedConveyors(
@@ -331,6 +375,7 @@ final class OneFlipAheadGame extends FlameGame {
         selected: false,
         moving: oneFlipAheadQueuedPulses(session)
             .any((pulse) => pulse.sourceId == source.id),
+        directionCue: false,
       );
     }
   }
@@ -432,19 +477,22 @@ final class OneFlipAheadGame extends FlameGame {
     Offset to, {
     required bool selected,
     required bool moving,
+    required bool directionCue,
   }) {
     final direction = to - from;
     if (direction.distance < 1) return;
     final unit = direction / direction.distance;
     final perpendicular = Offset(-unit.dy, unit.dx);
-    final width = 24 * _scale;
+    final angle = math.atan2(direction.dy, direction.dx);
+    final outerWidth = 42 * _scale;
+    final channelWidth = 30 * _scale;
     if (selected) {
       canvas.drawLine(
         from,
         to,
         Paint()
-          ..color = KitchenColors.mustard.withAlpha(moving ? 105 : 62)
-          ..strokeWidth = width + (moving ? 17 : 12) * _scale
+          ..color = KitchenColors.mustard.withAlpha(moving ? 105 : 56)
+          ..strokeWidth = outerWidth + (moving ? 15 : 9) * _scale
           ..strokeCap = StrokeCap.round
           ..maskFilter = MaskFilter.blur(
             BlurStyle.normal,
@@ -454,40 +502,182 @@ final class OneFlipAheadGame extends FlameGame {
     }
     canvas
       ..drawLine(
+        from.translate(4 * _scale, 7 * _scale),
+        to.translate(4 * _scale, 7 * _scale),
+        Paint()
+          ..color = KitchenColors.walnut.withAlpha(115)
+          ..strokeWidth = outerWidth + 7 * _scale
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * _scale),
+      )
+      ..drawLine(
         from,
         to,
         Paint()
-          ..color = KitchenColors.woodDark.withAlpha(190)
-          ..strokeWidth = width + 7
+          ..color = KitchenColors.metalTealDark
+          ..strokeWidth = outerWidth + 6 * _scale
           ..strokeCap = StrokeCap.round,
       )
       ..drawLine(
         from,
         to,
         Paint()
-          ..color = selected
-              ? KitchenColors.mustard.withAlpha(235)
-              : KitchenColors.beltLight
-          ..strokeWidth = width
+          ..color = KitchenColors.metalTeal
+          ..strokeWidth = outerWidth
+          ..strokeCap = StrokeCap.round,
+      )
+      ..drawLine(
+        from.translate(-2 * _scale, -2 * _scale),
+        to.translate(-2 * _scale, -2 * _scale),
+        Paint()
+          ..color = KitchenColors.metalTealLight.withAlpha(160)
+          ..strokeWidth = outerWidth - 7 * _scale
+          ..strokeCap = StrokeCap.round,
+      )
+      ..drawLine(
+        from,
+        to,
+        Paint()
+          ..color = KitchenColors.ink.withAlpha(210)
+          ..strokeWidth = channelWidth + 4 * _scale
           ..strokeCap = StrokeCap.round,
       );
 
-    final roller = Paint()
-      ..color = selected
-          ? KitchenColors.tomatoDark.withAlpha(105)
-          : KitchenColors.beltDark.withAlpha(92)
-      ..strokeWidth = moving ? 3.2 : 2.2;
-    final offset = moving ? _phase * 42 : _phase * 8;
     for (
-      var distance = 12.0 + offset;
-      distance < direction.distance - 8;
-      distance += 18
+      var distance = 36 * _scale;
+      distance < direction.distance - 24 * _scale;
+      distance += 62 * _scale
     ) {
       final center = from + unit * distance;
+      for (final side in <double>[-1, 1]) {
+        final fastener = center + perpendicular * side * outerWidth * .45;
+        canvas
+          ..drawCircle(
+            fastener,
+            2.2 * _scale,
+            Paint()..color = KitchenColors.metalTealDark,
+          )
+          ..drawCircle(
+            fastener.translate(-.5 * _scale, -.6 * _scale),
+            .9 * _scale,
+            Paint()..color = KitchenColors.chrome.withAlpha(190),
+          );
+      }
+      final wear = center + perpendicular * outerWidth * .39;
       canvas.drawLine(
-        center - perpendicular * width * .34,
-        center + perpendicular * width * .34,
-        roller,
+        wear - unit * 4 * _scale,
+        wear + unit * 5 * _scale + perpendicular * 1.5 * _scale,
+        Paint()
+          ..color = KitchenColors.metalWear.withAlpha(110)
+          ..strokeWidth = 1.1 * _scale
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    final padColor = selected ? KitchenColors.beltGold : KitchenColors.beltRed;
+    final padDark = selected
+        ? KitchenColors.beltGoldDark
+        : KitchenColors.beltRedDark;
+    final offset = moving ? _phase * 23 * _scale : _phase * 3 * _scale;
+    for (
+      var distance = 10 * _scale + offset;
+      distance < direction.distance - 7 * _scale;
+      distance += 22 * _scale
+    ) {
+      final center = from + unit * distance;
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(angle);
+      final pad = RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: 18 * _scale,
+          height: channelWidth - 4 * _scale,
+        ),
+        Radius.circular(4 * _scale),
+      );
+      canvas
+        ..drawRRect(
+          pad.shift(Offset(0, 2.5 * _scale)),
+          Paint()..color = padDark,
+        )
+        ..drawRRect(
+          pad,
+          Paint()
+            ..shader = ui.Gradient.linear(
+              Offset(0, -channelWidth * .5),
+              Offset(0, channelWidth * .5),
+              <Color>[
+                Color.lerp(padColor, Colors.white, .18)!,
+                padColor,
+                padDark,
+              ],
+            ),
+        )
+        ..drawRRect(
+          pad.deflate(1.4 * _scale),
+          Paint()
+            ..color = Colors.white.withAlpha(48)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .9 * _scale,
+        );
+      canvas.restore();
+    }
+
+    if (directionCue && direction.distance > 74 * _scale) {
+      final arrowCenter = from + unit * (direction.distance * .58);
+      _drawRouteArrow(canvas, arrowCenter, angle, channelWidth * .62);
+    }
+  }
+
+  void _drawRouteArrow(
+    Canvas canvas,
+    Offset center,
+    double angle,
+    double size,
+  ) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    final arrow = Path()
+      ..moveTo(-size * .65, -size * .22)
+      ..lineTo(size * .1, -size * .22)
+      ..lineTo(size * .1, -size * .5)
+      ..lineTo(size * .72, 0)
+      ..lineTo(size * .1, size * .5)
+      ..lineTo(size * .1, size * .22)
+      ..lineTo(-size * .65, size * .22)
+      ..close();
+    canvas
+      ..drawPath(
+        arrow.shift(Offset(1.5 * _scale, 2 * _scale)),
+        Paint()..color = KitchenColors.walnut.withAlpha(75),
+      )
+      ..drawPath(arrow, Paint()..color = KitchenColors.enamel);
+    canvas.restore();
+  }
+
+  void _drawMetalWear(Canvas canvas, Rect bounds, {bool vertical = false}) {
+    final paint = Paint()
+      ..color = KitchenColors.metalWear.withAlpha(80)
+      ..strokeWidth = 1.2 * _scale
+      ..strokeCap = StrokeCap.round;
+    final count = vertical ? 15 : 8;
+    for (var index = 0; index < count; index += 1) {
+      final along = (index + 1) / (count + 1);
+      final x = vertical
+          ? bounds.left + (index.isEven ? 7 : bounds.width - 9) * _scale
+          : ui.lerpDouble(bounds.left, bounds.right, along)!;
+      final y = vertical
+          ? ui.lerpDouble(bounds.top, bounds.bottom, along)!
+          : bounds.top + (index.isEven ? 6 : bounds.height - 8) * _scale;
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(
+          x + (vertical ? 3 : 6) * _scale,
+          y + (vertical ? 6 : 2) * _scale,
+        ),
+        paint,
       );
     }
   }
@@ -580,19 +770,30 @@ final class OneFlipAheadGame extends FlameGame {
         canvas.scale(pressedScale, pressedScale);
         canvas
           ..drawCircle(
-            Offset(0, 7 * _scale),
-            38 * _scale,
-            Paint()..color = KitchenColors.walnut.withAlpha(205),
-          )
-          ..drawCircle(
-            Offset.zero,
-            38 * _scale,
+            Offset(5 * _scale, 9 * _scale),
+            52 * _scale,
             Paint()
-              ..color = failed ? KitchenColors.tomato : KitchenColors.chrome,
+              ..color = KitchenColors.walnut.withAlpha(150)
+              ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * _scale),
           )
           ..drawCircle(
             Offset.zero,
-            34 * _scale,
+            52 * _scale,
+            Paint()..color = KitchenColors.metalTealDark,
+          )
+          ..drawCircle(
+            Offset.zero,
+            47 * _scale,
+            Paint()..color = KitchenColors.metalTeal,
+          )
+          ..drawCircle(
+            Offset.zero,
+            39 * _scale,
+            Paint()..color = KitchenColors.chrome,
+          )
+          ..drawCircle(
+            Offset.zero,
+            35 * _scale,
             Paint()..color = KitchenColors.enamel,
           )
           ..drawCircle(
@@ -606,11 +807,11 @@ final class OneFlipAheadGame extends FlameGame {
           )
           ..drawCircle(
             Offset.zero,
-            31 * _scale,
+            35 * _scale,
             Paint()
               ..color = KitchenColors.tealBlue
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 2.5 * _scale,
+              ..strokeWidth = 2.2 * _scale,
           );
         for (final boltAngle in <double>[
           0,
@@ -619,41 +820,62 @@ final class OneFlipAheadGame extends FlameGame {
           -math.pi / 2,
         ]) {
           canvas.drawCircle(
-            Offset(math.cos(boltAngle), math.sin(boltAngle)) * 34 * _scale,
-            2.3 * _scale,
-            Paint()..color = KitchenColors.beltDark,
+            Offset(math.cos(boltAngle), math.sin(boltAngle)) * 44 * _scale,
+            3.2 * _scale,
+            Paint()..color = KitchenColors.chrome,
           );
         }
+        canvas.drawArc(
+          Rect.fromCircle(center: Offset.zero, radius: 47 * _scale),
+          math.pi * 1.08,
+          math.pi * .58,
+          false,
+          Paint()
+            ..color = KitchenColors.metalWear.withAlpha(180)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2 * _scale
+            ..strokeCap = StrokeCap.round,
+        );
         canvas.rotate(angle);
         canvas.drawLine(
-          Offset(-23 * _scale, 0),
-          Offset(24 * _scale, 0),
+          Offset(-18 * _scale, 0),
+          Offset(21 * _scale, 0),
           Paint()
-            ..color = Colors.white.withAlpha(210)
-            ..strokeWidth = 11 * _scale
+            ..color = Colors.white.withAlpha(220)
+            ..strokeWidth = 10 * _scale
             ..strokeCap = StrokeCap.round,
         );
         canvas.drawLine(
-          Offset(-19 * _scale, 0),
-          Offset(20 * _scale, 0),
+          Offset(-16 * _scale, 0),
+          Offset(18 * _scale, 0),
           Paint()
             ..color = KitchenColors.tomatoDark
-            ..strokeWidth = 7 * _scale
+            ..strokeWidth = 6 * _scale
             ..strokeCap = StrokeCap.round,
         );
         canvas.drawPath(
           Path()
-            ..moveTo(29 * _scale, 0)
-            ..lineTo(15 * _scale, -10 * _scale)
-            ..lineTo(15 * _scale, 10 * _scale)
+            ..moveTo(26 * _scale, 0)
+            ..lineTo(15 * _scale, -9 * _scale)
+            ..lineTo(15 * _scale, 9 * _scale)
             ..close(),
           Paint()..color = KitchenColors.tomatoDark,
+        );
+        canvas.drawCircle(
+          Offset.zero,
+          6 * _scale,
+          Paint()..color = KitchenColors.chrome,
+        );
+        canvas.drawCircle(
+          Offset(-2 * _scale, -2 * _scale),
+          2 * _scale,
+          Paint()..color = Colors.white.withAlpha(210),
         );
         canvas.restore();
         if (animation != null) {
           for (var index = 0; index < 5; index += 1) {
             final sparkAngle = angle + (index - 2) * .42;
-            final radius = (39 + turnPulse * 13) * _scale;
+            final radius = (53 + turnPulse * 13) * _scale;
             final spark =
                 center +
                 Offset(math.cos(sparkAngle), math.sin(sparkAngle)) * radius;
@@ -742,53 +964,7 @@ final class OneFlipAheadGame extends FlameGame {
     required bool active,
     required bool failed,
   }) {
-    final tableHeight = math.max(76.0, targetPulses.length * 48.0 + 16);
-    final tabletop = Rect.fromCenter(
-      center: center,
-      width: 86 * _scale,
-      height: tableHeight * _scale,
-    );
-    if (active) {
-      final pulse = (math.sin(_phase * math.pi * 2) + 1) / 2;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          tabletop.inflate((7 + pulse * 3) * _scale),
-          Radius.circular(32 * _scale),
-        ),
-        Paint()..color = KitchenColors.mustard.withAlpha(150),
-      );
-    }
-    for (final dx in <double>[-45, 45]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(
-            center: center.translate(dx * _scale, 0),
-            width: 16 * _scale,
-            height: 36 * _scale,
-          ),
-          Radius.circular(6 * _scale),
-        ),
-        Paint()..color = KitchenColors.wood,
-      );
-    }
-    final radius = Radius.circular(28 * _scale);
-    canvas
-      ..drawRRect(
-        RRect.fromRectAndRadius(tabletop.shift(Offset(0, 5 * _scale)), radius),
-        Paint()..color = KitchenColors.woodDark,
-      )
-      ..drawRRect(
-        RRect.fromRectAndRadius(tabletop, radius),
-        Paint()..color = KitchenColors.paper,
-      )
-      ..drawRRect(
-        RRect.fromRectAndRadius(tabletop.deflate(3 * _scale), radius),
-        Paint()
-          ..color = failed ? KitchenColors.tomatoDark : KitchenColors.mintDark
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3 * _scale,
-      );
-
+    const plateSpacing = 70.0;
     for (var index = 0; index < targetPulses.length; index += 1) {
       final pulse = targetPulses[index];
       final delivered = snapshot?.deliveredPulseIds.contains(pulse.id) ?? false;
@@ -801,13 +977,62 @@ final class OneFlipAheadGame extends FlameGame {
               false);
       final dishCenter = center.translate(
         0,
-        (index - (targetPulses.length - 1) / 2) * 48 * _scale,
+        (index - (targetPulses.length - 1) / 2) * plateSpacing * _scale,
       );
+      final glow = (math.sin(_phase * math.pi * 2) + 1) / 2;
+      if (active) {
+        canvas.drawCircle(
+          dishCenter,
+          (46 + glow * 4) * _scale,
+          Paint()
+            ..color = KitchenColors.mustard.withAlpha(125)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * _scale),
+        );
+      }
+      for (final dx in <double>[-42, 42]) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: dishCenter.translate(dx * _scale, 6 * _scale),
+              width: 18 * _scale,
+              height: 34 * _scale,
+            ),
+            Radius.circular(6 * _scale),
+          ),
+          Paint()..color = KitchenColors.wood,
+        );
+      }
+      canvas
+        ..drawCircle(
+          dishCenter.translate(5 * _scale, 8 * _scale),
+          43 * _scale,
+          Paint()
+            ..color = KitchenColors.walnut.withAlpha(145)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * _scale),
+        )
+        ..drawCircle(
+          dishCenter,
+          44 * _scale,
+          Paint()..color = KitchenColors.metalTealDark,
+        )
+        ..drawCircle(
+          dishCenter,
+          39 * _scale,
+          Paint()
+            ..color = failed
+                ? KitchenColors.tomatoDark
+                : KitchenColors.metalTeal,
+        )
+        ..drawCircle(
+          dishCenter,
+          34 * _scale,
+          Paint()..color = KitchenColors.chrome,
+        );
       _drawDish(
         canvas,
         menu.dishFor(pulse.id),
         dishCenter,
-        (targetPulses.length == 1 ? 58 : 48) * _scale,
+        (targetPulses.length == 1 ? 68 : 57) * _scale,
       );
       if (arriving && movementProgress > .68) {
         _drawServiceBurst(
@@ -819,7 +1044,7 @@ final class OneFlipAheadGame extends FlameGame {
       // Keep the order recognizable before arrival. Completion gets its own
       // marker instead of making pending orders almost invisible.
       if (delivered && (!arriving || movementProgress > .92)) {
-        final badge = dishCenter.translate(24 * _scale, 15 * _scale);
+        final badge = dishCenter.translate(28 * _scale, 21 * _scale);
         canvas.drawCircle(
           badge,
           10 * _scale,
@@ -839,7 +1064,7 @@ final class OneFlipAheadGame extends FlameGame {
         );
       }
     }
-    if (failed) _drawCross(canvas, center, 24 * _scale);
+    if (failed) _drawCross(canvas, center, 27 * _scale);
   }
 
   void _drawServiceBurst(Canvas canvas, Offset center, double progress) {
@@ -897,7 +1122,7 @@ final class OneFlipAheadGame extends FlameGame {
         (_returnElapsed / _returnDuration).clamp(0, 1),
       );
       for (final entry in snapshot.pulsePositions.entries) {
-        final start = layout.point(entry.value).translate(0, -31 * _scale);
+        final start = layout.point(entry.value);
         final failed = failureIds.contains(entry.key);
         final center = failed
             ? Offset.lerp(start, _trashMouth, progress)!
@@ -919,11 +1144,12 @@ final class OneFlipAheadGame extends FlameGame {
       for (final move in snapshot.moves) {
         final from = layout.point(move.from);
         final to = layout.point(move.to);
-        final center = Offset.lerp(from, to, progress)!.translate(
-          0,
-          -31 * _scale - math.sin(progress * math.pi) * 8 * _scale,
-        );
-        _drawDish(canvas, menu.dishFor(move.pulseId), center, 51 * _scale);
+        final center = Offset.lerp(
+          from,
+          to,
+          progress,
+        )!.translate(0, -math.sin(progress * math.pi) * 7 * _scale);
+        _drawDish(canvas, menu.dishFor(move.pulseId), center, 62 * _scale);
       }
       return;
     }
@@ -938,16 +1164,13 @@ final class OneFlipAheadGame extends FlameGame {
       for (var index = 0; index < ids.length; index += 1) {
         final center = layout
             .point(entry.key)
-            .translate(
-              (index - (ids.length - 1) / 2) * 32 * _scale,
-              -31 * _scale,
-            );
+            .translate((index - (ids.length - 1) / 2) * 34 * _scale, 0);
         final bounce = math.sin((_phase + index * .17) * math.pi * 2) * 2;
         _drawDish(
           canvas,
           menu.dishFor(ids[index]),
           center.translate(0, bounce),
-          51 * _scale,
+          62 * _scale,
         );
       }
     }
@@ -966,32 +1189,50 @@ final class OneFlipAheadGame extends FlameGame {
     canvas
       ..drawOval(
         Rect.fromCenter(
-          center: center.translate(0, extent * .11),
-          width: extent * 1.08,
-          height: extent * .48,
+          center: center.translate(extent * .07, extent * .13),
+          width: extent * 1.02,
+          height: extent * .5,
         ),
-        Paint()..color = KitchenColors.walnut.withValues(alpha: opacity * .24),
+        Paint()
+          ..color = KitchenColors.walnut.withValues(alpha: opacity * .28)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, extent * .055),
       )
       ..drawCircle(
         center,
         plateRadius,
+        Paint()..color = KitchenColors.chrome.withValues(alpha: opacity),
+      )
+      ..drawCircle(
+        center,
+        plateRadius * .91,
         Paint()..color = KitchenColors.enamel.withValues(alpha: opacity),
       )
       ..drawCircle(
         center,
-        plateRadius * .82,
+        plateRadius * .76,
         Paint()
           ..color = KitchenColors.tealBlue.withValues(alpha: opacity * .8)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(1.4, extent * .045),
+          ..strokeWidth = math.max(1.4, extent * .035),
+      )
+      ..drawArc(
+        Rect.fromCircle(center: center, radius: plateRadius * .86),
+        math.pi * 1.05,
+        math.pi * .58,
+        false,
+        Paint()
+          ..color = Colors.white.withValues(alpha: opacity * .58)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.2, extent * .026)
+          ..strokeCap = StrokeCap.round,
       );
     canvas.drawImageRect(
       sheet,
       dish.sourceRect(sheet),
       Rect.fromCenter(
         center: center.translate(0, -extent * .035),
-        width: extent * .78,
-        height: extent * .78,
+        width: extent * .82,
+        height: extent * .82,
       ),
       Paint()
         ..isAntiAlias = true
@@ -1166,7 +1407,7 @@ Offset oneFlipAheadQueuedDishPosition(
     session.level.nodePositions[pulse.sourceId]!,
     size,
     topInset: topInset,
-  ).translate(0, -31 * scale);
+  );
   final lifetimeProgress =
       ((session.visibleBeat + serviceProgress.clamp(0, 1)) / pulse.launchBeat)
           .clamp(0, 1)

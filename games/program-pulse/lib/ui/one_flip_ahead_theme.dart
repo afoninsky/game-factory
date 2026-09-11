@@ -12,6 +12,10 @@ abstract final class KitchenColors {
   static const Color tealBlue = Color(0xFF267D88);
   static const Color mustard = Color(0xFFF5BE3F);
   static const Color mustardDark = Color(0xFFB77720);
+  static const Color beltRed = Color(0xFFD94032);
+  static const Color beltRedDark = Color(0xFF8E241F);
+  static const Color beltGold = Color(0xFFF0AD1C);
+  static const Color beltGoldDark = Color(0xFFA76310);
   static const Color wood = Color(0xFFA85E3D);
   static const Color woodDark = Color(0xFF613A32);
   static const Color walnut = Color(0xFF482E2B);
@@ -19,6 +23,10 @@ abstract final class KitchenColors {
   static const Color beltLight = Color(0xFFD6E2DD);
   static const Color beltDark = Color(0xFF3E5B63);
   static const Color chrome = Color(0xFFE9F0EA);
+  static const Color metalTeal = Color(0xFF17656B);
+  static const Color metalTealLight = Color(0xFF4D9292);
+  static const Color metalTealDark = Color(0xFF17454A);
+  static const Color metalWear = Color(0xFF9EC0B7);
   static const Color tile = Color(0xFFF0D6A8);
   static const Color tileLight = Color(0xFFF8E8C6);
   static const Color grout = Color(0x55FFFFFF);

@@ -58,12 +58,15 @@ board reserves the system inset and HUD area above its destination tables.
 Targets show full-color dishes, stack shared orders, and mark delivery with a
 check. Pause and result overlays hide the obscured board from accessibility.
 
-The tactile diner revision treats the full screen as one mid-century service
-machine: cream checker tile, enamel and chrome turntables, walnut trim, glowing
-route rails, plated dishes, shift lamps, and a receipt-style result. Home keeps
-its three equal-sized buttons with Play emphasized. Animated mode cards explain
-`Arcade — timed` and `Step — relaxed`, while a compact in-world coach teaches
-the first service without leaving the board.
+The tactile diner revision treats the full screen as one dimensional industrial
+service machine: thick distressed teal housings, recessed channels, raised
+tomato-red and mustard-gold belt pads, painted cream direction arrows,
+chrome-fastened circular turntables, oversized plated dishes, cast shadows,
+shift lamps, and a receipt-style result. Dishes sit in the route mechanism
+instead of floating above it. Home keeps its three equal-sized buttons with Play
+emphasized. Animated mode cards explain `Arcade — timed` and `Step — relaxed`,
+while a compact in-world coach teaches the first service without leaving the
+board.
 
 The route pool now contains eight named, solver-certified layouts spanning the
 tutorial and Easy, Medium, and Hard shifts. Turntables use a larger 96-by-96

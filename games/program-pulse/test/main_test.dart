@@ -130,7 +130,7 @@ void main() {
 
     expect(start.dy, lessThan(end.dy));
     expect(end.dx, closeTo(source.dx, .001));
-    expect(end.dy, closeTo(source.dy - 31, .001));
+    expect(end.dy, closeTo(source.dy, .001));
   });
 
   test('a queued dish stays at its feeder when movement begins', () {
