@@ -8,6 +8,7 @@ void main() {
 
       expect(state.stageAt(const GardenPosition(2, 2)), CellStage.mature);
       expect(state.stageAt(const GardenPosition(4, 3)), CellStage.mature);
+      expect(state.flowerKindAt(const GardenPosition(2, 2)), isNotNull);
       expect(state.forecast, isNotNull);
       expect(state.step, 0);
       expect(state.score, 0);
@@ -43,7 +44,9 @@ void main() {
 
       expect(burned.score, 4);
       expect(burned.stageAt(const GardenPosition(3, 2)), CellStage.ash);
+      expect(burned.flowerKindAt(const GardenPosition(3, 2)), isNull);
       expect(burned.stageAt(const GardenPosition(3, 3)), CellStage.empty);
+      expect(burned.flowerKindAt(const GardenPosition(3, 3)), isNull);
       expect(burned.stageAt(const GardenPosition(4, 3)), CellStage.empty);
     });
 
@@ -68,15 +71,24 @@ void main() {
         final source = const GardenPosition(2, 2);
         final young = const GardenPosition(2, 3);
         final target = const GardenPosition(1, 2);
-        final state = fixture(<GardenPosition, CellStage>{
-          source: CellStage.mature,
-          young: CellStage.young,
-        }, forecast: GrowthForecast(source: source, target: target));
+        final state = fixture(
+          <GardenPosition, CellStage>{
+            source: CellStage.mature,
+            young: CellStage.young,
+          },
+          flowerKinds: <GardenPosition, FlowerKind>{
+            source: FlowerKind.blue,
+            young: FlowerKind.purple,
+          },
+          forecast: GrowthForecast(source: source, target: target),
+        );
 
         final advanced = rules.advance(state);
 
         expect(advanced.stageAt(young), CellStage.mature);
+        expect(advanced.flowerKindAt(young), FlowerKind.purple);
         expect(advanced.stageAt(target), CellStage.young);
+        expect(advanced.flowerKindAt(target), FlowerKind.blue);
       },
     );
 
@@ -121,6 +133,7 @@ void main() {
 
       expect(advanced.step, 3);
       expect(advanced.stageAt(root), CellStage.young);
+      expect(advanced.flowerKindAt(root), isNotNull);
       expect(advanced.stageAt(const GardenPosition(4, 3)), CellStage.young);
     });
 
@@ -163,6 +176,7 @@ void main() {
       expect(second.step, first.step);
       expect(second.score, first.score);
       expect(second.cells, orderedEquals(first.cells));
+      expect(second.flowerKinds, orderedEquals(first.flowerKinds));
     });
 
     test('opposite forecast states prefer opposite player actions', () {
@@ -202,6 +216,7 @@ void main() {
 
 GardenState fixture(
   Map<GardenPosition, CellStage> occupied, {
+  Map<GardenPosition, FlowerKind> flowerKinds = const {},
   int step = 0,
   GrowthForecast? forecast,
 }) {
@@ -209,8 +224,18 @@ GardenState fixture(
     gardenRows * gardenColumns,
     CellStage.empty,
   );
+  final kinds = List<FlowerKind?>.filled(cells.length, null);
   for (final entry in occupied.entries) {
     cells[entry.key.index] = entry.value;
+    if (entry.value == CellStage.young || entry.value == CellStage.mature) {
+      kinds[entry.key.index] = flowerKinds[entry.key] ?? FlowerKind.coral;
+    }
   }
-  return GardenState(cells: cells, seed: 1, step: step, forecast: forecast);
+  return GardenState(
+    cells: cells,
+    flowerKinds: kinds,
+    seed: 1,
+    step: step,
+    forecast: forecast,
+  );
 }

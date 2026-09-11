@@ -8,6 +8,8 @@ const Duration growthStepDuration = Duration(seconds: 2);
 
 enum CellStage { empty, young, mature, ash }
 
+enum FlowerKind { pink, coral, purple, blue, yellow }
+
 enum SeasonOutcome { active, breach, complete }
 
 final class GardenPosition {
@@ -76,6 +78,7 @@ final class BurnResult {
 final class GardenState {
   GardenState({
     required List<CellStage> cells,
+    required List<FlowerKind?> flowerKinds,
     required this.seed,
     this.step = 0,
     this.score = 0,
@@ -84,9 +87,20 @@ final class GardenState {
     this.forecast,
     this.lastBurn,
     this.revision = 0,
-  }) : cells = UnmodifiableListView<CellStage>(cells);
+  }) : assert(cells.length == flowerKinds.length),
+       assert(
+         Iterable<int>.generate(cells.length).every(
+           (index) =>
+               (cells[index] == CellStage.young ||
+                   cells[index] == CellStage.mature) ==
+               (flowerKinds[index] != null),
+         ),
+       ),
+       cells = UnmodifiableListView<CellStage>(cells),
+       flowerKinds = UnmodifiableListView<FlowerKind?>(flowerKinds);
 
   final UnmodifiableListView<CellStage> cells;
+  final UnmodifiableListView<FlowerKind?> flowerKinds;
   final int seed;
   final int step;
   final int score;
@@ -97,6 +111,9 @@ final class GardenState {
   final int revision;
 
   CellStage stageAt(GardenPosition position) => cells[position.index];
+
+  FlowerKind? flowerKindAt(GardenPosition position) =>
+      flowerKinds[position.index];
 
   bool get isActive => outcome == SeasonOutcome.active;
 
@@ -136,8 +153,10 @@ final class GardenRules {
       gardenRows * gardenColumns,
       CellStage.empty,
     );
+    final flowerKinds = List<FlowerKind?>.filled(cells.length, null);
     for (final root in rootBeds) {
       cells[root.index] = CellStage.mature;
+      flowerKinds[root.index] = _initialFlowerKind(seed, root);
     }
     for (final position in const <GardenPosition>[
       GardenPosition(2, 1),
@@ -147,8 +166,13 @@ final class GardenRules {
       GardenPosition(4, 4),
     ]) {
       cells[position.index] = CellStage.young;
+      flowerKinds[position.index] = _initialFlowerKind(seed, position);
     }
-    final state = GardenState(cells: cells, seed: seed);
+    final state = GardenState(
+      cells: cells,
+      flowerKinds: flowerKinds,
+      seed: seed,
+    );
     return _withForecast(state);
   }
 
@@ -189,15 +213,18 @@ final class GardenRules {
         .length;
     final points = matureCount * matureCount;
     final cells = List<CellStage>.of(state.cells);
+    final flowerKinds = List<FlowerKind?>.of(state.flowerKinds);
     for (final position in component) {
       final stage = state.stageAt(position);
       cells[position.index] =
           rootBeds.contains(position) || stage == CellStage.young
           ? CellStage.empty
           : CellStage.ash;
+      flowerKinds[position.index] = null;
     }
     return GardenState(
       cells: cells,
+      flowerKinds: flowerKinds,
       seed: state.seed,
       step: state.step,
       score: state.score + points,
@@ -216,6 +243,7 @@ final class GardenRules {
   GardenState advance(GardenState state) {
     if (!state.isActive) return state;
     final cells = List<CellStage>.of(state.cells);
+    final flowerKinds = List<FlowerKind?>.of(state.flowerKinds);
     final forecast = state.forecast;
     final sourceSurvived =
         forecast != null &&
@@ -234,6 +262,9 @@ final class GardenRules {
     } else if (sourceSurvived &&
         cells[forecast.target.index] == CellStage.empty) {
       cells[forecast.target.index] = CellStage.young;
+      flowerKinds[forecast.target.index] =
+          state.flowerKindAt(forecast.source) ??
+          _initialFlowerKind(state.seed, forecast.source);
     }
 
     final nextStep = state.step + 1;
@@ -241,6 +272,7 @@ final class GardenRules {
       for (final root in rootBeds) {
         if (cells[root.index] == CellStage.empty) {
           cells[root.index] = CellStage.young;
+          flowerKinds[root.index] = _initialFlowerKind(state.seed, root);
         }
       }
     }
@@ -250,6 +282,7 @@ final class GardenRules {
 
     final advanced = GardenState(
       cells: cells,
+      flowerKinds: flowerKinds,
       seed: state.seed,
       step: nextStep,
       score: state.score,
@@ -326,6 +359,7 @@ final class GardenRules {
     }
     return GardenState(
       cells: state.cells,
+      flowerKinds: state.flowerKinds,
       seed: state.seed,
       step: state.step,
       score: state.score,
@@ -341,4 +375,7 @@ final class GardenRules {
 
   static bool _isLive(CellStage stage) =>
       stage == CellStage.young || stage == CellStage.mature;
+
+  static FlowerKind _initialFlowerKind(int seed, GardenPosition position) =>
+      FlowerKind.values[(seed + position.index) % FlowerKind.values.length];
 }

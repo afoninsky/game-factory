@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuse_garden/game/garden_session.dart';
 import 'package:fuse_garden/main.dart';
@@ -25,7 +26,9 @@ void main() {
     );
     expect(find.text('Hold a flower to preview its vine.'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp('Row 3, column 3, mature, root bed')),
+      find.bySemanticsLabel(
+        RegExp('Row 3, column 3, mature, [a-z]+ flower, root bed'),
+      ),
       findsOneWidget,
     );
     expect(find.byTooltip('How to play'), findsOneWidget);
@@ -38,6 +41,16 @@ void main() {
     tester,
   ) async {
     final session = GardenSession(seed: 7);
+    final platformCalls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          platformCalls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
@@ -57,6 +70,22 @@ void main() {
     await tester.pump();
     expect(session.state.score, 4);
     expect(find.byKey(const Key('burn-preview')), findsNothing);
+    expect(
+      platformCalls.any(
+        (call) =>
+            call.method == 'HapticFeedback.vibrate' &&
+            call.arguments == 'HapticFeedbackType.mediumImpact',
+      ),
+      isTrue,
+    );
+    expect(
+      platformCalls.any(
+        (call) =>
+            call.method == 'SystemSound.play' &&
+            call.arguments == 'SystemSoundType.click',
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('dragging away cancels a burn without scoring', (tester) async {

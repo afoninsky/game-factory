@@ -24,25 +24,36 @@ original project assets with no external source images.
 
 ## Transparent gameplay objects
 
-The following production objects were generated independently on a transparent
-alpha background. Every plant prompt requested one complete plant, including
-its stem, leaves, and small soil mound, in original hand-painted dimensional
-casual-game art with warm upper-left sunlight and no tile, text, character,
-logo, trademark, or watermark.
+The mature objects, original coral bud, and ash were generated independently on
+a transparent alpha background. The four additional bud colors are constrained
+edits of that coral target. Every plant prompt preserves one complete plant,
+including its stem, leaves, and small soil mound, in original hand-painted
+dimensional casual-game art with warm upper-left sunlight and no tile, text,
+character, logo, trademark, or watermark.
+
+Production copies are mechanically downscaled to 640×640 RGBA with Lanczos
+resampling. This remains well above their maximum rendered phone size while
+reducing the eleven gameplay textures from about 12 MB to 3.5 MB; generated
+sources below retain their original resolution.
 
 | Workspace asset | SHA-256 | Generated source | Prompt subject |
 | --- | --- | --- | --- |
-| `assets/images/plant-mature-coral.png` | `a266a8d8c4e0410f506aa18f7cefff3ee04a1b456b65d384b0a247911f1d1c2d` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-8d595b46-4317-4b27-b62a-9233b6f7824e.png` | `One complete mature coral zinnia plant.` |
-| `assets/images/plant-mature-pink.png` | `bed0256081eabfa9b83173dfb450b2495ae9200a7233a0d88e3e527e24b98fdb` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-122893c1-a548-48ae-9b2d-38dca12c80f7.png` | `One complete mature garden-pink cosmos plant.` |
-| `assets/images/plant-mature-purple.png` | `9ddc6ff103d353998507e2cc8aa94c3854c26ee58a8127d757758b59dbf709b0` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-92a0215d-5037-4d59-bad3-e7782d1eb364.png` | `One complete mature purple coneflower plant.` |
-| `assets/images/plant-mature-blue.png` | `adf7a9c1f33d55d385746b28a94c1d0c039a0bc6a071c15f2d9fe3682fb74cd2` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-e3fa1bf4-0831-4621-a0b2-7cc35bd77b84.png` | `One complete mature blue cornflower plant.` |
-| `assets/images/plant-mature-yellow.png` | `a65270cda344e6f85bd9d88ac96d78a136f4c526c3f68fd234ba264fd050b63d` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-f3d9291a-06a6-41d3-9ae6-c13d58d9ec76.png` | `One complete mature yellow rudbeckia plant.` |
-| `assets/images/plant-young.png` | `25675493f446394252080889ef2b9ae372eb3aa9c68115496613fdb953dd5316` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-5a4d9408-6568-4592-a356-d64562d253e1.png` | `One closed coral-and-green flower bud on a curved stem with four leaves and a small soil mound.` |
-| `assets/images/ash-mound.png` | `255f321449fbeaea9d41f8d14f98a46f5934b3ba97458aa51ec1a45a98ad64ad` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-c57faef2-d88f-4973-a7d2-cd0e44189356.png` | `One low organic mound of burnt soil and ash with a broken charred stem, dead leaves, and charcoal fragments; no fire or smoke.` |
+| `assets/images/plant-mature-coral.png` | `a8d050b1b5a6cf0c9b48eeed4076f01ebe3998f0e9e64ec39b6c6fac69c790e4` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-8d595b46-4317-4b27-b62a-9233b6f7824e.png` | `One complete mature coral zinnia plant.` |
+| `assets/images/plant-mature-pink.png` | `d01def6b5607d8462e9ec42039faf59f58c738dac14f8f5d2e0363dfb9215947` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-122893c1-a548-48ae-9b2d-38dca12c80f7.png` | `One complete mature garden-pink cosmos plant.` |
+| `assets/images/plant-mature-purple.png` | `94a140a8016cfad0140a8a6b0ef7d658409eda634c1d9353230d17f85e174a92` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-92a0215d-5037-4d59-bad3-e7782d1eb364.png` | `One complete mature purple coneflower plant.` |
+| `assets/images/plant-mature-blue.png` | `e47a24fbb8139123d383ad166ece1a308886abbf84dd0021ff7b42415e424678` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-e3fa1bf4-0831-4621-a0b2-7cc35bd77b84.png` | `One complete mature blue cornflower plant.` |
+| `assets/images/plant-mature-yellow.png` | `aeff39208040c65512eb4528c8c347346d8418598a217ed22d343f23c88cf131` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-f3d9291a-06a6-41d3-9ae6-c13d58d9ec76.png` | `One complete mature yellow rudbeckia plant.` |
+| `assets/images/plant-young.png` | `fde1c4e5c5c7d3653e56f55df16071b073b326f86e5ee171391dceeefa764c9e` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-5a4d9408-6568-4592-a356-d64562d253e1.png` | `One closed coral-and-green flower bud on a curved stem with four leaves and a small soil mound.` |
+| `assets/images/plant-young-pink.png` | `e07f6e9c7b904263fd164bf9593d6766433dfc2d735131b9d152bb58792be420` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-84376301-3ea7-46cf-968c-888cd95c29f7.png` | `Edit the coral bud target: change only the closed petals to saturated garden pink; preserve exact composition, silhouette, stem, leaves, soil, rendering, lighting, scale, and real transparent alpha.` |
+| `assets/images/plant-young-purple.png` | `b054aefcc7ee4d81f8d9cd36059528095baf5bd393ad042c7f891539725ce9f6` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-27bf8ab3-a2eb-4c4e-851a-32123e2eeaef.png` | `Edit the coral bud target: change only the closed petals to saturated coneflower purple; preserve exact composition, silhouette, stem, leaves, soil, rendering, lighting, scale, and real transparent alpha.` |
+| `assets/images/plant-young-blue.png` | `7acac9ef505e319410104b128b7d28a120e527125745dd343a2d8261d5fce8db` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-2ace06bd-4056-466e-a4f9-de7877e05176.png` | `Edit the coral bud target: change only the closed petals to saturated cornflower blue; preserve exact composition, silhouette, stem, leaves, soil, rendering, lighting, scale, and genuine transparent alpha; never paint a checkerboard.` |
+| `assets/images/plant-young-yellow.png` | `1dcba09c51ebb002802df6fadb0ed77aaa77e76f3b61e3d231fe164522350bd8` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-e8fe6950-d23c-42c1-aa93-ebfc0d1944d0.png` | `Edit the coral bud target: change only the closed petals to saturated rudbeckia yellow; preserve exact composition, silhouette, stem, leaves, soil, rendering, lighting, scale, and real transparent alpha.` |
+| `assets/images/ash-mound.png` | `0cfc89a7914575cdaf8b799bb2885a7588da70100b485d7bd7fa35727d12e713` | `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-c57faef2-d88f-4973-a7d2-cd0e44189356.png` | `One low organic mound of burnt soil and ash with a broken charred stem, dead leaves, and charcoal fragments; no fire or smoke.` |
 
-Two generated sprite-atlas experiments were rejected before production use:
-their generated backgrounds were not genuinely transparent. No checkerboard or
-gradient-backed sprite output is referenced by the application.
+Two generated sprite-atlas experiments and one blue-bud edit were rejected
+before production use because their generated backgrounds were not genuinely
+transparent. No checkerboard or gradient-backed sprite output is referenced by
+the application.
 
 The full-screen backdrop and garden-bed texture are decorative and never
 communicate gameplay state. The result card remains behind high-contrast

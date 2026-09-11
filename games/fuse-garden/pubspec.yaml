@@ -25,6 +25,10 @@ flutter:
     - assets/images/sunlit-garden-backdrop.png
     - assets/images/garden-bed-texture.png
     - assets/images/plant-young.png
+    - assets/images/plant-young-pink.png
+    - assets/images/plant-young-purple.png
+    - assets/images/plant-young-blue.png
+    - assets/images/plant-young-yellow.png
     - assets/images/plant-mature-coral.png
     - assets/images/plant-mature-pink.png
     - assets/images/plant-mature-purple.png

@@ -8,9 +8,9 @@ remains inactive until the exact prototype receives an owner GO disposition.
 
 - A deterministic 7×6 garden grows along one visible two-second forecast.
 - Pressing a mature flower lifts and previews its whole connected vine and
-  quadratic score; releasing sends a pruning spark through the cluster. Young
-  growth clears, mature non-root growth leaves textured ash, and root beds can
-  recover.
+  quadratic score; releasing sends a pruning spark, a medium impact, and a
+  short platform click through the cluster. Young growth clears, mature
+  non-root growth leaves textured ash, and root beds can recover.
 - Burning the mature forecast source cancels exactly that growth. The first
   five forecasts remain inside the breach ring so onboarding completes before
   failure pressure begins. A visible root forecast recovers sealed gardens.
@@ -29,11 +29,14 @@ textured nursery bed: the gameplay coordinate grid remains available to rules,
 touch, keyboard and semantics but is never painted. Plants grow from layered,
 veined leaves and modeled buds into overlapping multi-layer flower heads with
 deterministic species/color variation. Thin creeping vines replace graph-like
-connectors; golden pollen carries the forecast; an organic thorn hedge marks
-danger; and permanent ash settles as charcoal soil, pale dust, a dead leaf and
-a broken stem. HUD, help and results retain the accepted cream-paper, wood-sign
-and botanical language. Press, propagation, petal/dust reward and settling
-motion are presentation-only and leave deterministic rules authoritative.
+connectors; golden pollen carries the forecast; scattered flower buds mark the
+danger edge without enclosing the bed in a green square; and permanent ash
+settles as charcoal soil, pale dust, a dead leaf and a broken stem. A plant's
+flower family is stored in deterministic state: maturation preserves it,
+growth inherits it from the source, and root recovery restores the root family.
+HUD, help and results retain the accepted cream-paper, wood-sign and botanical
+language. Press, propagation, petal/dust reward and settling motion are
+presentation-only and leave deterministic rules authoritative.
 
 ## Boundaries
 
@@ -49,9 +52,10 @@ motion are presentation-only and leave deterministic rules authoritative.
   inactive release contract until reviewed-prototype GO. Do not create Play
   state, signing material, SDKs, accounts, data collection, billing, ads,
   analytics, or store configuration before that disposition.
-- Durable cold-launch save/recovery and authored audio remain deferred. The
-  shared source requests light platform haptics for preview/commit, but their
-  Android behavior remains unknown until device evidence exists.
+- Durable cold-launch save/recovery and authored music remain deferred. The
+  shared source requests selection haptics on preview and a medium impact plus
+  the platform click on commit; audible/felt Android behavior remains unknown
+  until device evidence exists.
 
 ## Commands
 

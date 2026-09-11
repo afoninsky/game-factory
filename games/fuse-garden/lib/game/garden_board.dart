@@ -172,58 +172,6 @@ final class GardenBoardGame extends FlameGame {
     double cellHeight,
     Paint paint,
   ) {
-    final edge = Path()
-      ..moveTo(cellWidth * .42, cellHeight * .26)
-      ..cubicTo(
-        width * .3,
-        3,
-        width * .7,
-        8,
-        width - cellWidth * .38,
-        cellHeight * .25,
-      )
-      ..cubicTo(
-        width - 2,
-        height * .28,
-        width - 8,
-        height * .74,
-        width - cellWidth * .34,
-        height - cellHeight * .27,
-      )
-      ..cubicTo(
-        width * .68,
-        height - 4,
-        width * .28,
-        height - 8,
-        cellWidth * .4,
-        height - cellHeight * .25,
-      )
-      ..cubicTo(
-        4,
-        height * .72,
-        8,
-        height * .28,
-        cellWidth * .42,
-        cellHeight * .26,
-      )
-      ..close();
-    canvas.drawPath(
-      edge,
-      paint
-        ..shader = null
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = 5
-        ..color = GardenTheme.forestDark.withValues(alpha: .58),
-    );
-    canvas.drawPath(
-      edge,
-      paint
-        ..strokeWidth = 2.4
-        ..color = GardenTheme.leafLight.withValues(alpha: .78),
-    );
-
     for (var row = 0; row < gardenRows; row++) {
       for (var column = 0; column < gardenColumns; column++) {
         final position = GardenPosition(row, column);

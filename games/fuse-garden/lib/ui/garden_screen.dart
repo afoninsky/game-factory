@@ -108,7 +108,10 @@ class _GardenScreenState extends State<GardenScreen>
       return;
     }
     final changed = session.burn(position);
-    if (changed) unawaited(HapticFeedback.lightImpact());
+    if (changed) {
+      unawaited(HapticFeedback.mediumImpact());
+      unawaited(SystemSound.play(SystemSoundType.click));
+    }
     _cancelPreview();
   }
 
@@ -500,16 +503,11 @@ class _GardenScreenState extends State<GardenScreen>
 
   Widget _plantVisual(GardenPosition position) {
     final stage = session.state.stageAt(position);
+    final flowerKind = session.state.flowerKindAt(position);
     final asset = switch (stage) {
       CellStage.empty => null,
-      CellStage.young => 'assets/images/plant-young.png',
-      CellStage.mature => <String>[
-        'assets/images/plant-mature-pink.png',
-        'assets/images/plant-mature-coral.png',
-        'assets/images/plant-mature-purple.png',
-        'assets/images/plant-mature-blue.png',
-        'assets/images/plant-mature-yellow.png',
-      ][(position.index + session.state.seed) % 5],
+      CellStage.young => _youngPlantAsset(flowerKind),
+      CellStage.mature => _maturePlantAsset(flowerKind),
       CellStage.ash => 'assets/images/ash-mound.png',
     };
     final isPreview = game.preview.contains(position);
@@ -574,10 +572,30 @@ class _GardenScreenState extends State<GardenScreen>
     );
   }
 
+  String _youngPlantAsset(FlowerKind? kind) => switch (kind) {
+    FlowerKind.pink => 'assets/images/plant-young-pink.png',
+    FlowerKind.coral => 'assets/images/plant-young.png',
+    FlowerKind.purple => 'assets/images/plant-young-purple.png',
+    FlowerKind.blue => 'assets/images/plant-young-blue.png',
+    FlowerKind.yellow => 'assets/images/plant-young-yellow.png',
+    null => 'assets/images/plant-young.png',
+  };
+
+  String _maturePlantAsset(FlowerKind? kind) => switch (kind) {
+    FlowerKind.pink => 'assets/images/plant-mature-pink.png',
+    FlowerKind.coral => 'assets/images/plant-mature-coral.png',
+    FlowerKind.purple => 'assets/images/plant-mature-purple.png',
+    FlowerKind.blue => 'assets/images/plant-mature-blue.png',
+    FlowerKind.yellow => 'assets/images/plant-mature-yellow.png',
+    null => 'assets/images/plant-mature-coral.png',
+  };
+
   Widget _cellAction(GardenPosition position) {
     final stage = session.state.stageAt(position);
     final enabled = session.state.isActive && stage == CellStage.mature;
     final previewPoints = enabled ? session.previewPoints(position) : 0;
+    final flowerKind = session.state.flowerKindAt(position);
+    final flowerLabel = flowerKind == null ? '' : ', ${flowerKind.name} flower';
     final root = rootBeds.contains(position) ? ', root bed' : '';
     final forecast = session.state.forecast;
     final forecastLabel = forecast?.source == position
@@ -589,7 +607,7 @@ class _GardenScreenState extends State<GardenScreen>
       button: enabled,
       enabled: enabled,
       label:
-          'Row ${position.row + 1}, column ${position.column + 1}, ${stage.name}$root$forecastLabel${enabled ? ', prune for $previewPoints points' : ''}',
+          'Row ${position.row + 1}, column ${position.column + 1}, ${stage.name}$flowerLabel$root$forecastLabel${enabled ? ', prune for $previewPoints points' : ''}',
       onTap: enabled ? () => _commitBurn(position) : null,
       child: ExcludeSemantics(
         child: FocusableActionDetector(
