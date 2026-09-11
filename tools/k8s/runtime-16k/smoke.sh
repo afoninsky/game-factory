@@ -8,6 +8,8 @@ home_root=/work/home
 avd_root=/work/avd
 emulator_pid=""
 adb=""
+live_logcat_pid=""
+live_logcat_file=/work/live-logcat.txt
 
 fail() {
   echo "runtime smoke error: $*" >&2
@@ -19,10 +21,17 @@ fail() {
   if [[ -f /work/emulator.log ]]; then
     tail -80 /work/emulator.log >&2 || true
   fi
+  if [[ -n "${live_logcat_file:-}" && -s "$live_logcat_file" ]]; then
+    tail -160 "$live_logcat_file" >&2 || true
+  fi
   exit 1
 }
 
 cleanup() {
+  if [[ "$live_logcat_pid" =~ ^[0-9]+$ ]]; then
+    kill -TERM "$live_logcat_pid" >/dev/null 2>&1 || true
+    wait "$live_logcat_pid" >/dev/null 2>&1 || true
+  fi
   if [[ -n "$adb" && -x "$adb" ]]; then
     "$adb" emu kill >/dev/null 2>&1 || true
     "$adb" kill-server >/dev/null 2>&1 || true
@@ -242,8 +251,13 @@ component="$($adb shell cmd package resolve-activity --brief "$package" |
   fail "could not resolve the launch activity for $package"
 
 "$adb" logcat -c
+"$adb" logcat -v threadtime > "$live_logcat_file" 2>&1 &
+live_logcat_pid=$!
 "$adb" shell am force-stop "$package"
-"$adb" shell am start -W -n "$component" > "$output_root/launch.txt"
+if ! timeout 60s "$adb" shell am start -W -n "$component" \
+  > "$output_root/launch.txt"; then
+  fail "could not launch $package on the 16 KB emulator"
+fi
 
 foreground_line=""
 for ((attempt = 0; attempt < 30; attempt++)); do
