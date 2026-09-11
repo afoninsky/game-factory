@@ -27,9 +27,17 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('GROWTH IS AUTOMATIC'), findsOneWidget);
-    expect(find.text('WAIT — DO NOTHING'), findsOneWidget);
-    expect(find.textContaining('POTENTIAL'), findsOneWidget);
-    expect(find.text('4 PETALS NOW'), findsOneWidget);
+    expect(find.byKey(const Key('growth-cause-story')), findsOneWidget);
+    expect(find.text('BEST NOW'), findsOneWidget);
+    expect(find.text('NEXT GROWTH'), findsOneWidget);
+    expect(find.text('BEST AFTER'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^WAIT [0-9]\.[0-9]s FOR \+')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('THEN GATHER UP TO'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byKey(const Key('growth-timer')), findsNothing);
     expect(
       find.bySemanticsLabel(
         RegExp('Row 3, column 3, mature, [a-z]+ flower, root bed'),
@@ -70,12 +78,15 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('burn-preview')), findsOneWidget);
-    expect(find.text('RELEASE TO PRUNE • 4 PETALS'), findsOneWidget);
+    expect(find.text('RELEASE TO GATHER • 4 PETALS'), findsOneWidget);
 
     await gesture.up();
     await tester.pump();
     expect(session.state.score, 4);
     expect(find.byKey(const Key('burn-preview')), findsNothing);
+    expect(find.text('GATHER USED THIS GROWTH'), findsOneWidget);
+    expect(find.text('NO PLANT CHANGE'), findsOneWidget);
+    expect(find.textContaining('NEXT CHOICE AFTER'), findsOneWidget);
     expect(
       platformCalls.any(
         (call) =>
@@ -133,9 +144,65 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
 
-    expect(find.text('GARDEN LOST'), findsOneWidget);
-    expect(find.text('TAP GLOWING FLOWER'), findsOneWidget);
-    expect(find.textContaining('BORDER IN'), findsOneWidget);
+    expect(find.text('IF YOU WAIT'), findsOneWidget);
+    expect(find.text('RUN ENDS'), findsOneWidget);
+    expect(find.text('GATHER NOW — TAP GLOWING FLOWER'), findsOneWidget);
+    expect(find.textContaining('BORDER GROWS IN'), findsOneWidget);
+  });
+
+  testWidgets('safe no-gain state recommends gathering without false benefit', (
+    tester,
+  ) async {
+    final session = _safeNoGainSession();
+    expect(session.outlook.waitCausesBreach, isFalse);
+    expect(session.outlook.potentialGain, lessThanOrEqualTo(0));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('GATHER NOW — WAIT ADDS NO VALUE'), findsOneWidget);
+    expect(find.textContaining('PETALS READY'), findsOneWidget);
+  });
+
+  testWidgets('gathered garden reports the exact quiet step and next choice', (
+    tester,
+  ) async {
+    final session = GardenSession(seed: 7);
+    expect(session.burn(const GardenPosition(2, 2)), isTrue);
+    expect(session.outlook.budsOpening, 0);
+    expect(session.outlook.forecastWillPlant, isFalse);
+    expect(session.outlook.rootsSprouting, 0);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('GATHER USED THIS GROWTH'), findsOneWidget);
+    expect(find.text('NO PLANT CHANGE'), findsOneWidget);
+
+    session.elapse(growthStepDuration);
+    await tester.pump();
+
+    expect(session.canBurn, isTrue);
+    expect(session.outlook.currentPrunePoints, 0);
+    expect(find.textContaining('WAIT 2.0s — NO HARVEST YET'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('growth-cause-story')),
+        matching: find.text('1 NEW'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('GATHER NOW'), findsNothing);
   });
 
   testWidgets('help is reachable, pauses the session, and has sized actions', (
@@ -338,4 +405,25 @@ final class _MemoryGardenStorage implements GardenStorage {
   Future<void> write(String value) async {
     this.value = value;
   }
+}
+
+GardenSession _safeNoGainSession() {
+  for (var seed = 1; seed <= 100; seed++) {
+    final session = GardenSession(seed: seed);
+    while (session.state.isActive) {
+      final outlook = session.outlook;
+      if (session.canBurn &&
+          !outlook.waitCausesBreach &&
+          outlook.currentPrunePoints > 0 &&
+          outlook.potentialGain <= 0) {
+        return session;
+      }
+      if (outlook.waitCausesBreach) {
+        final source = session.state.forecast?.source;
+        if (source != null) session.burn(source);
+      }
+      session.elapse(growthStepDuration);
+    }
+  }
+  throw StateError('No deterministic safe no-gain state was reachable.');
 }

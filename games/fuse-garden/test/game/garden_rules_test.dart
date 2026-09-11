@@ -83,6 +83,29 @@ void main() {
     });
 
     test(
+      'outlook reports canceled growth and scheduled root sprouts exactly',
+      () {
+        final rules = GardenRules(XorShiftRandom(2));
+        final source = const GardenPosition(2, 2);
+        final target = const GardenPosition(1, 2);
+        final state = fixture(<GardenPosition, CellStage>{
+          source: CellStage.mature,
+        }, forecast: GrowthForecast(source: source, target: target));
+
+        final canceled = rules.outlook(rules.burn(state, source));
+        expect(canceled.budsOpening, 0);
+        expect(canceled.forecastWillPlant, isFalse);
+        expect(canceled.rootsSprouting, 0);
+
+        final rootStep = fixture(<GardenPosition, CellStage>{}, step: 2);
+        final sprouting = rules.outlook(rootStep);
+        expect(sprouting.budsOpening, 0);
+        expect(sprouting.forecastWillPlant, isFalse);
+        expect(sprouting.rootsSprouting, rootBeds.length);
+      },
+    );
+
+    test(
       'a safe forecast matures survivors before adding its young target',
       () {
         final rules = GardenRules(XorShiftRandom(3));

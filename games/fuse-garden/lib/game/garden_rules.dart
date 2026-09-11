@@ -84,6 +84,8 @@ final class GardenOutlook {
     required this.currentPrunePoints,
     required this.waitPrunePoints,
     required this.budsOpening,
+    required this.forecastWillPlant,
+    required this.rootsSprouting,
     required this.waitCausesBreach,
     required this.rescuePoints,
   });
@@ -91,6 +93,8 @@ final class GardenOutlook {
   final int currentPrunePoints;
   final int waitPrunePoints;
   final int budsOpening;
+  final bool forecastWillPlant;
+  final int rootsSprouting;
   final bool waitCausesBreach;
   final int rescuePoints;
 
@@ -244,10 +248,12 @@ final class GardenRules {
     for (var index = 0; index < cells.length; index++) {
       if (cells[index] == CellStage.young) cells[index] = CellStage.mature;
     }
-    if (sourceSurvived &&
+    final forecastWillPlant =
+        sourceSurvived &&
         forecast != null &&
         !forecast.target.isOuterRing &&
-        cells[forecast.target.index] == CellStage.empty) {
+        cells[forecast.target.index] == CellStage.empty;
+    if (forecastWillPlant) {
       cells[forecast.target.index] = CellStage.young;
       flowerKinds[forecast.target.index] =
           state.flowerKindAt(forecast.source) ??
@@ -255,9 +261,11 @@ final class GardenRules {
     }
 
     final nextStep = state.step + 1;
+    var rootsSprouting = 0;
     if (nextStep % 3 == 0) {
       for (final root in rootBeds) {
         if (cells[root.index] == CellStage.empty) {
+          rootsSprouting++;
           cells[root.index] = CellStage.young;
           flowerKinds[root.index] = _initialFlowerKind(state.seed, root);
         }
@@ -279,6 +287,8 @@ final class GardenRules {
       currentPrunePoints: _bestPrunePoints(state),
       waitPrunePoints: _bestPrunePoints(projected),
       budsOpening: budsOpening,
+      forecastWillPlant: forecastWillPlant,
+      rootsSprouting: rootsSprouting,
       waitCausesBreach: waitCausesBreach,
       rescuePoints: forecast == null
           ? 0

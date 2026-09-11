@@ -480,7 +480,7 @@ class _GardenScreenState extends State<GardenScreen>
                               ],
                             ),
                             child: Text(
-                              'RELEASE TO PRUNE • ${session.previewPoints(_pressed!)} PETALS',
+                              'RELEASE TO GATHER • ${session.previewPoints(_pressed!)} PETALS',
                               style: const TextStyle(
                                 color: GardenTheme.forestDark,
                                 fontWeight: FontWeight.w900,
@@ -539,9 +539,12 @@ class _GardenScreenState extends State<GardenScreen>
       CellStage.ash => 'assets/images/ash-mound.png',
     };
     final isPreview = game.preview.contains(position);
+    final growthProgress = game.reducedMotion
+        ? 0.0
+        : Curves.easeInOut.transform(session.stepProgress.clamp(0.0, 1.0));
     final visualScale = switch (stage) {
       CellStage.empty => 1.0,
-      CellStage.young => 1.32,
+      CellStage.young => 1.22 + (growthProgress * .18),
       CellStage.mature => 1.58,
       CellStage.ash => 1.2,
     };
@@ -561,7 +564,11 @@ class _GardenScreenState extends State<GardenScreen>
           duration: duration,
           curve: Curves.easeOutBack,
           child: AnimatedSlide(
-            offset: isPreview ? const Offset(0, -.08) : Offset.zero,
+            offset: isPreview
+                ? const Offset(0, -.08)
+                : stage == CellStage.young
+                ? Offset(0, -.035 * growthProgress)
+                : Offset.zero,
             duration: duration,
             curve: Curves.easeOut,
             child: AnimatedSwitcher(
@@ -635,7 +642,7 @@ class _GardenScreenState extends State<GardenScreen>
       button: enabled,
       enabled: enabled,
       label:
-          'Row ${position.row + 1}, column ${position.column + 1}, ${stage.name}$flowerLabel$root$forecastLabel${enabled ? ', prune for $previewPoints points' : ''}',
+          'Row ${position.row + 1}, column ${position.column + 1}, ${stage.name}$flowerLabel$root$forecastLabel${enabled ? ', gather for $previewPoints points' : ''}',
       onTap: enabled ? () => _commitBurn(position) : null,
       child: ExcludeSemantics(
         child: FocusableActionDetector(
@@ -684,8 +691,71 @@ class _GardenScreenState extends State<GardenScreen>
         .clamp(0.0, 2.0)
         .toStringAsFixed(1);
     final growthLabel = danger
-        ? 'BORDER IN ${seconds}s'
-        : 'NEXT BLOOM IN ${seconds}s';
+        ? 'BORDER GROWS IN ${seconds}s'
+        : 'NEXT GROWTH IN ${seconds}s';
+    final growthEvents = <String>[
+      if (outlook.budsOpening > 0)
+        '${outlook.budsOpening} ${outlook.budsOpening == 1 ? 'BUD OPENS' : 'BUDS OPEN'}',
+      if (outlook.forecastWillPlant) '1 NEW BUD',
+      if (outlook.rootsSprouting > 0)
+        '${outlook.rootsSprouting} ${outlook.rootsSprouting == 1 ? 'ROOT BUD' : 'ROOT BUDS'}',
+    ];
+    final growthEventLabels = <String>[
+      if (outlook.budsOpening > 0) '${outlook.budsOpening} OPEN',
+      if (outlook.forecastWillPlant) '1 NEW',
+      if (outlook.rootsSprouting > 0) '${outlook.rootsSprouting} ROOT',
+    ];
+    final nextEvent = danger
+        ? 'BORDER GROWS'
+        : growthEvents.isEmpty
+        ? 'NO PLANT CHANGE'
+        : growthEvents.join(' + ');
+    final nextEventLabel = danger
+        ? 'BORDER GROWS'
+        : growthEventLabels.isEmpty
+        ? 'NO PLANT CHANGE'
+        : growthEventLabels.join(' · ');
+    final afterValue = danger
+        ? 'RUN ENDS'
+        : '${outlook.waitPrunePoints} PETALS';
+    late final String actionTitle;
+    late final String actionValue;
+    late final String actionDetail;
+    late final Color actionColor;
+    if (!canBurn) {
+      actionTitle = 'GATHER USED THIS GROWTH';
+      actionValue = danger
+          ? 'RUN ENDS IN ${seconds}s'
+          : 'NEXT CHOICE AFTER ${seconds}s';
+      actionDetail = danger
+          ? 'The border grows next; no second gather is available.'
+          : '$nextEvent next. One gather is allowed between growth steps.';
+      actionColor = danger ? GardenTheme.danger : GardenTheme.wood;
+    } else if (danger) {
+      actionTitle = 'GATHER NOW — TAP GLOWING FLOWER';
+      actionValue = '${outlook.rescuePoints} PETALS + SAFE';
+      actionDetail =
+          'Waiting ${seconds}s grows into the border and ends this run.';
+      actionColor = GardenTheme.danger;
+    } else if (outlook.potentialGain > 0) {
+      actionTitle = 'WAIT ${seconds}s FOR +${outlook.potentialGain}';
+      actionValue = 'THEN GATHER UP TO ${outlook.waitPrunePoints} PETALS';
+      actionDetail =
+          'After waiting: $nextEvent. Tap a mature flower after it opens; mature stems become ash.';
+      actionColor = GardenTheme.leaf;
+    } else if (outlook.currentPrunePoints > 0) {
+      actionTitle = 'GATHER NOW — WAIT ADDS NO VALUE';
+      actionValue = 'UP TO ${outlook.currentPrunePoints} PETALS READY';
+      actionDetail =
+          '$nextEvent in ${seconds}s, but the best harvest stays ${outlook.waitPrunePoints}.';
+      actionColor = GardenTheme.wood;
+    } else {
+      actionTitle = 'WAIT ${seconds}s — NO HARVEST YET';
+      actionValue = nextEvent;
+      actionDetail =
+          'Gather becomes available after a bud opens into a mature flower.';
+      actionColor = GardenTheme.leaf;
+    }
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: GardenTheme.paper(radius: 20),
@@ -747,162 +817,163 @@ class _GardenScreenState extends State<GardenScreen>
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Semantics(
+            container: true,
             label:
-                '$growthLabel. Growth happens automatically when this timer fills.',
+                'Best harvest now ${outlook.currentPrunePoints} petals. $nextEvent in $seconds seconds. ${danger ? 'Waiting ends the run.' : 'Best harvest after growth ${outlook.waitPrunePoints} petals.'}',
             child: ExcludeSemantics(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: LinearProgressIndicator(
-                  key: const Key('growth-timer'),
-                  minHeight: 9,
-                  value: session.stepProgress.clamp(0.0, 1.0),
-                  backgroundColor: GardenTheme.woodDark.withValues(alpha: .18),
-                  color: danger ? GardenTheme.danger : GardenTheme.leaf,
-                ),
+              child: Row(
+                key: const Key('growth-cause-story'),
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Expanded(
+                    child: _storyStage(
+                      'BEST NOW',
+                      '${outlook.currentPrunePoints} PETALS',
+                      GardenTheme.wood,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Column(
+                      children: <Widget>[
+                        Text(
+                          '${seconds}s',
+                          style: TextStyle(
+                            color: danger
+                                ? GardenTheme.danger
+                                : GardenTheme.forest,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          color: danger
+                              ? GardenTheme.danger
+                              : GardenTheme.forest,
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: _storyStage(
+                      'NEXT GROWTH',
+                      nextEventLabel,
+                      danger ? GardenTheme.danger : GardenTheme.leaf,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: danger ? GardenTheme.danger : GardenTheme.forest,
+                      size: 22,
+                    ),
+                  ),
+                  Expanded(
+                    child: _storyStage(
+                      danger ? 'IF YOU WAIT' : 'BEST AFTER',
+                      afterValue,
+                      danger ? GardenTheme.danger : GardenTheme.forest,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 11),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final cards = <Widget>[
-                _decisionChoice(
-                  key: const Key('wait-choice'),
-                  icon: danger
-                      ? Icons.close_rounded
-                      : Icons.hourglass_bottom_rounded,
-                  color: danger ? GardenTheme.danger : GardenTheme.leaf,
-                  title: 'WAIT — DO NOTHING',
-                  value: danger
-                      ? 'GARDEN LOST'
-                      : outlook.potentialGain > 0
-                      ? '+${outlook.potentialGain} POTENTIAL'
-                      : '${outlook.budsOpening} ${outlook.budsOpening == 1 ? 'BUD' : 'BUDS'} OPEN',
-                  detail: danger
-                      ? 'Golden pollen reaches a red border bud.'
-                      : outlook.budsOpening > 0
-                      ? '${outlook.budsOpening} ${outlook.budsOpening == 1 ? 'bud blooms' : 'buds bloom'} • best prune ${outlook.currentPrunePoints} → ${outlook.waitPrunePoints}'
-                      : 'Pollen grows a new bud • best prune ${outlook.currentPrunePoints} → ${outlook.waitPrunePoints}',
-                  emphasized: !danger,
-                ),
-                _decisionChoice(
-                  key: const Key('prune-choice'),
-                  icon: danger
-                      ? Icons.touch_app_rounded
-                      : Icons.content_cut_rounded,
-                  color: danger ? GardenTheme.leaf : GardenTheme.wood,
-                  title: !canBurn
-                      ? 'PRUNE USED'
-                      : danger
-                      ? 'TAP GLOWING FLOWER'
-                      : 'TAP A FLOWER',
-                  value: !canBurn
-                      ? danger
-                            ? 'WAITING WILL LOSE'
-                            : 'NEXT PRUNE AFTER GROWTH'
-                      : danger
-                      ? '${outlook.rescuePoints} PETALS + SAFE'
-                      : outlook.currentPrunePoints > 0
-                      ? '${outlook.currentPrunePoints} PETALS NOW'
-                      : 'NO PRUNE READY',
-                  detail: !canBurn
-                      ? 'One prune is allowed between automatic growth steps.'
-                      : danger
-                      ? 'Prune it before the timer fills.'
-                      : outlook.currentPrunePoints > 0
-                      ? 'Collect its vine. Mature stems leave ash.'
-                      : 'Wait for a closed bud to open.',
-                  emphasized: danger,
-                ),
-              ];
-              if (constraints.maxWidth < 320) {
-                return Column(
+          const SizedBox(height: 10),
+          Semantics(
+            liveRegion: danger,
+            label: '$actionTitle. $actionValue. $actionDetail',
+            child: Container(
+              key: const Key('harvest-recommendation'),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+              decoration: BoxDecoration(
+                color: actionColor.withValues(alpha: .15),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: actionColor, width: 2.5),
+              ),
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    cards.first,
-                    const SizedBox(height: 8),
-                    cards.last,
+                    Text(
+                      actionTitle,
+                      style: TextStyle(
+                        color: actionColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .35,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      actionValue,
+                      style: const TextStyle(
+                        color: GardenTheme.forestDark,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      actionDetail,
+                      style: const TextStyle(
+                        color: GardenTheme.ink,
+                        fontSize: 11,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(child: cards.first),
-                  const SizedBox(width: 8),
-                  Expanded(child: cards.last),
-                ],
-              );
-            },
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _decisionChoice({
-    required Key key,
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String value,
-    required String detail,
-    required bool emphasized,
-  }) => Semantics(
-    container: true,
-    label: '$title. $value. $detail',
-    child: Container(
-      key: key,
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: emphasized ? .18 : .08),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: color, width: emphasized ? 2.5 : 1.5),
-      ),
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(icon, color: color, size: 19),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: .45,
-                    ),
-                  ),
-                ),
-              ],
+  Widget _storyStage(String label, String value, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .09),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: color.withValues(alpha: .72)),
+    ),
+    child: Column(
+      children: <Widget>[
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: TextStyle(
+              color: color,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: .45,
             ),
-            const SizedBox(height: 5),
-            Text(
-              value,
-              style: const TextStyle(
-                color: GardenTheme.forestDark,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              detail,
-              style: const TextStyle(
-                color: GardenTheme.ink,
-                fontSize: 11,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: GardenTheme.forestDark,
+            fontSize: 10.5,
+            height: 1.05,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
     ),
   );
 
@@ -978,7 +1049,7 @@ class _GardenScreenState extends State<GardenScreen>
                               ),
                             ),
                             const SizedBox(height: 18),
-                            _resultRow('Best prune', '${state.bestBurn}'),
+                            _resultRow('Best harvest', '${state.bestBurn}'),
                             _resultRow('Ash beds', '${state.ashCount}'),
                             _resultRow('Growth', '${state.step}/$seasonSteps'),
                             _resultRow('Seed', '${state.seed}'),
@@ -1207,14 +1278,14 @@ class _GardenScreenState extends State<GardenScreen>
                         _helpStep(
                           Icons.spa_rounded,
                           GardenTheme.flowerPink,
-                          'WAIT FOR A BIGGER PRUNE',
+                          'WAIT FOR A BIGGER HARVEST',
                           'Connected mature flowers score count × count: 1, 4, 9, 16… The WAIT panel shows the next best value.',
                         ),
                         _helpStep(
                           Icons.touch_app_rounded,
                           GardenTheme.wood,
-                          'TAP TO PRUNE',
-                          'Tap a mature flower to collect its whole vine. Young buds clear safely; mature non-root stems leave ash.',
+                          'TAP TO GATHER',
+                          'Tap a mature flower to gather its whole vine. Young buds clear safely; mature non-root stems leave ash.',
                         ),
                         _helpStep(
                           Icons.warning_amber_rounded,
