@@ -66,14 +66,8 @@
   "candidate": null,
   "currentHumanDecision": null,
   "evidence": {
-    "candidateReview": {
-      "path": "games/cascade-dispatch/docs/releases/0.1.3/evidence/reviews/c51cd9f507d8926f4b83b09a4221c1354cff517ac5ca5704c4136d8d13608396.json",
-      "sha256": "c51cd9f507d8926f4b83b09a4221c1354cff517ac5ca5704c4136d8d13608396"
-    },
-    "closedTestUpdateReview": {
-      "path": "games/cascade-dispatch/docs/releases/0.1.3/evidence/reviews/4d2fd1463394fc99ac46646615e9d2e470542b91611ecec82e550aebbd3cb311.json",
-      "sha256": "4d2fd1463394fc99ac46646615e9d2e470542b91611ecec82e550aebbd3cb311"
-    },
+    "candidateReview": null,
+    "closedTestUpdateReview": null,
     "designDecision": {
       "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
       "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
@@ -119,7 +113,7 @@
         "authorizationText": "Approved. Run deployment to catalogue and include google play build",
         "authorizedByRole": "product_owner",
         "playerExperience": "unknown",
-        "sourceSha256": "72807df7c4431d8d3e033f4e7cc7e08ac6b7f893e29ce7f3894e99a03de11bf1"
+        "sourceSha256": "fb0813cef2cce4c97a9d3e56c4f112e8e3b3d477eac22747cc9f37900bff347d"
       },
       "facets": [
         "content-onboarding",
@@ -129,7 +123,7 @@
         "product-source"
       ],
       "reason": "Replace the delivered loose airport design with the owner-approved concept-matching revision",
-      "requestSourceSha256": "72807df7c4431d8d3e033f4e7cc7e08ac6b7f893e29ce7f3894e99a03de11bf1",
+      "requestSourceSha256": "fb0813cef2cce4c97a9d3e56c4f112e8e3b3d477eac22747cc9f37900bff347d",
       "schemaVersion": 1
     },
     "closedTrack": {
@@ -179,7 +173,7 @@
   "game": "cascade-dispatch",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "PROTOTYPE_ACCEPTED",
   "versionCode": 4,
   "versionName": "0.1.3"
 }
