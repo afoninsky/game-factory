@@ -1825,7 +1825,11 @@ closed_test_update_review_file_valid() {
       [[ "$after" == null ]] || return 1
     fi
   done < <(jq -c '.binding.changedFiles[]' "$receipt")
-  receipt_bindings_valid "$game" "$receipt"
+  # A qualified candidate can be replaced only after its product files have
+  # changed. Validate the immutable review evidence against the commit named by
+  # that review while keeping untracked binary evidence byte-exact.
+  receipt_bindings_valid "$game" "$receipt" closed-test-update-review \
+    "$receipt_commit"
 }
 
 validate_closed_test_update_review() {
