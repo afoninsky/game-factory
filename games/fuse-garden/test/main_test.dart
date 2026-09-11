@@ -79,6 +79,32 @@ void main() {
     expect(find.byKey(const Key('burn-preview')), findsNothing);
   });
 
+  testWidgets('help is reachable, pauses the session, and has sized actions', (
+    tester,
+  ) async {
+    final session = GardenSession(seed: 7);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('How to play'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(session.active, isFalse);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('GOT IT'), findsOneWidget);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+    await tester.tap(find.text('GOT IT'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(session.active, isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('compact and wide layouts render without overflow', (
     tester,
   ) async {

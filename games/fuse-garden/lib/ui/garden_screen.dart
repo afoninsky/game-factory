@@ -549,6 +549,10 @@ class _GardenScreenState extends State<GardenScreen>
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(context),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
             child: const Text('GOT IT'),
           ),
         ],
