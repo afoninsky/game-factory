@@ -4,17 +4,24 @@ abstract final class KitchenColors {
   static const Color ink = Color(0xFF392B32);
   static const Color cream = Color(0xFFFFF5DC);
   static const Color paper = Color(0xFFFFFDF4);
-  static const Color tomato = Color(0xFFE85745);
-  static const Color tomatoDark = Color(0xFFA93434);
-  static const Color mint = Color(0xFF5FB7A5);
-  static const Color mintDark = Color(0xFF267A72);
-  static const Color mustard = Color(0xFFF2BB47);
-  static const Color wood = Color(0xFFA65B3C);
-  static const Color woodDark = Color(0xFF6C4034);
-  static const Color belt = Color(0xFF9CAEB2);
-  static const Color beltDark = Color(0xFF465C68);
-  static const Color tile = Color(0xFFEFD7AC);
-  static const Color grout = Color(0x28FFFFFF);
+  static const Color enamel = Color(0xFFFFF7DE);
+  static const Color tomato = Color(0xFFF05B46);
+  static const Color tomatoDark = Color(0xFFA62E32);
+  static const Color mint = Color(0xFF67C6B2);
+  static const Color mintDark = Color(0xFF176E6A);
+  static const Color tealBlue = Color(0xFF267D88);
+  static const Color mustard = Color(0xFFF5BE3F);
+  static const Color mustardDark = Color(0xFFB77720);
+  static const Color wood = Color(0xFFA85E3D);
+  static const Color woodDark = Color(0xFF613A32);
+  static const Color walnut = Color(0xFF482E2B);
+  static const Color belt = Color(0xFF9EB6B5);
+  static const Color beltLight = Color(0xFFD6E2DD);
+  static const Color beltDark = Color(0xFF3E5B63);
+  static const Color chrome = Color(0xFFE9F0EA);
+  static const Color tile = Color(0xFFF0D6A8);
+  static const Color tileLight = Color(0xFFF8E8C6);
+  static const Color grout = Color(0x55FFFFFF);
   static const Color muted = Color(0xFF765E61);
 }
 

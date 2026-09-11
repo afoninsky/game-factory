@@ -8,8 +8,8 @@
     {
       "language": "en-US",
       "title": "One Flip Ahead",
-      "shortDescription": "Turn the kitchen at the right beat and deliver every dish.",
-      "fullDescription": "Read the kitchen, rotate the right turntables, and deliver every dish before service slips out of rhythm.\n\nChoose Arcade for timed decisions or Step for a relaxed one-move-at-a-time challenge. Each kitchen is deterministic: failures return you to the exact decision beat, so every retry tests a better plan.\n\nMaster Easy, Medium, and Hard kitchens, protect your plates, build delivery streaks, and chase efficient high scores across generated menus.\n\nOne Flip Ahead works offline. It has no ads, accounts, purchases, analytics, or required network connection. Scores and settings stay on your device.",
+      "shortDescription": "Flip the route, serve the rush, and master every diner shift.",
+      "fullDescription": "One turntable. Two routes. Make the flip that gets every plate to the right table.\n\nChoose Arcade — timed for quick decisions under pressure, or Step — relaxed to solve each move at your own pace. Every kitchen is deterministic: a missed delivery returns you to the exact decision beat, so each retry tests a better plan.\n\nLearn the diner across eight named route layouts, then master Easy, Medium, and Hard shifts. Read the queue, protect your plates, build delivery streaks, and chase cleaner, higher-scoring service.\n\nOne Flip Ahead works offline. It has no ads, accounts, purchases, analytics, or required network connection. Scores and settings stay on your device.",
       "video": null
     }
   ],
@@ -17,8 +17,11 @@
     "icon": "store-assets/icon.png",
     "featureGraphic": "store-assets/feature-graphic.png",
     "phoneScreenshots": [
-      "store-assets/arcade-kitchen.png",
-      "store-assets/step-kitchen.png"
+      "store-assets/anticipation.png",
+      "store-assets/flip.png",
+      "store-assets/delivery.png",
+      "store-assets/route-variety.png",
+      "store-assets/modes.png"
     ]
   },
   "dataSafetyCsv": "publishing/play/data-safety.csv",

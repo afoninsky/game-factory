@@ -221,7 +221,7 @@ final class _StartScreen extends StatelessWidget {
                       ),
                       SizedBox(height: compact ? 4 : 7),
                       Text(
-                        'Turn the kitchen. Catch the beat.',
+                        'Flip the route. Serve the rush.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: KitchenColors.woodDark,
@@ -287,21 +287,89 @@ final class _BurgerMark extends StatelessWidget {
           ],
         ),
         child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: KitchenColors.mint, width: 7),
-            ),
-            child: KitchenFoodSprite(
-              dish: KitchenDish.burger,
-              size: extent - 32,
-            ),
+          padding: const EdgeInsets.all(7),
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              const Positioned.fill(
+                child: CustomPaint(painter: _LogoRoutePainter()),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: KitchenColors.enamel,
+                  border: Border.all(color: KitchenColors.tealBlue, width: 4),
+                  boxShadow: const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0x35613A32),
+                      blurRadius: 7,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: KitchenFoodSprite(
+                    dish: KitchenDish.burger,
+                    size: extent * .53,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+final class _LogoRoutePainter extends CustomPainter {
+  const _LogoRoutePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final route = Paint()
+      ..color = KitchenColors.mustard
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * .095
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(size.width * .05, center.dy)
+        ..lineTo(center.dx, center.dy)
+        ..lineTo(size.width * .9, size.height * .16),
+      route,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(size.width * .9, size.height * .84),
+      route..color = KitchenColors.tomato,
+    );
+    for (final point in <Offset>[
+      Offset(size.width * .9, size.height * .16),
+      Offset(size.width * .9, size.height * .84),
+    ]) {
+      canvas.drawCircle(
+        point,
+        size.shortestSide * .075,
+        Paint()..color = KitchenColors.paper,
+      );
+      canvas.drawCircle(
+        point,
+        size.shortestSide * .075,
+        Paint()
+          ..color = KitchenColors.tealBlue
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LogoRoutePainter oldDelegate) => false;
 }
 
 final class _MenuPainter extends CustomPainter {
@@ -313,6 +381,16 @@ final class _MenuPainter extends CustomPainter {
     final tile = Paint()
       ..color = KitchenColors.grout
       ..strokeWidth = 1;
+    for (var row = 0, y = 0.0; y < size.height; row += 1, y += 44) {
+      for (var column = 0, x = 0.0; x < size.width; column += 1, x += 44) {
+        if ((row + column).isEven) {
+          canvas.drawRect(
+            Rect.fromLTWH(x, y, 44, 44),
+            Paint()..color = KitchenColors.tileLight.withAlpha(88),
+          );
+        }
+      }
+    }
     for (var x = 0.0; x < size.width; x += 44) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), tile);
     }
@@ -329,6 +407,15 @@ final class _MenuPainter extends CustomPainter {
               : KitchenColors.paper,
       );
     }
+    canvas
+      ..drawRect(
+        Rect.fromLTWH(0, 34, size.width, 8),
+        Paint()..color = KitchenColors.walnut,
+      )
+      ..drawRect(
+        Rect.fromLTWH(0, size.height - 18, size.width, 18),
+        Paint()..color = KitchenColors.walnut,
+      );
   }
 
   @override
@@ -373,6 +460,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
   Duration _pausedRemaining = Duration.zero;
   List<int> _topScores = const <int>[];
   bool _scoreRecorded = false;
+  bool _scoresLoaded = false;
   bool _paused = false;
 
   OneFlipAheadCadence get _timing => OneFlipAheadCadence.forDifficulty(
@@ -745,6 +833,7 @@ final class _TimedKitchenState extends State<_TimedKitchen>
     _paused = false;
     _topScores = const <int>[];
     _scoreRecorded = false;
+    _scoresLoaded = false;
     widget.session.restartShift();
     _game.resetVisuals();
     _cueController.repeat(reverse: true);
@@ -766,7 +855,10 @@ final class _TimedKitchenState extends State<_TimedKitchen>
       difficulty: widget.session.preferredDifficulty,
     );
     if (mounted && _phase == _RunPhase.gameOver) {
-      setState(() => _topScores = scores);
+      setState(() {
+        _topScores = scores;
+        _scoresLoaded = true;
+      });
     }
   }
 
@@ -866,6 +958,10 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                         urgent: widget.session.decisionSwitchIds.contains(
                           switchId,
                         ),
+                        onPressChanged: (pressed) => _game.setTurntablePressed(
+                          switchId,
+                          pressed: pressed,
+                        ),
                         onTap: () => _rotate(switchId),
                         onSwipe: (velocity) => _swipe(switchId, velocity),
                       ),
@@ -911,6 +1007,22 @@ final class _TimedKitchenState extends State<_TimedKitchen>
               ),
             ),
           ),
+          if (_showTutorialCoach)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 66,
+              left: 74,
+              right: 12,
+              child: _TutorialCoach(message: _tutorialCoachMessage),
+            ),
+          if (widget.session.level.difficulty != PulseDifficulty.tutorial)
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + 66,
+              left: 12,
+              child: _ShiftTag(
+                shift: widget.session.kitchensCleared + 1,
+                route: widget.session.level.templateName,
+              ),
+            ),
           if (_phase == _RunPhase.celebrating &&
               widget.session.lastEfficiencyBonus > 0)
             Positioned(
@@ -943,6 +1055,13 @@ final class _TimedKitchenState extends State<_TimedKitchen>
                 score: widget.session.score,
                 mode: widget.preferences.mode,
                 difficulty: widget.session.preferredDifficulty,
+                newBest:
+                    _scoresLoaded &&
+                    _topScores.isNotEmpty &&
+                    _topScores.first == widget.session.score &&
+                    (_topScores.length == 1 ||
+                        _topScores[1] < widget.session.score),
+                achievement: oneFlipAheadRunAchievement(widget.session),
                 topScores: _topScores.isEmpty
                     ? <int>[widget.session.score]
                     : _topScores,
@@ -962,11 +1081,120 @@ final class _TimedKitchenState extends State<_TimedKitchen>
       widget.session.decisionSwitchIds.isNotEmpty &&
       !widget.session.hasPendingTurn;
 
+  bool get _showTutorialCoach =>
+      _acceptsInput &&
+      widget.session.level.difficulty == PulseDifficulty.tutorial;
+
+  String get _tutorialCoachMessage {
+    if (widget.session.decisionSwitchIds.isNotEmpty) {
+      final activePulse = widget.session.level.puzzle.pulses
+          .where((pulse) => widget.session.activePulseIds.contains(pulse.id))
+          .firstOrNull;
+      if (activePulse != null) {
+        final dish = _menu.dishFor(activePulse.id).label;
+        final table = _tablePositionLabel(
+          widget.session.level,
+          activePulse.targetExitId,
+        );
+        return 'FLIP NOW  •  Send $dish to the $table';
+      }
+      return 'FLIP NOW  •  Tap or swipe the glowing turntable';
+    }
+    return _isStepMode
+        ? 'FIRST PLATE  •  Ring the bell to move the route'
+        : 'FIRST PLATE  •  Watch the route move on the beat';
+  }
+
   KitchenMenu get _menu => _menus.forKitchen(
     widget.session.level,
     kitchenSerial: widget.session.kitchenSerial,
     runSeed: widget.session.menuSeed,
   );
+}
+
+final class _TutorialCoach extends StatelessWidget {
+  const _TutorialCoach({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      label: message.replaceAll('•', '.'),
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          key: const Key('tutorial-coach'),
+          decoration: BoxDecoration(
+            color: KitchenColors.enamel.withAlpha(245),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: KitchenColors.mustardDark, width: 2),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x38613A32),
+                blurRadius: 8,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: KitchenColors.walnut,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .25,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _ShiftTag extends StatelessWidget {
+  const _ShiftTag({required this.shift, required this.route});
+
+  final int shift;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Shift $shift. $route route.',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          key: const Key('shift-route-tag'),
+          decoration: BoxDecoration(
+            color: KitchenColors.walnut.withAlpha(226),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: KitchenColors.mustard, width: 1.5),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 206),
+              child: Text(
+                'SHIFT $shift  •  ${route.toUpperCase()}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: KitchenColors.enamel,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .65,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 final class _EfficiencyToast extends StatelessWidget {
@@ -1130,6 +1358,7 @@ final class _GameHud extends StatelessWidget {
           AnimatedBuilder(
             animation: progress,
             builder: (context, _) => Semantics(
+              excludeSemantics: true,
               label: paused
                   ? 'Service beat paused'
                   : 'Next movement approaching',
@@ -1283,6 +1512,7 @@ final class _TurntableTarget extends StatelessWidget {
     required this.actionPulse,
     required this.timed,
     required this.urgent,
+    required this.onPressChanged,
     required this.onTap,
     required this.onSwipe,
     super.key,
@@ -1297,6 +1527,7 @@ final class _TurntableTarget extends StatelessWidget {
   final Animation<double> actionPulse;
   final bool timed;
   final bool urgent;
+  final ValueChanged<bool> onPressChanged;
   final VoidCallback onTap;
   final ValueChanged<double> onSwipe;
 
@@ -1308,6 +1539,7 @@ final class _TurntableTarget extends StatelessWidget {
       width: 96,
       height: 96,
       child: Semantics(
+        excludeSemantics: true,
         button: true,
         enabled: enabled,
         selected: selected,
@@ -1315,9 +1547,17 @@ final class _TurntableTarget extends StatelessWidget {
         onTap: enabled ? onTap : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          onTapDown: enabled ? (_) => onPressChanged(true) : null,
+          onTapUp: enabled ? (_) => onPressChanged(false) : null,
+          onTapCancel: enabled ? () => onPressChanged(false) : null,
+          onVerticalDragStart: enabled ? (_) => onPressChanged(true) : null,
+          onVerticalDragCancel: enabled ? () => onPressChanged(false) : null,
           onTap: enabled ? onTap : null,
           onVerticalDragEnd: enabled
-              ? (details) => onSwipe(details.primaryVelocity ?? 0)
+              ? (details) {
+                  onPressChanged(false);
+                  onSwipe(details.primaryVelocity ?? 0);
+                }
               : null,
           child: AnimatedBuilder(
             animation: Listenable.merge(<Listenable>[progress, actionPulse]),
@@ -1569,11 +1809,12 @@ final class _PauseOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).height < 640;
     return BlockSemantics(
       child: ColoredBox(
         color: KitchenColors.ink.withAlpha(205),
         child: SafeArea(
-          minimum: const EdgeInsets.all(20),
+          minimum: EdgeInsets.all(compact ? 12 : 20),
           child: Center(
             child: SingleChildScrollView(
               child: ConstrainedBox(
@@ -1640,6 +1881,8 @@ final class _GameOverOverlay extends StatelessWidget {
     required this.score,
     required this.mode,
     required this.difficulty,
+    required this.newBest,
+    required this.achievement,
     required this.topScores,
     required this.onAgain,
     required this.onHome,
@@ -1648,40 +1891,71 @@ final class _GameOverOverlay extends StatelessWidget {
   final int score;
   final OneFlipAheadMode mode;
   final PulseDifficulty difficulty;
+  final bool newBest;
+  final String? achievement;
   final List<int> topScores;
   final VoidCallback onAgain;
   final VoidCallback onHome;
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).height < 640;
     return BlockSemantics(
       child: ColoredBox(
         color: KitchenColors.ink.withAlpha(222),
         child: SafeArea(
-          minimum: const EdgeInsets.all(20),
+          minimum: EdgeInsets.all(compact ? 12 : 20),
           child: Center(
             child: SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 300),
                 child: DecoratedBox(
-                  decoration: _menuPanelDecoration,
+                  decoration: BoxDecoration(
+                    color: KitchenColors.enamel,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: KitchenColors.woodDark.withAlpha(90),
+                    ),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x58613A32),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.all(26),
+                    padding: EdgeInsets.all(compact ? 16 : 26),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
-                          'SHIFT OVER',
-                          style: Theme.of(context).textTheme.headlineMedium,
+                          'ONE FLIP DINER',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                letterSpacing: 1.8,
+                                color: KitchenColors.tomatoDark,
+                              ),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: compact ? 2 : 4),
                         Text(
                           '${oneFlipAheadModeName(mode)} · ${difficultyName(difficulty)}',
                           key: const Key('score-scope'),
                           style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(color: KitchenColors.mintDark),
                         ),
-                        const SizedBox(height: 18),
+                        SizedBox(height: compact ? 5 : 10),
+                        const _ReceiptRule(),
+                        SizedBox(height: compact ? 6 : 12),
+                        Text(
+                          'SHIFT TOTAL',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: KitchenColors.muted,
+                                letterSpacing: 1.3,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
                         Semantics(
                           label: '$score points',
                           child: ExcludeSemantics(
@@ -1692,8 +1966,8 @@ final class _GameOverOverlay extends StatelessWidget {
                                   child: Text(
                                     '$score',
                                     key: const Key('final-score'),
-                                    style: const TextStyle(
-                                      fontSize: 48,
+                                    style: TextStyle(
+                                      fontSize: compact ? 40 : 48,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -1,
                                       color: KitchenColors.ink,
@@ -1709,7 +1983,47 @@ final class _GameOverOverlay extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 22),
+                        if (newBest) ...<Widget>[
+                          SizedBox(height: compact ? 3 : 6),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: KitchenColors.mustard,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: KitchenColors.mustardDark,
+                                width: 2,
+                              ),
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 5,
+                              ),
+                              child: Text(
+                                'NEW BEST',
+                                key: Key('new-best'),
+                                style: TextStyle(
+                                  color: KitchenColors.walnut,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (achievement != null) ...<Widget>[
+                          SizedBox(height: compact ? 5 : 9),
+                          Text(
+                            achievement!,
+                            key: const Key('run-achievement'),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelLarge
+                                ?.copyWith(color: KitchenColors.tealBlue),
+                          ),
+                        ],
+                        SizedBox(height: compact ? 6 : 12),
+                        const _ReceiptRule(),
+                        SizedBox(height: compact ? 6 : 12),
                         Semantics(
                           label: 'Top scores: ${topScores.join(', ')}',
                           child: ExcludeSemantics(
@@ -1717,11 +2031,11 @@ final class _GameOverOverlay extends StatelessWidget {
                               key: const Key('top-scores'),
                               children: <Widget>[
                                 Text(
-                                  'TOP SCORES',
+                                  'LOCAL TOP FIVE',
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(fontWeight: FontWeight.w900),
                                 ),
-                                const SizedBox(height: 5),
+                                SizedBox(height: compact ? 2 : 5),
                                 for (
                                   var index = 0;
                                   index < topScores.length;
@@ -1752,7 +2066,9 @@ final class _GameOverOverlay extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: compact ? 7 : 14),
+                        const _ReceiptRule(),
+                        SizedBox(height: compact ? 7 : 14),
                         SizedBox(
                           width: 230,
                           child: FilledButton(
@@ -1775,6 +2091,26 @@ final class _GameOverOverlay extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+final class _ReceiptRule extends StatelessWidget {
+  const _ReceiptRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        for (var index = 0; index < 15; index += 1)
+          Expanded(
+            child: Container(
+              height: 1.5,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              color: KitchenColors.woodDark.withAlpha(70),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1802,8 +2138,9 @@ final class _ModeScreen extends StatelessWidget {
         children: <Widget>[
           _ModeButton(
             key: const Key('mode-arcade'),
-            label: 'ARCADE',
-            hint: 'MOVE TO THE BEAT',
+            label: 'Arcade — timed',
+            hint: 'DISHES MOVE TO THE BEAT',
+            mode: OneFlipAheadMode.arcade,
             color: KitchenColors.tomatoDark,
             selected: selected == OneFlipAheadMode.arcade,
             onTap: () => Navigator.pop(context, OneFlipAheadMode.arcade),
@@ -1811,8 +2148,9 @@ final class _ModeScreen extends StatelessWidget {
           const SizedBox(height: 18),
           _ModeButton(
             key: const Key('mode-step'),
-            label: 'STEP',
-            hint: 'RING TO MOVE',
+            label: 'Step — relaxed',
+            hint: 'RING WHEN YOUR ROUTE IS READY',
+            mode: OneFlipAheadMode.step,
             color: KitchenColors.mintDark,
             selected: selected == OneFlipAheadMode.step,
             onTap: () => Navigator.pop(context, OneFlipAheadMode.step),
@@ -2014,6 +2352,7 @@ final class _ModeButton extends StatelessWidget {
   const _ModeButton({
     required this.label,
     required this.hint,
+    required this.mode,
     required this.color,
     required this.selected,
     required this.onTap,
@@ -2022,6 +2361,7 @@ final class _ModeButton extends StatelessWidget {
 
   final String label;
   final String hint;
+  final OneFlipAheadMode mode;
   final Color color;
   final bool selected;
   final VoidCallback onTap;
@@ -2032,55 +2372,177 @@ final class _ModeButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: '$label. $hint',
-      child: Material(
-        color: color,
-        elevation: 5,
-        shadowColor: KitchenColors.woodDark.withAlpha(95),
-        borderRadius: BorderRadius.circular(22),
-        child: InkWell(
-          onTap: onTap,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Material(
+          color: color,
+          elevation: 5,
+          shadowColor: KitchenColors.woodDark.withAlpha(95),
           borderRadius: BorderRadius.circular(22),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            width: double.infinity,
-            height: math.max(
-              124,
-              (MediaQuery.textScalerOf(context).scale(1) > 1.5 ? 140 : 120) *
-                  MediaQuery.textScalerOf(context).scale(1),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: selected ? KitchenColors.mustard : Colors.white,
-                width: selected ? 5 : 3,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(22),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: double.infinity,
+              height: math.max(
+                124,
+                88 * MediaQuery.textScalerOf(context).scale(1),
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(color: Colors.white, fontSize: 27),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: selected ? KitchenColors.mustard : Colors.white,
+                  width: selected ? 5 : 3,
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  hint,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Colors.white,
-                    fontSize: 14,
-                    letterSpacing: .4,
+              ),
+              child: Row(
+                children: <Widget>[
+                  _ModeRouteDemo(mode: mode),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            label,
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(color: Colors.white, fontSize: 20),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          hint,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontSize: 11,
+                                letterSpacing: .3,
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+final class _ModeRouteDemo extends StatefulWidget {
+  const _ModeRouteDemo({required this.mode});
+
+  final OneFlipAheadMode mode;
+
+  @override
+  State<_ModeRouteDemo> createState() => _ModeRouteDemoState();
+}
+
+final class _ModeRouteDemoState extends State<_ModeRouteDemo>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.mode == OneFlipAheadMode.arcade
+        ? const Duration(milliseconds: 1250)
+        : const Duration(milliseconds: 2200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 43,
+      width: 102,
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => CustomPaint(
+            painter: _ModeRoutePainter(
+              progress: _controller.value,
+              stepMode: widget.mode == OneFlipAheadMode.step,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _ModeRoutePainter extends CustomPainter {
+  const _ModeRoutePainter({required this.progress, required this.stepMode});
+
+  final double progress;
+  final bool stepMode;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final route = Paint()
+      ..color = Colors.white.withAlpha(205)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final start = Offset(8, size.height / 2);
+    final junction = Offset(size.width * .48, size.height / 2);
+    final top = Offset(size.width - 9, 7);
+    final bottom = Offset(size.width - 9, size.height - 7);
+    canvas
+      ..drawLine(start, junction, route)
+      ..drawLine(junction, top, route)
+      ..drawLine(junction, bottom, route..color = Colors.white.withAlpha(95));
+    canvas
+      ..drawCircle(junction, 11, Paint()..color = KitchenColors.enamel)
+      ..drawCircle(
+        junction,
+        9,
+        Paint()
+          ..color = KitchenColors.mustard
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    final routedProgress = stepMode
+        ? Curves.easeInOut.transform((progress * 1.45).clamp(0, 1))
+        : progress;
+    final plate = routedProgress < .48
+        ? Offset.lerp(start, junction, routedProgress / .48)!
+        : Offset.lerp(junction, top, (routedProgress - .48) / .52)!;
+    canvas
+      ..drawCircle(plate, 9, Paint()..color = KitchenColors.enamel)
+      ..drawCircle(plate, 5, Paint()..color = KitchenColors.tomato);
+    if (stepMode && progress > .72) {
+      final bell = Offset(size.width * .1, 8);
+      canvas
+        ..drawCircle(bell, 7, Paint()..color = KitchenColors.mustard)
+        ..drawLine(
+          bell.translate(-8, 6),
+          bell.translate(8, 6),
+          Paint()
+            ..color = Colors.white
+            ..strokeWidth = 2
+            ..strokeCap = StrokeCap.round,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ModeRoutePainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.stepMode != stepMode;
 }
 
 final class _MenuChoiceButton extends StatelessWidget {
@@ -2202,6 +2664,19 @@ String oneFlipAheadModeDescription(OneFlipAheadMode mode) => switch (mode) {
   OneFlipAheadMode.step =>
     'Prepare the turntables, then ring the service bell to move.',
 };
+
+String? oneFlipAheadRunAchievement(OneFlipAheadSession session) {
+  if (session.kitchensCleared >= 5) {
+    return 'COUNTER COMMANDER  •  ${session.kitchensCleared} kitchens cleared';
+  }
+  if (session.mealsDelivered >= 10) {
+    return 'RUSH HOUR HERO  •  ${session.mealsDelivered} plates served';
+  }
+  if (session.kitchensCleared >= 2) {
+    return 'CLEAN COUNTER  •  ${session.kitchensCleared} kitchens cleared';
+  }
+  return null;
+}
 
 String oneFlipAheadBoardSemantics(
   OneFlipAheadSession session,
