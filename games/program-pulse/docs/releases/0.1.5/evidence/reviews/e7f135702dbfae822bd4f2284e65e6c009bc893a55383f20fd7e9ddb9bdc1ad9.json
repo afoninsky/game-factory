@@ -1,0 +1,170 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.5",
+  "versionCode": 6,
+  "reviewedOn": "2026-09-11",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/final_independent_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Read-only reviewer separate from implementation; this assessment composes the prior full industrial-diner source/runtime review with a fresh review of the final exposed-rim direction cue."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "08e2472ac53ba028006fdee4ff7eb82835e3ed12",
+      "gitTree": "96573eb17e869a71b65190f90f55eb33b0ed1187",
+      "sourceSha256": "303a36bb8192c5753021ca6668fdfb18c09d14108348031885a465d7d6c5402c"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The candidate preserves deterministic one-flip routing, scoring, modes, recovery, and replay while making the selected route visible when a plate occupies the turntable."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Pause, resume, background freeze, Step timing, and active-run continuity remain covered by the current passing suite; the final correction changes only Canvas rendering."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The exposed asymmetric arrow communicates direction by silhouette and orientation rather than color, while the existing large turntable and bell semantics remain unchanged and tested."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The complete playfield and route indicator use the approved teal metal, enamel, segmented belts, plated food, wear, fasteners, shadows, and tactile diner-machine finish with no placeholder treatment."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The candidate adds no dependency, permission, SDK, data, network, account, ads, billing, or analytics behavior and preserves the active local-only release contract."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Solver-certified generation, known-good fallback, failure return, compact layouts, enlarged text, deterministic replay, and local platform fallback paths remain covered by current tests."
+    }
+  ],
+  "claims": [
+    {
+      "id": "complete-industrial-diner-loop",
+      "dimension": "spec",
+      "promise": "The complete candidate presents the approved tactile diner-machine routing loop and leaves its deterministic game rules intact.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/concept-fidelity-redesign/independent-assessment.json",
+          "method": "source-inspection",
+          "detail": "The retained independent review covers the full redesign, source delta, supported phone compositions, semantics, and 75-test behavior proof."
+        },
+        {
+          "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/dish-on-switch.png",
+          "method": "runtime-observation",
+          "detail": "The occupied selector visibly retains an outward rim arrow aligned with the selected route."
+        }
+      ]
+    },
+    {
+      "id": "candidate-lifecycle-preserved",
+      "dimension": "lifecycle",
+      "promise": "The visual revision preserves pause, background, timing, result, and replay behavior.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/check-game.log",
+          "method": "integration-test",
+          "detail": "The current 75-test run passes the existing lifecycle and active-run widget checks."
+        }
+      ]
+    },
+    {
+      "id": "shape-led-route-direction",
+      "dimension": "accessibility",
+      "promise": "Players can read the selected route while the central selector arrow is obscured, without relying on color alone.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/independent-assessment.json",
+          "method": "accessibility-inspection",
+          "detail": "Fresh independent inspection confirms the cue's asymmetric silhouette, exposed placement, selected-route alignment, and unchanged interaction semantics."
+        }
+      ]
+    },
+    {
+      "id": "finished-machine-materials",
+      "dimension": "placeholders",
+      "promise": "All player-facing candidate surfaces use finished concept-specific visuals rather than placeholders.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/concept-fidelity-redesign/independent-assessment.json",
+          "method": "runtime-observation",
+          "detail": "The full independent presentation review found the machine composition, plated food, destinations, controls, shadows, highlights, and material detail complete at supported phone sizes."
+        },
+        {
+          "path": ".gf/artifacts/program-pulse/504c31041dbb70131badbb9912e6beef45c4429948fa1de971e987885e59a6f3/web/web-release.tar.gz",
+          "method": "runtime-observation",
+          "detail": "The exact shared Flutter source compiled and initialized as a healthy verified web build after the final direction correction."
+        }
+      ]
+    },
+    {
+      "id": "local-only-capability-boundary",
+      "dimension": "capabilities",
+      "promise": "The candidate remains a local-only, ad-free game with no new data, identity, dependency, or permission scope.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/independent-assessment.json",
+          "method": "source-inspection",
+          "detail": "The final delta is isolated to local Canvas drawing; the complete review found no manifest, dependency, adapter, capability, or contract change."
+        }
+      ]
+    },
+    {
+      "id": "deterministic-fallbacks-preserved",
+      "dimension": "fallbacks",
+      "promise": "The candidate retains generated-puzzle fallback, failure recovery, compact-layout fallback, and deterministic replay behavior.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/check-game.log",
+          "method": "integration-test",
+          "detail": "All 75 solver, generator, session, failure-return, layout, interaction, and replay checks pass for the revised product source."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".gf/evidence/program-pulse/concept-fidelity-redesign/independent-assessment.json",
+      "sha256": "5f41002557fa74c425a7328ae26d6089df13b69c178fa9c1e17e48695c3a0a27"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/independent-assessment.json",
+      "sha256": "31f9ebdd0dd188433c271904ad7d3e44f0706311bad229652a740aaff7e8dc1a"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/dish-on-switch.png",
+      "sha256": "edd526aa124cb368c1e8f1ac288f55ead7369f9c72e10086ff734123e8b36192"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/check-game.log",
+      "sha256": "9c90940500b987cf6431d5c4d11ec576f51686e6a3c18e6ab790187e33e55c48"
+    },
+    {
+      "path": ".gf/artifacts/program-pulse/504c31041dbb70131badbb9912e6beef45c4429948fa1de971e987885e59a6f3/web/web-release.tar.gz",
+      "sha256": "af518a4fff4934284bdc9f98f5243b42a370506d1bb9ac00b97672d9cd63f54a"
+    }
+  ]
+}
