@@ -139,7 +139,7 @@ write_runtime_avd() {
     'abi.type=x86_64' \
     'hw.cpu.arch=x86_64' \
     'hw.cpu.ncore=1' \
-    'hw.ramSize=2048' \
+    'hw.ramSize=3072' \
     'hw.lcd.width=1080' \
     'hw.lcd.height=2400' \
     'hw.lcd.density=420' \
@@ -148,7 +148,7 @@ write_runtime_avd() {
     'tag.display=Google APIs' \
     'disk.dataPartition.size=6G' \
     'hw.gpu.enabled=yes' \
-    'hw.gpu.mode=guest' > "$avd_dir/config.ini"
+    'hw.gpu.mode=auto' > "$avd_dir/config.ini"
   printf 'avd=gf16k\nmode=pinned-direct-images\nacceleration=kvm-required\n' \
     > "$output_root/avd-create.txt"
 }
@@ -173,9 +173,9 @@ export ADB_VENDOR_KEYS=/dev/null
 "$adb" start-server >/dev/null
 
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
-  -no-snapshot -wipe-data -gpu guest -no-metrics \
+  -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
   -feature -Vulkan \
-  -cores 1 -memory 2048 -skip-adb-auth -accel on \
+  -cores 1 -memory 3072 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
   -vendor "$system_image/vendor.img" -no-cache \
