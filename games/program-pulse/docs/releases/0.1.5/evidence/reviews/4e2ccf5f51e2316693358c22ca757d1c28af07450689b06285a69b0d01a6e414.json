@@ -1,0 +1,233 @@
+{
+  "$schema": "../../../../../../../schemas/closed-test-update-review.schema.json",
+  "schemaVersion": 1,
+  "kind": "closed-test-update-review",
+  "game": "program-pulse",
+  "versionName": "0.1.5",
+  "versionCode": 6,
+  "changeClass": "defect-presentation",
+  "facets": [
+    "material-experience",
+    "presentation-assets",
+    "product-source"
+  ],
+  "reason": "Dish obscures the turntable direction arrow; add an exposed mechanical rim pointer while preserving the approved concept.",
+  "reviewedOn": "2026-09-11",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/final_independent_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Read-only reviewer separate from implementation; reviewed the complete delivered-baseline delta through the industrial-diner redesign and the final exposed-rim direction correction."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "baselineSha256": "7396b46216f31f4cf5f075fa1b5dea562c952b173314fce7cf0be9ef2c8e8216",
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "currentSource": {
+      "gitCommit": "4918af1cec1eeddd4537e2caa752824c818813a9",
+      "gitTree": "9824bce6138750e0f9144ab7d339b71e62ae6e65",
+      "sourceSha256": "7f6a7fa8447a7867c4a4d6802211c10488dd72599403cd3022dc0d3116d62712"
+    },
+    "changedFiles": [
+      {
+        "path": "games/program-pulse/README.md",
+        "beforeSha256": "b93aa15b6366342a5243a84bcb03cd622c11ff05b835c0c0664c7fc5e27348bc",
+        "afterSha256": "dd01cd35f607ee4b58659db554352980f2e19f75e584e8b18f332e682bf2ebe4"
+      },
+      {
+        "path": "games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png",
+        "beforeSha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc",
+        "afterSha256": "6920a1982c32e675529ddd2476efd5a4c0099371871cd7420fe6b600a07c72d6"
+      },
+      {
+        "path": "games/program-pulse/docs/assets/provenance.md",
+        "beforeSha256": "19fbc9c8decaba3b76ee24ada48c924b553ff58f2028694f8c08b1f1f937f348",
+        "afterSha256": "49ac4daa81c90eb950bebde9fbe2a283772aaa2d5849f679a2d8aff3a99757f8"
+      },
+      {
+        "path": "games/program-pulse/docs/design/tactile-diner-redesign-2026-09-11.md",
+        "beforeSha256": null,
+        "afterSha256": "19f09f64647960283744c93da78ad866a7883a99f342ae3505e3390458e8dcf4"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/handoff-9db6294242c242bb1d3f898c7b4a316acb9a334cbc5af384c45eb9c1448cf06c.json",
+        "beforeSha256": null,
+        "afterSha256": "9db6294242c242bb1d3f898c7b4a316acb9a334cbc5af384c45eb9c1448cf06c"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/product-source-15c5b38c3892c8597fbf5a9dd4db2f92ab071020a96c8fbdc1d6a41564f74230.json",
+        "beforeSha256": null,
+        "afterSha256": "9e5a24e38021a40731fd2bc149b0db22726cdd0d1321263b31dde8aa1bdfe432"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/product-source-6b9df023126f4922b64a77850976f187f3a197467cde42fc5ed3f3cf8e0bd03e.json",
+        "beforeSha256": null,
+        "afterSha256": "b947a3a1544ef5aa8b844a12013cf6259a51f75247f85736d02c27822efaaff2"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/product-source-8e47b98f9292e7d7f8977151b6978c44e4b506cba57f21e3b916d68c54a7f188.json",
+        "beforeSha256": null,
+        "afterSha256": "37d7106434d569d8e7fd1efd0dab4a598fa6082543d3641b6e7fc4b3a836da79"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/product-source-a280ac12dec8be3b9d574c37f3ddfc011cf5d8e04e2e9bba35fec7e3947002a7.json",
+        "beforeSha256": null,
+        "afterSha256": "95ac9fbcb2c6d9150fd1e30db61d8cd85e4b0178d9431f9135ac77b8de0bb9af"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/product-source-c386cc8e8aa96e521cdae6d1dfdae6c47624f634e6e82007757cfd249df54703.json",
+        "beforeSha256": null,
+        "afterSha256": "801efd96ef4fea4d71c47da48e8bb5d568112821eda9486035032872c02ddecb"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/verification-9ba03d2f7e91f57fa8ebb5f74a32f80debb29f103514984f9ea5e9fce67455f7.json",
+        "beforeSha256": null,
+        "afterSha256": "9ba03d2f7e91f57fa8ebb5f74a32f80debb29f103514984f9ea5e9fce67455f7"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/verification-b27fbfc37b9f38507ffe0f3e36366281477bb69a2bce7a0eb351cd14fd9e8b86.json",
+        "beforeSha256": null,
+        "afterSha256": "b27fbfc37b9f38507ffe0f3e36366281477bb69a2bce7a0eb351cd14fd9e8b86"
+      },
+      {
+        "path": "games/program-pulse/docs/evidence/workflow/program-pulse-cac89d220b4c3554/verification-dbb4d2316c03ea81b080ee4a72f025b74458f43543e4aae4578cee21fa82b71b.json",
+        "beforeSha256": null,
+        "afterSha256": "dbb4d2316c03ea81b080ee4a72f025b74458f43543e4aae4578cee21fa82b71b"
+      },
+      {
+        "path": "games/program-pulse/lib/game/one_flip_ahead_game.dart",
+        "beforeSha256": "21692ef41fd2933aabb2d80f1bca2a6813968c246ba93681bc5cf69a8ce6a7ac",
+        "afterSha256": "013f808edc29f4733ab089c3496d357f44686b413ab03c4c675f9b264dd5f7dc"
+      },
+      {
+        "path": "games/program-pulse/lib/game/one_flip_ahead_puzzles.dart",
+        "beforeSha256": "a746e039679c0a2f1cfaaf8792ce9d51d6ef1735610f11d9ec8031efc2b3908e",
+        "afterSha256": "38c4a3f89d4fd77c7c860913009f4ee3b0e960484bcb523f80e63ccfa7458f78"
+      },
+      {
+        "path": "games/program-pulse/lib/ui/one_flip_ahead_screen.dart",
+        "beforeSha256": "4ba85288acd41aecb865e93a44a3f4a188e2bd3453a7e3cdd7b07c37aede1751",
+        "afterSha256": "4d71450b2766cc858435f2f2fe6e75f8db19a483c6075ded10ecafe7c96ab35a"
+      },
+      {
+        "path": "games/program-pulse/lib/ui/one_flip_ahead_theme.dart",
+        "beforeSha256": "63eff4059ba952f2ce7eaccf38601985eb921ab1ff54a7a425d57175c8d9e8a3",
+        "afterSha256": "d156fc2d2c8270a6ecb51753600d0db6243e399d7544345769df7633735775b7"
+      },
+      {
+        "path": "games/program-pulse/publishing/play/store.json",
+        "beforeSha256": "51a45559f7bb21519cd475e38a2a219d7137a1bc1809bf2b919eaf538b8d7fc7",
+        "afterSha256": "3268fad5d6b636d58bd90eca3e7086923ccc1062c5c34ceafede14eeaa706a23"
+      },
+      {
+        "path": "games/program-pulse/pubspec.yaml",
+        "beforeSha256": "6570e3042c2a05e76e89c3608c892d0e016697a1387acdcb6c0574510d4a3ce3",
+        "afterSha256": "4a7514ce4d2a51b50ad2c5fed021ecdcabbb7cdf6c48c3e2d2375d45ddd444ff"
+      },
+      {
+        "path": "games/program-pulse/store-assets/anticipation.png",
+        "beforeSha256": null,
+        "afterSha256": "2b25675831f044805b80d382ac69690bf29c53a8f795e54ec85afdf882eeb82f"
+      },
+      {
+        "path": "games/program-pulse/store-assets/delivery.png",
+        "beforeSha256": null,
+        "afterSha256": "0bade6e6f9ab773decb0be98b83381d79da5e0a055f9360d2ed2c05c57114268"
+      },
+      {
+        "path": "games/program-pulse/store-assets/feature-graphic.png",
+        "beforeSha256": "bab26f5d39c24ac4de149e445382be85a86911429baa33cae3880f10bc424a57",
+        "afterSha256": "77e8cb491493b1e253f1fca26f27ab1f63cf22f3a6c2fc4a23c476adba8c6b32"
+      },
+      {
+        "path": "games/program-pulse/store-assets/flip.png",
+        "beforeSha256": null,
+        "afterSha256": "5cb2fa44e0118ecfd1f0d9909c58f7ae8cae0da660d18250f20d55de870031a0"
+      },
+      {
+        "path": "games/program-pulse/store-assets/icon.png",
+        "beforeSha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc",
+        "afterSha256": "6920a1982c32e675529ddd2476efd5a4c0099371871cd7420fe6b600a07c72d6"
+      },
+      {
+        "path": "games/program-pulse/store-assets/modes.png",
+        "beforeSha256": null,
+        "afterSha256": "a5b11aedb7c5091072eb60eb19e6bacdd85d00c2a881cf969306b5a3cd962c34"
+      },
+      {
+        "path": "games/program-pulse/store-assets/route-variety.png",
+        "beforeSha256": null,
+        "afterSha256": "0ffb80ab96dc7d0e4e37e4fc058b4541d08abc46b2f86d571d1e4a84eb15f7b6"
+      },
+      {
+        "path": "games/program-pulse/test/game/one_flip_ahead_puzzles_test.dart",
+        "beforeSha256": "fbbac5c1c775cd0c2e65eea56b54827f56ec1fb89023027da59ec6f52477b822",
+        "afterSha256": "e4182484e8a90de00c3a5156e14d25c8ac881250119450bda4e08299c5210002"
+      },
+      {
+        "path": "games/program-pulse/test/main_test.dart",
+        "beforeSha256": "5c0101e3bb6e0cdac040d866e69117dadb1298f65a5425b31432ac0f67e359f7",
+        "afterSha256": "1525bd9420d490fef03fa13b0c5051357713a4948d567f6482c855b9dc5289d5"
+      },
+      {
+        "path": "games/program-pulse/web/icon.png",
+        "beforeSha256": "8dc50a8ed5a6d274f404677d4c664f99065cf4bfbccbf63893fe2cc5a0e3e3fc",
+        "afterSha256": "6920a1982c32e675529ddd2476efd5a4c0099371871cd7420fe6b600a07c72d6"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "scope_preserves_core_promise",
+      "result": "PASS",
+      "detail": "The deterministic one-flip routing promise, scoring, input timing, retry model, and offline posture remain unchanged; the complete delta modernizes presentation, content variety, and feedback."
+    },
+    {
+      "id": "targeted_regression",
+      "result": "PASS",
+      "detail": "The occupied-turntable runtime render keeps a cream, dark-outlined rim pointer visible and aligned with the selected branch while the dish covers the center arrow."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Current tests cover pause, backgrounding, active-run continuity, and Step timing; all pass without lifecycle source changes in the final correction."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The exposed asymmetric pointer communicates direction by shape and orientation rather than color, while existing large touch semantics remain unchanged and tested."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The delta adds no SDK, dependency, permission, data, network, account, ads, billing, or analytics capability and preserves the active release contract."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Solver-certified generation, known-good fallback, failure recovery, compact layout, and deterministic replay tests all pass in the current 75-test suite."
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".gf/evidence/program-pulse/concept-fidelity-redesign/independent-assessment.json",
+      "sha256": "5f41002557fa74c425a7328ae26d6089df13b69c178fa9c1e17e48695c3a0a27"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/independent-assessment.json",
+      "sha256": "31f9ebdd0dd188433c271904ad7d3e44f0706311bad229652a740aaff7e8dc1a"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/dish-on-switch.png",
+      "sha256": "edd526aa124cb368c1e8f1ac288f55ead7369f9c72e10086ff734123e8b36192"
+    },
+    {
+      "path": ".gf/evidence/program-pulse/direction-cue-2026-09-11/check-game.log",
+      "sha256": "9c90940500b987cf6431d5c4d11ec576f51686e6a3c18e6ab790187e33e55c48"
+    },
+    {
+      "path": ".gf/artifacts/program-pulse/504c31041dbb70131badbb9912e6beef45c4429948fa1de971e987885e59a6f3/web/web-release.tar.gz",
+      "sha256": "af518a4fff4934284bdc9f98f5243b42a370506d1bb9ac00b97672d9cd63f54a"
+    }
+  ]
+}
