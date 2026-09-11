@@ -23,4 +23,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/sunlit-garden-backdrop.png
+    - assets/images/garden-bed-texture.png
+    - assets/images/plant-young.png
+    - assets/images/plant-mature-coral.png
+    - assets/images/plant-mature-pink.png
+    - assets/images/plant-mature-purple.png
+    - assets/images/plant-mature-blue.png
+    - assets/images/plant-mature-yellow.png
+    - assets/images/ash-mound.png
     - assets/images/season-result-card.png

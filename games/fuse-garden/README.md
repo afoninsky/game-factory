@@ -24,13 +24,16 @@ remains inactive until the exact prototype receives an owner GO disposition.
 ## Experience direction
 
 The visual revision uses a full-screen sunlit garden rather than a dashboard
-shell. Fruit trees, hedges, flower borders and paths frame a rich soil bed;
-young plants grow from leafed stems into large multi-petal flowers with
-deterministic color variation. Golden pollen carries the forecast, a thorn-and-
-stone edge marks danger, and permanent ash has a cracked patch and broken-stem
-silhouette. HUD, help and results use the same cream-paper, wood-sign and
-botanical-wreath language. Press, propagation, petal reward and settling motion
-are presentation-only and leave deterministic rules authoritative.
+shell. Fruit trees, hedges, flower borders and paths flow into one continuous
+textured nursery bed: the gameplay coordinate grid remains available to rules,
+touch, keyboard and semantics but is never painted. Plants grow from layered,
+veined leaves and modeled buds into overlapping multi-layer flower heads with
+deterministic species/color variation. Thin creeping vines replace graph-like
+connectors; golden pollen carries the forecast; an organic thorn hedge marks
+danger; and permanent ash settles as charcoal soil, pale dust, a dead leaf and
+a broken stem. HUD, help and results retain the accepted cream-paper, wood-sign
+and botanical language. Press, propagation, petal/dust reward and settling
+motion are presentation-only and leave deterministic rules authoritative.
 
 ## Boundaries
 

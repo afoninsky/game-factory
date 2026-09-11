@@ -367,65 +367,100 @@ class _GardenScreenState extends State<GardenScreen>
         );
         final height = width * gardenRows / gardenColumns;
         return Center(
-          child: SizedBox(
+          child: Container(
             key: const Key('garden-board'),
             width: width,
             height: height,
-            child: Stack(
-              children: <Widget>[
-                Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: IgnorePointer(
-                      child: GameWidget<GardenBoardGame>(game: game),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x730C2F1B),
+                  blurRadius: 18,
+                  spreadRadius: 2,
+                  offset: Offset(0, 9),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/garden-bed-texture.png',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.medium,
                     ),
                   ),
-                ),
-                Positioned.fill(child: _cellActions()),
-                if (_pressed != null)
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 12,
-                    child: IgnorePointer(
-                      child: Center(
-                        child: Container(
-                          key: const Key('burn-preview'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: <Color>[
-                                GardenTheme.flowerYellow,
-                                GardenTheme.parchment,
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          radius: 1.05,
+                          colors: <Color>[
+                            Colors.transparent,
+                            GardenTheme.forestDark.withValues(alpha: .17),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: IgnorePointer(
+                        child: GameWidget<GardenBoardGame>(game: game),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(child: _plantLayer()),
+                  Positioned.fill(child: _cellActions()),
+                  if (_pressed != null)
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 12,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: Container(
+                            key: const Key('burn-preview'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: <Color>[
+                                  GardenTheme.flowerYellow,
+                                  GardenTheme.parchment,
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: GardenTheme.woodDark,
+                                width: 2,
+                              ),
+                              boxShadow: const <BoxShadow>[
+                                BoxShadow(
+                                  color: Color(0x550c2f1b),
+                                  blurRadius: 10,
+                                  offset: Offset(0, 4),
+                                ),
                               ],
                             ),
-                            borderRadius: BorderRadius.circular(99),
-                            border: Border.all(
-                              color: GardenTheme.woodDark,
-                              width: 2,
-                            ),
-                            boxShadow: const <BoxShadow>[
-                              BoxShadow(
-                                color: Color(0x550c2f1b),
-                                blurRadius: 10,
-                                offset: Offset(0, 4),
+                            child: Text(
+                              '${session.previewPoints(_pressed!)} POINT PRUNE',
+                              style: const TextStyle(
+                                color: GardenTheme.forestDark,
+                                fontWeight: FontWeight.w900,
                               ),
-                            ],
-                          ),
-                          child: Text(
-                            '${session.previewPoints(_pressed!)} POINT PRUNE',
-                            style: const TextStyle(
-                              color: GardenTheme.forestDark,
-                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -446,6 +481,98 @@ class _GardenScreenState extends State<GardenScreen>
         ),
     ],
   );
+
+  Widget _plantLayer() => IgnorePointer(
+    child: Column(
+      children: <Widget>[
+        for (var row = 0; row < gardenRows; row++)
+          Expanded(
+            child: Row(
+              children: <Widget>[
+                for (var column = 0; column < gardenColumns; column++)
+                  Expanded(child: _plantVisual(GardenPosition(row, column))),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _plantVisual(GardenPosition position) {
+    final stage = session.state.stageAt(position);
+    final asset = switch (stage) {
+      CellStage.empty => null,
+      CellStage.young => 'assets/images/plant-young.png',
+      CellStage.mature => <String>[
+        'assets/images/plant-mature-pink.png',
+        'assets/images/plant-mature-coral.png',
+        'assets/images/plant-mature-purple.png',
+        'assets/images/plant-mature-blue.png',
+        'assets/images/plant-mature-yellow.png',
+      ][(position.index + session.state.seed) % 5],
+      CellStage.ash => 'assets/images/ash-mound.png',
+    };
+    final isPreview = game.preview.contains(position);
+    final visualScale = switch (stage) {
+      CellStage.empty => 1.0,
+      CellStage.young => 1.32,
+      CellStage.mature => 1.58,
+      CellStage.ash => 1.2,
+    };
+    final duration = game.reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 360);
+
+    return LayoutBuilder(
+      builder: (context, constraints) => OverflowBox(
+        minWidth: 0,
+        minHeight: 0,
+        maxWidth: constraints.maxWidth * 1.8,
+        maxHeight: constraints.maxHeight * 1.8,
+        alignment: Alignment.bottomCenter,
+        child: AnimatedScale(
+          scale: isPreview ? 1.12 : 1,
+          duration: duration,
+          curve: Curves.easeOutBack,
+          child: AnimatedSlide(
+            offset: isPreview ? const Offset(0, -.08) : Offset.zero,
+            duration: duration,
+            curve: Curves.easeOut,
+            child: AnimatedSwitcher(
+              duration: duration,
+              switchInCurve: Curves.easeOutBack,
+              switchOutCurve: Curves.easeIn,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: .35, end: 1).animate(animation),
+                  alignment: Alignment.bottomCenter,
+                  child: child,
+                ),
+              ),
+              child: asset == null
+                  ? SizedBox(
+                      key: ValueKey<String>('empty-${position.index}'),
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
+                    )
+                  : SizedBox(
+                      key: ValueKey<String>('$asset-${position.index}'),
+                      width: constraints.maxWidth * visualScale,
+                      height: constraints.maxHeight * visualScale,
+                      child: Image.asset(
+                        asset,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _cellAction(GardenPosition position) {
     final stage = session.state.stageAt(position);
