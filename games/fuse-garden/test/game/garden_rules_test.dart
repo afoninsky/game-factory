@@ -32,6 +32,24 @@ void main() {
       expect(burned.stageAt(const GardenPosition(2, 1)), CellStage.empty);
     });
 
+    test('accepts at most one burn between automatic steps', () {
+      final rules = GardenRules(XorShiftRandom(11));
+      final first = const GardenPosition(2, 2);
+      final second = const GardenPosition(4, 3);
+      final state = fixture(<GardenPosition, CellStage>{
+        first: CellStage.mature,
+        second: CellStage.mature,
+      });
+
+      final burned = rules.burn(state, first);
+      expect(burned.burnUsedThisStep, isTrue);
+      expect(identical(rules.burn(burned, second), burned), isTrue);
+
+      final advanced = rules.advance(burned);
+      expect(advanced.burnUsedThisStep, isFalse);
+      expect(identical(rules.burn(advanced, second), advanced), isFalse);
+    });
+
     test('mature non-root growth becomes ash while young growth clears', () {
       final rules = GardenRules(XorShiftRandom(1));
       final state = fixture(<GardenPosition, CellStage>{
@@ -137,6 +155,26 @@ void main() {
       expect(advanced.stageAt(const GardenPosition(4, 3)), CellStage.young);
     });
 
+    test('no legal adjacent edge produces no forecast or relocation', () {
+      final rules = GardenRules(XorShiftRandom(5));
+      final source = const GardenPosition(3, 2);
+      final state = fixture(<GardenPosition, CellStage>{
+        source: CellStage.mature,
+        GardenPosition(2, 2): CellStage.ash,
+        GardenPosition(3, 1): CellStage.ash,
+        GardenPosition(3, 3): CellStage.ash,
+        GardenPosition(4, 2): CellStage.ash,
+      });
+
+      final advanced = rules.advance(state);
+
+      expect(advanced.forecast, isNull);
+      expect(
+        advanced.cells.where((stage) => stage == CellStage.young),
+        isEmpty,
+      );
+    });
+
     test('step thirty completes a surviving season', () {
       final rules = GardenRules(XorShiftRandom(6));
       final state = fixture(
@@ -156,7 +194,6 @@ void main() {
         final rules = GardenRules(XorShiftRandom(seed));
         var state = rules.create(seed);
         while (state.isActive) {
-          expect(state.forecast, isNotNull);
           final forecast = state.forecast;
           if (forecast != null && forecast.target.isOuterRing) {
             final component = rules.connectedLiveCells(state, forecast.source);

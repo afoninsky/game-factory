@@ -5,6 +5,14 @@
   "display": "standalone",
   "background_color": "#6faf3b",
   "theme_color": "#174a2a",
-  "description": "Fuse Garden Games Factory prototype.",
+  "description": "Read the next bloom, grow connected flowers, and prune before the garden reaches the border.",
+  "icons": [
+    {
+      "src": "icons/fuse-garden.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
   "prefer_related_applications": false
 }

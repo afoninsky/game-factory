@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fuse_garden/game/garden_rules.dart';
 import 'package:fuse_garden/game/garden_session.dart';
+import 'package:fuse_garden/game/garden_storage.dart';
 import 'package:fuse_garden/main.dart';
 import 'package:fuse_garden/ui/garden_screen.dart';
 import 'package:fuse_garden/ui/garden_theme.dart';
@@ -36,6 +37,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byTooltip('How to play'), findsOneWidget);
+    expect(find.byTooltip('Pause garden'), findsOneWidget);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     semantics.dispose();
@@ -162,6 +164,117 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
   });
 
+  testWidgets('pause freezes growth until explicit resume', (tester) async {
+    final session = GardenSession(seed: 7);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Pause garden'));
+    await tester.pump();
+    expect(session.active, isFalse);
+    expect(find.byKey(const Key('pause-overlay')), findsOneWidget);
+    expect(find.text('GARDEN PAUSED'), findsOneWidget);
+
+    session.elapse(growthStepDuration * 2);
+    expect(session.state.step, 0);
+    await tester.tap(find.byKey(const Key('resume-garden')));
+    await tester.pump();
+    expect(session.active, isTrue);
+    expect(find.byKey(const Key('pause-overlay')), findsNothing);
+  });
+
+  testWidgets('backgrounding cancels a held prune before resume', (
+    tester,
+  ) async {
+    final session = GardenSession(seed: 7);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('cell-2-2'))),
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('burn-preview')), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+
+    expect(session.active, isFalse);
+    expect(session.state.score, 0);
+    expect(find.byKey(const Key('pause-overlay')), findsOneWidget);
+    expect(find.byKey(const Key('burn-preview')), findsNothing);
+  });
+
+  testWidgets('cold restore is paused before growth continues', (tester) async {
+    final saved = GardenSession(seed: 19);
+    saved.elapse(const Duration(milliseconds: 850));
+    final storage = _MemoryGardenStorage(saved.snapshot());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(storage: storage, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('pause-overlay')), findsOneWidget);
+    expect(
+      find.textContaining('completed growth step was restored'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('resume-garden')), findsOneWidget);
+  });
+
+  testWidgets('corrupt save falls back to a visible fresh garden', (
+    tester,
+  ) async {
+    final storage = _MemoryGardenStorage('{not valid json');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(storage: storage, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(storage.cleared, isTrue);
+    expect(find.textContaining('damaged save was cleared'), findsOneWidget);
+    expect(find.byKey(const Key('resume-garden')), findsOneWidget);
+  });
+
+  testWidgets('result reports the deterministic seed', (tester) async {
+    final session = GardenSession(seed: 7);
+    while (session.state.isActive) {
+      session.elapse(growthStepDuration);
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Seed'), findsOneWidget);
+    expect(find.text('7'), findsWidgets);
+  });
+
   testWidgets('compact and wide layouts render without overflow', (
     tester,
   ) async {
@@ -204,4 +317,25 @@ void main() {
 
     expect(find.byKey(const Key('garden-board')), findsOneWidget);
   });
+}
+
+final class _MemoryGardenStorage implements GardenStorage {
+  _MemoryGardenStorage(this.value);
+
+  String? value;
+  bool cleared = false;
+
+  @override
+  Future<void> clear() async {
+    cleared = true;
+    value = null;
+  }
+
+  @override
+  Future<String?> read() async => value;
+
+  @override
+  Future<void> write(String value) async {
+    this.value = value;
+  }
 }

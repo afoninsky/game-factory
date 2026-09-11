@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Fuse Garden flower">
+  <rect width="512" height="512" rx="112" fill="#174a2a"/>
+  <g transform="translate(256 250)">
+    <path d="M-18 88c-88-4-132 45-137 105 75 15 132-30 148-86 18 56 77 99 151 82-8-60-54-107-142-101z" fill="#8bc34a"/>
+    <g fill="#f27a8d" stroke="#f4d35e" stroke-width="16" stroke-linejoin="round">
+      <ellipse rx="70" ry="133" transform="rotate(0) translate(0 -87)"/>
+      <ellipse rx="70" ry="133" transform="rotate(72) translate(0 -87)"/>
+      <ellipse rx="70" ry="133" transform="rotate(144) translate(0 -87)"/>
+      <ellipse rx="70" ry="133" transform="rotate(216) translate(0 -87)"/>
+      <ellipse rx="70" ry="133" transform="rotate(288) translate(0 -87)"/>
+    </g>
+    <circle r="62" fill="#fff3c4" stroke="#9a4e2d" stroke-width="13"/>
+    <circle r="24" fill="#f4d35e"/>
+  </g>
+</svg>

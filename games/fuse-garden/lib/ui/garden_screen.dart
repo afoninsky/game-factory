@@ -8,12 +8,19 @@ import 'package:flutter/services.dart';
 import '../game/garden_board.dart';
 import '../game/garden_rules.dart';
 import '../game/garden_session.dart';
+import '../game/garden_storage.dart';
 import 'garden_theme.dart';
 
 class GardenScreen extends StatefulWidget {
-  const GardenScreen({super.key, this.session, this.autoAdvance = true});
+  const GardenScreen({
+    super.key,
+    this.session,
+    this.storage,
+    this.autoAdvance = true,
+  });
 
   final GardenSession? session;
+  final GardenStorage? storage;
   final bool autoAdvance;
 
   @override
@@ -29,6 +36,11 @@ class _GardenScreenState extends State<GardenScreen>
   GardenPosition? _pressed;
   GardenPosition? _focused;
   bool _artReady = false;
+  GardenStorage? _storage;
+  Timer? _persistTimer;
+  bool _restoring = false;
+  bool _pausedForResume = false;
+  String? _recoveryMessage;
 
   @override
   void initState() {
@@ -36,6 +48,15 @@ class _GardenScreenState extends State<GardenScreen>
     session =
         widget.session ??
         GardenSession(seed: DateTime.now().millisecondsSinceEpoch);
+    _storage =
+        widget.storage ??
+        (widget.session == null ? createGardenStorage() : null);
+    if (widget.session == null) {
+      _restoring = true;
+      session.setActive(false);
+    }
+    session.addListener(_schedulePersist);
+    if (widget.session == null) unawaited(_restoreSavedGarden());
     game = GardenBoardGame(session);
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -63,28 +84,36 @@ class _GardenScreenState extends State<GardenScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final active = state == AppLifecycleState.resumed;
-    session.setActive(active);
-    _lastTick = active ? DateTime.now() : null;
-    if (active) {
+    if (state == AppLifecycleState.resumed) {
+      _lastTick = null;
       game.pauseEngine();
       game.stepEngine();
     } else {
+      _pausedForResume = true;
+      session.setActive(false);
+      _lastTick = null;
       game.pauseEngine();
       _cancelPreview();
+      unawaited(_persistNow());
     }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _persistTimer?.cancel();
+    session.removeListener(_schedulePersist);
+    unawaited(_persistNow());
     WidgetsBinding.instance.removeObserver(this);
     if (widget.session == null) session.dispose();
     super.dispose();
   }
 
   void _preview(GardenPosition position) {
-    if (session.state.stageAt(position) != CellStage.mature) return;
+    if (!session.canBurn ||
+        session.state.stageAt(position) != CellStage.mature) {
+      return;
+    }
     unawaited(HapticFeedback.selectionClick());
     setState(() {
       _pressed = position;
@@ -213,6 +242,8 @@ class _GardenScreenState extends State<GardenScreen>
           ),
         ),
         if (!session.state.isActive) Positioned.fill(child: _result()),
+        if (session.state.isActive && (_restoring || _pausedForResume))
+          Positioned.fill(child: _pauseOverlay()),
       ],
     );
   }
@@ -286,6 +317,15 @@ class _GardenScreenState extends State<GardenScreen>
                 tooltip: 'How to play',
                 onPressed: _showHelp,
                 icon: const Icon(Icons.help_outline_rounded),
+              ),
+              IconButton(
+                tooltip: session.active ? 'Pause garden' : 'Resume garden',
+                onPressed: session.active ? _pauseGarden : _resumeGarden,
+                icon: Icon(
+                  session.active
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                ),
               ),
             ],
           ),
@@ -580,7 +620,7 @@ class _GardenScreenState extends State<GardenScreen>
 
   Widget _cellAction(GardenPosition position) {
     final stage = session.state.stageAt(position);
-    final enabled = session.state.isActive && stage == CellStage.mature;
+    final enabled = session.canBurn && stage == CellStage.mature;
     final previewPoints = enabled ? session.previewPoints(position) : 0;
     final flowerKind = session.state.flowerKindAt(position);
     final flowerLabel = flowerKind == null ? '' : ', ${flowerKind.name} flower';
@@ -639,6 +679,7 @@ class _GardenScreenState extends State<GardenScreen>
   Widget _guidance() {
     final outlook = session.outlook;
     final danger = outlook.waitCausesBreach;
+    final canBurn = session.canBurn;
     final seconds = session.secondsUntilGrowth
         .clamp(0.0, 2.0)
         .toStringAsFixed(1);
@@ -752,13 +793,23 @@ class _GardenScreenState extends State<GardenScreen>
                       ? Icons.touch_app_rounded
                       : Icons.content_cut_rounded,
                   color: danger ? GardenTheme.leaf : GardenTheme.wood,
-                  title: danger ? 'TAP GLOWING FLOWER' : 'TAP A FLOWER',
-                  value: danger
+                  title: !canBurn
+                      ? 'PRUNE USED'
+                      : danger
+                      ? 'TAP GLOWING FLOWER'
+                      : 'TAP A FLOWER',
+                  value: !canBurn
+                      ? danger
+                            ? 'WAITING WILL LOSE'
+                            : 'NEXT PRUNE AFTER GROWTH'
+                      : danger
                       ? '${outlook.rescuePoints} PETALS + SAFE'
                       : outlook.currentPrunePoints > 0
                       ? '${outlook.currentPrunePoints} PETALS NOW'
                       : 'NO PRUNE READY',
-                  detail: danger
+                  detail: !canBurn
+                      ? 'One prune is allowed between automatic growth steps.'
+                      : danger
                       ? 'Prune it before the timer fills.'
                       : outlook.currentPrunePoints > 0
                       ? 'Collect its vine. Mature stems leave ash.'
@@ -869,7 +920,8 @@ class _GardenScreenState extends State<GardenScreen>
             child: Semantics(
               container: true,
               explicitChildNodes: true,
-              label: '$title. Final score ${state.score}.',
+              label:
+                  'Fuse Garden game ready. $title. Final score ${state.score}.',
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 390),
                 child: Container(
@@ -929,6 +981,7 @@ class _GardenScreenState extends State<GardenScreen>
                             _resultRow('Best prune', '${state.bestBurn}'),
                             _resultRow('Ash beds', '${state.ashCount}'),
                             _resultRow('Growth', '${state.step}/$seasonSteps'),
+                            _resultRow('Seed', '${state.seed}'),
                             _resultRow(
                               'Garden best',
                               '${math.max(session.localBest, state.score)}',
@@ -974,7 +1027,136 @@ class _GardenScreenState extends State<GardenScreen>
     ),
   );
 
+  Widget _pauseOverlay() => BlockSemantics(
+    child: ColoredBox(
+      color: GardenTheme.forestDark.withValues(alpha: .68),
+      child: Center(
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: _restoring
+              ? 'Fuse Garden game ready. Restoring garden'
+              : 'Fuse Garden game ready. Garden paused before the next growth',
+          child: Container(
+            key: const Key('pause-overlay'),
+            width: 330,
+            margin: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
+            decoration: GardenTheme.paper(radius: 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(
+                  Icons.spa_rounded,
+                  color: GardenTheme.leaf,
+                  size: 46,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _restoring ? 'OPENING THE GARDEN' : 'GARDEN PAUSED',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _recoveryMessage ?? 'Time is frozen. Resume when you are ready for the next automatic growth.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: GardenTheme.ink, height: 1.35),
+                ),
+                if (!_restoring) ...<Widget>[
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: FilledButton.icon(
+                      key: const Key('resume-garden'),
+                      onPressed: _resumeGarden,
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('RESUME GARDEN'),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  void _pauseGarden() {
+    _pausedForResume = true;
+    session.setActive(false);
+    _lastTick = null;
+    _cancelPreview();
+    unawaited(_persistNow());
+  }
+
+  void _resumeGarden() {
+    if (_restoring || !session.state.isActive) return;
+    setState(() {
+      _pausedForResume = false;
+      _recoveryMessage = null;
+    });
+    _lastTick = DateTime.now();
+    session.setActive(true);
+  }
+
+  Future<void> _restoreSavedGarden() async {
+    var restored = false;
+    var corrupt = false;
+    try {
+      final encoded = await _storage?.read();
+      if (encoded != null) {
+        restored = session.restore(encoded);
+        if (!restored) {
+          corrupt = true;
+          await _storage?.clear();
+        }
+      }
+    } on MissingPluginException {
+      // A platform without the optional native bridge starts a fresh garden.
+    } on PlatformException {
+      // Storage failure must never prevent offline play.
+    }
+    if (!mounted) return;
+    setState(() {
+      _restoring = false;
+      _pausedForResume = restored || corrupt;
+      _recoveryMessage = corrupt
+          ? 'A damaged save was cleared. A fresh garden is ready.'
+          : restored
+          ? 'Your completed growth step was restored. Time is still frozen.'
+          : null;
+    });
+    if (!restored && !corrupt) {
+      _lastTick = DateTime.now();
+      session.setActive(true);
+    }
+  }
+
+  void _schedulePersist() {
+    if (_storage == null || _restoring || _persistTimer != null) return;
+    _persistTimer = Timer(const Duration(milliseconds: 750), () {
+      _persistTimer = null;
+      unawaited(_persistNow());
+    });
+  }
+
+  Future<void> _persistNow() async {
+    final storage = _storage;
+    if (storage == null || _restoring) return;
+    try {
+      await storage.write(session.snapshot());
+    } on MissingPluginException {
+      // Storage is an offline resilience enhancement, never a play blocker.
+    } on PlatformException {
+      // Keep the in-memory garden playable if the platform store is unavailable.
+    }
+  }
+
   Future<void> _showHelp() async {
+    final wasActive = session.active;
     session.setActive(false);
     await showDialog<void>(
       context: context,
@@ -1059,7 +1241,7 @@ class _GardenScreenState extends State<GardenScreen>
         ),
       ),
     );
-    if (mounted) {
+    if (mounted && wasActive && !_pausedForResume) {
       _lastTick = DateTime.now();
       session.setActive(true);
     }

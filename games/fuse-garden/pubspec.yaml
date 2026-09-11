@@ -1,5 +1,5 @@
 name: fuse_garden
-description: "Fuse Garden Games Factory debug prototype."
+description: "A forecast-driven garden pruning puzzle."
 publish_to: 'none'
 version: 0.1.0+1
 

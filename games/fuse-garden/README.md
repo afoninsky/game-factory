@@ -6,7 +6,9 @@ remains inactive until the exact prototype receives an owner GO disposition.
 
 ## Prototype loop
 
-- A deterministic 7×6 garden grows along one visible two-second forecast.
+- A deterministic 7×6 garden grows along one visible, four-way two-second
+  forecast. When no legal adjacent edge exists, the shown forecast rests until
+  root growth creates another route; growth never relocates invisibly.
 - A persistent decision sign makes that timer causal: `WAIT — DO NOTHING`
   previews how many buds open and the exact best-prune increase, while the tap
   side shows the petals available now and the ash tradeoff. When the forecast
@@ -18,10 +20,12 @@ remains inactive until the exact prototype receives an owner GO disposition.
   non-root growth leaves textured ash, and root beds can recover.
 - Burning the mature forecast source cancels exactly that growth. The first
   five forecasts remain inside the breach ring so onboarding completes before
-  failure pressure begins. A visible root forecast recovers sealed gardens.
+  failure pressure begins. Root beds recover on their fixed three-step
+  schedule. At most one prune is accepted between automatic growth steps, and
+  the decision sign shows when that prune has been spent.
 - Reaching the outer ring ends the season; surviving 30 steps completes it.
-  Results retain total score, best burn, ash, steps, seed, and the best score in
-  the current app session.
+  Results retain total score, best burn, ash, steps, seed, and the persisted
+  local best.
 - Touch, pointer, keyboard activation, drag-away cancellation, reduced motion,
   large text, portrait/wide layouts, semantic cell state, and lifecycle pause
   are included in this slice.
@@ -57,10 +61,13 @@ presentation-only and leave deterministic rules authoritative.
   inactive release contract until reviewed-prototype GO. Do not create Play
   state, signing material, SDKs, accounts, data collection, billing, ads,
   analytics, or store configuration before that disposition.
-- Durable cold-launch save/recovery and authored music remain deferred. The
-  shared source requests selection haptics on preview and a medium impact plus
-  the platform click on commit; audible/felt Android behavior remains unknown
-  until device evidence exists.
+- Completed atomic state, forecast RNG, countdown, one-prune allowance, and
+  local best persist through a minimal offline platform store. Cold restore and
+  OS resume stay paused until the player explicitly continues; malformed saves
+  clear into a visible fresh-garden fallback. Authored music remains deferred.
+  The shared source requests selection haptics on preview and a medium impact
+  plus the platform click on commit; audible/felt Android behavior remains
+  unknown until device evidence exists.
 
 ## Commands
 

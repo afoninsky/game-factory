@@ -16,7 +16,9 @@ void main() {
     final session = GardenSession(seed: 41)..setActive(false);
 
     session.elapse(growthStepDuration * 2);
+    expect(session.burn(const GardenPosition(2, 2)), isFalse);
     expect(session.state.step, 0);
+    expect(session.state.score, 0);
     expect(session.elapsed, Duration.zero);
   });
 
@@ -56,5 +58,41 @@ void main() {
     expect(session.state.seed, 42);
     expect(session.state.score, 0);
     expect(session.localBest, firstScore);
+  });
+
+  test('snapshot restores the exact atomic state and stays paused', () {
+    final original = GardenSession(seed: 73);
+    expect(original.burn(const GardenPosition(2, 2)), isTrue);
+    original.elapse(const Duration(milliseconds: 650));
+    final encoded = original.snapshot();
+    final restored = GardenSession(seed: 1);
+
+    expect(restored.restore(encoded), isTrue);
+    expect(restored.active, isFalse);
+    expect(restored.elapsed, original.elapsed);
+    expect(restored.state.seed, original.state.seed);
+    expect(restored.state.cells, orderedEquals(original.state.cells));
+    expect(
+      restored.state.flowerKinds,
+      orderedEquals(original.state.flowerKinds),
+    );
+    expect(restored.state.forecast?.source, original.state.forecast?.source);
+    expect(restored.state.forecast?.target, original.state.forecast?.target);
+    expect(restored.state.burnUsedThisStep, isTrue);
+
+    original.elapse(const Duration(milliseconds: 1350));
+    restored.setActive(true);
+    restored.elapse(const Duration(milliseconds: 1350));
+    expect(restored.state.cells, orderedEquals(original.state.cells));
+    expect(restored.state.forecast?.source, original.state.forecast?.source);
+    expect(restored.state.forecast?.target, original.state.forecast?.target);
+  });
+
+  test('corrupt snapshot leaves the fresh garden untouched', () {
+    final session = GardenSession(seed: 41);
+    final before = session.state;
+
+    expect(session.restore('{"schemaVersion":1,"seed":"broken"}'), isFalse);
+    expect(identical(session.state, before), isTrue);
   });
 }

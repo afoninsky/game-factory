@@ -108,6 +108,7 @@ final class GardenState {
     this.outcome = SeasonOutcome.active,
     this.forecast,
     this.lastBurn,
+    this.burnUsedThisStep = false,
     this.revision = 0,
   }) : assert(cells.length == flowerKinds.length),
        assert(
@@ -130,6 +131,7 @@ final class GardenState {
   final SeasonOutcome outcome;
   final GrowthForecast? forecast;
   final BurnResult? lastBurn;
+  final bool burnUsedThisStep;
   final int revision;
 
   CellStage stageAt(GardenPosition position) => cells[position.index];
@@ -151,7 +153,12 @@ abstract interface class GardenRandom {
 final class XorShiftRandom implements GardenRandom {
   XorShiftRandom(int seed) : _state = seed == 0 ? 0x6d2b79f5 : seed;
 
+  XorShiftRandom.fromState(int state)
+    : _state = state == 0 ? 0x6d2b79f5 : state;
+
   int _state;
+
+  int get state => _state;
 
   @override
   int nextInt(int max) {
@@ -264,6 +271,7 @@ final class GardenRules {
       score: state.score,
       bestBurn: state.bestBurn,
       outcome: waitCausesBreach ? SeasonOutcome.breach : SeasonOutcome.active,
+      burnUsedThisStep: false,
       revision: state.revision,
     );
 
@@ -279,7 +287,9 @@ final class GardenRules {
   }
 
   GardenState burn(GardenState state, GardenPosition origin) {
-    if (!state.isActive || state.stageAt(origin) != CellStage.mature) {
+    if (!state.isActive ||
+        state.burnUsedThisStep ||
+        state.stageAt(origin) != CellStage.mature) {
       return state;
     }
     final component = connectedLiveCells(state, origin);
@@ -311,6 +321,7 @@ final class GardenRules {
         matureCount: matureCount,
         points: points,
       ),
+      burnUsedThisStep: true,
       revision: state.revision + 1,
     );
   }
@@ -360,6 +371,7 @@ final class GardenRules {
       bestBurn: state.bestBurn,
       outcome: outcome,
       lastBurn: state.lastBurn,
+      burnUsedThisStep: false,
       revision: state.revision + 1,
     );
     return outcome == SeasonOutcome.active ? _withForecast(advanced) : advanced;
@@ -401,33 +413,6 @@ final class GardenRules {
     final selectable = state.step < breachForecastGraceSteps
         ? safeCandidates
         : candidates;
-    if (selectable.isEmpty) {
-      final emptyBeds = <GardenPosition>[];
-      for (var row = 0; row < gardenRows; row++) {
-        for (var column = 0; column < gardenColumns; column++) {
-          final position = GardenPosition(row, column);
-          if (state.stageAt(position) == CellStage.empty &&
-              !rootBeds.contains(position) &&
-              (state.step >= breachForecastGraceSteps ||
-                  !position.isOuterRing)) {
-            emptyBeds.add(position);
-          }
-        }
-      }
-      if (emptyBeds.isNotEmpty) {
-        final roots = rootBeds.toList();
-        final source = roots[random.nextInt(roots.length)];
-        final target = emptyBeds[random.nextInt(emptyBeds.length)];
-        selectable.add(
-          GrowthForecast(
-            source: source,
-            target: target,
-            dormantRootSource:
-                state.stageAt(source) == CellStage.empty && !target.isOuterRing,
-          ),
-        );
-      }
-    }
     return GardenState(
       cells: state.cells,
       flowerKinds: state.flowerKinds,
@@ -440,6 +425,7 @@ final class GardenRules {
           ? null
           : selectable[random.nextInt(selectable.length)],
       lastBurn: state.lastBurn,
+      burnUsedThisStep: state.burnUsedThisStep,
       revision: state.revision,
     );
   }
