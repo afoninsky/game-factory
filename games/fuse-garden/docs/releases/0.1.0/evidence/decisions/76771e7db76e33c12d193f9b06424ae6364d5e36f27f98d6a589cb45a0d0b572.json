@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "schemaVersion": 1,
+  "kind": "prototype-disposition",
+  "game": "fuse-garden",
+  "recordedVersion": "0.1.0",
+  "decidedOn": "2026-09-12",
+  "decisionMaker": {
+    "identity": "Games Factory owner",
+    "role": "product_owner"
+  },
+  "provenance": "native",
+  "outcome": "GO",
+  "binding": {
+    "brief": {
+      "path": "games/fuse-garden/docs/design/brief.md",
+      "sha256": "b022e146ea35c2cad9e0adc9b284e50746d5ff98cb1c703cc56ecfc3a11136fa"
+    },
+    "contractSha256": "ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545",
+    "source": {
+      "gitCommit": "ef1166822fa722f0ed9e33030b9ea21bfdda4e79",
+      "gitTree": "9664f2d51a65aabf64702a834381ea73e8c37cbe",
+      "sourceSha256": "bd83df0321868c1c6fbf27831c7af17340e38398710a4cc1cceaedf0fb5c9565"
+    },
+    "prototypeReview": {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf.json",
+      "sha256": "2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf"
+    },
+    "reviewedArtifact": {
+      "kind": "debug-apk",
+      "path": ".gf/artifacts/fuse-garden/8217ff450cb0849dda607de6898c1b69b8a3e502ed8179698e60f45a59d6dedf/android/app-debug.apk",
+      "sha256": "03f57994c8c116ddf05e9581389619f69bfac9d7fdd8baa9edb9cbc712c9559e",
+      "sourceSha256": "8217ff450cb0849dda607de6898c1b69b8a3e502ed8179698e60f45a59d6dedf",
+      "package": "com.polarthread.fuse_garden",
+      "versionName": "0.1.0",
+      "versionCode": 1
+    },
+    "deviceReview": {
+      "deviceId": "39151JEHN14458",
+      "deviceLabel": "Pixel 7a (Google lynx)",
+      "evidence": [
+        {
+          "path": ".gf/evidence/fuse-garden/device-review/03f57994c8c116ddf05e9581389619f69bfac9d7fdd8baa9edb9cbc712c9559e/manifests/11798965c4851238a4ce65547c0920215c8de7ea959ad2ba2dac2de3ee5f26a2.json",
+          "sha256": "11798965c4851238a4ce65547c0920215c8de7ea959ad2ba2dac2de3ee5f26a2"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "id": "device_review",
+      "result": "PASS",
+      "detail": "The exact reviewed APK passed package, version, checksum, signer, cold-launch, foreground, semantic-marker, process-stability, and fatal-log checks on the configured Pixel 7a."
+    },
+    {
+      "id": "core_loop",
+      "result": "PASS",
+      "detail": "After being asked to play the exact installed build and check waiting, gathering, sound, vibration, and loss/retry, the owner returned GO."
+    },
+    {
+      "id": "retry_motivation",
+      "result": "PASS",
+      "detail": "The owner accepted the reviewed loss and retry experience with GO; longer-term retention remains for closed-test observation."
+    },
+    {
+      "id": "product_identity",
+      "result": "PASS",
+      "detail": "The accepted build uses the approved Fuse Garden name and com.polarthread.fuse_garden package without an identity change."
+    },
+    {
+      "id": "audience",
+      "result": "PASS",
+      "detail": "Publication remains within the approved adult 18+, not-child-directed, English, Play-supported-market contract."
+    },
+    {
+      "id": "commercial_model",
+      "result": "PASS",
+      "detail": "Publication remains free and ad-free with no purchases or paid service."
+    },
+    {
+      "id": "capability_scope",
+      "result": "PASS",
+      "detail": "The build remains within the approved local-only no-SDK profile with no network, account, analytics, advertising, billing, data, or Android permission expansion."
+    },
+    {
+      "id": "closed_test_authority",
+      "result": "PASS",
+      "detail": "The owner requested publication to the catalogue and Google Play; authority is limited to the configured Alpha closed-test group and excludes production."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/fuse-garden/docs/design/brief.md",
+      "sha256": "b022e146ea35c2cad9e0adc9b284e50746d5ff98cb1c703cc56ecfc3a11136fa"
+    }
+  ]
+}
