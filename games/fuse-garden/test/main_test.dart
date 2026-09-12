@@ -16,7 +16,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: GardenSession(seed: 7), autoAdvance: false),
+        home: GardenScreen(
+          session: GardenSession(seed: 7),
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -26,16 +30,8 @@ void main() {
       find.bySemanticsLabel(RegExp('^Fuse Garden game ready')),
       findsOneWidget,
     );
-    expect(find.text('GROWTH IS AUTOMATIC'), findsOneWidget);
-    expect(find.byKey(const Key('growth-cause-story')), findsOneWidget);
-    expect(find.text('BEST NOW'), findsOneWidget);
-    expect(find.text('NEXT GROWTH'), findsOneWidget);
-    expect(find.text('BEST AFTER'), findsOneWidget);
-    expect(
-      find.textContaining(RegExp(r'^WAIT [0-9]\.[0-9]s FOR \+')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('THEN GATHER UP TO'), findsOneWidget);
+    expect(find.byKey(const Key('growth-cause-story')), findsNothing);
+    expect(find.byKey(const Key('harvest-recommendation')), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.byKey(const Key('growth-timer')), findsNothing);
     expect(
@@ -51,11 +47,43 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('start sign teaches scoring and every loss before time begins', (
+    tester,
+  ) async {
+    final session = GardenSession(seed: 7);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(session: session, autoAdvance: false),
+      ),
+    );
+    await tester.pump();
+
+    expect(session.active, isFalse);
+    expect(find.byKey(const Key('rule-sign')), findsOneWidget);
+    expect(find.text('MATCH & GATHER'), findsOneWidget);
+    expect(find.textContaining('1→1, 2→4, 3→9, 4→16'), findsOneWidget);
+    expect(find.textContaining('100 BEFORE GROWTH 18'), findsOneWidget);
+    expect(find.textContaining('red edge'), findsOneWidget);
+    expect(find.textContaining('no open soil route'), findsOneWidget);
+    expect(find.textContaining('below 100 petals'), findsOneWidget);
+    session.elapse(growthStepDuration);
+    expect(session.state.step, 0);
+
+    await tester.tap(find.byKey(const Key('start-season')));
+    await tester.pump();
+    expect(session.active, isTrue);
+    expect(find.byKey(const Key('rule-sign')), findsNothing);
+    session.elapse(growthStepDuration);
+    expect(session.state.step, 1);
+  });
+
   testWidgets('press previews the component and release commits one burn', (
     tester,
   ) async {
     final session = GardenSession(seed: 7);
     final platformCalls = <MethodCall>[];
+    final feedbackCalls = <MethodCall>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
           platformCalls.add(call);
@@ -65,10 +93,26 @@ void main() {
       () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null),
     );
+    const feedbackChannel = MethodChannel(
+      'com.polarthread.fuse_garden/feedback',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(feedbackChannel, (call) async {
+          feedbackCalls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(feedbackChannel, null),
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -84,9 +128,6 @@ void main() {
     await tester.pump();
     expect(session.state.score, 1);
     expect(find.byKey(const Key('burn-preview')), findsNothing);
-    expect(find.text('GATHER USED THIS GROWTH'), findsOneWidget);
-    expect(find.text('3 OPEN'), findsOneWidget);
-    expect(find.textContaining('NEXT CHOICE AFTER'), findsOneWidget);
     expect(
       platformCalls.any(
         (call) =>
@@ -96,10 +137,8 @@ void main() {
       isTrue,
     );
     expect(
-      platformCalls.any(
-        (call) =>
-            call.method == 'SystemSound.play' &&
-            call.arguments == 'SystemSoundType.click',
+      feedbackCalls.any(
+        (call) => call.method == 'play' && call.arguments == 'gather',
       ),
       isTrue,
     );
@@ -110,7 +149,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -138,16 +181,73 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
 
-    expect(find.text('IF YOU WAIT'), findsOneWidget);
-    expect(find.text('RUN ENDS'), findsOneWidget);
-    expect(find.textContaining(RegExp(r'^GATHER [A-Z]+ NOW')), findsOneWidget);
-    expect(find.textContaining('BORDER GROWS IN'), findsOneWidget);
+    expect(find.byKey(const Key('urgent-warning')), findsOneWidget);
+    expect(find.textContaining('RED EDGE NEXT'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^GATHER [A-Z]+  •')), findsOneWidget);
+  });
+
+  testWidgets('new danger and terminal loss each dispatch one sound cue', (
+    tester,
+  ) async {
+    final session = GardenSession(seed: 7);
+    final feedbackCalls = <MethodCall>[];
+    const feedbackChannel = MethodChannel(
+      'com.polarthread.fuse_garden/feedback',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(feedbackChannel, (call) async {
+          feedbackCalls.add(call);
+          return null;
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(feedbackChannel, null),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: GardenTheme.data(),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    while (session.state.isActive &&
+        session.state.forecast?.target.isOuterRing != true) {
+      session.elapse(growthStepDuration);
+    }
+    await tester.pump();
+    session.elapse(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(
+      feedbackCalls.where(
+        (call) => call.method == 'play' && call.arguments == 'danger',
+      ),
+      hasLength(1),
+    );
+
+    session.elapse(growthStepDuration);
+    await tester.pump();
+    expect(session.state.outcome, SeasonOutcome.breach);
+    expect(
+      feedbackCalls.where(
+        (call) => call.method == 'play' && call.arguments == 'loss',
+      ),
+      hasLength(1),
+    );
   });
 
   testWidgets('safe no-gain state recommends gathering without false benefit', (
@@ -160,13 +260,16 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
 
-    expect(find.text('GATHER NOW — WAIT ADDS NO VALUE'), findsOneWidget);
-    expect(find.textContaining('PETALS READY'), findsOneWidget);
+    expect(find.byKey(const Key('urgent-warning')), findsNothing);
   });
 
   testWidgets('gathering one color leaves the other bed and next choice', (
@@ -181,20 +284,23 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
 
-    expect(find.text('GATHER USED THIS GROWTH'), findsOneWidget);
-    expect(find.text('3 OPEN'), findsOneWidget);
+    expect(session.state.score, 1);
 
     session.elapse(growthStepDuration);
     await tester.pump();
 
     expect(session.canBurn, isTrue);
     expect(session.outlook.currentPrunePoints, 16);
-    expect(find.textContaining('PETALS READY'), findsOneWidget);
+    expect(find.byKey(const Key('garden-board')), findsOneWidget);
   });
 
   testWidgets('help is reachable, pauses the session, and has sized actions', (
@@ -204,7 +310,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -212,15 +322,16 @@ void main() {
     await tester.tap(find.byTooltip('How to play'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(session.active, isFalse);
-    expect(find.byType(Dialog), findsOneWidget);
-    expect(find.text('BACK TO THE GARDEN'), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byKey(const Key('rule-sign')), findsOneWidget);
+    expect(find.text('BACK TO GARDEN'), findsOneWidget);
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
-    await tester.tap(find.text('BACK TO THE GARDEN'));
+    await tester.tap(find.text('BACK TO GARDEN'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(session.active, isTrue);
-    expect(find.byType(Dialog), findsNothing);
+    expect(find.byKey(const Key('rule-sign')), findsNothing);
   });
 
   testWidgets('pause freezes growth until explicit resume', (tester) async {
@@ -228,7 +339,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -254,7 +369,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -325,7 +444,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: GardenTheme.data(),
-        home: GardenScreen(session: session, autoAdvance: false),
+        home: GardenScreen(
+          session: session,
+          autoAdvance: false,
+          showStartSign: false,
+        ),
       ),
     );
     await tester.pump();
@@ -351,6 +474,7 @@ void main() {
             home: GardenScreen(
               session: GardenSession(seed: 19),
               autoAdvance: false,
+              showStartSign: false,
             ),
           ),
         ),
@@ -367,6 +491,47 @@ void main() {
     await render(const Size(390, 844), 2);
   });
 
+  testWidgets('start action stays visible on compact and large-text signs', (
+    tester,
+  ) async {
+    Future<void> render(Size size, double textScale) async {
+      final session = GardenSession(seed: 23);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: size,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: MaterialApp(
+            theme: GardenTheme.data(),
+            home: GardenScreen(
+              key: ValueKey<String>('$size-$textScale'),
+              session: session,
+              autoAdvance: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final action = find.byKey(const Key('start-season'));
+      final rect = tester.getRect(action);
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(size.height));
+      expect(tester.takeException(), isNull);
+      await tester.tap(action);
+      await tester.pump();
+      expect(session.active, isTrue);
+    }
+
+    addTearDown(tester.view.reset);
+    await render(const Size(320, 700), 1);
+    await render(const Size(390, 844), 2);
+    await render(const Size(900, 500), 1);
+  });
+
   testWidgets('application entrypoint renders the playable board', (
     tester,
   ) async {
@@ -375,6 +540,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
 
     expect(find.byKey(const Key('garden-board')), findsOneWidget);
+    expect(find.byKey(const Key('rule-sign')), findsOneWidget);
+    expect(find.text('START THE SEASON'), findsOneWidget);
   });
 }
 

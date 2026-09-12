@@ -9,6 +9,7 @@ import '../game/garden_board.dart';
 import '../game/garden_rules.dart';
 import '../game/garden_session.dart';
 import '../game/garden_storage.dart';
+import 'garden_feedback.dart';
 import 'garden_theme.dart';
 
 class GardenScreen extends StatefulWidget {
@@ -17,11 +18,13 @@ class GardenScreen extends StatefulWidget {
     this.session,
     this.storage,
     this.autoAdvance = true,
+    this.showStartSign = true,
   });
 
   final GardenSession? session;
   final GardenStorage? storage;
   final bool autoAdvance;
+  final bool showStartSign;
 
   @override
   State<GardenScreen> createState() => _GardenScreenState();
@@ -41,6 +44,11 @@ class _GardenScreenState extends State<GardenScreen>
   bool _restoring = false;
   bool _pausedForResume = false;
   String? _recoveryMessage;
+  late bool _ruleSignVisible;
+  late bool _hasStarted;
+  bool _resumeAfterRuleSign = false;
+  late SeasonOutcome _lastOutcome;
+  String? _lastDangerSignature;
 
   @override
   void initState() {
@@ -48,14 +56,20 @@ class _GardenScreenState extends State<GardenScreen>
     session =
         widget.session ??
         GardenSession(seed: DateTime.now().millisecondsSinceEpoch);
+    _ruleSignVisible = widget.showStartSign;
+    _hasStarted = !widget.showStartSign;
+    _lastOutcome = session.state.outcome;
     _storage =
         widget.storage ??
         (widget.session == null ? createGardenStorage() : null);
     if (widget.session == null) {
       _restoring = true;
       session.setActive(false);
+    } else if (_ruleSignVisible) {
+      session.setActive(false);
     }
     session.addListener(_schedulePersist);
+    session.addListener(_handleSessionFeedback);
     if (widget.session == null) unawaited(_restoreSavedGarden());
     game = GardenBoardGame(session);
     WidgetsBinding.instance.addObserver(this);
@@ -103,6 +117,7 @@ class _GardenScreenState extends State<GardenScreen>
     _timer?.cancel();
     _persistTimer?.cancel();
     session.removeListener(_schedulePersist);
+    session.removeListener(_handleSessionFeedback);
     unawaited(_persistNow());
     WidgetsBinding.instance.removeObserver(this);
     if (widget.session == null) session.dispose();
@@ -139,7 +154,7 @@ class _GardenScreenState extends State<GardenScreen>
     final changed = session.burn(position);
     if (changed) {
       unawaited(HapticFeedback.mediumImpact());
-      unawaited(SystemSound.play(SystemSoundType.click));
+      playGardenSound(GardenSoundCue.gather);
     }
     _cancelPreview();
   }
@@ -222,9 +237,7 @@ class _GardenScreenState extends State<GardenScreen>
             children: <Widget>[
               _hud(),
               const SizedBox(height: 10),
-              _boardRegion(math.min(560, constraints.maxHeight * .68)),
-              const SizedBox(height: 12),
-              _guidance(),
+              _boardRegion(math.min(620, constraints.maxHeight * .78)),
             ],
           );
     return Stack(
@@ -242,7 +255,10 @@ class _GardenScreenState extends State<GardenScreen>
           ),
         ),
         if (!session.state.isActive) Positioned.fill(child: _result()),
-        if (session.state.isActive && (_restoring || _pausedForResume))
+        if (_ruleSignVisible) Positioned.fill(child: _ruleSign()),
+        if (!_ruleSignVisible &&
+            session.state.isActive &&
+            (_restoring || _pausedForResume))
           Positioned.fill(child: _pauseOverlay()),
       ],
     );
@@ -251,7 +267,7 @@ class _GardenScreenState extends State<GardenScreen>
   Widget _sideRail() => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: <Widget>[_hud(), const SizedBox(height: 20), _guidance()],
+    children: <Widget>[_hud()],
   );
 
   Widget _hud() {
@@ -446,6 +462,13 @@ class _GardenScreenState extends State<GardenScreen>
                   ),
                   Positioned.fill(child: _plantLayer()),
                   Positioned.fill(child: _cellActions()),
+                  if (_hasStarted && session.outlook.waitEndsRun)
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      top: 12,
+                      child: IgnorePointer(child: _urgentWarning()),
+                    ),
                   if (_pressed != null)
                     Positioned(
                       left: 12,
@@ -503,6 +526,63 @@ class _GardenScreenState extends State<GardenScreen>
     final preview = session.previewHarvest(position);
     final petals = preview.points == 1 ? 'PETAL' : 'PETALS';
     return 'GATHER ${preview.points} $petals • ${preview.growthRoutesAfterStep} ROUTES NEXT';
+  }
+
+  Widget _urgentWarning() {
+    final outlook = session.outlook;
+    final danger = outlook.waitCausesBreach
+        ? 'RED EDGE NEXT'
+        : outlook.waitCausesChoke
+        ? 'ROOTS BLOCK NEXT'
+        : 'NEED ${seasonTargetScore - session.state.score} PETALS NOW';
+    final rescue = outlook.rescueKind?.name.toUpperCase();
+    final action = session.canBurn && rescue != null
+        ? 'GATHER $rescue'
+        : session.canBurn
+        ? 'NO SAFE GATHER'
+        : 'GATHER ALREADY USED';
+    return Semantics(
+      liveRegion: true,
+      label: 'Danger. $danger. $action.',
+      child: Container(
+        key: const Key('urgent-warning'),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+        decoration: BoxDecoration(
+          color: GardenTheme.parchment.withValues(alpha: .96),
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: GardenTheme.danger, width: 3),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x660C2F1B),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: GardenTheme.danger,
+                size: 20,
+              ),
+              const SizedBox(width: 7),
+              Text(
+                '$action  •  $danger',
+                style: const TextStyle(
+                  color: GardenTheme.danger,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _cellActions() => Column(
@@ -689,315 +769,273 @@ class _GardenScreenState extends State<GardenScreen>
     );
   }
 
-  Widget _guidance() {
-    final outlook = session.outlook;
-    final danger = outlook.waitEndsRun;
-    final canBurn = session.canBurn;
-    final seconds = session.secondsUntilGrowth
-        .clamp(0.0, 2.0)
-        .toStringAsFixed(1);
-    final growthLabel = outlook.waitCausesBreach
-        ? 'BORDER GROWS IN ${seconds}s'
-        : outlook.waitCausesChoke
-        ? 'ROOTS CHOKE IN ${seconds}s'
-        : outlook.waitCausesShortfall
-        ? 'HARVEST CLOSES IN ${seconds}s'
-        : 'NEXT GROWTH IN ${seconds}s';
-    final growthEvents = <String>[
-      if (outlook.budsOpening > 0)
-        '${outlook.budsOpening} ${outlook.budsOpening == 1 ? 'BUD OPENS' : 'BUDS OPEN'}',
-      if (outlook.forecastWillPlant) '1 NEW BUD',
-      if (outlook.rootsSprouting > 0)
-        '${outlook.rootsSprouting} ${outlook.rootsSprouting == 1 ? 'ROOT BUD' : 'ROOT BUDS'}',
-    ];
-    final growthEventLabels = <String>[
-      if (outlook.budsOpening > 0) '${outlook.budsOpening} OPEN',
-      if (outlook.forecastWillPlant) '1 NEW',
-      if (outlook.rootsSprouting > 0) '${outlook.rootsSprouting} ROOT',
-    ];
-    final dangerEvent = outlook.waitCausesBreach
-        ? 'BORDER GROWS'
-        : outlook.waitCausesChoke
-        ? 'NO GROWTH ROUTE'
-        : 'TARGET MISSED';
-    final nextEvent = danger
-        ? dangerEvent
-        : growthEvents.isEmpty
-        ? 'NO PLANT CHANGE'
-        : growthEvents.join(' + ');
-    final nextEventLabel = danger
-        ? dangerEvent
-        : growthEventLabels.isEmpty
-        ? 'NO PLANT CHANGE'
-        : growthEventLabels.join(' · ');
-    final afterValue = danger
-        ? 'RUN ENDS'
-        : '${outlook.waitPrunePoints} PETALS';
-    late final String actionTitle;
-    late final String actionValue;
-    late final String actionDetail;
-    late final Color actionColor;
-    if (!canBurn) {
-      actionTitle = 'GATHER USED THIS GROWTH';
-      actionValue = danger
-          ? 'RUN ENDS IN ${seconds}s'
-          : 'NEXT CHOICE AFTER ${seconds}s';
-      actionDetail = danger
-          ? '$dangerEvent next; no second gather is available.'
-          : '$nextEvent next. One gather is allowed between growth steps.';
-      actionColor = danger ? GardenTheme.danger : GardenTheme.wood;
-    } else if (danger && outlook.rescuePosition != null) {
-      final kind = outlook.rescueKind?.name.toUpperCase() ?? 'GLOWING';
-      actionTitle = 'GATHER $kind NOW — TAP THE GLOW';
-      actionValue = '${outlook.rescuePoints} PETALS + SAFE';
-      actionDetail = outlook.waitCausesBreach
-          ? 'Waiting ${seconds}s grows into the border and ends this run.'
-          : outlook.waitCausesChoke
-          ? 'Waiting ${seconds}s leaves no open growth route and ends this run.'
-          : 'Gather before ${seconds}s to reach the $seasonTargetScore-petal season target.';
-      actionColor = GardenTheme.danger;
-    } else if (danger) {
-      actionTitle = 'NO RESCUE REMAINS';
-      actionValue = 'RUN ENDS IN ${seconds}s';
-      actionDetail = 'The previous gather used this growth window or left no viable color bed.';
-      actionColor = GardenTheme.danger;
-    } else if (outlook.potentialGain > 0) {
-      actionTitle = 'WAIT ${seconds}s FOR +${outlook.potentialGain}';
-      actionValue = 'THEN GATHER UP TO ${outlook.waitPrunePoints} PETALS';
-      actionDetail =
-          'After waiting: $nextEvent and ${outlook.growthRoutesAfterWait} growth routes remain. Matching colors gather together.';
-      actionColor = GardenTheme.leaf;
-    } else if (outlook.currentPrunePoints > 0) {
-      actionTitle = 'GATHER NOW — WAIT ADDS NO VALUE';
-      actionValue = 'UP TO ${outlook.currentPrunePoints} PETALS READY';
-      actionDetail =
-          '$nextEvent in ${seconds}s, the best stays ${outlook.waitPrunePoints}, and ${outlook.growthRoutesAfterWait} routes remain.';
-      actionColor = GardenTheme.wood;
-    } else {
-      actionTitle = 'WAIT ${seconds}s — NO HARVEST YET';
-      actionValue = nextEvent;
-      actionDetail =
-          'Gather becomes available after a bud opens. ${outlook.growthRoutesAfterWait} routes remain after waiting.';
-      actionColor = GardenTheme.leaf;
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: GardenTheme.paper(radius: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                danger
-                    ? Icons.warning_amber_rounded
-                    : Icons.hourglass_top_rounded,
-                color: danger ? GardenTheme.danger : GardenTheme.forest,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    growthLabel,
-                    key: const Key('growth-countdown'),
-                    style: TextStyle(
-                      color: danger
-                          ? GardenTheme.danger
-                          : GardenTheme.forestDark,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: .4,
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: 112,
+  Widget _ruleSign() {
+    final size = MediaQuery.sizeOf(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final horizontal = size.width >= 700 && size.height < 700;
+    return BlockSemantics(
+      child: ColoredBox(
+        color: GardenTheme.forestDark.withValues(alpha: .66),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label:
+                  'How to grow. Tap a mature flower to gather all touching flowers of its color. Groups score count squared: one scores one, two score four, three score nine, and four score sixteen petals. Reach $seasonTargetScore petals before growth $seasonSteps. You lose if golden pollen reaches the red edge, no open soil route remains, or the target is missed at growth $seasonSteps. Time is frozen until you start.',
+              child: SizedBox(
+                width: horizontal ? 720 : math.min(410, size.width - 36),
+                height: horizontal
+                    ? math.min(430, size.height - 24)
+                    : math.min(textScale > 1.3 ? 580 : 500, size.height - 36),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 5,
-                  ),
+                  key: const Key('rule-sign'),
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
-                    color: GardenTheme.parchment,
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: GardenTheme.wood),
-                  ),
-                  child: const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'GROWTH IS AUTOMATIC',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: GardenTheme.woodDark,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .5,
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: GardenTheme.woodDark, width: 3),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x780C2F1B),
+                        blurRadius: 24,
+                        offset: Offset(0, 12),
                       ),
-                    ),
+                    ],
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/images/season-result-card.png',
+                          fit: BoxFit.fill,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontal ? 34 : 26,
+                          horizontal ? 24 : 32,
+                          horizontal ? 34 : 26,
+                          horizontal ? 24 : 26,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Icon(
+                              Icons.local_florist_rounded,
+                              color: GardenTheme.flowerPink,
+                              size: horizontal ? 30 : 34,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              'HOW TO GROW',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.headlineLarge,
+                            ),
+                            const SizedBox(height: 5),
+                            const Text(
+                              'MAKE A 100-PETAL GARDEN',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: GardenTheme.forest,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            if (horizontal)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Expanded(
+                                    child: _ruleCard(
+                                      Icons.touch_app_rounded,
+                                      GardenTheme.flowerPink,
+                                      'MATCH & GATHER',
+                                      'Tap a mature flower. Touching flowers of its color gather together: 1→1, 2→4, 3→9, 4→16 petals.',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _ruleCard(
+                                      Icons.hourglass_top_rounded,
+                                      GardenTheme.leaf,
+                                      'WAIT FOR BIGGER MATCHES',
+                                      'Buds grow every 2 seconds. Waiting can join more flowers—but also pushes growth outward.',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _ruleCard(
+                                      Icons.warning_amber_rounded,
+                                      GardenTheme.danger,
+                                      '100 BEFORE GROWTH 18',
+                                      'You lose at the red edge, with no open soil route, or below 100 petals at growth 18.',
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    children: <Widget>[
+                                      _ruleLine(
+                                        Icons.touch_app_rounded,
+                                        GardenTheme.flowerPink,
+                                        'MATCH & GATHER',
+                                        'Tap a mature flower. Touching flowers of its color gather together: 1→1, 2→4, 3→9, 4→16 petals.',
+                                      ),
+                                      _ruleLine(
+                                        Icons.hourglass_top_rounded,
+                                        GardenTheme.leaf,
+                                        'WAIT TO GROW A BIGGER MATCH',
+                                        'Buds grow automatically every 2 seconds. Waiting can join more flowers—but also pushes growth outward.',
+                                      ),
+                                      _ruleLine(
+                                        Icons.warning_amber_rounded,
+                                        GardenTheme.danger,
+                                        'REACH 100 BEFORE GROWTH 18',
+                                        'You lose at the red edge, with no open soil route, or below 100 petals when growth 18 arrives.',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 56,
+                              child: FilledButton.icon(
+                                key: const Key('start-season'),
+                                onPressed: _closeRuleSign,
+                                icon: Icon(
+                                  _hasStarted
+                                      ? Icons.arrow_back_rounded
+                                      : Icons.play_arrow_rounded,
+                                ),
+                                label: Text(
+                                  _hasStarted
+                                      ? 'BACK TO GARDEN'
+                                      : 'START THE SEASON',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Semantics(
-            container: true,
-            label:
-                'Best harvest now ${outlook.currentPrunePoints} petals. $nextEvent in $seconds seconds. ${danger ? 'Waiting ends the run.' : 'Best harvest after growth ${outlook.waitPrunePoints} petals. ${outlook.growthRoutesAfterWait} growth routes remain.'}',
-            child: ExcludeSemantics(
-              child: Row(
-                key: const Key('growth-cause-story'),
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
-                    child: _storyStage(
-                      'BEST NOW',
-                      '${outlook.currentPrunePoints} PETALS',
-                      GardenTheme.wood,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: Column(
-                      children: <Widget>[
-                        Text(
-                          '${seconds}s',
-                          style: TextStyle(
-                            color: danger
-                                ? GardenTheme.danger
-                                : GardenTheme.forest,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Icon(
-                          Icons.arrow_forward_rounded,
-                          color: danger
-                              ? GardenTheme.danger
-                              : GardenTheme.forest,
-                          size: 22,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: _storyStage(
-                      'NEXT GROWTH',
-                      nextEventLabel,
-                      danger ? GardenTheme.danger : GardenTheme.leaf,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: danger ? GardenTheme.danger : GardenTheme.forest,
-                      size: 22,
-                    ),
-                  ),
-                  Expanded(
-                    child: _storyStage(
-                      danger ? 'IF YOU WAIT' : 'BEST AFTER',
-                      afterValue,
-                      danger ? GardenTheme.danger : GardenTheme.forest,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
-          const SizedBox(height: 10),
-          Semantics(
-            liveRegion: danger,
-            label: '$actionTitle. $actionValue. $actionDetail',
-            child: Container(
-              key: const Key('harvest-recommendation'),
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-              decoration: BoxDecoration(
-                color: actionColor.withValues(alpha: .15),
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: actionColor, width: 2.5),
-              ),
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      actionTitle,
-                      style: TextStyle(
-                        color: actionColor,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .35,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      actionValue,
-                      style: const TextStyle(
-                        color: GardenTheme.forestDark,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      actionDetail,
-                      style: const TextStyle(
-                        color: GardenTheme.ink,
-                        fontSize: 11,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _storyStage(String label, String value, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+  Widget _ruleCard(
+    IconData icon,
+    Color color,
+    String title,
+    String description,
+  ) => Container(
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: .09),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: .72)),
+      color: GardenTheme.cream.withValues(alpha: .58),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: color.withValues(alpha: .7), width: 2),
     ),
     child: Column(
       children: <Widget>[
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              color: color,
-              fontSize: 9,
-              fontWeight: FontWeight.w900,
-              letterSpacing: .45,
-            ),
+        Icon(icon, color: color, size: 28),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: color == GardenTheme.danger
+                ? GardenTheme.danger
+                : GardenTheme.forest,
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+            letterSpacing: .35,
           ),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         Text(
-          value,
-          maxLines: 2,
+          description,
           textAlign: TextAlign.center,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            color: GardenTheme.forestDark,
-            fontSize: 10.5,
-            height: 1.05,
-            fontWeight: FontWeight.w900,
+            color: GardenTheme.ink,
+            fontSize: 11,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
+    ),
+  );
+
+  Widget _ruleLine(
+    IconData icon,
+    Color color,
+    String title,
+    String description,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 13),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: GardenTheme.cream.withValues(alpha: .72),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: .20),
+              shape: BoxShape.circle,
+              border: Border.all(color: color, width: 2),
+            ),
+            child: Icon(icon, color: GardenTheme.forestDark, size: 23),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: color == GardenTheme.danger
+                        ? GardenTheme.danger
+                        : GardenTheme.forest,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: .45,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    color: GardenTheme.ink,
+                    fontSize: 12,
+                    height: 1.24,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -1010,6 +1048,15 @@ class _GardenScreenState extends State<GardenScreen>
       SeasonOutcome.complete => 'SEASON COMPLETE',
       SeasonOutcome.active => 'GARDEN PAUSED',
     };
+    final reason = switch (state.outcome) {
+      SeasonOutcome.breach => 'Golden pollen reached the red edge. Gather its glowing color before it grows out.',
+      SeasonOutcome.choked => 'No open soil route remained. Gather earlier to reopen a path for new buds.',
+      SeasonOutcome.shortfall =>
+        'Growth 18 arrived at ${state.score} petals. Build touching color groups for bigger scores.',
+      SeasonOutcome.complete =>
+        'You reached $seasonTargetScore petals and kept the garden growing.',
+      SeasonOutcome.active => 'Time is frozen until you resume.',
+    };
     return BlockSemantics(
       child: ColoredBox(
         color: GardenTheme.forestDark.withValues(alpha: .62),
@@ -1020,7 +1067,7 @@ class _GardenScreenState extends State<GardenScreen>
               container: true,
               explicitChildNodes: true,
               label:
-                  'Fuse Garden game ready. $title. Final score ${state.score}.',
+                  'Fuse Garden game ready. $title. $reason Final score ${state.score}.',
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 390),
                 child: Container(
@@ -1058,6 +1105,16 @@ class _GardenScreenState extends State<GardenScreen>
                             ),
                             const SizedBox(height: 14),
                             Text(
+                              reason,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: GardenTheme.ink,
+                                fontWeight: FontWeight.w700,
+                                height: 1.3,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
                               '${state.score}',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
@@ -1093,7 +1150,7 @@ class _GardenScreenState extends State<GardenScreen>
                             SizedBox(
                               height: 56,
                               child: FilledButton.icon(
-                                onPressed: () => session.restart(),
+                                onPressed: _restartSeason,
                                 icon: const Icon(Icons.local_florist_rounded),
                                 label: const Text('PLANT AGAIN'),
                               ),
@@ -1226,13 +1283,17 @@ class _GardenScreenState extends State<GardenScreen>
     setState(() {
       _restoring = false;
       _pausedForResume = restored || corrupt;
+      if (restored || corrupt) {
+        _ruleSignVisible = false;
+        _hasStarted = true;
+      }
       _recoveryMessage = corrupt
           ? 'A damaged save was cleared. A fresh garden is ready.'
           : restored
           ? 'Your completed growth step was restored. Time is still frozen.'
           : null;
     });
-    if (!restored && !corrupt) {
+    if (!restored && !corrupt && !_ruleSignVisible) {
       _lastTick = DateTime.now();
       session.setActive(true);
     }
@@ -1258,137 +1319,72 @@ class _GardenScreenState extends State<GardenScreen>
     }
   }
 
-  Future<void> _showHelp() async {
-    final wasActive = session.active;
+  void _showHelp() {
+    _resumeAfterRuleSign = session.active;
     session.setActive(false);
-    await showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(20),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 430,
-            maxHeight: math.min(640, MediaQuery.sizeOf(context).height - 40),
-          ),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
-            decoration: GardenTheme.paper(radius: 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                const Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.local_florist_rounded,
-                      color: GardenTheme.flowerPink,
-                      size: 32,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Tend the forecast',
-                        style: TextStyle(
-                          color: GardenTheme.forestDark,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: <Widget>[
-                        _helpStep(
-                          Icons.hourglass_top_rounded,
-                          GardenTheme.leaf,
-                          'GROWTH IS AUTOMATIC',
-                          'Every 2 seconds, closed buds open and golden pollen plants the next bud. Do nothing to wait.',
-                        ),
-                        _helpStep(
-                          Icons.spa_rounded,
-                          GardenTheme.flowerPink,
-                          'MATCH COLORS, THEN GATHER',
-                          'Touching mature flowers of one color score count × count: 1, 4, 9, 16… Reach $seasonTargetScore petals before growth $seasonSteps.',
-                        ),
-                        _helpStep(
-                          Icons.touch_app_rounded,
-                          GardenTheme.wood,
-                          'YOUR TAP CHOOSES THE BED',
-                          'Tap a mature flower to gather only its connected color. The bed clears to soil, but one cut non-root stem stays as ash.',
-                        ),
-                        _helpStep(
-                          Icons.warning_amber_rounded,
-                          GardenTheme.danger,
-                          'THREE WAYS TO LOSE',
-                          'A red-border forecast, no open growth route, or missing the $seasonTargetScore-petal target at growth $seasonSteps ends the run. The warning highlights a rescuing color when one remains.',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 54,
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.check_rounded),
-                    label: const Text('BACK TO THE GARDEN'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (mounted && wasActive && !_pausedForResume) {
+    _lastTick = null;
+    _cancelPreview();
+    setState(() => _ruleSignVisible = true);
+  }
+
+  void _closeRuleSign() {
+    final shouldResume =
+        !_restoring &&
+        !_pausedForResume &&
+        session.state.isActive &&
+        (!_hasStarted || _resumeAfterRuleSign);
+    final firstStart = !_hasStarted;
+    setState(() {
+      _ruleSignVisible = false;
+      _hasStarted = true;
+    });
+    _resumeAfterRuleSign = false;
+    if (shouldResume) {
       _lastTick = DateTime.now();
       session.setActive(true);
     }
+    if (firstStart) {
+      unawaited(HapticFeedback.lightImpact());
+      playGardenSound(GardenSoundCue.start);
+    }
   }
 
-  Widget _helpStep(
-    IconData icon,
-    Color color,
-    String title,
-    String description,
-  ) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .22),
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 2),
-          ),
-          child: Icon(icon, color: GardenTheme.forestDark),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                title,
-                style: const TextStyle(
-                  color: GardenTheme.forest,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: .7,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(description),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+  void _restartSeason() {
+    _lastDangerSignature = null;
+    session.restart();
+    unawaited(HapticFeedback.lightImpact());
+    playGardenSound(GardenSoundCue.start);
+  }
+
+  void _handleSessionFeedback() {
+    final outcome = session.state.outcome;
+    if (_hasStarted && outcome != _lastOutcome) {
+      if (outcome == SeasonOutcome.complete) {
+        unawaited(HapticFeedback.heavyImpact());
+        playGardenSound(GardenSoundCue.success);
+      } else if (outcome != SeasonOutcome.active) {
+        unawaited(HapticFeedback.vibrate());
+        playGardenSound(GardenSoundCue.loss);
+      }
+    }
+    _lastOutcome = outcome;
+    if (!_hasStarted || _ruleSignVisible || outcome != SeasonOutcome.active) {
+      return;
+    }
+    final outlook = session.outlook;
+    if (!outlook.waitEndsRun) {
+      _lastDangerSignature = null;
+      return;
+    }
+    final cause = outlook.waitCausesBreach
+        ? 'breach'
+        : outlook.waitCausesChoke
+        ? 'choke'
+        : 'shortfall';
+    final signature = '${session.state.step}:$cause';
+    if (signature == _lastDangerSignature) return;
+    _lastDangerSignature = signature;
+    unawaited(HapticFeedback.heavyImpact());
+    playGardenSound(GardenSoundCue.danger);
+  }
 }
