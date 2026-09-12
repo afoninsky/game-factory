@@ -1,0 +1,200 @@
+{
+  "$schema": "../../../../../schemas/release-state.schema.json",
+  "automationContract": {
+    "active": true,
+    "allowedActions": [
+      "create_play_app_with_approved_identity",
+      "provision_and_back_up_upload_key",
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "allowedTracks": [
+      "internal",
+      "alpha"
+    ],
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "capabilityPolicy": {
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ],
+      "androidProfileSha256": "25b6a79010d17e7fdc165a40feb39e0e55e270ec09edff5c5df08a8bf250bf64",
+      "releaseProfileSha256": "886d1bb0194928e918c6f00f4e1f7e1cc186f117d4ca1fd9d2cde0a40ca40fbe"
+    },
+    "capabilityProfile": "local_only_no_sdk",
+    "package": "com.polarthread.fuse_garden",
+    "productProfile": {
+      "appAccess": "all_features_without_special_access",
+      "appName": "Fuse Garden",
+      "audiencePolicy": "not_child_directed_unless_explicitly_approved",
+      "childDirectedContent": false,
+      "commercialModel": "free",
+      "containsAds": false,
+      "defaultLanguage": "en-US",
+      "locales": [
+        "en-US"
+      ],
+      "marketPolicy": "all_play_supported_where_legal_and_compliant",
+      "playCategoryId": "GAME_PUZZLE",
+      "playTagIds": [
+        "puzzle"
+      ],
+      "supportEmail": "play@afoninsky.xyz",
+      "targetAgeGroups": [
+        "18_plus"
+      ]
+    },
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ],
+    "testerGroup": "polar-thread-qa@googlegroups.com"
+  },
+  "candidate": {
+    "artifactSha256": "8e0e80ced2921469a48de22eb5f9df11bb25ec6184ccdc469eac8dae0b23de70",
+    "gitCommit": "9048b0c6fc59acf3012a774070292d25e4865eb0",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "53ab7cab9b6a746945d17a27c52e3c0b1dc0666554fef68a44d6cd7e2bc194e6",
+    "runtimeEvidence": ".gf/evidence/fuse-garden/runtime-16k/8e0e80ced2921469a48de22eb5f9df11bb25ec6184ccdc469eac8dae0b23de70/53ab7cab9b6a746945d17a27c52e3c0b1dc0666554fef68a44d6cd7e2bc194e6",
+    "runtimeReceiptSha256": "d8855328b4dd689eb9da40b356bdddf0ce9439923c05298e3fc10913af6fc675",
+    "runtimeScenarioSha256": "a918311fe2aa7f911a67b1b9828d4b8e28155fb4e3a12f75e814cc4dadce8282",
+    "sourceSha256": "5be6233d526b40f4ec83e61428d9d5e9031571e5ec270bbb8e8f06587fbb3697"
+  },
+  "currentHumanDecision": null,
+  "evidence": {
+    "candidateReview": {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/77222384d7ebcc24c66edcdf9bcee8099fa0b196893c0d32ac40b940a17b9b7b.json",
+      "sha256": "77222384d7ebcc24c66edcdf9bcee8099fa0b196893c0d32ac40b940a17b9b7b"
+    },
+    "designDecision": {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/e9f9804f6890f018f4c7436b848d2fcba4d1bffda1efad07a135b2ec23a5e3ae.json",
+      "sha256": "e9f9804f6890f018f4c7436b848d2fcba4d1bffda1efad07a135b2ec23a5e3ae"
+    },
+    "prototypeDisposition": {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/76771e7db76e33c12d193f9b06424ae6364d5e36f27f98d6a589cb45a0d0b572.json",
+      "sha256": "76771e7db76e33c12d193f9b06424ae6364d5e36f27f98d6a589cb45a0d0b572"
+    },
+    "prototypeReview": {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf.json",
+      "sha256": "2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf"
+    }
+  },
+  "external": {
+    "appStatus": "published",
+    "consoleReadiness": {
+      "ads": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "appAccess": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/publishing-overview-20260912T123212Z.json",
+        "sha256": "7cf37bc20bfe922bd76f33576300545c6fb631d6bbb6e14367dbf74c314ead51"
+      },
+      "categoryAndTags": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "contentRating": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+      "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+      "firstDraftToPublishedTransition": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "observedAt": "2026-09-12T12:32:12Z",
+      "privacyPolicy": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "source": "agent_operated_console",
+      "status": "complete",
+      "targetAudienceAndChildDirectedContent": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      }
+    },
+    "lastVerified": "2026-09-12",
+    "playAppId": "4974194679724742338",
+    "playAppSigningCertificateSha256": "66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/fuse-garden/1/evidence/play-bootstrap/captures/a60c3d865472ce42e78b8cd916da51355000d88a93fccd2283fd4e0bc92f18fa.json",
+        "redacted": true,
+        "sha256": "a60c3d865472ce42e78b8cd916da51355000d88a93fccd2283fd4e0bc92f18fa"
+      },
+      "contractSha256": "ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545",
+      "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-bootstrap/267a1996f5c63a8fe6fd819e9976938544359f6c681135a596d612a7a14bcd5d.json",
+      "evidenceSha256": "267a1996f5c63a8fe6fd819e9976938544359f6c681135a596d612a7a14bcd5d",
+      "observedAt": "2026-09-12T11:10:10Z",
+      "playAppId": "4974194679724742338",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Agent created the approved Draft Play app, reconciled its exact API identity, and verified active Play App Signing plus its classical certificate in the authenticated Console.",
+      "source": "agent_operated_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401"
+  },
+  "externalWait": null,
+  "game": "fuse-garden",
+  "humanAssist": [],
+  "schemaVersion": 2,
+  "state": "CANDIDATE_QUALIFIED",
+  "versionCode": 1,
+  "versionName": "0.1.0"
+}

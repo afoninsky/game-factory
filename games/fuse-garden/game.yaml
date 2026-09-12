@@ -1,0 +1,29 @@
+id: fuse-garden
+status: prototype
+engine: flame
+publishing_eligible: true
+
+# Proposed permanent identity derived from the configured publisher namespace.
+# It is local and publishing-ineligible until the owner approves the design
+# packet and the inactive release contract; never create Play state before then.
+android_application_id: com.polarthread.fuse_garden
+play_app_name: Fuse Garden
+play_console_app_id: "4974194679724742338"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: 66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D
+play_support_email: play@afoninsky.xyz
+capability_profile: local_only_no_sdk
+
+# `gf signer provision` replaces this with the verified public upload-key
+# identity and 1Password references after the active contract and Play app exist.
+release_signing_configured: true
+android_upload_keystore_ref: op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/upload-keystore
+android_upload_store_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/store-password
+android_upload_key_password_ref: op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/key-password
+android_upload_key_alias_ref: op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/key-alias
+android_upload_certificate_ref: op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/upload-certificate
+android_upload_certificate_sha256: 33:8F:F4:E0:57:98:26:24:B7:ED:98:4C:76:5E:E9:10:ED:79:B9:0C:8F:85:91:1E:D0:12:9C:9A:4E:F6:9D:2C
+android_upload_certificate_expires: "Jan 28 11:11:43 2054 GMT"
+
+# Keep this aligned with the root semantic node rendered by the debug build.
+debug_smoke_semantics: Fuse Garden game ready

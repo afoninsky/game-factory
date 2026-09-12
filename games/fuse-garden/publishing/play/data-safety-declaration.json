@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../../schemas/play-data-safety-declaration.schema.json",
+  "schemaVersion": 1,
+  "package": "com.polarthread.fuse_garden",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "capabilityProfile": "local_only_no_sdk",
+  "dataPractices": {
+    "collectsOrSharesRequiredUserData": false,
+    "dataTypeResponseIds": []
+  }
+}

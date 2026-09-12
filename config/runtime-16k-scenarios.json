@@ -94,6 +94,44 @@
         }
       ]
     },
+    "fuse-garden": {
+      "version": 1,
+      "coverage": "launch-play-result-replay",
+      "steps": [
+        {
+          "id": "launch-ready",
+          "phase": "launch",
+          "action": "assert-semantic",
+          "value": "Fuse Garden game ready",
+          "timeoutSeconds": 30
+        },
+        {
+          "id": "start-season",
+          "phase": "play",
+          "action": "tap-semantic",
+          "value": "START THE SEASON",
+          "waitFor": "Harvest 0 of 100 petals",
+          "timeoutSeconds": 20
+        },
+        {
+          "id": "await-season-result",
+          "phase": "result",
+          "action": "tap-normalized",
+          "xPermille": 950,
+          "yPermille": 950,
+          "waitFor": "PLANT AGAIN",
+          "timeoutSeconds": 60
+        },
+        {
+          "id": "plant-again",
+          "phase": "replay",
+          "action": "tap-semantic",
+          "value": "PLANT AGAIN",
+          "waitFor": "Harvest 0 of 100 petals",
+          "timeoutSeconds": 20
+        }
+      ]
+    },
     "program-pulse": {
       "version": 1,
       "coverage": "launch-play-result-replay",

@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 2,
+  "reviewedOn": "2026-09-11",
+  "reviewer": {
+    "identity": "Codex independent release reviewer",
+    "role": "independent_agent_reviewer",
+    "independence": "Reviewed in a separate agent task from implementation; inspected the approved contract, current source and packaging, deterministic and widget tests, retained captures, current shared-source web artifact, and a two-process cold restore without modifying product code or release state."
+  },
+  "result": "PASS",
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The deterministic 7x6 Forecast Ash loop matches the approved brief: visible adjacent growth, one prune between automatic steps, quadratic mature-flower scoring, persistent ash, border breach, thirty-step completion, explicit wait/prune consequences, results with seed, and immediate retry."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Backgrounding freezes the session, cancels a held preview, persists an atomic snapshot, and returns behind an explicit Resume gate. Snapshot restoration preserves board, flower lineage, forecast RNG, elapsed interval, prune allowance, score, and local best."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Every logical bed has descriptive semantics, mature flowers expose equivalent semantic and keyboard activation, touch targets pass Flutter and Android guidelines, danger is communicated by text, shape and line weight as well as color, layouts tolerate large text, and reduced motion removes nonessential animation."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The current runtime uses finished garden, flower, ash and result art; Android has a branded vector launcher icon and garden-colored splash; web has branded metadata and icon. No user-visible prototype copy, generic launcher icon, white placeholder splash, TODO, or temporary UI remains."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The local_only_no_sdk profile is preserved: direct dependencies are Flutter and Flame, the release manifest requests no permission, persistence uses app-private SharedPreferences or same-origin localStorage, and there are no ads, analytics, billing, accounts, remote configuration, or runtime network features."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Malformed or incompatible saves are rejected and cleared into a visible fresh-garden recovery state; missing or failed storage leaves offline play available; a garden with no legal adjacent growth edge rests without hidden relocation until ordinary root recovery creates a route."
+    }
+  ],
+  "claims": [
+    {
+      "id": "forecast-ash-rules-match-approved-contract",
+      "dimension": "spec",
+      "promise": "Growth follows only the visible four-way forecast, one prune is accepted per interval, pruning scores mature cells squared and leaves the approved ash consequence, and no emergency relocation occurs.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/839806dc20e2891197483219aea9833739fe6239561d2586186a1776ed1dd67e.json",
+          "method": "source-inspection",
+          "detail": "Owner decision receipt binds the exact approved design brief and prototype contract."
+        },
+        {
+          "path": "games/fuse-garden/lib/game/garden_rules.dart",
+          "method": "source-inspection",
+          "detail": "Rules state stores the per-step prune allowance, generates forecasts only from orthogonal neighbors, applies mature-square scoring and ash, and leaves the forecast null when no legal edge exists."
+        },
+        {
+          "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+          "method": "generator-trace",
+          "detail": "Deterministic traces cover source cancellation, breach, roots, season completion, stable seeds, opposite wait/prune states, one-prune enforcement, and no-relocation exhaustion."
+        }
+      ]
+    },
+    {
+      "id": "wait-prune-danger-result-retry-are-legible",
+      "dimension": "spec",
+      "promise": "The active screen makes automatic growth, waiting reward, pruning reward and cost, imminent failure, final result, seed, and retry visible in the garden's own visual language.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/active.png",
+          "method": "runtime-observation",
+          "detail": "Current phone-sized runtime shows the full garden, automatic-growth countdown, quantified wait gain, immediate prune value, help and pause controls."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-11-growth-clarity/danger-state.png",
+          "method": "runtime-observation",
+          "detail": "Danger runtime shows the red border forecast, explicit GARDEN LOST consequence, glowing source instruction, rescue value and deadline."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/result.png",
+          "method": "runtime-observation",
+          "detail": "Current result runtime attributes the breach, reports petals, best prune, ash, growth, seed and garden best, and presents PLANT AGAIN as the primary action."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget coverage verifies first-screen guidance, danger copy, press/release/cancel, result seed, help, pause, retry surface construction and adaptive layouts."
+        }
+      ]
+    },
+    {
+      "id": "background-and-held-input-freeze-safely",
+      "dimension": "lifecycle",
+      "promise": "Backgrounding or pausing freezes time and all prune input, cancels an in-progress press, and requires explicit player resume before growth or input can continue.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/game/garden_session.dart",
+          "method": "source-inspection",
+          "detail": "Both elapsed-time advancement and the authoritative burn operation reject work while the session is inactive."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "source-inspection",
+          "detail": "Lifecycle suspension marks resume as pending, freezes the session, cancels the preview, persists state, and leaves resume explicit."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "A held mature-flower gesture is backgrounded, resumed and released without scoring; manual pause also remains frozen until Resume Garden."
+        }
+      ]
+    },
+    {
+      "id": "atomic-cold-restore-preserves-determinism",
+      "dimension": "lifecycle",
+      "promise": "Cold restoration resumes the same completed atomic state and future seeded forecast while remaining paused until the player explicitly continues.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/game/garden_session.dart",
+          "method": "source-inspection",
+          "detail": "Versioned snapshots contain seed, RNG state, cells, flower kinds, step, score, best prune, outcome, forecast, elapsed interval, prune allowance, revision and local best; restore reconstructs them and sets active false."
+        },
+        {
+          "path": "games/fuse-garden/test/game/garden_session_test.dart",
+          "method": "unit-test",
+          "detail": "Snapshot/restore equality and subsequent forecast equality prove the future deterministic sequence survives restoration."
+        },
+        {
+          "path": "games/fuse-garden/lib/game/garden_storage_web.dart",
+          "method": "cold-launch",
+          "detail": "Independent review launched the current web preview in two separate Chromium processes with one persistent profile and observed the restored garden behind the GARDEN PAUSED explicit-resume overlay."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/product-source-123386d53fddaa40e6c95def9b46fc64bd687d1ecbfc5ebdd23c7c43c3999844.json",
+          "method": "source-inspection",
+          "detail": "Fingerprint binds the final shared product source to web source 66b60ca494e6d9f51c641d810a529705ac6c27ecbe0f7e7f7e8d0410c62c6158."
+        }
+      ]
+    },
+    {
+      "id": "semantic-input-and-adaptive-presentation",
+      "dimension": "accessibility",
+      "promise": "The game remains operable and understandable through touch, pointer, keyboard and semantics, with non-color state cues, large text, adaptive composition and reduced motion.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Inspection confirms labeled root game semantics, per-cell state/flower/forecast/prune labels, Enter and Space activation, live countdown semantics, BlockSemantics overlays, 48dp controls, text scaling and reduced-motion switching."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "accessibility-inspection",
+          "detail": "Tests pass labeled and Android tap-target guidelines and exercise semantics at 320x700, 900x500 and 390x844 with 2x text scale without overflow."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/active.png",
+          "method": "runtime-observation",
+          "detail": "Runtime inspection confirms state silhouettes, golden dotted forecast, border buds, text and icon reinforcement, and readable integrated controls at phone size."
+        }
+      ]
+    },
+    {
+      "id": "shipping-surfaces-are-branded-and-finished",
+      "dimension": "placeholders",
+      "promise": "Playable, launch, install and web metadata surfaces use a coherent Fuse Garden identity without generic or prototype-facing placeholders.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/active.png",
+          "method": "runtime-observation",
+          "detail": "Phone runtime shows finished garden backdrop, soil, recognizable flowers, vines, forecast, HUD and decision sign."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/result.png",
+          "method": "runtime-observation",
+          "detail": "Result and retry are presented on finished botanical card art matching the game world."
+        },
+        {
+          "path": "games/fuse-garden/android/app/src/main/res/drawable/ic_launcher.xml",
+          "method": "source-inspection",
+          "detail": "Android launcher and round icon use a custom flower-and-leaf vector on the garden brand color."
+        },
+        {
+          "path": "games/fuse-garden/android/app/src/main/res/drawable/launch_background.xml",
+          "method": "source-inspection",
+          "detail": "Android launch surface uses the branded garden color and centered custom icon instead of the scaffold white screen."
+        },
+        {
+          "path": "games/fuse-garden/web/manifest.json",
+          "method": "source-inspection",
+          "detail": "Web app metadata contains product-facing copy, brand colors and a maskable branded icon declaration."
+        },
+        {
+          "path": "games/fuse-garden/web/icons/fuse-garden.svg",
+          "method": "source-inspection",
+          "detail": "Web favicon/install icon is a finished custom flower mark."
+        }
+      ]
+    },
+    {
+      "id": "capability-profile-remains-local-only",
+      "dimension": "capabilities",
+      "promise": "The game remains offline and local-only with no undisclosed SDK, permission, account, advertising, analytics, billing or network capability.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/game.yaml",
+          "method": "source-inspection",
+          "detail": "Manifest declares local_only_no_sdk and the permanent approved publisher-prefix package proposal."
+        },
+        {
+          "path": "games/fuse-garden/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Runtime dependencies are limited to Flutter and Flame."
+        },
+        {
+          "path": "games/fuse-garden/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Release manifest declares no Android permissions or externally scoped services."
+        },
+        {
+          "path": "games/fuse-garden/android/app/src/main/kotlin/com/polarthread/fuse_garden/MainActivity.kt",
+          "method": "source-inspection",
+          "detail": "The only native bridge reads, writes and clears app-private SharedPreferences."
+        },
+        {
+          "path": "games/fuse-garden/docs/releases/0.1.0/release-state.json",
+          "method": "source-inspection",
+          "detail": "Inactive release contract permits only Flutter and Flame and explicitly records no ads, data expansion or child-directed scope."
+        }
+      ]
+    },
+    {
+      "id": "storage-and-exhaustion-fallbacks-keep-play-safe",
+      "dimension": "fallbacks",
+      "promise": "Corrupt or unavailable persistence never blocks offline play, and exhausted growth never creates an unseen or non-adjacent replacement.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/game/garden_session.dart",
+          "method": "source-inspection",
+          "detail": "Restore validates schema, dimensions, enums, live flower lineage, elapsed bounds, positions and forecast adjacency before mutating the live session; every malformed path returns false."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "source-inspection",
+          "detail": "Invalid saves are cleared with a visible recovery message; missing plugin and platform storage failures fall back to the fresh playable session."
+        },
+        {
+          "path": "games/fuse-garden/lib/game/garden_storage_stub.dart",
+          "method": "source-inspection",
+          "detail": "Unsupported platforms use a safe no-op store rather than blocking launch."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Corrupt-save integration clears storage and exposes the fresh-garden Resume action."
+        },
+        {
+          "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+          "method": "unit-test",
+          "detail": "A surrounded source produces no forecast and no young cell elsewhere, proving the removed relocation fallback stays absent."
+        }
+      ]
+    },
+    {
+      "id": "current-source-check-and-preview-pass",
+      "dimension": "fallbacks",
+      "promise": "The reviewed shared source passes formatting, static analysis, all deterministic and widget tests, and final web runtime startup smoke.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/runs/gf-20260911T200824Z-1641738-28680.log",
+          "method": "integration-test",
+          "detail": "Current scoped check reports zero analysis issues and all 36 tests passing, including inactive direct burn and held-input lifecycle cancellation."
+        },
+        {
+          "path": ".gf/artifacts/fuse-garden/f65ec78c8837ddce4dca4b2fe421049e012a0c25a20a186801715f2136f665bd/web/web-release.tar.gz",
+          "method": "runtime-observation",
+          "detail": "Final same-source web archive passed preview startup smoke and retained the root runtime semantics marker; artifact SHA-256 is 19396c41472f8ac89e51f6bea2bd22dc6d1e164be551ee6f33bc5d1b2e80d1db."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/839806dc20e2891197483219aea9833739fe6239561d2586186a1776ed1dd67e.json",
+      "sha256": "839806dc20e2891197483219aea9833739fe6239561d2586186a1776ed1dd67e"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_rules.dart",
+      "sha256": "4f4837e71075c3459faafba9e1d1cccb10823d8c6886d8d499890f18a93c99b1"
+    },
+    {
+      "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+      "sha256": "3101c188002e01148d7caed410ae3d8bfe7978d9d36e7f55cee8d27797f83ee6"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/active.png",
+      "sha256": "70b8206830e54b192b0d26e7c964694c361a419696372c53cc7d77cbcec19bbc"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-11-growth-clarity/danger-state.png",
+      "sha256": "97a200f368d5ccf00fb55aadbaac1e3aa7dee82d1354af82ef74ff9f769efd22"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-11-release-readiness/result.png",
+      "sha256": "bd356c2d1b12d1aeacfc578d675e737cf426c48e382d77aa38b26e9c51bce7ce"
+    },
+    {
+      "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+      "sha256": "d43765e3f0d006562d5490726ce802c31d50c6e5ada99cc4d5ad2e8fef25e1d6"
+    },
+    {
+      "path": "games/fuse-garden/test/main_test.dart",
+      "sha256": "7edd2576fd555fb2127e06bc56d42b90ab4f12f8551d51532408b6ea8ec08220"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_session.dart",
+      "sha256": "799ecbf5478a7aaee0e7f902e4542c5500dbc322ed7a3813f86984f8b7b8d4e6"
+    },
+    {
+      "path": "games/fuse-garden/test/game/garden_session_test.dart",
+      "sha256": "d9ea9a6fd53b5194f69381452089a467d1bfc7337f2a3d04e9a1db98bc4088c9"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_storage_web.dart",
+      "sha256": "658288a828bdb1a7c1bb1eeaf64685e8ff2e61ad9beb60aa6cf00007c48f0e25"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/product-source-123386d53fddaa40e6c95def9b46fc64bd687d1ecbfc5ebdd23c7c43c3999844.json",
+      "sha256": "db7dc8fad7d89ffad7909ebaf37660c016ab05d0dc6084d55df1db13245025ad"
+    },
+    {
+      "path": "games/fuse-garden/android/app/src/main/res/drawable/ic_launcher.xml",
+      "sha256": "5f9129264083b744893d3f41f88f1015eda2a66fbe1f1bb595d2fb02a45e9fc9"
+    },
+    {
+      "path": "games/fuse-garden/android/app/src/main/res/drawable/launch_background.xml",
+      "sha256": "3afb3fd5c4f7a42d87802462284465efdaa7d3332e3b25ab69588f48fae4f7cf"
+    },
+    {
+      "path": "games/fuse-garden/web/manifest.json",
+      "sha256": "a346852432f032428da2f31fba829fd92c4169785a6fc8b6b4741953993d9260"
+    },
+    {
+      "path": "games/fuse-garden/web/icons/fuse-garden.svg",
+      "sha256": "b07f3f65ccd013ebc6966d4bf01f43adbb6a646c1c798630ccc8d9b39b0dc0b0"
+    },
+    {
+      "path": "games/fuse-garden/game.yaml",
+      "sha256": "34d20b75d3db4a29ddaa1fb30a9728f219fd4d229773ae26cd3a09f3ae5af285"
+    },
+    {
+      "path": "games/fuse-garden/pubspec.yaml",
+      "sha256": "0a781414e96e9c1abbf1e203f59887ad90ba582b7f5efa0ff78c96492221f178"
+    },
+    {
+      "path": "games/fuse-garden/android/app/src/main/AndroidManifest.xml",
+      "sha256": "0c1af7788c6acbb4aef1863957f68dc91f408ca18a671be2c7f0e5a4c2ef4af1"
+    },
+    {
+      "path": "games/fuse-garden/android/app/src/main/kotlin/com/polarthread/fuse_garden/MainActivity.kt",
+      "sha256": "8244ec94b9152d1977a5c35e956c9493daa365bffe785052be88f86c27a20ab2"
+    },
+    {
+      "path": "games/fuse-garden/docs/releases/0.1.0/release-state.json",
+      "sha256": "638d3f486f58916849f1b2f29d7dd9ea6bacb10c7db6ca631fd85f5cfa002473"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_storage_stub.dart",
+      "sha256": "e2fc66c5b7d042bf359a9e9111d477043346e08d9730eb22fc09c367ee9ab2af"
+    },
+    {
+      "path": ".gf/runs/gf-20260911T200824Z-1641738-28680.log",
+      "sha256": "d0243a629545f41a6b3b718cd19482f0c37add4be532f17e995bfdf16720bf4f"
+    },
+    {
+      "path": ".gf/artifacts/fuse-garden/f65ec78c8837ddce4dca4b2fe421049e012a0c25a20a186801715f2136f665bd/web/web-release.tar.gz",
+      "sha256": "19396c41472f8ac89e51f6bea2bd22dc6d1e164be551ee6f33bc5d1b2e80d1db"
+    }
+  ]
+}

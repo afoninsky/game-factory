@@ -1,0 +1,38 @@
+name: fuse_garden
+description: "A forecast-driven garden pruning puzzle."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.2
+
+resolution: workspace
+
+dependencies:
+  flame: 1.38.2
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flame_test: 2.3.1
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/sunlit-garden-backdrop.png
+    - assets/images/garden-bed-texture.png
+    - assets/images/plant-young.png
+    - assets/images/plant-young-pink.png
+    - assets/images/plant-young-purple.png
+    - assets/images/plant-young-blue.png
+    - assets/images/plant-young-yellow.png
+    - assets/images/plant-mature-coral.png
+    - assets/images/plant-mature-pink.png
+    - assets/images/plant-mature-purple.png
+    - assets/images/plant-mature-blue.png
+    - assets/images/plant-mature-yellow.png
+    - assets/images/ash-mound.png
+    - assets/images/season-result-card.png

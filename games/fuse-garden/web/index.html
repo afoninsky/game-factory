@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Read the next bloom, grow connected flowers, and prune before the garden reaches the border.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Fuse Garden">
+  <meta name="theme-color" content="#174a2a">
+  <title>Fuse Garden</title>
+  <link rel="icon" type="image/svg+xml" href="icons/fuse-garden.svg">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <script>
+    (() => {
+      let audioContext;
+      const patterns = {
+        start: [[392, 0, .09], [523, .08, .14]],
+        gather: [[523, 0, .08], [659, .07, .08], [784, .14, .16]],
+        danger: [[196, 0, .11], [196, .15, .14]],
+        success: [[523, 0, .10], [659, .09, .10], [784, .18, .22]],
+        loss: [[330, 0, .13], [220, .12, .22]],
+      };
+
+      window.fuseGardenPlayCue = (name) => {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext || !patterns[name]) return;
+        audioContext ||= new AudioContext();
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const now = audioContext.currentTime + .01;
+        patterns[name].forEach(([frequency, delay, duration]) => {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = name === 'danger' || name === 'loss' ? 'triangle' : 'sine';
+          oscillator.frequency.setValueAtTime(frequency, now + delay);
+          gain.gain.setValueAtTime(.0001, now + delay);
+          gain.gain.exponentialRampToValueAtTime(.13, now + delay + .012);
+          gain.gain.exponentialRampToValueAtTime(.0001, now + delay + duration);
+          oscillator.connect(gain).connect(audioContext.destination);
+          oscillator.start(now + delay);
+          oscillator.stop(now + delay + duration + .02);
+        });
+      };
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

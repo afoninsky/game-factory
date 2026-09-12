@@ -981,6 +981,9 @@ printf '%064d\n' 0 | tr '0' a
 EOF
 chmod +x "$fixture/tool/gf-k8s"
 printf 'resources: []\n' > "$fixture/tools/k8s/release/kustomization.yaml"
+mkdir -p "$fixture/games/test-game/docs/evidence/review"
+printf '%s\n' 'Initial publishing evidence.' > \
+  "$fixture/games/test-game/docs/evidence/review/publishing-evidence.md"
 
 git -C "$fixture" init -q
 git -C "$fixture" config user.email gf-release-test@example.invalid
@@ -1004,10 +1007,15 @@ fixture_review_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
 fixture_contract_sha="$(jq -Sc .automationContract "$fixture_state" | sha256sum | awk '{print $1}')"
 fixture_execution_relative='games/test-game/docs/releases/1.2.3/release-execution.md'
 fixture_execution_sha="$(sha256sum "$fixture/$fixture_execution_relative" | awk '{print $1}')"
+fixture_publishing_evidence_relative='games/test-game/docs/evidence/review/publishing-evidence.md'
+fixture_publishing_evidence_sha="$(sha256sum \
+  "$fixture/$fixture_publishing_evidence_relative" | awk '{print $1}')"
 candidate_review_tmp="$fixture/games/test-game/docs/releases/1.2.3/evidence/reviews/candidate-native-pending.json"
 jq -n --arg commit "$fixture_review_commit" --arg tree "$fixture_review_tree" \
   --arg source "$fixture_review_source_sha" --arg contract "$fixture_contract_sha" \
-  --arg execution "$fixture_execution_relative" --arg executionSha "$fixture_execution_sha" '
+  --arg execution "$fixture_execution_relative" --arg executionSha "$fixture_execution_sha" \
+  --arg publishing "$fixture_publishing_evidence_relative" \
+  --arg publishingSha "$fixture_publishing_evidence_sha" '
     {"$schema":"../../../../../../../schemas/release-review-receipt.schema.json",
      schemaVersion:1,kind:"candidate-independent-review",game:"test-game",
      versionName:"1.2.3",versionCode:7,reviewedOn:"2026-09-01",
@@ -1018,7 +1026,8 @@ jq -n --arg commit "$fixture_review_commit" --arg tree "$fixture_review_tree" \
        source:{gitCommit:$commit,gitTree:$tree,sourceSha256:$source},artifact:null},
      checks:["spec","lifecycle","accessibility","placeholders","capabilities","fallbacks"] |
        map({id:.,result:"PASS",detail:(. + " native fixture passed")}),
-     evidence:[{path:$execution,sha256:$executionSha}]}
+     evidence:[{path:$execution,sha256:$executionSha},
+       {path:$publishing,sha256:$publishingSha}]}
   ' > "$candidate_review_tmp"
 candidate_review_sha="$(sha256sum "$candidate_review_tmp" | awk '{print $1}')"
 candidate_review_relative="games/test-game/docs/releases/1.2.3/evidence/reviews/$candidate_review_sha.json"
@@ -2542,6 +2551,54 @@ jq -e --arg sha "$artifact_sha" '
 ' <<<"$candidate_state" >/dev/null
 git -C "$fixture" add games/test-game/docs/releases/1.2.3/release-state.json
 git -C "$fixture" commit -qm 'test: retain qualified catalogue predecessor'
+
+# Publication evidence may be completed after qualification. A fresh
+# independent review must be recordable when one of the old review's exact
+# evidence bindings has consequently become stale, without rewinding the
+# monotonic release state.
+printf '%s\n' 'Post-qualification publishing evidence.' >> \
+  "$fixture/$fixture_publishing_evidence_relative"
+git -C "$fixture" add "$fixture_publishing_evidence_relative"
+git -C "$fixture" commit -qm 'test: complete post-qualification publication evidence'
+assert_fails 'qualified candidate lacks an exact independent agent-review receipt' \
+  run_release status test-game --json
+qualified_review_commit="$(git -C "$fixture" rev-parse HEAD)"
+qualified_review_tree="$(git -C "$fixture" rev-parse 'HEAD^{tree}')"
+qualified_review_source="$(fixture_review_digest test-game)"
+qualified_publishing_evidence_sha="$(sha256sum \
+  "$fixture/$fixture_publishing_evidence_relative" | awk '{print $1}')"
+qualified_replacement_review="$fixture/.gf/qualified-replacement-review.json"
+jq --arg commit "$qualified_review_commit" --arg tree "$qualified_review_tree" \
+  --arg source "$qualified_review_source" \
+  --arg publishingSha "$qualified_publishing_evidence_sha" '
+    .binding.source = {gitCommit:$commit,gitTree:$tree,sourceSha256:$source} |
+    .evidence[1].sha256 = $publishingSha
+  ' "$fixture/$candidate_review_relative" > "$qualified_replacement_review"
+qualified_replacement_result="$(run_release review-record test-game \
+  --evidence "$qualified_replacement_review")"
+qualified_replacement_sha="$(sha256sum "$qualified_replacement_review" | awk '{print $1}')"
+jq -e --arg sha "$qualified_replacement_sha" '
+  .state == "CANDIDATE_QUALIFIED" and .recorded == true and
+  .evidenceSha256 == $sha
+' <<<"$qualified_replacement_result" >/dev/null ||
+  fail 'qualified candidate review replacement rewound state or lost its binding'
+git -C "$fixture" add games/test-game/docs/releases/1.2.3
+git -C "$fixture" commit -qm 'test: retain qualified replacement review'
+run_release status test-game --json >/dev/null
+
+# Restore the shared fixture's original evidence and review pointer so this
+# isolated replacement case cannot alter later closed-test-update scenarios.
+printf '%s\n' 'Initial publishing evidence.' > \
+  "$fixture/$fixture_publishing_evidence_relative"
+jq --arg path "$candidate_review_relative" --arg sha "$candidate_review_sha" '
+  .evidence.candidateReview = {path:$path,sha256:$sha}
+' "$fixture_state" > "$fixture_state.tmp"
+mv -f -- "$fixture_state.tmp" "$fixture_state"
+git -C "$fixture" add "$fixture_publishing_evidence_relative" \
+  games/test-game/docs/releases/1.2.3
+git -C "$fixture" commit -qm 'test: restore qualified fixture baseline'
+run_release status test-game --json >/dev/null
+
 qualified_update_original="$fixture/.gf/qualified-update-original.pubspec"
 cp -- "$fixture/games/test-game/pubspec.yaml" "$qualified_update_original"
 printf '\nconst catalogueUpdate = true;\n' >> "$fixture/games/test-game/lib/reviewed-loop.dart"

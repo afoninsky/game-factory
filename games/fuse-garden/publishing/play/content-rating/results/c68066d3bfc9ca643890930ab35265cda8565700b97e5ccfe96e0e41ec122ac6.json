@@ -1,0 +1,121 @@
+{
+  "$schema": "../../../../../../schemas/play-content-rating-result.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-iarc-content-rating-observation",
+  "game": "fuse-garden",
+  "package": "com.polarthread.fuse_garden",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "contractSha256": "ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545",
+  "playAppId": "4974194679724742338",
+  "questionnaire": {
+    "path": "publishing/play/content-rating/questionnaires/eb982750d7fb63af580de571fce233984ce1b7298601e4aa8e84c8e7cb791357.json",
+    "sha256": "eb982750d7fb63af580de571fce233984ce1b7298601e4aa8e84c8e7cb791357",
+    "canonicalAnswersSha256": "f7ab37530e9fbb5f03b827e439a53cdc470329c86fa5a5a9176343b822ec9949"
+  },
+  "submittedAt": "2026-09-12T12:18:00Z",
+  "observedAt": "2026-09-12T12:19:21Z",
+  "source": "agent_operated_console",
+  "reference": "Authenticated local Play Console submission; Console displayed completed status and submission time 12 September 2026, 14:18 CEST.",
+  "submissionAttestation": {
+    "exactQuestionnaireSubmitted": true,
+    "answersChangedInConsole": false
+  },
+  "captures": {
+    "questionnaireSubmission": {
+      "kind": "sanitized_dom",
+      "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/content-rating-questionnaire-20260912T121921Z.json",
+      "sha256": "f447228a1dc526a1284c007f227277fc3f7b3f270f4e454c7d3d6d3f7cb4513a",
+      "redacted": true
+    },
+    "ratingResult": {
+      "kind": "sanitized_dom",
+      "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/content-rating-result-20260912T121921Z.json",
+      "sha256": "68167e78befe4cc5fa0f1d96f1e7237c8a34564feceb497e500177ece6257c22",
+      "redacted": true
+    }
+  },
+  "certificateReference": "Play Console displayed no IARC certificate ID ('-')",
+  "regionalRatings": [
+    {
+      "ratingAuthorityId": "ACB",
+      "ratingAuthorityName": "Australian Classification Board",
+      "territories": ["AU"],
+      "rating": "General",
+      "descriptors": ["General"],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "CLASSIND",
+      "ratingAuthorityName": "Classificação Indicativa",
+      "territories": ["BR"],
+      "rating": "All ages",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "ESRB",
+      "ratingAuthorityName": "Entertainment Software Rating Board",
+      "territories": ["CA", "US"],
+      "rating": "Everyone",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "GRAC",
+      "ratingAuthorityName": "Game Rating and Administration Committee",
+      "territories": ["KR"],
+      "rating": "All ages",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "DGSC",
+      "ratingAuthorityName": "Digital Game Self-regulation Committee",
+      "territories": ["TW"],
+      "rating": "General public",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "GMEDIA",
+      "ratingAuthorityName": "General Authority of Media Regulation",
+      "territories": ["SA"],
+      "rating": "3",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "PEGI",
+      "ratingAuthorityName": "Pan-European Game Information",
+      "territories": ["EU", "GB"],
+      "rating": "PEGI 3",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "USK",
+      "ratingAuthorityName": "Unterhaltungssoftware Selbstkontrolle",
+      "territories": ["DE"],
+      "rating": "USK: All ages",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "IARC",
+      "ratingAuthorityName": "IARC Generic",
+      "territories": ["OTHER_IARC_REGIONS"],
+      "rating": "Rated for 3+",
+      "descriptors": [],
+      "interactiveElements": []
+    },
+    {
+      "ratingAuthorityId": "GOOGLE_PLAY_RUSSIA",
+      "ratingAuthorityName": "Google Play",
+      "territories": ["RU"],
+      "rating": "Rated for 3+",
+      "descriptors": [],
+      "interactiveElements": []
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../../../../schemas/play-app-bootstrap-evidence.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-app-bootstrap-observation",
+  "game": "fuse-garden",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "contractSha256": "ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545",
+  "package": "com.polarthread.fuse_garden",
+  "appName": "Fuse Garden",
+  "commercialModel": "free",
+  "playDeveloperId": "8373220965977847401",
+  "playAppId": "4974194679724742338",
+  "appStatus": "draft",
+  "appSigning": {
+    "status": "active",
+    "classicalCertificateSha256": "66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D"
+  },
+  "observedAt": "2026-09-12T11:10:10Z",
+  "source": "agent_operated_console",
+  "reference": "Agent created the approved Draft Play app, reconciled its exact API identity, and verified active Play App Signing plus its classical certificate in the authenticated Console.",
+  "capture": {
+    "kind": "sanitized_dom",
+    "path": ".gf/releases/fuse-garden/1/evidence/play-bootstrap/captures/a60c3d865472ce42e78b8cd916da51355000d88a93fccd2283fd4e0bc92f18fa.json",
+    "sha256": "a60c3d865472ce42e78b8cd916da51355000d88a93fccd2283fd4e0bc92f18fa",
+    "redacted": true
+  }
+}

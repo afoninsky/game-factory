@@ -1,0 +1,10 @@
+{
+  "game": "fuse-garden",
+  "goalId": "fuse-garden-9bce2e8d83e33764",
+  "kind": "product-source-fingerprint",
+  "platform": "product",
+  "productSourceSha256": "33d44a8b2e3d66497f5959ad09bfc4e2d6b82d5d21eda4c862fa300f9a7a1ff8",
+  "requestSha256": "220018c6faf09faa416c1932b29ff83ff76372da88e8250b6476cea3279d8d47",
+  "schemaVersion": 1,
+  "webSourceSha256": "ba6dfc530e2bf62454c3464cb00e801916e10e97cb99ec6ac8b2dd51a8ded3be"
+}
