@@ -67,8 +67,8 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
-      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/074300377cc2b318a85597338392ba60a3b50575b870969291c61c0ec00a72a1.json",
-      "sha256": "074300377cc2b318a85597338392ba60a3b50575b870969291c61c0ec00a72a1"
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/c49f2d6f3b0066ed9cb09ffb6708a0d96c5e2cdbd10b4479a4159ccd988f22b2.json",
+      "sha256": "c49f2d6f3b0066ed9cb09ffb6708a0d96c5e2cdbd10b4479a4159ccd988f22b2"
     },
     "designDecision": {
       "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/e9f9804f6890f018f4c7436b848d2fcba4d1bffda1efad07a135b2ec23a5e3ae.json",

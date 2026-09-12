@@ -1,0 +1,350 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "fuse-garden",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "reviewedOn": "2026-09-12",
+  "reviewer": {
+    "identity": "Codex independent candidate reviewer",
+    "role": "independent_agent_reviewer",
+    "independence": "Separate-agent candidate review after prototype acceptance. Independently inspected the active release contract, prototype review and owner GO, frozen handoff, corrected runtime scenario semantics, exact clean source, deterministic and widget coverage, and retained source-current UX evidence without implementing the product or mutating release state."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545",
+    "source": {
+      "gitCommit": "c7416f2643d4e8e97d072d08de32bcb356e4bf3c",
+      "gitTree": "5d3920a636cd3d84102edfa8118af5fb3271bb13",
+      "sourceSha256": "43a44327e5e39f66dbeadbc24e90878746ebab3b662a31dbd4cb876382c0c8d3"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "Clean HEAD c7416f2643d4e8e97d072d08de32bcb356e4bf3c, tree 5d3920a636cd3d84102edfa8118af5fb3271bb13, review-source SHA-256 43a44327e5e39f66dbeadbc24e90878746ebab3b662a31dbd4cb876382c0c8d3 and unchanged product SHA-256 4e282bd5c818ec9a60a7200d6934eef57b1f5fe4308c9e197c3f618da242bc0f preserve the accepted rules and presentation. The intervening Play bootstrap and upload-signing commits change release metadata and content-addressed release evidence only; the corrected four-step runtime scenario still matches launch, start, terminal result and immediate retry semantics."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "First-use, help, pause, background and cold-restore paths freeze authoritative time; held input is canceled across suspension; deterministic snapshots restore behind explicit resume; result retry creates a fresh active season with reset score and growth."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "The runtime scenario uses stable semantic markers that exist in the current UI. Board cells and controls have semantic and keyboard equivalents, danger is not color-only, touch targets pass platform guidelines, reduced motion is supported, and compact, landscape and 200-percent-text layouts retain primary actions."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Source-current captures and retained provenance show finished botanical onboarding, living soil, recognizable flowers, ash and garden framing. The rejected persistent analytics panel and visible scaffold or placeholder UI are absent from the accepted product source."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Active contract SHA-256 ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545 remains local_only_no_sdk: only Flutter and Flame, no Android permission, ads, analytics, billing, accounts, remote configuration or gameplay network service; persistence and synthesized sound remain local."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Corrupt or unavailable persistence recovers to visible offline play, unsupported storage is a no-op, optional audio failures do not block gameplay and native tracks release on interruption, held gestures cancel safely, and exhausted growth ends explicitly as choke rather than relocating invisibly."
+    }
+  ],
+  "claims": [
+    {
+      "id": "accepted-candidate-preserves-game-contract",
+      "dimension": "spec",
+      "promise": "The candidate preserves the accepted visible-growth, connected-color, squared-score garden loop, 100-petal target by growth 18, three exact loss causes, causal result and immediate replay.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf.json",
+          "method": "source-inspection",
+          "detail": "Immutable prototype review records six PASS dimensions and concrete source/test/runtime claim mappings for the accepted product."
+        },
+        {
+          "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/76771e7db76e33c12d193f9b06424ae6364d5e36f27f98d6a589cb45a0d0b572.json",
+          "method": "runtime-observation",
+          "detail": "Owner GO binds the reviewed Pixel artifact, permanent identity, adult audience, free ad-free posture, local-only capability profile and closed-test authority."
+        },
+        {
+          "path": "games/fuse-garden/lib/game/garden_rules.dart",
+          "method": "source-inspection",
+          "detail": "Current deterministic rules implement the accepted color matching, score, forecast, action allowance, ash, roots and terminal outcomes."
+        },
+        {
+          "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+          "method": "generator-trace",
+          "detail": "Deterministic traces distinguish strategic waiting and gathering and cover color connectivity, wrong-color danger, breach, choke, target completion, shortfall and seeded replay."
+        }
+      ]
+    },
+    {
+      "id": "runtime-scenario-matches-current-semantics",
+      "dimension": "spec",
+      "promise": "The committed runtime scenario exercises the real launch, play, result and replay states using semantic markers that current source actually exposes.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/handoff-6e288b936faf3ba59e51555ef42d7ea9b318f0eddcf4d4d9e297d1b8aa3fad2e.json",
+          "method": "source-inspection",
+          "detail": "Frozen handoff records runtime scenario version 1, launch-play-result-replay coverage, four steps and canonical scenario SHA-256 bda6a3ef12ba847a83ab99509cf6b20a63269e470c27cd37cbce25d2e356dd22."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "source-inspection",
+          "detail": "Current UI exposes Fuse Garden game ready, START THE SEASON, Harvest 0 of 100 petals and PLANT AGAIN; restart immediately resets into the active zero-score HUD expected by the corrected replay assertion."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget coverage exercises first launch, start, active HUD semantics, terminal presentation construction and restart-adjacent behavior."
+        }
+      ]
+    },
+    {
+      "id": "pause-restore-and-input-lifecycle-remain-safe",
+      "dimension": "lifecycle",
+      "promise": "Background, pause, help and cold restore cannot consume hidden growth or a held gather, and restored time resumes only by explicit player action.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/game/garden_session.dart",
+          "method": "source-inspection",
+          "detail": "Authoritative elapsed and gather operations reject work while inactive; snapshots include the complete deterministic atomic state and restore inactive."
+        },
+        {
+          "path": "games/fuse-garden/test/game/garden_session_test.dart",
+          "method": "cold-launch",
+          "detail": "Tests prove elapsed freeze, atomic snapshot equality, deterministic future forecast and paused restoration."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Tests cover pre-start/help/pause freeze, backgrounded held input cancellation, cold restore and corrupt-save recovery."
+        }
+      ]
+    },
+    {
+      "id": "semantic-adaptive-presentation-is-operable",
+      "dimension": "accessibility",
+      "promise": "Touch, pointer, keyboard and assistive-technology users can operate and understand the candidate across compact, wide, large-text and reduced-motion settings without depending on color alone.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Inspection confirms root, HUD, rule, warning, result and per-cell semantics, Enter and Space activation, BlockSemantics overlays, live danger text, adaptive scrolling and reduced-motion propagation."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "accessibility-inspection",
+          "detail": "Tests pass labeled and Android touch-target guidelines and render 320x700, 900x500 and 390x844 at 200-percent text without overflow or loss of the primary action."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/first-play.png",
+          "method": "runtime-observation",
+          "detail": "Source-current phone capture shows readable first-use instructions and prominent Start action within the garden-native sign."
+        }
+      ]
+    },
+    {
+      "id": "finished-accepted-art-has-no-placeholders",
+      "dimension": "placeholders",
+      "promise": "The candidate uses coherent finished Fuse Garden assets and branding and contains no rejected persistent analytics panel or user-visible prototype placeholder.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/active-garden.png",
+          "method": "runtime-observation",
+          "detail": "Source-current active capture shows the finished garden and plants with the rejected panel absent."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/review.md",
+          "method": "source-inspection",
+          "detail": "Independent focused review records PASS for first-use, active presentation, terminal mapping, feedback and adaptive layout with explicit evidence limits."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/assets/generated-asset-provenance.md",
+          "method": "source-inspection",
+          "detail": "Retained provenance identifies production garden, plant and ash assets, exact hashes, generation boundaries and rejected experiments."
+        }
+      ]
+    },
+    {
+      "id": "candidate-capability-contract-is-unchanged",
+      "dimension": "capabilities",
+      "promise": "The candidate stays within the accepted local-only, no-SDK, no-permission, free and ad-free capability and commercial contract.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/76771e7db76e33c12d193f9b06424ae6364d5e36f27f98d6a589cb45a0d0b572.json",
+          "method": "source-inspection",
+          "detail": "Immutable owner GO binds the accepted package, adult audience, free ad-free posture, local-only capability profile and closed-test-only authority to the reviewed prototype."
+        },
+        {
+          "path": "games/fuse-garden/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Runtime dependencies remain limited to Flutter and Flame."
+        },
+        {
+          "path": "games/fuse-garden/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Android manifest requests no permission and exposes only the launcher activity."
+        },
+        {
+          "path": "games/fuse-garden/android/app/src/main/kotlin/com/polarthread/fuse_garden/MainActivity.kt",
+          "method": "source-inspection",
+          "detail": "Native surface remains app-private SharedPreferences and local synthesized AudioTrack feedback only."
+        }
+      ]
+    },
+    {
+      "id": "storage-audio-and-growth-fallbacks-fail-open",
+      "dimension": "fallbacks",
+      "promise": "Unavailable persistence or feedback never blocks offline play, corrupt state recovers visibly, and exhausted growth terminates truthfully rather than inventing state.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/game/garden_storage_stub.dart",
+          "method": "source-inspection",
+          "detail": "Unsupported platforms receive a safe no-op storage adapter."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_feedback.dart",
+          "method": "source-inspection",
+          "detail": "Feedback is constrained to five named local cues behind platform adapters."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_feedback_native.dart",
+          "method": "source-inspection",
+          "detail": "Missing-plugin and platform feedback failures are consumed without surfacing into gameplay."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Integration tests cover corrupt save recovery, cancelled input, and one-shot gather, danger and terminal cue dispatch."
+        },
+        {
+          "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+          "method": "unit-test",
+          "detail": "No-route state ends explicitly as choke and never relocates forecast growth invisibly."
+        }
+      ]
+    },
+    {
+      "id": "current-product-verification-and-freeze-are-bound",
+      "dimension": "fallbacks",
+      "promise": "The frozen handoff and retained verification bind the same accepted product source and complete release runtime scenario without relying on transient run logs in this assessment.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/verification-0ba4f9502392d8d23111e43cab28e2103d160beff7180d130f51c5db0e543925.json",
+          "method": "integration-test",
+          "detail": "Content-addressed playable verification records PASS for the focused review and scoped current product check."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/product-source-4e282bd5c818ec9a60a7200d6934eef57b1f5fe4308c9e197c3f618da242bc0f.json",
+          "method": "source-inspection",
+          "detail": "Tracked fingerprint binds product SHA-256 4e282bd5c818ec9a60a7200d6934eef57b1f5fe4308c9e197c3f618da242bc0f and web source e6967f88ee4b52374b9dd253423a62df90797486f4648aa0089d54c90bbabdbb."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/handoff-6e288b936faf3ba59e51555ef42d7ea9b318f0eddcf4d4d9e297d1b8aa3fad2e.json",
+          "method": "source-inspection",
+          "detail": "Accepted-game handoff binds MVP_FROZEN release state and the corrected four-step launch-play-result-replay scenario."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf.json",
+      "sha256": "2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf"
+    },
+    {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/76771e7db76e33c12d193f9b06424ae6364d5e36f27f98d6a589cb45a0d0b572.json",
+      "sha256": "76771e7db76e33c12d193f9b06424ae6364d5e36f27f98d6a589cb45a0d0b572"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/handoff-6e288b936faf3ba59e51555ef42d7ea9b318f0eddcf4d4d9e297d1b8aa3fad2e.json",
+      "sha256": "6e288b936faf3ba59e51555ef42d7ea9b318f0eddcf4d4d9e297d1b8aa3fad2e"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/verification-0ba4f9502392d8d23111e43cab28e2103d160beff7180d130f51c5db0e543925.json",
+      "sha256": "0ba4f9502392d8d23111e43cab28e2103d160beff7180d130f51c5db0e543925"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/product-source-4e282bd5c818ec9a60a7200d6934eef57b1f5fe4308c9e197c3f618da242bc0f.json",
+      "sha256": "42a662085f72dde0e2021f4ad75fd83f1f9d40c691d54840c7d75e0aa1c48c44"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/review.md",
+      "sha256": "a2ab0205d2fe2a90692b303e16dbd1a9bc261ba98246468f6c65034ac7c2642d"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/first-play.png",
+      "sha256": "78edbbfa4e1aa9eeff5284448d0f2e91eb661bb48e46b4a26638e046b5de4ba4"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/active-garden.png",
+      "sha256": "44d9072e22719574647ebbdb6282e90b6d54b3ada5282c3144c885f67a5fa321"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/assets/generated-asset-provenance.md",
+      "sha256": "2b67b939e1d8f4a1cbb8e5bde1e983b1e714a4cba0ea7c7c25f23ffc6540cfa0"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_rules.dart",
+      "sha256": "155549d5ae99bf5baffe51430e63242889665be6f87f83e5203eddc92f10e712"
+    },
+    {
+      "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+      "sha256": "866e8156b6caa0fc1f1d513a1bafdd8fe58d0ef45e4abffb9069bf71e15c1330"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_session.dart",
+      "sha256": "d770beb7590de6e5c2d30c800ada057ec923ece01b0958baf870c4ff8aa7ca82"
+    },
+    {
+      "path": "games/fuse-garden/test/game/garden_session_test.dart",
+      "sha256": "d9ea9a6fd53b5194f69381452089a467d1bfc7337f2a3d04e9a1db98bc4088c9"
+    },
+    {
+      "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+      "sha256": "2f7202246b04f2730791c94c3435269935f74213a7fc2cac3b09c8d0a52f75c1"
+    },
+    {
+      "path": "games/fuse-garden/test/main_test.dart",
+      "sha256": "05f83d17ea29430458789107d1fdefaf5c4d51919133a1a12fdbc7e1f3686db7"
+    },
+    {
+      "path": "games/fuse-garden/lib/ui/garden_feedback.dart",
+      "sha256": "4913627a196dca0e7607a4dc7b2bf5156958fc8ccb19687be53ba53f6841e055"
+    },
+    {
+      "path": "games/fuse-garden/lib/ui/garden_feedback_native.dart",
+      "sha256": "7fe6738b336f4e1d4c69993a065d30f6a5d71c335dfdae6149713e280b2cc02e"
+    },
+    {
+      "path": "games/fuse-garden/android/app/src/main/kotlin/com/polarthread/fuse_garden/MainActivity.kt",
+      "sha256": "07102c65cdde289074bb74cd82d8cebd9800270db6e5ae27cbc6edbb831b769e"
+    },
+    {
+      "path": "games/fuse-garden/pubspec.yaml",
+      "sha256": "0a781414e96e9c1abbf1e203f59887ad90ba582b7f5efa0ff78c96492221f178"
+    },
+    {
+      "path": "games/fuse-garden/android/app/src/main/AndroidManifest.xml",
+      "sha256": "0c1af7788c6acbb4aef1863957f68dc91f408ca18a671be2c7f0e5a4c2ef4af1"
+    },
+    {
+      "path": "games/fuse-garden/lib/game/garden_storage_stub.dart",
+      "sha256": "e2fc66c5b7d042bf359a9e9111d477043346e08d9730eb22fc09c367ee9ab2af"
+    }
+  ]
+}
