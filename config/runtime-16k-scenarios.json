@@ -127,7 +127,7 @@
           "phase": "replay",
           "action": "tap-semantic",
           "value": "PLANT AGAIN",
-          "waitFor": "START THE SEASON",
+          "waitFor": "Harvest 0 of 100 petals",
           "timeoutSeconds": 20
         }
       ]
