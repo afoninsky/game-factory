@@ -72,14 +72,17 @@
       "sha256": "e9f9804f6890f018f4c7436b848d2fcba4d1bffda1efad07a135b2ec23a5e3ae"
     },
     "prototypeDisposition": null,
-    "prototypeReview": null
+    "prototypeReview": {
+      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/reviews/2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf.json",
+      "sha256": "2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf"
+    }
   },
   "external": {},
   "externalWait": null,
   "game": "fuse-garden",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "PROTOTYPE_READY",
   "versionCode": 1,
   "versionName": "0.1.0"
 }

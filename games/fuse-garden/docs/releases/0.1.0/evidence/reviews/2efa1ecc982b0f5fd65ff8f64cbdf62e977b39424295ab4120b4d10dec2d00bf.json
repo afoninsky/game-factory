@@ -1,0 +1,214 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "prototype-independent-review",
+  "game": "fuse-garden",
+  "versionName": "0.1.0",
+  "versionCode": 1,
+  "reviewedOn": "2026-09-12",
+  "reviewer": {
+    "identity": "Independent Fuse Garden release reviewer",
+    "role": "independent_agent_reviewer",
+    "independence": "Separate agent review of the source-current first-play, active-play, rule, feedback, accessibility, lifecycle, and fallback evidence; the reviewer did not implement this revision."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": {
+      "path": "games/fuse-garden/docs/design/brief.md",
+      "sha256": "b022e146ea35c2cad9e0adc9b284e50746d5ff98cb1c703cc56ecfc3a11136fa"
+    },
+    "contractSha256": null,
+    "source": {
+      "gitCommit": "ef1166822fa722f0ed9e33030b9ea21bfdda4e79",
+      "gitTree": "9664f2d51a65aabf64702a834381ea73e8c37cbe",
+      "sourceSha256": "bd83df0321868c1c6fbf27831c7af17340e38398710a4cc1cceaedf0fb5c9565"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The pre-start sign explains scoring, tap-versus-wait decisions, the 100-petal target, 18-growth limit, and every terminal cause; deterministic tests cover the mapped outcomes."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Opening Help reuses the start sign and pauses the session; closing it resumes play, and retry/result transitions remain bounded by widget tests."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Semantic summaries, sized actions, compact portrait, landscape, and 200-percent text-scale cases retain the primary action and readable instructions."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Captured first-play and active states use the finished garden artwork and native sign treatment; the rejected analytics panel and visible placeholder UI are absent."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Sound and haptic dispatch is limited to meaningful start, gather, danger, success, and loss events and stays within the approved local-only capability profile."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Unsupported Web Audio and native feedback-channel failures fail open without blocking input or gameplay; tests and source inspection cover cancellation and one-shot dispatch."
+    }
+  ],
+  "claims": [
+    {
+      "id": "first-play-rules",
+      "dimension": "spec",
+      "promise": "A fresh player sees how to score, when to tap or wait, the win target, and all loss conditions before the growth clock starts.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/first-play.png",
+          "method": "runtime-observation",
+          "detail": "Source-current first-play capture shows the garden-native rule sign before active play."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget coverage verifies the scoring and complete loss-condition copy and confirms that time remains frozen until play begins."
+        }
+      ]
+    },
+    {
+      "id": "strategic-terminal-rules",
+      "dimension": "spec",
+      "promise": "The implemented season ends deterministically in completion, border breach, choke, or growth-limit shortfall and reports the exact cause.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+          "method": "unit-test",
+          "detail": "Rule tests exercise each terminal branch and its deterministic precedence."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "source-inspection",
+          "detail": "Result presentation maps each terminal state to specific causal title and reason copy."
+        }
+      ]
+    },
+    {
+      "id": "help-pauses-session",
+      "dimension": "lifecycle",
+      "promise": "Help can be opened during play without consuming growth time and resumes the same session when dismissed.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget test advances bounded frames around Help and verifies pause, resume, and sized actions."
+        }
+      ]
+    },
+    {
+      "id": "adaptive-readable-actions",
+      "dimension": "accessibility",
+      "promise": "Instructions and the primary action remain available on compact portrait, landscape, and large-text layouts with semantic descriptions.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "accessibility-inspection",
+          "detail": "Tests cover 320x700, 900x500, and 390x844 at 200-percent text scale plus semantic action labels."
+        },
+        {
+          "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+          "method": "source-inspection",
+          "detail": "The sign, HUD, warning, board, and actions expose bounded adaptive layouts and semantic summaries."
+        }
+      ]
+    },
+    {
+      "id": "finished-garden-presentation",
+      "dimension": "placeholders",
+      "promise": "First-play and active-play states retain the accepted garden artwork without the rejected persistent analytics tab or placeholder controls.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/first-play.png",
+          "method": "runtime-observation",
+          "detail": "The first-play capture shows the finished garden background and integrated wooden sign."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/active-garden.png",
+          "method": "runtime-observation",
+          "detail": "The active garden capture shows the board without the rejected persistent tab."
+        }
+      ]
+    },
+    {
+      "id": "bounded-feedback-capability",
+      "dimension": "capabilities",
+      "promise": "Sound and vibration reinforce meaningful play events without adding network, data, ad, or permission scope.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/ui/garden_feedback.dart",
+          "method": "source-inspection",
+          "detail": "Feedback events are enumerated and dispatched through local platform and web adapters only."
+        },
+        {
+          "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/review.md",
+          "method": "source-inspection",
+          "detail": "Independent evidence review confirms bounded event dispatch and no capability expansion."
+        }
+      ]
+    },
+    {
+      "id": "feedback-fails-open",
+      "dimension": "fallbacks",
+      "promise": "Unavailable or failing audio and haptic services never block gameplay, input, or state progression.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/fuse-garden/lib/ui/garden_feedback.dart",
+          "method": "source-inspection",
+          "detail": "Platform feedback dispatch catches unsupported and runtime failures and completes without surfacing them to the game loop."
+        },
+        {
+          "path": "games/fuse-garden/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Tests cover committed versus cancelled gather feedback and one-shot danger and loss dispatch."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/active-garden.png",
+      "sha256": "44d9072e22719574647ebbdb6282e90b6d54b3ada5282c3144c885f67a5fa321"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/first-play.png",
+      "sha256": "78edbbfa4e1aa9eeff5284448d0f2e91eb661bb48e46b4a26638e046b5de4ba4"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/review/2026-09-12-onboarding-audio/review.md",
+      "sha256": "a2ab0205d2fe2a90692b303e16dbd1a9bc261ba98246468f6c65034ac7c2642d"
+    },
+    {
+      "path": "games/fuse-garden/lib/ui/garden_feedback.dart",
+      "sha256": "4913627a196dca0e7607a4dc7b2bf5156958fc8ccb19687be53ba53f6841e055"
+    },
+    {
+      "path": "games/fuse-garden/lib/ui/garden_screen.dart",
+      "sha256": "2f7202246b04f2730791c94c3435269935f74213a7fc2cac3b09c8d0a52f75c1"
+    },
+    {
+      "path": "games/fuse-garden/test/game/garden_rules_test.dart",
+      "sha256": "866e8156b6caa0fc1f1d513a1bafdd8fe58d0ef45e4abffb9069bf71e15c1330"
+    },
+    {
+      "path": "games/fuse-garden/test/main_test.dart",
+      "sha256": "05f83d17ea29430458789107d1fdefaf5c4d51919133a1a12fdbc7e1f3686db7"
+    }
+  ]
+}
