@@ -63,7 +63,17 @@
     ],
     "testerGroup": "polar-thread-qa@googlegroups.com"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSha256": "8e0e80ced2921469a48de22eb5f9df11bb25ec6184ccdc469eac8dae0b23de70",
+    "gitCommit": "9048b0c6fc59acf3012a774070292d25e4865eb0",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "53ab7cab9b6a746945d17a27c52e3c0b1dc0666554fef68a44d6cd7e2bc194e6",
+    "runtimeEvidence": ".gf/evidence/fuse-garden/runtime-16k/8e0e80ced2921469a48de22eb5f9df11bb25ec6184ccdc469eac8dae0b23de70/53ab7cab9b6a746945d17a27c52e3c0b1dc0666554fef68a44d6cd7e2bc194e6",
+    "runtimeReceiptSha256": "d8855328b4dd689eb9da40b356bdddf0ce9439923c05298e3fc10913af6fc675",
+    "runtimeScenarioSha256": "a918311fe2aa7f911a67b1b9828d4b8e28155fb4e3a12f75e814cc4dadce8282",
+    "sourceSha256": "5be6233d526b40f4ec83e61428d9d5e9031571e5ec270bbb8e8f06587fbb3697"
+  },
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
@@ -115,7 +125,7 @@
   "game": "fuse-garden",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "CANDIDATE_QUALIFIED",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
