@@ -83,7 +83,34 @@
       "sha256": "2efa1ecc982b0f5fd65ff8f64cbdf62e977b39424295ab4120b4d10dec2d00bf"
     }
   },
-  "external": {},
+  "external": {
+    "appStatus": "draft",
+    "lastVerified": "2026-09-12",
+    "playAppId": "4974194679724742338",
+    "playAppSigningCertificateSha256": "66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/fuse-garden/1/evidence/play-bootstrap/captures/a60c3d865472ce42e78b8cd916da51355000d88a93fccd2283fd4e0bc92f18fa.json",
+        "redacted": true,
+        "sha256": "a60c3d865472ce42e78b8cd916da51355000d88a93fccd2283fd4e0bc92f18fa"
+      },
+      "contractSha256": "ce1cb53221a4486200980f743ea180732ed6cffc5a07a6cc3e458e6df0625545",
+      "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-bootstrap/267a1996f5c63a8fe6fd819e9976938544359f6c681135a596d612a7a14bcd5d.json",
+      "evidenceSha256": "267a1996f5c63a8fe6fd819e9976938544359f6c681135a596d612a7a14bcd5d",
+      "observedAt": "2026-09-12T11:10:10Z",
+      "playAppId": "4974194679724742338",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Agent created the approved Draft Play app, reconciled its exact API identity, and verified active Play App Signing plus its classical certificate in the authenticated Console.",
+      "source": "agent_operated_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401"
+  },
   "externalWait": null,
   "game": "fuse-garden",
   "humanAssist": [],

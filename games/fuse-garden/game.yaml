@@ -8,6 +8,9 @@ publishing_eligible: true
 # packet and the inactive release contract; never create Play state before then.
 android_application_id: com.polarthread.fuse_garden
 play_app_name: Fuse Garden
+play_console_app_id: "4974194679724742338"
+play_app_signing_status: active
+android_app_signing_classical_certificate_sha256: 66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D
 play_support_email: play@afoninsky.xyz
 capability_profile: local_only_no_sdk
 
