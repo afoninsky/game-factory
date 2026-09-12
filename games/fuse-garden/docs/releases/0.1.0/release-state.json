@@ -67,10 +67,7 @@
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": null,
-    "designDecision": {
-      "path": "games/fuse-garden/docs/releases/0.1.0/evidence/decisions/839806dc20e2891197483219aea9833739fe6239561d2586186a1776ed1dd67e.json",
-      "sha256": "839806dc20e2891197483219aea9833739fe6239561d2586186a1776ed1dd67e"
-    },
+    "designDecision": null,
     "prototypeDisposition": null,
     "prototypeReview": null
   },
@@ -79,7 +76,7 @@
   "game": "fuse-garden",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "DESIGN_APPROVED",
+  "state": "DESIGN_PENDING",
   "versionCode": 1,
   "versionName": "0.1.0"
 }

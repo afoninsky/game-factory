@@ -1,7 +1,7 @@
 id: fuse-garden
 status: prototype
 engine: flame
-publishing_eligible: true
+publishing_eligible: false
 
 # Proposed permanent identity derived from the configured publisher namespace.
 # It is local and publishing-ineligible until the owner approves the design
