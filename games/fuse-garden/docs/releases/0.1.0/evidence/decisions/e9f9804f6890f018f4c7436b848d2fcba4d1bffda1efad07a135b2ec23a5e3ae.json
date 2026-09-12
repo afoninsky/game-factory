@@ -1,0 +1,61 @@
+{
+  "$schema": "../../../../../../../schemas/release-decision-receipt.schema.json",
+  "binding": {
+    "brief": {
+      "path": "games/fuse-garden/docs/design/brief.md",
+      "sha256": "b022e146ea35c2cad9e0adc9b284e50746d5ff98cb1c703cc56ecfc3a11136fa"
+    },
+    "contractSha256": "ea9fb88aded21688d838bd4a06d53a1e8c2666e76c849a22e14682564a6ffb78",
+    "deviceReview": null,
+    "prototypeReview": null,
+    "reviewedArtifact": null,
+    "source": {
+      "gitCommit": "dbcfe59ec44c62ff58d5b38b2aeace35788c0ce4",
+      "gitTree": "d1d9b565f13b8e144de8dc3c3ef4518127a0faab",
+      "sourceSha256": "b21712091ccea7301ee9605553bc0d69819d5be3fc394efd5fe3d6e377c6acea"
+    }
+  },
+  "checks": [
+    {
+      "detail": "Goal fuse-garden-9bce2e8d83e33764 approves the exact current player promise and core rules.",
+      "id": "core_mechanic",
+      "result": "PASS"
+    },
+    {
+      "detail": "Goal fuse-garden-9bce2e8d83e33764 approves the exact current prototype scope.",
+      "id": "prototype_scope",
+      "result": "PASS"
+    },
+    {
+      "detail": "Goal fuse-garden-9bce2e8d83e33764 approves the exact success, pivot, and kill criteria.",
+      "id": "success_pivot_kill",
+      "result": "PASS"
+    },
+    {
+      "detail": "Goal fuse-garden-9bce2e8d83e33764 approves the exact current proposal, including its originality and asset boundary.",
+      "id": "originality_assets",
+      "result": "PASS"
+    }
+  ],
+  "decidedOn": "2026-09-12",
+  "decisionMaker": {
+    "identity": "Workflow-confirmed game owner",
+    "role": "product_owner"
+  },
+  "evidence": [
+    {
+      "path": "games/fuse-garden/docs/design/brief.md",
+      "sha256": "b022e146ea35c2cad9e0adc9b284e50746d5ff98cb1c703cc56ecfc3a11136fa"
+    },
+    {
+      "path": "games/fuse-garden/docs/evidence/workflow/fuse-garden-9bce2e8d83e33764/decision-e02dbb98df4db24a746021699a2862f18597865a52eabc47b752697bd5c7f8d8.json",
+      "sha256": "e02dbb98df4db24a746021699a2862f18597865a52eabc47b752697bd5c7f8d8"
+    }
+  ],
+  "game": "fuse-garden",
+  "kind": "core-design-decision",
+  "outcome": "APPROVE",
+  "provenance": "native",
+  "recordedVersion": "0.1.0",
+  "schemaVersion": 1
+}
