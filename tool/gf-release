@@ -2116,7 +2116,9 @@ validate_release_state() {
       fi
       ;;
     CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-      if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+      if [[ "$replaceable_review" == candidateReview ]]; then
+        :
+      elif jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
         approved_source_release_delta_valid "$game" "$state_file" ||
           fail "qualified candidate source differs from the exact independently reviewed owner-approved source"
       else
@@ -2841,7 +2843,7 @@ store_content_addressed_receipt() {
 
 record_review_evidence() {
   local game="$1" evidence="$2" state_file kind key expected_state next_state
-  local commit tree temporary
+  local commit tree temporary current_state
   [[ "$evidence" == /* && -f "$evidence" && ! -L "$evidence" ]] ||
     fail "review evidence must be an absolute, readable, nonsymlink JSON file"
   validate_automation_config
@@ -2869,6 +2871,7 @@ record_review_evidence() {
   esac
   validate_release_state "$game" "$key"
   state_file="$active_release_state_file"
+  current_state="$(jq -r .state "$state_file")"
   case "$kind" in
     prototype-independent-review)
       require_release_state_one_of "$state_file" "prototype review" \
@@ -2876,7 +2879,10 @@ record_review_evidence() {
       ;;
     candidate-independent-review)
       require_release_state_one_of "$state_file" "candidate review" \
-        PROTOTYPE_ACCEPTED MVP_FROZEN
+        PROTOTYPE_ACCEPTED MVP_FROZEN CANDIDATE_QUALIFIED
+      if [[ "$current_state" == CANDIDATE_QUALIFIED ]]; then
+        next_state="$current_state"
+      fi
       if jq -e '.external.closedTestUpdate != null' "$state_file" >/dev/null; then
         validate_closed_test_update_review "$game" "$state_file" ||
           fail "candidate review requires the exact targeted closed-test update review first"
