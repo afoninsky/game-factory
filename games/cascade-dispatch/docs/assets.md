@@ -19,25 +19,31 @@
   reduce harsh attacks. No network download is required during Android play.
 - Parcels, wooden slots, rays, confetti, and Android vector icon are original
   source-drawn geometry. Material icons are supplied by Flutter.
-- `store-assets/icon.png`: original image produced on 2026-09-08 using the
+- `docs/design/assets/toy-terminal-target.png`: original visual-direction image
+  produced on 2026-09-11 using the built-in OpenAI image generator with the
+  prior current-source dense-board capture as a reference. Source output:
+  `/home/codex/.codex/generated_images/01a09125-3902-7122-90e9-4bd76ba44dbd/exec-34bc940c-645b-4aa1-b53e-5e77377b6264.png`.
+  It is retained only as a design target, not runtime or product evidence.
+- `store-assets/icon.png`: original image produced on 2026-09-11 using the
   built-in OpenAI image generator, then mechanically resized to the required
   512 × 512 Play asset. Source output:
-  `/home/codex/.codex/generated_images/01a0806e-ff97-7a50-b6b9-76773db41aa6/exec-a012afba-c132-4c39-adea-5ad2b35371d3.png`.
-  Prompt direction: a premium deep-green, cream, and gold square app icon with
-  one stylized suitcase, an `A` luggage tag, and a dispatch arrow; no people,
-  brand marks, watermark, or text other than the tag letter. No reference image
-  was supplied.
-- `store-assets/feature-graphic.png`: original image produced on 2026-09-08
-  using the built-in OpenAI image generator, then mechanically resized and
-  cropped to the required 1024 × 500 Play asset. Source output:
-  `/home/codex/.codex/generated_images/01a0806e-ff97-7a50-b6b9-76773db41aa6/exec-a636669d-b3a8-4fe9-b05e-bba879d42fcb.png`.
-  Prompt direction: a wide Cascade Dispatch title treatment beside an airport
-  baggage-conveyor puzzle with coral, teal, and lavender suitcases and simple
-  A/B/C tags, matching the game's warm cream and deep-green visual identity;
-  no people, logos, watermark, or extra copy. No reference image was supplied.
-- `store-assets/{ready,holding,cascade}.png`: unedited 1080 × 2400 physical
-  Android captures of the accepted luggage-board UI, retained from the verified
-  prototype-polish evidence set.
+  `/home/codex/.codex/generated_images/01a09125-3902-7122-90e9-4bd76ba44dbd/exec-7578400f-e5f3-4e7b-9fc3-98932f79e1af.png`.
+  Prompt direction: one coral toy suitcase with an `A` tag and arrow on the
+  navy/amber conveyor, using the exact flat-dimensional runtime palette and a
+  warm ivory airport background. The prior icon and current runtime capture
+  were supplied as references.
+- `store-assets/feature-graphic.png`: original image produced on 2026-09-11
+  using the built-in OpenAI image generator, then mechanically resized to the
+  required 1024 × 500 Play asset. Source output:
+  `/home/codex/.codex/generated_images/01a09125-3902-7122-90e9-4bd76ba44dbd/exec-ae80d126-c982-4e72-ba1b-21f4a85d635f.png`.
+  Prompt direction: the Cascade Dispatch title beside the warm toy terminal,
+  navy/amber conveyor, coral/teal/violet luggage, A/B/C gates and the amber
+  next-flight focus chain. The prior feature graphic and current ready/cascade
+  runtime captures were supplied as references.
+- `store-assets/{ready,holding,cascade}.png`: unedited 1080 × 2400 browser
+  captures from the healthy same-source production Flutter preview on
+  2026-09-11. They show current ready, holding, and cascade states; they are
+  truthful runtime media but do not substitute for Android device review.
 
 ## Playback contract
 

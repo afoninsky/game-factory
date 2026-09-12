@@ -41,7 +41,7 @@
           "phase": "play",
           "action": "tap-semantic",
           "value": "Suitcase A, row 2, column 2, arrow up",
-          "waitFor": "2 suitcases dispatched in a cascade",
+          "waitFor": "Delivery order: B, B, C, A, B",
           "timeoutSeconds": 20
         },
         {

@@ -8,21 +8,30 @@ home_root=/work/home
 avd_root=/work/avd
 emulator_pid=""
 adb=""
+live_logcat_pid=""
+live_logcat_file=/work/live-logcat.txt
 
 fail() {
   echo "runtime smoke error: $*" >&2
   # The orchestrator retains Job logs before deleting a failed Pod. Capture
   # diagnostics while ADB and the emulator are still available to that log.
   if [[ -n "$adb" && -x "$adb" ]]; then
-    "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
+    timeout 10s "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
   fi
   if [[ -f /work/emulator.log ]]; then
     tail -80 /work/emulator.log >&2 || true
+  fi
+  if [[ -n "${live_logcat_file:-}" && -s "$live_logcat_file" ]]; then
+    tail -160 "$live_logcat_file" >&2 || true
   fi
   exit 1
 }
 
 cleanup() {
+  if [[ "$live_logcat_pid" =~ ^[0-9]+$ ]]; then
+    kill -TERM "$live_logcat_pid" >/dev/null 2>&1 || true
+    wait "$live_logcat_pid" >/dev/null 2>&1 || true
+  fi
   if [[ -n "$adb" && -x "$adb" ]]; then
     "$adb" emu kill >/dev/null 2>&1 || true
     "$adb" kill-server >/dev/null 2>&1 || true
@@ -129,8 +138,8 @@ write_runtime_avd() {
     'avd.ini.encoding=UTF-8' \
     'abi.type=x86_64' \
     'hw.cpu.arch=x86_64' \
-    'hw.cpu.ncore=1' \
-    'hw.ramSize=2048' \
+    'hw.cpu.ncore=2' \
+    'hw.ramSize=3072' \
     'hw.lcd.width=1080' \
     'hw.lcd.height=2400' \
     'hw.lcd.density=420' \
@@ -166,7 +175,7 @@ export ADB_VENDOR_KEYS=/dev/null
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
   -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
   -feature -Vulkan \
-  -cores 1 -memory 2048 -skip-adb-auth -accel on \
+  -cores 2 -memory 3072 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
   -vendor "$system_image/vendor.img" -no-cache \
@@ -242,8 +251,13 @@ component="$($adb shell cmd package resolve-activity --brief "$package" |
   fail "could not resolve the launch activity for $package"
 
 "$adb" logcat -c
+"$adb" logcat -v threadtime > "$live_logcat_file" 2>&1 &
+live_logcat_pid=$!
 "$adb" shell am force-stop "$package"
-"$adb" shell am start -W -n "$component" > "$output_root/launch.txt"
+if ! timeout 60s "$adb" shell am start -W -n "$component" \
+  > "$output_root/launch.txt"; then
+  fail "could not launch $package on the 16 KB emulator"
+fi
 
 foreground_line=""
 for ((attempt = 0; attempt < 30; attempt++)); do

@@ -1,0 +1,254 @@
+{
+  "$schema": "../../../../../../../schemas/closed-test-update-review.schema.json",
+  "schemaVersion": 1,
+  "kind": "closed-test-update-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.2",
+  "versionCode": 3,
+  "changeClass": "defect-presentation",
+  "facets": [
+    "content-onboarding",
+    "controls",
+    "material-experience",
+    "presentation-assets",
+    "product-source"
+  ],
+  "reason": "Publish verified Toy Airport tester-feedback design to catalogue",
+  "reviewedOn": "2026-09-10",
+  "reviewer": {
+    "identity": "Codex independent candidate reviewer /root",
+    "role": "independent_agent_reviewer",
+    "independence": "Did not author Cascade gameplay. Compared current source and cited hashes with the previously independently reviewed efc1c7b revision, inspected affected implementation/tests, and retained historical test/runtime observations. Factory workflow changes are assessed separately; no new player observation is claimed."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "baselineSha256": "fbecda4e45b7e2a3eb78f629636797373fb6fb20a51d813fc813e589393c7593",
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "currentSource": {
+      "gitCommit": "e5055c326c51d451a4e478883ad07a2b74ebd0c2",
+      "gitTree": "2320fca33a0f81be9cff7103be0750ee14295082",
+      "sourceSha256": "9f3d2d08e37e0094344cf87b1f2a02134fca92560db01072481942ba5693a36c"
+    },
+    "changedFiles": [
+      {
+        "path": "games/cascade-dispatch/README.md",
+        "beforeSha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868",
+        "afterSha256": "dd948ab38c46d6433f7a92b4f692f2245173bb9ed5b2ddd72dfba6da5695359e"
+      },
+      {
+        "path": "games/cascade-dispatch/android/app/build.gradle.kts",
+        "beforeSha256": "4ffad050c15a1b967459e5a1a31e8c85d9c5bcf4db7a38c4031a2f2dce40a507",
+        "afterSha256": "df44132ddcaf6833888a26326226db8c93c74847c214fd194f51c050b97c40d6"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/assets.md",
+        "beforeSha256": "892c5a00d593a6c35f4f6cfeb01dcbc1ae42e5a52c37b15e5461b695ee958bc9",
+        "afterSha256": "edbcd74cf286e460375fff2f2490aa9348a12ec6169b43ffd14a50afabd46699"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/design/tester-feedback-2026-09-10.md",
+        "beforeSha256": null,
+        "afterSha256": "1a42ce4b34f5e1d64774ff294fc9278ca9ae1ece909108a5139da9e3956d2f6e"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/design/toy-airport-direction.md",
+        "beforeSha256": null,
+        "afterSha256": "f541a41bb4d0950f877c1616abe07c0c2b756590c0bb6d63a2cc20186df1d8f6"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55c7f040f2423699/independent-review.md",
+        "beforeSha256": null,
+        "afterSha256": "133c56ac3b543dcd5082e246bbf2fcda0c3b3169fdb05ede2d77bf909eca32de"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55c7f040f2423699/product-source-0fc64e504bdd8aef764a5a2120e354bdb67c6661ee978ad3b2aee26d5015491c.json",
+        "beforeSha256": null,
+        "afterSha256": "55a8fd611f66e39023bf1fdcd67cf9aea8370790d7f2275d76b47fb7decc427f"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55c7f040f2423699/prototype-assessment.json",
+        "beforeSha256": null,
+        "afterSha256": "0844defec663d5869eb96d9cc109e24e30fcc3a3b3dee335618e654a05bcbbe3"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55c7f040f2423699/verification-5f6a4f7233a2f2b9997d0a6da4f3ebc4cf89179a02b570b5b62446fb701582df.json",
+        "beforeSha256": null,
+        "afterSha256": "5f6a4f7233a2f2b9997d0a6da4f3ebc4cf89179a02b570b5b62446fb701582df"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-80b99ebc00b42b16/feedback-7895e3d0743a8a9001e23e97b7c56cd07601478950a404bc757929128d960f90.json",
+        "beforeSha256": null,
+        "afterSha256": "7895e3d0743a8a9001e23e97b7c56cd07601478950a404bc757929128d960f90"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-80b99ebc00b42b16/product-source-3aa9f2f795e31a8aa60a6b9cdf49f6120217d81e12be77c4ba033defb87e6b7b.json",
+        "beforeSha256": null,
+        "afterSha256": "0a4f70672ed58afdcb6fed8cda698fa2849a46d95f7af6aaba7862f9d7eeccc9"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-80b99ebc00b42b16/product-source-905fd3c9d54042e1b0912b8bd5f10a2681cdf99d6c02ae7bef06e5c129c485a9.json",
+        "beforeSha256": null,
+        "afterSha256": "65bd1e8541586a3b0a814e7ac5891bda93a01a024ef225b2990f2ba9dd5df8de"
+      },
+      {
+        "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-80b99ebc00b42b16/verification-468bd21015fc3de25f250cff90c77ea1298ffce2c72516279f7a6a0f3f770242.json",
+        "beforeSha256": null,
+        "afterSha256": "468bd21015fc3de25f250cff90c77ea1298ffce2c72516279f7a6a0f3f770242"
+      },
+      {
+        "path": "games/cascade-dispatch/game.yaml",
+        "beforeSha256": "c7a9461069608d91b6dfb1c8053a330d6e3986ea499d00c3644b0093079ccb10",
+        "afterSha256": "d9090cd9299450f1011171db40ab9b482f4bb99ce9a96ef88cc939a85dad73dd"
+      },
+      {
+        "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+        "beforeSha256": "23fb7d18cc5402f7e522121ef708ac60b235fd814f419b64c981c9cdeae8a01d",
+        "afterSha256": "60d5d9d15e54da1dc4bea39b6170b72daa5565f5ad3bfc94b800608dd856647d"
+      },
+      {
+        "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+        "beforeSha256": "e97bb21736c535019d90c585a60dd61fa814bd4dcf3cc55184acc849b0d8d7f1",
+        "afterSha256": "c2b672914b29ef644eb3f063e993367e94e07636e03c7c1eb7d9694c8026f2ed"
+      },
+      {
+        "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+        "beforeSha256": "ef4dd764a818a313c6f2b5683b5e3f120542cf9f94d025cbb8b6f7e1cf66213d",
+        "afterSha256": "bbf246892454d41a4fa8b7c3a31e05da4787e5832b9d37cd96343d1678fa4cca"
+      },
+      {
+        "path": "games/cascade-dispatch/lib/main.dart",
+        "beforeSha256": "94039a54ee2131c63ed8571eb1a188254ea92e4e6f532c6a350dd816762bf3fd",
+        "afterSha256": "49b13c99b8c5ec5902940897aef87a8c57df147d920f44beedb228bbfc4489a2"
+      },
+      {
+        "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+        "beforeSha256": "4f222cf909a7777df58fa5ab0e13526bb4a79313cff28f30e8c11ec9a950f9e2",
+        "afterSha256": "d3d01ffa44a0105cabdd03d59285b286cfa3ac29f04168320b675d686953b267"
+      },
+      {
+        "path": "games/cascade-dispatch/lib/ui/dispatch_theme.dart",
+        "beforeSha256": "e382e3c8bea5131d5dea13c7c364bdc8711b626eacfdd55fe6fe304a76407bce",
+        "afterSha256": "fa4d0a469c834a067b04c21b95fce30908f6ad3d6ac2db1ca444e7c134da1d27"
+      },
+      {
+        "path": "games/cascade-dispatch/publishing/play/data-safety-declaration.json",
+        "beforeSha256": "747239b96815f51bafa8b34096c5fb961737d181916448ece3e830df8a489c37",
+        "afterSha256": "3b10f28bcbbf1887ba85389eff1dda85dca4b0af707abba25dfccc1d8d769251"
+      },
+      {
+        "path": "games/cascade-dispatch/publishing/play/store.json",
+        "beforeSha256": "3c22fa3a1006a74bbf545da4f7750fb52c03013577754d8ff2e3e4efff817421",
+        "afterSha256": "80425a13b02977edb81b826b47ae283a07f1e9494f900bd032cd29fa68ed3b72"
+      },
+      {
+        "path": "games/cascade-dispatch/pubspec.yaml",
+        "beforeSha256": "7bfb3ff4e696ca2daba4be6e27931f642412234982bd908b3b2162d9d58211a8",
+        "afterSha256": "4f8ea602256466d5aa7534ca8883ce059eb1700b511affb94bf9de8f47e59099"
+      },
+      {
+        "path": "games/cascade-dispatch/store-assets/cascade.png",
+        "beforeSha256": "b359ba9af66bbcbf2eab52bb2b72cff6455ef840aecd42dea08fb297bc946877",
+        "afterSha256": "c07a696b51fcf37cfe6c22b289b22b60921b351c219aeed41be0ecd9fb4365cd"
+      },
+      {
+        "path": "games/cascade-dispatch/store-assets/holding.png",
+        "beforeSha256": "1427c94be0d3453e633d1a13ed3ef1ee357bb5341b3d0a7f3305f2fedd6ce5ba",
+        "afterSha256": "b76bfa1b733a8207eb036e54cbaecae65a65096d4bfd329f8c97005de2148ef6"
+      },
+      {
+        "path": "games/cascade-dispatch/store-assets/ready.png",
+        "beforeSha256": "b61e28b7d4a09e004ed4ad8841f4750625e8d78230bc975ebcf96105dfc45565",
+        "afterSha256": "168d7317abfec8be431fcd0f0237bb8ccfc1351a0a93e9868aa24cffdb529640"
+      },
+      {
+        "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+        "beforeSha256": "65867c43ccce0f179c50fe60d3ae3d5d8f755777c8930771addefd7cfaabfba6",
+        "afterSha256": "9811205ef00d3f4d3bbbf2c03bc4ac28c396d11e88b1fd59ae133cb6d18b956e"
+      },
+      {
+        "path": "games/cascade-dispatch/test/main_test.dart",
+        "beforeSha256": "2677f28dc74e3523af74bd8e9b3a606108a0641a86e833ee8153063076be9a26",
+        "afterSha256": "ac2b246d546f436c5d17e90b2955ff3ad2dd8cc0d0996b43bc55249043df6d82"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "scope_preserves_core_promise",
+      "result": "PASS",
+      "detail": "The deterministic luggage-routing puzzle, ticket ordering, jam/recovery and core session rules remain. Delta from delivered baseline implements the already-reviewed Toy Airport presentation and responsive concurrent journeys. Current game/framework/dependency files match independently reviewed efc1c7b except the version declaration."
+    },
+    {
+      "id": "targeted_regression",
+      "result": "PASS",
+      "detail": "Retained independent-review.md records 36 passing tests and clean analysis on the exact gameplay source. Independently checked all assessment evidence hashes; only pubspec version changed and its dependency body remains identical. Canonical candidate check will separately verify current factory/build inputs."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Inspected active transfer list, deduplicated completion, cancellation on undo/background and resumeEngine/pauseEngine handling. Existing rapid-callback, concurrent-journey and session restore coverage remains byte-identical to the retained passing review."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Inspected portrait viewport tests (360x640,360x800,390x844), 48-pixel targets, semantics, large-text/landscape recovery. Reviewed screen scroll condition and layout sizing; reuse prior exact-source runtime layout observation, with no fresh user play claim."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Production manifest and dependency declarations match reviewed source; pubspec changes version only. Existing local-only package and active contract remain. Recovered historical questionnaire is evidence only; no new SDK, permission, audience or monetization capability."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Inspected reduced-motion immediate completion, input availability and lifecycle cancellation; unchanged session/widget tests retain coverage for corrupt/unavailable storage, jam, undo, restart and constrained layout. Current player experience remains unknown under owner waiver."
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/design/tester-feedback-2026-09-10.md",
+      "sha256": "1a42ce4b34f5e1d64774ff294fc9278ca9ae1ece909108a5139da9e3956d2f6e"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+      "sha256": "d3d01ffa44a0105cabdd03d59285b286cfa3ac29f04168320b675d686953b267"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+      "sha256": "60d5d9d15e54da1dc4bea39b6170b72daa5565f5ad3bfc94b800608dd856647d"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+      "sha256": "bbf246892454d41a4fa8b7c3a31e05da4787e5832b9d37cd96343d1678fa4cca"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+      "sha256": "1d1f595da8c875bd609c44bafedb5d02cf2a45da791bfb9b1d9398de4af11172"
+    },
+    {
+      "path": "games/cascade-dispatch/test/main_test.dart",
+      "sha256": "ac2b246d546f436c5d17e90b2955ff3ad2dd8cc0d0996b43bc55249043df6d82"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+      "sha256": "9811205ef00d3f4d3bbbf2c03bc4ac28c396d11e88b1fd59ae133cb6d18b956e"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+      "sha256": "c5b0bee43eabbd95c63e673b59e6179992ccc7f4466b05b40216c9f59fc75f09"
+    },
+    {
+      "path": "games/cascade-dispatch/pubspec.yaml",
+      "sha256": "4f8ea602256466d5aa7534ca8883ce059eb1700b511affb94bf9de8f47e59099"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55c7f040f2423699/independent-review.md",
+      "sha256": "133c56ac3b543dcd5082e246bbf2fcda0c3b3169fdb05ede2d77bf909eca32de"
+    }
+  ]
+}

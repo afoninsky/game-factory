@@ -1,0 +1,195 @@
+{
+  "$schema": "../../../../../schemas/release-state.schema.json",
+  "automationContract": {
+    "active": true,
+    "allowedActions": [
+      "create_play_app_with_approved_identity",
+      "provision_and_back_up_upload_key",
+      "build_sign_and_qualify_candidate",
+      "update_play_listing",
+      "submit_evidence_derived_test_declarations",
+      "record_observed_console_readiness",
+      "upload_internal",
+      "verify_play_generated_apks",
+      "assign_configured_tester_group",
+      "start_closed_test",
+      "monitor_internal_and_closed_tracks"
+    ],
+    "allowedTracks": [
+      "internal",
+      "alpha"
+    ],
+    "authorizedThrough": "CLOSED_TEST_STARTED",
+    "capabilityPolicy": {
+      "allowedDirectDependencies": [
+        "flame",
+        "flutter"
+      ],
+      "androidProfileSha256": "25b6a79010d17e7fdc165a40feb39e0e55e270ec09edff5c5df08a8bf250bf64",
+      "releaseProfileSha256": "886d1bb0194928e918c6f00f4e1f7e1cc186f117d4ca1fd9d2cde0a40ca40fbe"
+    },
+    "capabilityProfile": "local_only_no_sdk",
+    "package": "com.polarthread.cascade_dispatch",
+    "productProfile": {
+      "appAccess": "all_features_without_special_access",
+      "appName": "Cascade Dispatch",
+      "audiencePolicy": "not_child_directed_unless_explicitly_approved",
+      "childDirectedContent": false,
+      "commercialModel": "free",
+      "containsAds": false,
+      "defaultLanguage": "en-US",
+      "locales": [
+        "en-US"
+      ],
+      "marketPolicy": "all_play_supported_where_legal_and_compliant",
+      "playCategoryId": "GAME_PUZZLE",
+      "playTagIds": [
+        "puzzle"
+      ],
+      "supportEmail": "play@afoninsky.xyz",
+      "targetAgeGroups": [
+        "18_plus"
+      ]
+    },
+    "prohibitedActions": [
+      "publish_production",
+      "enable_paid_service",
+      "change_free_or_paid_posture",
+      "change_package_identity",
+      "expand_audience_or_markets",
+      "add_sdk_data_or_permission_scope",
+      "invent_declaration_facts",
+      "recruit_or_impersonate_testers"
+    ],
+    "testerGroup": "polar-thread-qa@googlegroups.com"
+  },
+  "candidate": {
+    "artifactSha256": "b557c16fce83a223522ebcd7320e37e283941c92c5b8192afb0ebe7f8cc7696a",
+    "gitCommit": "e3fc4ee1d0fdaab06241b0fa7b4ec7ab6a471613",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "1422cd18d0a43cbf2c6ea5ae54c5634a10ab5fa7bce40b16b48298e850fe037c",
+    "runtimeEvidence": ".gf/evidence/cascade-dispatch/runtime-16k/b557c16fce83a223522ebcd7320e37e283941c92c5b8192afb0ebe7f8cc7696a/1422cd18d0a43cbf2c6ea5ae54c5634a10ab5fa7bce40b16b48298e850fe037c",
+    "runtimeReceiptSha256": "be1814c4a451d9e3254ceaeb989042d3f14efd34e028cab85eedc0c57e7f4cab",
+    "runtimeScenarioSha256": "63137374411506cfd63034eb4849353e9514cf124a2d92f8a41da5e54f56bd6e",
+    "sourceSha256": "0081ddce285089fd53873c254b691740fdb3cc1ac17ceab53e5a274dea6659b5"
+  },
+  "currentHumanDecision": null,
+  "evidence": {
+    "candidateReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.3/evidence/reviews/5d59230e1588de1b6a0a328c98c288159762551881dcc1fb4708dfb2c4cbf3ab.json",
+      "sha256": "5d59230e1588de1b6a0a328c98c288159762551881dcc1fb4708dfb2c4cbf3ab"
+    },
+    "closedTestUpdateReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.3/evidence/reviews/0a7550551e9f5e4955225b2b4592035fc3490dbb8c7bc90599935629bd99eb9f.json",
+      "sha256": "0a7550551e9f5e4955225b2b4592035fc3490dbb8c7bc90599935629bd99eb9f"
+    },
+    "designDecision": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
+      "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
+    },
+    "prototypeDisposition": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6.json",
+      "sha256": "81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6"
+    },
+    "prototypeReview": {
+      "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba.json",
+      "sha256": "c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba"
+    }
+  },
+  "external": {
+    "appStatus": "published",
+    "closedTestUpdate": {
+      "baseline": {
+        "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+        "gitCommit": "64cf0d445b472d898824a71105a7a7966aeb9cdd",
+        "gitTree": "c996a692345c9fe5995a5669d6a476e96f3de267",
+        "productEvidence": {
+          "designDecision": {
+            "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35.json",
+            "sha256": "e80f9cbff22025325dadefa9917402ddfaca2ecc17bb8eb7571233b2e4a7fe35"
+          },
+          "prototypeDisposition": {
+            "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/decisions/81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6.json",
+            "sha256": "81316f872aebf62c55ddaf7e582583b9130104823b2f60e705969698c1dae9b6"
+          },
+          "prototypeReview": {
+            "path": "games/cascade-dispatch/docs/releases/0.1.0/evidence/reviews/c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba.json",
+            "sha256": "c7078b16d3007724baa05f3120cde54070db9925c0ebc4d0724e020b2d191dba"
+          }
+        },
+        "sourceSha256": "fdb7f7ea3e3585a08cc4aa72f5b2c195a0a862d679b2b534536db5ebe152377a",
+        "stateFile": "games/cascade-dispatch/docs/releases/0.1.2/release-state.json",
+        "stateSha256": "13c4da34605a3636fe50b91e2da3efd9a86b0eb0b2c2f9bae3454498a1acb69d",
+        "versionCode": 3,
+        "versionName": "0.1.2"
+      },
+      "changeClass": "defect-presentation",
+      "deviceReviewWaiver": {
+        "authorizationText": "Approved. Run deployment to catalogue and include google play build",
+        "authorizedByRole": "product_owner",
+        "playerExperience": "unknown",
+        "sourceSha256": "fb0813cef2cce4c97a9d3e56c4f112e8e3b3d477eac22747cc9f37900bff347d"
+      },
+      "facets": [
+        "content-onboarding",
+        "controls",
+        "material-experience",
+        "presentation-assets",
+        "product-source"
+      ],
+      "reason": "Replace the delivered loose airport design with the owner-approved concept-matching revision",
+      "requestSourceSha256": "fb0813cef2cce4c97a9d3e56c4f112e8e3b3d477eac22747cc9f37900bff347d",
+      "schemaVersion": 1
+    },
+    "closedTrack": {
+      "name": "alpha",
+      "status": "pending",
+      "versionCode": 4
+    },
+    "internalTrack": {
+      "name": "internal",
+      "status": "pending",
+      "versionCode": 4
+    },
+    "playAppId": "4975885660875840656",
+    "playAppSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
+    "playAppSigningStatus": "active",
+    "playBootstrap": {
+      "appSigningCertificateSha256": "13:76:05:72:60:99:4E:41:6E:C2:01:E4:DB:7B:86:5D:BC:55:A0:15:1A:ED:1F:DC:0A:AB:11:E1:22:58:70:76",
+      "appSigningStatus": "active",
+      "appStatus": "draft",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/cascade-dispatch/1/evidence/play-bootstrap/captures/11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd.json",
+        "redacted": true,
+        "sha256": "11ede16098d2f6cb9f3e1153cf29b14cbcf47ebf547eeaba9b820547c8fce5fd"
+      },
+      "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+      "evidence": "games/cascade-dispatch/docs/releases/0.1.0/evidence/play-bootstrap/a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308.json",
+      "evidenceSha256": "a01927646b6ab388479df0fa1f3c0acaf595fde9d490da5604c0756ada88c308",
+      "observedAt": "2026-09-08T13:39:14Z",
+      "playAppId": "4975885660875840656",
+      "playDeveloperId": "8373220965977847401",
+      "reference": "Agent created the approved Draft Play app, then verified its exact identity and active quantum-ready Play App Signing in the authenticated local Console.",
+      "source": "agent_operated_console",
+      "status": "recorded"
+    },
+    "playDeveloperId": "8373220965977847401",
+    "supersededFrom": {
+      "reason": "closed-test feedback update: Replace the delivered loose airport design with the owner-approved concept-matching revision",
+      "sourceCommit": "64cf0d445b472d898824a71105a7a7966aeb9cdd",
+      "state": "CLOSED_TEST_STARTED",
+      "stateFile": "games/cascade-dispatch/docs/releases/0.1.2/release-state.json",
+      "versionCode": 3,
+      "versionName": "0.1.2"
+    }
+  },
+  "externalWait": null,
+  "game": "cascade-dispatch",
+  "humanAssist": [],
+  "schemaVersion": 2,
+  "state": "CANDIDATE_QUALIFIED",
+  "versionCode": 4,
+  "versionName": "0.1.3"
+}

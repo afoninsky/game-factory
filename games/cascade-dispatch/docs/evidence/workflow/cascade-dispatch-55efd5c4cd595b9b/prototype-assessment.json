@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 2,
+  "reviewedOn": "2026-09-11",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/cascade_terminal_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Reviewed clean HEAD 406bb4e and its current-source web artifact after the implementation was authored by another agent. I did not modify production code, tests, store media, workflow/release state, Git history, or the Android device. I reported one focus-clock defect, then independently inspected its fix and distinguishing test before issuing this assessment."
+  },
+  "result": "PASS",
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The protected deterministic rule system is unchanged, while the accepted Toy Terminal Diorama criteria are represented by responsive suitcase detail, a single presented clock for ticket/gate/bag focus, a warm full-screen airport, tactile travel/cascade feedback, delayed takeoff result, collapsed guidance, picture-led onboarding, and matching acquisition media. Current-source tests prove the in-flight focus clock after the initial review defect was corrected. Appeal, tactile satisfaction, comprehension, and replay desire remain unobserved player hypotheses pending owner review."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Atomic state remains independent of animation. Concurrent accepted moves keep distinct journeys and complete exactly once; cancellation, background/resume, undo, restart, clear accounting, serialized persistence, cold restoration, and legacy/corrupt-save recovery are covered by the passing deterministic and widget suite. Takeoff delays only result presentation and never changes rule truth."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Flutter semantics name each suitcase by destination, position, arrow direction, lane state, and presented next-flight identity; semantic activation exercises the real move. Letters and arrows prevent color-only communication. Tests cover text contrast, labeled/Android tap targets, at least 48 logical pixels, safe-area portrait layouts at 360x640, 360x800, and 390x844, doubled text, narrow and landscape recovery, and a 20-entry manifest. TalkBack and owner physical-device use are not claimed by this source review."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "Runtime captures show a finished, coherent toy-airport composition rather than placeholder cards: characterful A/B/C aircraft and hangars, one substantial perimeter conveyor, integrated holding pockets, runway markings, expressive cases, dense-board simplification, and game-owned welcome/help/settings/restart/result materials. The icon, feature graphic, and three store screenshots use the same palette, suitcase language, gates, and current runtime states."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The redesign adds no release-contract capability. Production dependencies remain Flutter and Flame; the Android manifest declares no permissions; save, audio, and supported haptic behavior remain behind the existing local platform adapter. There is no account, ad, analytics, billing, backend, or network scope in the reviewed game source."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Reduced motion immediately presents committed delivery and bypasses the takeoff delay without blocking input. Jam retains Undo and Restart, large-text/landscape use bounded scrolling, help/settings panels scroll within safe bounds, and unavailable or corrupt storage preserves playable local fallback. Audio/haptic calls are failure-contained and background state cancels visual travel while retaining deterministic progress."
+    }
+  ],
+  "claims": [
+    {
+      "id": "responsive-toy-terminal-focus-chain",
+      "dimension": "spec",
+      "promise": "Normal and dense boards preserve legible suitcase identity while the visible ticket, matching remaining luggage, and aircraft gate share one non-exclusive next-flight focus cue.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Dense boards select simplified, larger case geometry; ticket-facing gate and every remaining suitcase now consume the same displayedNextDestination clock without changing removability."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "The manifest uses displayed delivery progress and suitcase semantics use the shared presented next destination while separately reporting clear or blocked lanes."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "The distinguishing focus-clock test proves presented A then C identities during an atomic two-bag cascade even though committed session truth has already advanced."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/dense.png",
+          "method": "runtime-observation",
+          "detail": "Capture-only 1080x2400 Shift 5 state shows the deliberate 5x5 level of detail, readable A/B/C tags and arrows, and amber A focus without shrinking semantic targets."
+        }
+      ]
+    },
+    {
+      "id": "tactile-cascade-takeoff-result",
+      "dimension": "spec",
+      "promise": "Input produces directional, blocked, travel, holding, cascade, arrival, and takeoff feedback while rule truth stays deterministic and the result provides truthful completion data and immediate continuation.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Pointer depression, lane ray, blocked bump, conveyor travel, holding/boarding routes, cascade glints, gate arrival, and bounded staggered aircraft departure are presentation-only effects over session state."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "The result is withheld through takeoff, then reports delivered count and one derived achievement while the dock exposes Next shift; jam exposes bounded recovery copy."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/cascade.png",
+          "method": "runtime-observation",
+          "detail": "Capture-only current design state shows multiple dispatched bags resolved, the advanced ticket, focused next gate/bags, and the explicit two-suitcase cascade announcement."
+        },
+        {
+          "path": ".gf/runs/gf-20260911T164509Z-3924456-13566.log",
+          "method": "integration-test",
+          "detail": "Canonical current-source check reports clean formatting and analysis plus 39 passing tests, including takeoff-before-result, reduced motion, rapid journeys, focus-clock progression, jam recovery, and exact transfer accounting."
+        }
+      ]
+    },
+    {
+      "id": "visual-onboarding-and-quiet-guidance",
+      "dimension": "placeholders",
+      "promise": "First use teaches all three rules through compact diagrams and real guided moves; routine guidance collapses when quiet and game-owned airport panels preserve context.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/welcome.png",
+          "method": "runtime-observation",
+          "detail": "Capture-only welcome state shows three distinct picture-led rule diagrams, complete explanatory copy, and one prominent first-shift action over the dimmed live airport."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "The first three real moves remain guided; idle guidance collapses after 2.8 seconds and reopens on revisions; custom Flight School, Control Tower, and Ground Crew panels replace stock game-owned surfaces."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget tests complete the guided delivery/hold/cascade, assert guidance collapse and blocked-event return, and dismiss help/settings without puzzle mutation."
+        }
+      ]
+    },
+    {
+      "id": "atomic-rapid-input-and-cold-restore",
+      "dimension": "lifecycle",
+      "promise": "Rapid legal moves are accepted once, animation never owns gameplay truth, and background, undo, restart, persistence, and cold launch reconstruct a consistent game.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "The session commits plain-Dart transitions before presentation, serializes snapshot writes, blocks inactive/result actions, reconstructs action history on load, and deduplicates completed shifts."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "cold-launch",
+          "detail": "Tests reconstruct board, tray, undo history, settings, onboarding, completed counts, and legacy saves; corrupt/unavailable storage remains playable."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_transfer_test.dart",
+          "method": "unit-test",
+          "detail": "Every generated transition accounts for each removed or held bag exactly once and preserves manifest delivery order through cascades."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget coverage exercises concurrent callbacks, independent journeys, canceled/held touches, background/resume recovery, Undo, and exact displayed completion."
+        }
+      ]
+    },
+    {
+      "id": "phone-layout-semantics-and-scale",
+      "dimension": "accessibility",
+      "promise": "Supported phone portraits do not scroll at normal text; primary controls remain reachable at compact, doubled-text, and landscape constraints, with non-color semantics and real activation.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Canvas art is excluded from accessibility while aligned Flutter controls expose destination, grid position, arrow, next-flight identity, lane state, ticket, holding occupancy, tooltips, result announcements, and semantic tap."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+          "method": "source-inspection",
+          "detail": "Shared scene geometry keeps the 5x5 yard cells at least 48 logical pixels across supported portrait sizes and aligns semantic hit regions with rendered cases."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "accessibility-inspection",
+          "detail": "Tests assert contrast and Android/labeled tap guidelines, safe viewport bounds, no normal portrait scrolling, non-overlap, semantics activation, doubled text, landscape, and 20 manifest entries."
+        }
+      ]
+    },
+    {
+      "id": "local-only-capability-profile",
+      "dimension": "capabilities",
+      "promise": "The visual redesign introduces no permission, network, account, advertising, analytics, billing, backend, or new SDK capability.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Direct production dependencies remain only Flutter and Flame."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "The production manifest declares no Android permissions and retains only the launcher activity."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/platform/dispatch_platform.dart",
+          "method": "source-inspection",
+          "detail": "The platform boundary conditionally selects the native or browser adapter without exposing vendor types to gameplay."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/platform/dispatch_platform_native.dart",
+          "method": "source-inspection",
+          "detail": "The native Dart adapter confines persistence and optional feedback to one method channel and contains missing-plugin/platform feedback failures."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/kotlin/com/polarthread/cascade_dispatch/MainActivity.kt",
+          "method": "source-inspection",
+          "detail": "Android uses private SharedPreferences, bundled WAV assets, SoundPool/MediaPlayer, and view haptics; it declares no remote service or network path."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/platform/dispatch_platform_web.dart",
+          "method": "source-inspection",
+          "detail": "The browser adapter uses localStorage plus bundled page audio/vibration hooks only."
+        }
+      ]
+    },
+    {
+      "id": "recovery-reduced-motion-and-service-failure",
+      "dimension": "fallbacks",
+      "promise": "Jam, restart, lifecycle, storage, compact layout, large text, reduced motion, and unavailable feedback services preserve a playable and recoverable game.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Session tests cover jam recovery, inactive action rejection, queued durable writes, cold restore, completion deduplication, and corrupt/unavailable storage."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget tests cover reduced-motion immediate delivery, jam/Undo/Restart, narrow doubled text, landscape controls, first-use overlap, and result recovery actions."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Reduced motion suppresses transfer and takeoff delays, while cancelTravel reconciles displayed state to deterministic session truth on lifecycle changes."
+        }
+      ]
+    },
+    {
+      "id": "generated-replay-supply-preserved",
+      "dimension": "spec",
+      "promise": "The presentation revision preserves solvable deterministic shifts with consequential choices where idle or simple first/greedy/random policies do not dominate.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+          "method": "generator-trace",
+          "detail": "The retained 48-shift oracle reports solver 48/48, first 0/48, greedy 23/48, random 5/48, 142 reachable jam choices, and separately tests geometry/destination/order sensitivity."
+        },
+        {
+          "path": ".gf/runs/gf-20260911T164509Z-3924456-13566.log",
+          "method": "unit-test",
+          "detail": "The current canonical check contains the passing generator trace and atomic rule suite bound to the reviewed source."
+        }
+      ]
+    },
+    {
+      "id": "truthful-acquisition-media",
+      "dimension": "placeholders",
+      "promise": "The icon, feature graphic, and three phone screenshots present the same Toy Terminal Diorama identity and current runtime promise rather than the former parcel-desk UI.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/store-assets/icon.png",
+          "method": "runtime-observation",
+          "detail": "Visual inspection shows the runtime coral A suitcase and arrow on the navy/amber conveyor with the warm airport background."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/feature-graphic.png",
+          "method": "runtime-observation",
+          "detail": "Visual inspection shows the same A/B/C gates, planes, conveyor, coral/teal/violet luggage, amber focus treatment, and warm toy-terminal setting."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/ready.png",
+          "method": "runtime-observation",
+          "detail": "The committed phone media byte-matches the inspected same-source ready-state capture."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/holding.png",
+          "method": "runtime-observation",
+          "detail": "The committed phone media byte-matches the inspected holding-state capture."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/cascade.png",
+          "method": "runtime-observation",
+          "detail": "The committed phone media byte-matches the inspected cascade-state capture."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/assets.md",
+          "method": "source-inspection",
+          "detail": "Asset provenance distinguishes generated direction/acquisition art from unedited browser runtime screenshots and explicitly withholds Android review claims."
+        }
+      ]
+    },
+    {
+      "id": "current-source-web-proof",
+      "dimension": "fallbacks",
+      "promise": "The revised Flutter source builds into a healthy same-source web preview without a parallel implementation.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55efd5c4cd595b9b/product-source-363611059dedd287d5743681afcd07666d8e4dfa11f7801f8cf03425efb0bbe4.json",
+          "method": "source-inspection",
+          "detail": "The retained fingerprint binds the current product and web source hashes for this workflow goal."
+        },
+        {
+          "path": ".gf/artifacts/cascade-dispatch/cf0d2a834630a877873202098612d89e9332a813d22c6ee22a18d6e03e5b463a/web/web-release.tar.gz",
+          "method": "runtime-observation",
+          "detail": "The exact archive was reported verified, source-current, HTTP healthy, and Flutter-runtime healthy by the canonical preview status during this review; no separate HTML game exists."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {"path": "games/cascade-dispatch/docs/design/toy-terminal-redesign.md", "sha256": "d9d98e26171eb4cbe99b71c8a17dcfb7adfa9f43c3e2d55536b5eca25986b83e"},
+    {"path": "games/cascade-dispatch/docs/assets.md", "sha256": "fb9ee7dc0cd23efd4c8c536eee7e1defa01848348f6d05cd98a559ae6ea3ccc8"},
+    {"path": "games/cascade-dispatch/lib/game/dispatch_board.dart", "sha256": "85cd046790516eb7edc84620c9825b561f1f1205e35f0c41800d6ab9b67cc1dc"},
+    {"path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart", "sha256": "bbf246892454d41a4fa8b7c3a31e05da4787e5832b9d37cd96343d1678fa4cca"},
+    {"path": "games/cascade-dispatch/lib/game/dispatch_session.dart", "sha256": "1d1f595da8c875bd609c44bafedb5d02cf2a45da791bfb9b1d9398de4af11172"},
+    {"path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart", "sha256": "1a1df2b7afe6cf4bd0e58afbb5284d9a803ac90a117bf0c1055324a58701fdc5"},
+    {"path": "games/cascade-dispatch/lib/ui/dispatch_theme.dart", "sha256": "d6f3c634aca575c8d2f1cbffc8471a6059c154ac2b24c36620100f6e29dd6dcf"},
+    {"path": "games/cascade-dispatch/lib/platform/dispatch_platform.dart", "sha256": "e6cbb8d81b39243c8423955ece40f69e0acfa348cd308968a43daf0cceaa7d50"},
+    {"path": "games/cascade-dispatch/lib/platform/dispatch_platform_native.dart", "sha256": "29343e295051651f521487699bb299ab00083b5002a3ba525dac8d40eb3f2ed3"},
+    {"path": "games/cascade-dispatch/lib/platform/dispatch_platform_web.dart", "sha256": "d49b092959724c0e6544da29427cebad3064c78f1161f5dba3646b8d9e535521"},
+    {"path": "games/cascade-dispatch/pubspec.yaml", "sha256": "4f8ea602256466d5aa7534ca8883ce059eb1700b511affb94bf9de8f47e59099"},
+    {"path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml", "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"},
+    {"path": "games/cascade-dispatch/android/app/src/main/kotlin/com/polarthread/cascade_dispatch/MainActivity.kt", "sha256": "34ea9aaa0e4a401bd183e48358f50224577b6d27d32a017e6e2ed3707672b8aa"},
+    {"path": "games/cascade-dispatch/test/main_test.dart", "sha256": "682ed18c8618e74d1499d0726d005199df87dddf43ff2fee5b3d96b2c83b94f1"},
+    {"path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart", "sha256": "626393867573a9fa6da8673231b7d9d6bbc0508dbdf03b2167f85fc902ba1e65"},
+    {"path": "games/cascade-dispatch/test/game/dispatch_session_test.dart", "sha256": "c5b0bee43eabbd95c63e673b59e6179992ccc7f4466b05b40216c9f59fc75f09"},
+    {"path": "games/cascade-dispatch/test/game/dispatch_transfer_test.dart", "sha256": "d3dd820f8169eff7a8bd7ea361333d6cbe75af6b66feb2f26495cea88d04dce8"},
+    {"path": ".gf/runs/gf-20260911T164509Z-3924456-13566.log", "sha256": "b1d6236aee4ceb25c853143b968f547a1c2229c27c32e39d69c8d5d745830b52"},
+    {"path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/welcome.png", "sha256": "4d3ceb6d62f65d55e546c27f098fde4890ee730de15e1a9785cf669f88f212ff"},
+    {"path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/ready.png", "sha256": "4e768ffb5fedb1eb44999a65625aef9cd1548899e579781729c54a4894be9fe3"},
+    {"path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/holding.png", "sha256": "9743dca670cf53bab9286cbcc62313f25160fd1978319e1d9f4f1e10f218999d"},
+    {"path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/cascade.png", "sha256": "07d042ad2be7aeb485fd049e61d090944fed96a2bfabdbc9840b36378f887593"},
+    {"path": ".gf/evidence/cascade-dispatch/toy-terminal-redesign/screenshots/dense.png", "sha256": "6881dedb2cb7dfde5ad187104ed3ec1bfa1587d75e833637bcbea2cbb51c9743"},
+    {"path": "games/cascade-dispatch/store-assets/icon.png", "sha256": "eaaf63e8e1ab5384208ae1138cb29f2efe0d510b098f19219d667e9a66bb1b18"},
+    {"path": "games/cascade-dispatch/store-assets/feature-graphic.png", "sha256": "70bbcecca0af50c87863c91f5ccd684a0469cc6b76b1a454af842c571811f3a2"},
+    {"path": "games/cascade-dispatch/store-assets/ready.png", "sha256": "4e768ffb5fedb1eb44999a65625aef9cd1548899e579781729c54a4894be9fe3"},
+    {"path": "games/cascade-dispatch/store-assets/holding.png", "sha256": "9743dca670cf53bab9286cbcc62313f25160fd1978319e1d9f4f1e10f218999d"},
+    {"path": "games/cascade-dispatch/store-assets/cascade.png", "sha256": "07d042ad2be7aeb485fd049e61d090944fed96a2bfabdbc9840b36378f887593"},
+    {"path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55efd5c4cd595b9b/product-source-363611059dedd287d5743681afcd07666d8e4dfa11f7801f8cf03425efb0bbe4.json", "sha256": "6d05ed263ee14d84a8d5cf68464f7d4ad3f21a001fcc43ca130f32f6dec77ae8"},
+    {"path": ".gf/artifacts/cascade-dispatch/cf0d2a834630a877873202098612d89e9332a813d22c6ee22a18d6e03e5b463a/web/web-release.tar.gz", "sha256": "5a581ae92a849acd024f46b090b4887582f771e6a5e2c121ecf594cb7b862650"}
+  ]
+}

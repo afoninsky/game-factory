@@ -1,0 +1,612 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.1",
+  "versionCode": 2,
+  "reviewedOn": "2026-09-10",
+  "reviewer": {
+    "identity": "Codex independent candidate reviewer /root/cascade_prototype_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Independent read-only six-dimension review of clean product commit 924fbab5220857f55e79b6cbbebd7f97e3514d95 (tree a07040c6e2a9618c1197e72427f7c5e1e550d53f; review-source SHA-256 58f0d5a127371c56f08227f6de3da3d7abcbb0fae4f952d1ce03038402c5967c). Current HEAD e152833321774f06619fd881f02369d9ced7bf71 adds only tooling/test-fixture changes outside the game. I authored no tracked changes or external mutations. PASS does not claim human preference or an observed IARC result."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "source": {
+      "gitCommit": "e152833321774f06619fd881f02369d9ced7bf71",
+      "gitTree": "deb5b2e33293a5bf6671cabd277e90488b60085a",
+      "sourceSha256": "58f0d5a127371c56f08227f6de3da3d7abcbb0fae4f952d1ce03038402c5967c"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The current vault-backed brief, airport-redesign and conveyor-polish pointers validate as current. The implementation preserves directional clear-lane removal, ordered atomic cascade-before-jam, free recovery, deterministic solvable replay supply, three real onboarding moves, visibly separate direct/held journeys, manifest advancement, and complete result feedback. Targeted Kubernetes tests pass all 36 cases; the generator probe solves 48/48 while first/greedy/random policies solve 0/48, 23/48 and 5/48, with 142 reachable jam choices."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Versioned local saves replay legal action history and preserve shift, board, tray, Undo, completion accounting, onboarding and settings. Background state blocks dispatch, queues durable writes, pauses optional feedback and restores the same deterministic state. Bounded presentation transfers cannot replace one another; Undo, restart, next shift and reduced-motion paths clear or complete feedback without changing rule outcomes. Focused session and widget regressions pass. No fresh physical-device lifecycle observation is claimed."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Destination A/B/C is redundantly encoded as letter plus circle/triangle/square in the ticket, aircraft and suitcase tags, and semantic labels name both. Independent inspection of all three current store screenshots confirms the cues remain visibly distinct in ready, holding and cascade states. Explicit semantic controls share the real activation path. Tests cover at least 48 logical-pixel targets, 360x800 and 390x844 portrait fit, compact/landscape fallbacks, doubled text, complete 20-order tickets and reduced motion. No screen-reader-user certification is inferred."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The shipping surface is the finished airport-baggage game rather than scaffold or simulated UI. ready.png, holding.png and cascade.png are current 1080x2400 RGB captures and visibly show their named real game states with the corrected redundant destination marks; the 512x512 icon and 1024x500 feature graphic are finished store assets. assets.md truthfully identifies the screenshots as unedited 3x captures from the same Flutter source compiled to web and explicitly disclaims new physical-Android provenance. Original/generated asset provenance and the bundled font license remain recorded."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The approved permanent package is com.polarthread.cascade_dispatch at 0.1.1+2 under the active local_only_no_sdk contract; the Play app is truthfully documented as Draft and catalogue publication as non-mutating. Direct production dependencies are only Flutter and Flame, the release manifest requests no permissions, and the independent inventory reports no forbidden dependency/source matches. Store and Data Safety inputs consistently promise offline play with no ads, purchases, accounts, analytics, backend, collection or sharing. The 15-answer questionnaire is prepared for this version; an observed IARC result remains intentionally absent until Play supplies it."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Corrupt, incompatible, timed-out or unavailable local storage falls back to a playable session with an honest notice and serialized later writes. Bounded generation retains a verified introductory fallback. Missing optional native adapters, platform errors, local Web Audio asset/decode/autoplay failures and unsupported haptics degrade independently to silence without rejecting gameplay. Jam keeps free Undo/Restart, clear keeps Next shift, settings/help remain dismissible, cancelled/background touches do not dispatch, and reduced motion immediately presents committed state."
+    }
+  ],
+  "claims": [
+    {
+      "id": "atomic-rules-and-replay-supply",
+      "dimension": "spec",
+      "promise": "Each untimed shift must enforce clear directional lanes, ordered atomic cascade-before-jam, unique delivery accounting and deterministic solvable replay supply with consequential choices.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/design/brief.md",
+          "method": "source-inspection",
+          "detail": "Current repository pointer binds the accepted vault brief at content SHA-256 a2725bda0bee64ca858495b1cf36099abe2790b3280eb22576295041899a19a1."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+          "method": "source-inspection",
+          "detail": "Plain Dart owns ray blocking, ordered tray/cascade resolution, three-slot jam/clear states, immutable parcel identities, bounded seeded generation and solving."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+          "method": "unit-test",
+          "detail": "Tests distinguish full arrow rays, cascade-before-jam, terminal jam, duplicate-delivery rejection, inventory validation, generated solvability and choice sensitivity."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/catalogue-review/tests-924fbab-24096b38.log",
+          "method": "generator-trace",
+          "detail": "Exact-source run passes all 36 tests. Solver 48/48 versus first 0/48, greedy 23/48 and random 5/48; 142 reachable jam choices. Seed 25011 after prefix [0,2] has held [0,2], next B, safe move 3 and jam move 1."
+        }
+      ]
+    },
+    {
+      "id": "separate-visible-bag-journeys",
+      "dimension": "spec",
+      "promise": "Direct and previously held suitcases must take visibly separate non-crossing routes while retaining bag identity and advancing the manifest only on visible arrival.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/design/airport-redesign.md",
+          "method": "source-inspection",
+          "detail": "Current pointer binds the approved airport-baggage presentation contract."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/design/conveyor-polish.md",
+          "method": "source-inspection",
+          "detail": "Current pointer binds the approved connected-conveyor and route-polish criteria."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+          "method": "source-inspection",
+          "detail": "Shared layout defines independent lower direct-loading paths and upper holding-return paths into destination-specific aircraft gates."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_transfer.dart",
+          "method": "source-inspection",
+          "detail": "Each atomic move derives the exact delivered bag identities in manifest order from the before/after states."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+          "method": "unit-test",
+          "detail": "Phone/tall layouts keep holding close to the board and prove direct-loading envelopes do not cross holding-return envelopes."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_transfer_test.dart",
+          "method": "unit-test",
+          "detail": "All generated transitions account for each removed bag exactly once; the taught cascade visibly boards current and held identities in order."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/cascade.png",
+          "method": "runtime-observation",
+          "detail": "Inspected current 1080x2400 capture showing the real two-bag cascade on the airport conveyor/aircraft presentation."
+        }
+      ]
+    },
+    {
+      "id": "guided-entry-free-recovery-and-results",
+      "dimension": "spec",
+      "promise": "First use must teach delivery, holding and cascade through three skippable real moves; jam/clear results must retain free recovery and report delivered count, peak held and Undo count.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/README.md",
+          "method": "source-inspection",
+          "detail": "Current product contract describes the three real guided moves, free controls, unique completion counting and why peak-held/Undo metrics are meaningful."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "Welcome/guide, Help, Undo, Restart and Next shift are live widgets. The result overlay renders delivered, Peak held and singular/plural Undo metrics for both jam and clear."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget tests execute the three guided actions and separately assert jam text '0 delivered · Peak held 3 · No undos' plus a solved result with delivered total, peak and '1 undo'."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/catalogue-review/tests-924fbab-24096b38.log",
+          "method": "integration-test",
+          "detail": "Exact-source Kubernetes run passes the guided onboarding, mobile play/jam/recovery/clear/next and explicit result-feedback regressions."
+        }
+      ]
+    },
+    {
+      "id": "restorable-local-progress",
+      "dimension": "lifecycle",
+      "promise": "Legal progress, tray, Undo history, unique completions, onboarding and independent settings must survive local save restoration without farming results.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "Session restoration validates versioned data and replays action history; serialized snapshots include Undo/settings/completion fields and reject illegal or duplicate completion state."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Cold reconstruction covers board, tray, action/Undo history, legacy saves and preferences; clear/Undo/clear/restart/reload cannot farm completed shifts."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/catalogue-review/tests-924fbab-24096b38.log",
+          "method": "unit-test",
+          "detail": "Exact-source run passes every session restoration and completion-accounting regression. No new physical cold launch is inferred from these tests."
+        }
+      ]
+    },
+    {
+      "id": "background-and-feedback-safety",
+      "dimension": "lifecycle",
+      "promise": "Backgrounding, cancellation, Undo and reduced motion must not create extra moves or let presentation timing replace deterministic state.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Presentation consumes committed transfers, bounds flight/particle lifetimes, clears stale journeys on start/Undo and bypasses travel/particles under reduced motion."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "Lifecycle changes deactivate the session and clear pressed pointers; input and semantic activation call the same deterministic session path."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Cancelled/backgrounded touches leave action history unchanged; rapid callbacks cannot replace a journey, and Undo/background/reduced-motion paths recover."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Background state blocks actions, preserves exact state on resume and queues durable writes."
+        }
+      ]
+    },
+    {
+      "id": "redundant-destination-identification",
+      "dimension": "accessibility",
+      "promise": "Destination A/B/C must remain identifiable without colour through visible circle/triangle/square cues and equivalent semantic names across ticket, aircraft and suitcase tags.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+          "method": "accessibility-inspection",
+          "detail": "Destination metadata maps A to circle, B to triangle and C to square and exposes combined labels such as 'A circle'."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "accessibility-inspection",
+          "detail": "Custom painter draws circle/triangle/square geometry beside letters on both aircraft and suitcase tag surfaces."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Ticket entries render corresponding shape icons; delivery-order and suitcase semantics use the combined letter-and-shape accessible labels."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/ready.png",
+          "method": "runtime-observation",
+          "detail": "Inspected current ready-state capture: A circle, B triangle and C square are visibly repeated across manifest, aircraft and suitcase tags."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/holding.png",
+          "method": "runtime-observation",
+          "detail": "Inspected current holding-state capture: redundant destination marks remain visible with a bag in the holding bay."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/cascade.png",
+          "method": "runtime-observation",
+          "detail": "Inspected current cascade-state capture: redundant marks remain visible during the multi-bag journey."
+        }
+      ]
+    },
+    {
+      "id": "semantic-reachable-responsive-controls",
+      "dimension": "accessibility",
+      "promise": "Game controls must expose meaningful semantic activation and remain reachable with full order information on supported phone, compact, landscape and enlarged-text layouts.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Explicit child semantics describe suitcase destination, row/column, direction and availability; semantic onTap uses the real activation path. Adaptive layout scrolls only in constrained/large-text conditions."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Tests prove real semantic activation, at least 48px controls, portrait fit at 360x800/390x844, compact/landscape recovery, large-text results and all 20 order entries at doubled text."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/catalogue-review/analyze-924fbab-b5cb8262.log",
+          "method": "source-inspection",
+          "detail": "Exact-source Flutter analysis completes with no issues."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/catalogue-review/tests-924fbab-24096b38.log",
+          "method": "integration-test",
+          "detail": "Exact-source run passes all accessibility, target-size, responsive and reduced-motion widget regressions."
+        }
+      ]
+    },
+    {
+      "id": "current-finished-store-presentation",
+      "dimension": "placeholders",
+      "promise": "Play listing artwork and screenshots must be finished, correctly sized, current to the airport-baggage UI and depict real named gameplay states rather than mock or stale screens.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/publishing/play/store.json",
+          "method": "source-inspection",
+          "detail": "Listing selects the finished icon, feature graphic and ready/holding/cascade screenshots and describes the implemented local puzzle and free recovery."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/icon.png",
+          "method": "runtime-observation",
+          "detail": "Inspected finished 512x512 RGB app icon."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/feature-graphic.png",
+          "method": "runtime-observation",
+          "detail": "Inspected finished 1024x500 RGB feature graphic consistent with the luggage/airport identity."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/ready.png",
+          "method": "runtime-observation",
+          "detail": "Inspected real current 1080x2400 RGB ready-state gameplay capture."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/holding.png",
+          "method": "runtime-observation",
+          "detail": "Inspected real current 1080x2400 RGB holding-state gameplay capture."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/cascade.png",
+          "method": "runtime-observation",
+          "detail": "Inspected real current 1080x2400 RGB two-bag cascade gameplay capture."
+        }
+      ]
+    },
+    {
+      "id": "truthful-asset-provenance",
+      "dimension": "placeholders",
+      "promise": "Asset documentation must truthfully identify sources, mechanical transforms and screenshot capture provenance without claiming unperformed Android capture or player validation.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/assets.md",
+          "method": "source-inspection",
+          "detail": "Records generated icon/feature sources and transforms, source-drawn/local assets and licenses. It labels the three screenshots as unedited 360x800 logical web captures at 3x and explicitly makes no new physical-device provenance claim."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/ready.png",
+          "method": "runtime-observation",
+          "detail": "File and visual inspection distinguish a 1080x2400 airport-baggage ready capture matching the documented 3x dimensions."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/holding.png",
+          "method": "runtime-observation",
+          "detail": "File and visual inspection distinguish a 1080x2400 airport-baggage holding capture matching the documented state."
+        },
+        {
+          "path": "games/cascade-dispatch/store-assets/cascade.png",
+          "method": "runtime-observation",
+          "detail": "File and visual inspection distinguish a 1080x2400 airport-baggage cascade capture matching the documented state."
+        }
+      ]
+    },
+    {
+      "id": "authorized-local-only-identity",
+      "dimension": "capabilities",
+      "promise": "The candidate must keep the approved permanent package and free local-only capability profile without new SDK, network permission, account, backend, analytics, ads or purchases.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/game.yaml",
+          "method": "source-inspection",
+          "detail": "Declares permanent package com.polarthread.cascade_dispatch, local_only_no_sdk, active Play App Signing and isolated upload-credential references."
+        },
+        {
+          "path": "games/cascade-dispatch/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Version is 0.1.1+2 and direct production dependencies are Flutter and Flame only."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "Release manifest contains no uses-permission declaration and exports only the launcher activity required for app launch."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/platform/dispatch_platform_native.dart",
+          "method": "source-inspection",
+          "detail": "Native capability calls are bounded private storage/audio/haptic method-channel adapters with optional failure handling."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/platform/dispatch_platform_web.dart",
+          "method": "source-inspection",
+          "detail": "Web persistence uses localStorage and local audio glue; no service or account endpoint is introduced."
+        },
+        {
+          "path": "games/cascade-dispatch/web/dispatch_audio.js",
+          "method": "source-inspection",
+          "detail": "Browser feedback loads only relative bundled WAV assets and optional local vibration."
+        }
+      ]
+    },
+    {
+      "id": "truthful-play-declarations",
+      "dimension": "capabilities",
+      "promise": "Play copy, Data Safety and content-rating preparation must describe the exact 0.1.1+2 source and must not invent an unobserved external rating result.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/publishing/play/store.json",
+          "method": "source-inspection",
+          "detail": "Listing describes implemented offline play, generated solvable shifts, free recovery and no ads/accounts/purchases/analytics/network requirement; it points at the current questionnaire."
+        },
+        {
+          "path": "games/cascade-dispatch/publishing/play/data-safety-declaration.json",
+          "method": "source-inspection",
+          "detail": "0.1.1+2 local_only_no_sdk declaration records no required collection/sharing and no data-type response IDs."
+        },
+        {
+          "path": "games/cascade-dispatch/publishing/play/data-safety.csv",
+          "method": "source-inspection",
+          "detail": "Human-readable Data Safety responses are consistent with the machine declaration and local implementation."
+        },
+        {
+          "path": "games/cascade-dispatch/publishing/play/content-rating/questionnaires/66fed355b403d477bf00c9fcbd24b4f92564d8c04c1ac189c47cd407d130637e.json",
+          "method": "source-inspection",
+          "detail": "Content-addressed questionnaire binds version 0.1.1 code 2, active contract SHA-256 9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c and 15 evidence-based answers, including the current README hash. It records preparation only, not an observed IARC certificate/result."
+        }
+      ]
+    },
+    {
+      "id": "playable-storage-generation-and-media-fallbacks",
+      "dimension": "fallbacks",
+      "promise": "Storage, bounded generation and optional media/feedback failures must preserve a truthful, fully playable puzzle session.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "Three-second read timeout, validated restore, serialized writes and caught configuration/feedback failures preserve a live session and surface honest storage notices."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+          "method": "source-inspection",
+          "detail": "Bounded generator retains the verified introduction if stricter generated-board selection cannot produce a candidate."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/platform/dispatch_platform_native.dart",
+          "method": "source-inspection",
+          "detail": "MissingPluginException and PlatformException are absorbed for optional audio/haptic operations."
+        },
+        {
+          "path": "games/cascade-dispatch/web/dispatch_audio.js",
+          "method": "source-inspection",
+          "detail": "Each fetch/decode/context/vibration failure has an independent silent fallback and playback remains bounded."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/kotlin/com/polarthread/cascade_dispatch/MainActivity.kt",
+          "method": "source-inspection",
+          "detail": "Local native asset preparation, playback and feedback use guarded calls and nullable resources."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Corrupt saves and unavailable read/write storage retain a working removal; subsequent successful persistence clears the notice."
+        }
+      ]
+    },
+    {
+      "id": "immediate-player-recovery-paths",
+      "dimension": "fallbacks",
+      "promise": "Blocked, jammed, cleared, constrained-layout and reduced-motion states must retain understandable immediate recovery without delay, monetization or hidden destructive behavior.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "Blocked guidance remains non-terminal; jam exposes Undo/Restart, clear exposes Next shift plus Undo/Restart, active restart is cancellably confirmed, and compact/large-text layouts scroll rather than shrink controls."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+          "method": "source-inspection",
+          "detail": "Undo/restart/next commands remain available independent of animation or optional feedback and never charge, wait or alter capabilities."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Tests play through blocked input, jam, Undo, restart, clear and next shift; large-text/compact/landscape recovery controls remain reachable and reduced motion completes delivery without blocking input."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/catalogue-review/tests-924fbab-24096b38.log",
+          "method": "integration-test",
+          "detail": "Exact-source run passes every mobile recovery, constrained-layout, cancellation and reduced-motion regression."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": ".gf/evidence/cascade-dispatch/catalogue-review/analyze-924fbab-b5cb8262.log",
+      "sha256": "b5cb82625bf62b202e7295c82d7f401e77de30f8011c72c5bef5e72b234959a5"
+    },
+    {
+      "path": ".gf/evidence/cascade-dispatch/catalogue-review/tests-924fbab-24096b38.log",
+      "sha256": "24096b3846e5c4f6dc18c976e2a662117c1fae6358cc0992a35bd4898ab706c9"
+    },
+    {
+      "path": "games/cascade-dispatch/README.md",
+      "sha256": "6acd442722911828acb080a1e9309e4dddf1e35689ebabfa850a7c874c389868"
+    },
+    {
+      "path": "games/cascade-dispatch/game.yaml",
+      "sha256": "c7a9461069608d91b6dfb1c8053a330d6e3986ea499d00c3644b0093079ccb10"
+    },
+    {
+      "path": "games/cascade-dispatch/pubspec.yaml",
+      "sha256": "7bfb3ff4e696ca2daba4be6e27931f642412234982bd908b3b2162d9d58211a8"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/kotlin/com/polarthread/cascade_dispatch/MainActivity.kt",
+      "sha256": "34ea9aaa0e4a401bd183e48358f50224577b6d27d32a017e6e2ed3707672b8aa"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/assets.md",
+      "sha256": "892c5a00d593a6c35f4f6cfeb01dcbc1ae42e5a52c37b15e5461b695ee958bc9"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/design/brief.md",
+      "sha256": "1fda153d9f81495ddb345c0938d893ca0923c40f7e285f0587155ee63ffcb1ac"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/design/airport-redesign.md",
+      "sha256": "3f5a95e013574742f2f9ef8b38ee81a2f2700c2d58693ac7ec881f07de818341"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/design/conveyor-polish.md",
+      "sha256": "dabdcfa745507b82c2dd5132bd24511e114f830c090e65efc63a6e8c18796dbc"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+      "sha256": "23fb7d18cc5402f7e522121ef708ac60b235fd814f419b64c981c9cdeae8a01d"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_rules.dart",
+      "sha256": "e97bb21736c535019d90c585a60dd61fa814bd4dcf3cc55184acc849b0d8d7f1"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+      "sha256": "ef4dd764a818a313c6f2b5683b5e3f120542cf9f94d025cbb8b6f7e1cf66213d"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+      "sha256": "1d1f595da8c875bd609c44bafedb5d02cf2a45da791bfb9b1d9398de4af11172"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_transfer.dart",
+      "sha256": "b471f0511fa1203471a364415fa42f607bfd1e502257c2eb05d16b1523e619bd"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/platform/dispatch_platform_native.dart",
+      "sha256": "29343e295051651f521487699bb299ab00083b5002a3ba525dac8d40eb3f2ed3"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/platform/dispatch_platform_web.dart",
+      "sha256": "d49b092959724c0e6544da29427cebad3064c78f1161f5dba3646b8d9e535521"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+      "sha256": "4f222cf909a7777df58fa5ab0e13526bb4a79313cff28f30e8c11ec9a950f9e2"
+    },
+    {
+      "path": "games/cascade-dispatch/web/dispatch_audio.js",
+      "sha256": "19084d784d9af952bbaa27ba4e9e49d114216f02542774f83a8cd111cb569899"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+      "sha256": "626393867573a9fa6da8673231b7d9d6bbc0508dbdf03b2167f85fc902ba1e65"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+      "sha256": "65867c43ccce0f179c50fe60d3ae3d5d8f755777c8930771addefd7cfaabfba6"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+      "sha256": "c5b0bee43eabbd95c63e673b59e6179992ccc7f4466b05b40216c9f59fc75f09"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_transfer_test.dart",
+      "sha256": "d3dd820f8169eff7a8bd7ea361333d6cbe75af6b66feb2f26495cea88d04dce8"
+    },
+    {
+      "path": "games/cascade-dispatch/test/main_test.dart",
+      "sha256": "2677f28dc74e3523af74bd8e9b3a606108a0641a86e833ee8153063076be9a26"
+    },
+    {
+      "path": "games/cascade-dispatch/publishing/play/store.json",
+      "sha256": "3c22fa3a1006a74bbf545da4f7750fb52c03013577754d8ff2e3e4efff817421"
+    },
+    {
+      "path": "games/cascade-dispatch/publishing/play/data-safety-declaration.json",
+      "sha256": "747239b96815f51bafa8b34096c5fb961737d181916448ece3e830df8a489c37"
+    },
+    {
+      "path": "games/cascade-dispatch/publishing/play/data-safety.csv",
+      "sha256": "df333ed4cbc58d07c6a475fddcf518e8f64ee353093ef13063c008313e3f9d8e"
+    },
+    {
+      "path": "games/cascade-dispatch/publishing/play/content-rating/questionnaires/66fed355b403d477bf00c9fcbd24b4f92564d8c04c1ac189c47cd407d130637e.json",
+      "sha256": "66fed355b403d477bf00c9fcbd24b4f92564d8c04c1ac189c47cd407d130637e"
+    },
+    {
+      "path": "games/cascade-dispatch/store-assets/ready.png",
+      "sha256": "b61e28b7d4a09e004ed4ad8841f4750625e8d78230bc975ebcf96105dfc45565"
+    },
+    {
+      "path": "games/cascade-dispatch/store-assets/holding.png",
+      "sha256": "1427c94be0d3453e633d1a13ed3ef1ee357bb5341b3d0a7f3305f2fedd6ce5ba"
+    },
+    {
+      "path": "games/cascade-dispatch/store-assets/cascade.png",
+      "sha256": "b359ba9af66bbcbf2eab52bb2b72cff6455ef840aecd42dea08fb297bc946877"
+    },
+    {
+      "path": "games/cascade-dispatch/store-assets/icon.png",
+      "sha256": "0e59d2c9f6b3c0f7f00996ddf93e1dbcd0b2de63499bc39822cd79ba77bf64b0"
+    },
+    {
+      "path": "games/cascade-dispatch/store-assets/feature-graphic.png",
+      "sha256": "4126f14c23446c1d014743195b256526fc2921961047afaa852f3be92f7e928c"
+    }
+  ]
+}

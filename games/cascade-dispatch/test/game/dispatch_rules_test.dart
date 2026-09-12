@@ -97,6 +97,15 @@ void main() {
   });
 
   group('generated replay supply', () {
+    test('approved Shift 5 fixture keeps the reference density', () {
+      final puzzle = const DispatchGenerator().forShift(4);
+
+      expect(puzzle.size, 5);
+      expect(puzzle.parcels, hasLength(16));
+      expect(puzzle.orders, hasLength(16));
+      expect(puzzle.size * puzzle.size - puzzle.parcels.length, 9);
+    });
+
     test(
       'the first shift requires holding and supports the taught cascade',
       () {

@@ -35,6 +35,7 @@ labels = {int(i): f'Suitcase {dest.upper()}, row {int(row)+1}, column {int(col)+
           for i, row, col, direction, dest in parcels}
 actions = scenario['steps'][2:10]
 assert [step['value'] for step in actions] == [labels[i] for i in [0, 1, 4, 2, 7, 5, 3, 6]]
+assert steps['guided-cascade-a-c']['waitFor'] == 'Delivery order: B, B, C, A, B'
 assert len(parcels) == 8
 assert steps['clear-first-shift']['waitFor'] == f'{len(parcels)} suitcases made the flight.'
 assert "${session.puzzle.orders.length} suitcases made the flight." in ui

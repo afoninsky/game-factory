@@ -221,7 +221,7 @@ jq -e '.ok and .sourceSha256=="'"$source_sha"'"' \
 mkdir -p "$fixture/.git/games-factory/workflows"
 goal_file="$fixture/.git/games-factory/workflows/test-game.json"
 printf '{"activeGoal":{"target":"catalogue-published","status":"ACTIVE","evidence":[]}}\n' >"$goal_file"
-: >"$fixture/.gf/calls"
+  : >"$fixture/.gf/calls"
 completed="$(GF_TEST_WORKFLOW_DELAY=0.3 run_release)"
 jq -e '(.phaseTimings[] | select(.name=="workflow-completion") | .durationMs) >= 300 and
   (.elapsedMs >= ([.phaseTimings[].durationMs] | add))' <<<"$completed" >/dev/null

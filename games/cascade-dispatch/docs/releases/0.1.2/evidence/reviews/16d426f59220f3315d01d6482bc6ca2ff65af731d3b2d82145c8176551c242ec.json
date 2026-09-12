@@ -1,0 +1,213 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.2",
+  "versionCode": 3,
+  "reviewedOn": "2026-09-10",
+  "reviewer": {
+    "identity": "Codex independent candidate reviewer /root",
+    "role": "independent_agent_reviewer",
+    "independence": "Did not author Cascade gameplay. Compared current source and cited hashes with the previously independently reviewed efc1c7b revision, inspected affected implementation/tests, and retained historical test/runtime observations. Factory workflow changes are assessed separately; no new player observation is claimed."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "source": {
+      "gitCommit": "ae17d6c3ab99e76e0fddec16cc34d25fa55a00e2",
+      "gitTree": "a07c1ca2ea85ba87c1ff9eaf752b9077652a414f",
+      "sourceSha256": "d656c684bdaad08739c759064b563f3e5507ee47db14f8360c8b916327c02911"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The exact source satisfies the bounded tester-feedback criteria: normal portrait play does not scroll, rapid legal input remains available during concurrent bag journeys, and the board presents one symmetric perimeter conveyor connecting the holding tray and aircraft gates. Current cited product files match the prior reviewed revision; its test/runtime evidence is reused."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Concurrent journey identities complete exactly once; undo and background transitions recover safely; cold restore, pause/resume, corrupt storage, and unavailable storage remain covered by focused session and widget tests. Current cited product files match the prior reviewed revision; its test/runtime evidence is reused."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Normal portrait layouts keep primary controls within the viewport with no scrolling and at least 48 logical pixel targets. Large text and landscape retain reachable recovery controls, semantics, and non-overlap coverage. Current cited product files match the prior reviewed revision; its test/runtime evidence is reused."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The production board renders the accepted Toy Airport presentation with one finished conveyor, integrated holding positions, aircraft gates, and animated luggage journeys; no parallel or temporary tray route remains. Current cited product files match the prior reviewed revision; its test/runtime evidence is reused."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "The revision remains local-only. Direct production dependencies are Flutter and Flame, and the Android manifest introduces no permission, network, account, ads, analytics, billing, or backend capability. Current cited product files match the prior reviewed revision; its test/runtime evidence is reused."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Reduced motion preserves immediate non-blocking delivery, jam and restart remain available, compact and large-text layouts keep controls reachable, and deterministic storage/content fallbacks remain tested. Current cited product files match the prior reviewed revision; its test/runtime evidence is reused."
+    }
+  ],
+  "claims": [
+    {
+      "id": "portrait-play-fits-without-scroll",
+      "dimension": "spec",
+      "promise": "Normal-text portrait play fits the phone viewport without scrolling while keeping the complete board and controls usable.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "source-inspection",
+          "detail": "Scrolling is limited to large-text or landscape layouts and normal portrait uses the compact scene geometry."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "The portrait layout test covers 360x640, 360x800, and 390x844 with safe insets and asserts no scroll view, no overflow, in-bounds controls, and usable luggage targets."
+        }
+      ]
+    },
+    {
+      "id": "rapid-input-preserves-journeys",
+      "dimension": "lifecycle",
+      "promise": "Legal controls remain responsive while dispatched luggage animates and every concurrent journey completes exactly once.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "The board stores concurrent transfers independently and derives travelling state from the active transfer list."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Rapid-callback and rapid-legal-move tests distinguish ordered state changes, simultaneous journeys, exactly-once completion, and undo/background recovery."
+        }
+      ]
+    },
+    {
+      "id": "accessible-phone-controls",
+      "dimension": "accessibility",
+      "promise": "Primary actions remain visible, semantically named, and at least 48 logical pixels across supported phone, large-text, and landscape layouts.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "accessibility-inspection",
+          "detail": "Widget coverage asserts semantics, target dimensions, viewport bounds, non-overlap, and recovery controls across compact, doubled-text, and landscape configurations."
+        }
+      ]
+    },
+    {
+      "id": "single-symmetric-conveyor",
+      "dimension": "placeholders",
+      "promise": "The airport scene uses one symmetric dispatched-luggage conveyor leading from the holding tray to aircraft gates.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+          "method": "source-inspection",
+          "detail": "One centered belt owns symmetric holding pockets below and aircraft gates above; held and direct routes share its perimeter."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+          "method": "unit-test",
+          "detail": "Layout coverage exercises four sizes and every held-position/destination route combination."
+        }
+      ]
+    },
+    {
+      "id": "local-only-capability-profile",
+      "dimension": "capabilities",
+      "promise": "The presentation revision adds no permission, data, SDK, account, network, monetization, or backend scope.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Direct production dependencies remain Flutter and Flame."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "The production manifest declares no Android permissions."
+        }
+      ]
+    },
+    {
+      "id": "recovery-and-reduced-motion",
+      "dimension": "fallbacks",
+      "promise": "Jam, restart, lifecycle, storage, constrained-layout, and reduced-motion fallbacks remain playable and non-blocking.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+          "method": "unit-test",
+          "detail": "Session tests cover jam recovery, cold restore, background rejection, corrupt saves, unavailable storage, and completion deduplication."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget tests cover reduced-motion completion without input blocking plus compact, large-text, landscape, and guided-onboarding recovery."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/design/tester-feedback-2026-09-10.md",
+      "sha256": "1a42ce4b34f5e1d64774ff294fc9278ca9ae1ece909108a5139da9e3956d2f6e"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+      "sha256": "d3d01ffa44a0105cabdd03d59285b286cfa3ac29f04168320b675d686953b267"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+      "sha256": "60d5d9d15e54da1dc4bea39b6170b72daa5565f5ad3bfc94b800608dd856647d"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+      "sha256": "bbf246892454d41a4fa8b7c3a31e05da4787e5832b9d37cd96343d1678fa4cca"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_session.dart",
+      "sha256": "1d1f595da8c875bd609c44bafedb5d02cf2a45da791bfb9b1d9398de4af11172"
+    },
+    {
+      "path": "games/cascade-dispatch/test/main_test.dart",
+      "sha256": "ac2b246d546f436c5d17e90b2955ff3ad2dd8cc0d0996b43bc55249043df6d82"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+      "sha256": "9811205ef00d3f4d3bbbf2c03bc4ac28c396d11e88b1fd59ae133cb6d18b956e"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_session_test.dart",
+      "sha256": "c5b0bee43eabbd95c63e673b59e6179992ccc7f4466b05b40216c9f59fc75f09"
+    },
+    {
+      "path": "games/cascade-dispatch/pubspec.yaml",
+      "sha256": "4f8ea602256466d5aa7534ca8883ce059eb1700b511affb94bf9de8f47e59099"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-55c7f040f2423699/independent-review.md",
+      "sha256": "133c56ac3b543dcd5082e246bbf2fcda0c3b3169fdb05ede2d77bf909eca32de"
+    },
+    {
+      "path": ".gf/evidence/cascade-dispatch/catalogue-0.1.2/composite-verification.json",
+      "sha256": "035dd021997e5e781edf95be5eb16993ede72e3452612d60a1d9b6a4cae0fa7c"
+    }
+  ]
+}

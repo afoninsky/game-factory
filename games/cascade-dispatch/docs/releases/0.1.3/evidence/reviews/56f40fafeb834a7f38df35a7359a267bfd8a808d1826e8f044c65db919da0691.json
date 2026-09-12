@@ -1,0 +1,252 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "cascade-dispatch",
+  "versionName": "0.1.3",
+  "versionCode": 4,
+  "reviewedOn": "2026-09-11",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/cascade_terminal_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Separate reviewer compared the owner-approved reference against the clean rendered revision, required correction of the initial queue and composition defects, and issued PASS only after the final 390x844 comparison. The reviewer made no implementation edits."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "9eea9bef3937839781790e8b0a8527eb58c7447e12adb1ac331ac8c30ccbd90c",
+    "source": {
+      "gitCommit": "b98967bb39942b1d7c58a21a667cafe770cb18be",
+      "gitTree": "2f5dcadc9a9cdbad4fed1be97ac4a38f5672752a",
+      "sourceSha256": "8381eb94ef7b194a65e3dc9d10ac6a74a78096c7264c6bd24e5f8f05a0577098"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {
+      "id": "spec",
+      "result": "PASS",
+      "detail": "The final composition follows the approved portrait hierarchy and proportions while preserving the deterministic queue-clearing mechanic and direct suitcase controls."
+    },
+    {
+      "id": "lifecycle",
+      "result": "PASS",
+      "detail": "Presentation remains downstream of atomic plain-Dart state; undo, reset, shift progression, persistence, background recovery, and rapid-input behavior remain covered by the passing suite."
+    },
+    {
+      "id": "accessibility",
+      "result": "PASS",
+      "detail": "Letters and arrows retain non-color identification, aligned semantic activation, readable contrast, reachable touch targets, safe areas, large-text recovery, and responsive phone layouts."
+    },
+    {
+      "id": "placeholders",
+      "result": "PASS",
+      "detail": "The runtime is a cohesive toy-airport diorama with runway scenery, dimensional terminal gates, perimeter conveyor, luggage materials, instruction strip, and integrated bottom controls; no placeholder app-card treatment remains."
+    },
+    {
+      "id": "capabilities",
+      "result": "PASS",
+      "detail": "Package, permissions, Flutter/Flame dependency set, local-only no-SDK profile, free posture, audience, and data behavior are unchanged."
+    },
+    {
+      "id": "fallbacks",
+      "result": "PASS",
+      "detail": "Jam recovery, undo, reset, deterministic generator fallback, compact layout, reduced-motion behavior, and unavailable local feedback services retain playable fallbacks."
+    }
+  ],
+  "claims": [
+    {
+      "id": "approved-airport-composition",
+      "dimension": "spec",
+      "promise": "The playable screen matches the approved concept's portrait hierarchy: top airport scenery and queue, three terminal gates, a centered 5-by-5 conveyor yard, holding dock, instruction strip, and bottom controls.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-e5f329f3875d6ecb/visual-comparison-review.md",
+          "method": "runtime-observation",
+          "detail": "The independent reviewer recorded PASS for all twelve strict reference-comparison criteria after inspecting the final 390x844 render."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/owner-feedback-2026-09-11/revision-2/shift5-pass5-390x844.png",
+          "method": "runtime-observation",
+          "detail": "The final same-source browser capture shows the reviewed full-screen composition and unobscured queue/aircraft/terminal hierarchy."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+          "method": "source-inspection",
+          "detail": "Shared scene geometry computes the responsive portrait regions and aligns interactive grid semantics to the rendered board."
+        }
+      ]
+    },
+    {
+      "id": "deterministic-state-and-recovery",
+      "dimension": "lifecycle",
+      "promise": "Visual travel and feedback never own rule truth; rapid input, undo, reset, persistence, background recovery, and completion remain deterministic.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "The Flame board renders committed transitions and bounded effects without moving gameplay authority out of the session/rules layer."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "Widget coverage includes interaction, layout, reset, semantic activation, and transition behavior for the redesigned screen."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-e5f329f3875d6ecb/verification-53ca0b583380f7298094a7303746a62ddf1a816172f4bea90b712ad6cbe25230.json",
+          "method": "integration-test",
+          "detail": "The retained verification binds clean analysis, all 42 passing tests, and the independent visual PASS to the requested revision."
+        }
+      ]
+    },
+    {
+      "id": "accessible-touch-and-reading",
+      "dimension": "accessibility",
+      "promise": "Suitcases, destinations, directions, controls, queue progress, and holding state remain operable and understandable without color alone across supported phone constraints.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+          "method": "accessibility-inspection",
+          "detail": "Flutter semantics overlay the game surface with labeled suitcase activation and accessible game-owned controls."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+          "method": "source-inspection",
+          "detail": "The layout keeps grid cells and control regions within safe portrait bounds and provides bounded recovery for constrained dimensions."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "accessibility-inspection",
+          "detail": "Tests exercise semantic actions, safe-area bounds, contrast/tap guidelines, large text, and compact layouts."
+        }
+      ]
+    },
+    {
+      "id": "finished-toy-terminal-materials",
+      "dimension": "placeholders",
+      "promise": "The approved reference is represented as a finished toy-airport world rather than loose geometry or stock application panels.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+          "method": "source-inspection",
+          "detail": "Custom rendering supplies beveled luggage, conveyor belts, terminal gates, aircraft, runway markings, scenery, and integrated feedback."
+        },
+        {
+          "path": "games/cascade-dispatch/lib/ui/dispatch_theme.dart",
+          "method": "source-inspection",
+          "detail": "The warm cream, navy, amber, coral, teal, and violet visual system is shared by overlays and the game canvas."
+        },
+        {
+          "path": ".gf/evidence/cascade-dispatch/owner-feedback-2026-09-11/revision-2/shift5-pass5-390x844.png",
+          "method": "runtime-observation",
+          "detail": "The final capture visibly demonstrates dimensional materials and a cohesive full-screen airport composition."
+        }
+      ]
+    },
+    {
+      "id": "local-only-release-profile",
+      "dimension": "capabilities",
+      "promise": "The visual redesign adds no network, account, ads, analytics, billing, backend, personal-data, SDK, or Android permission capability.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/pubspec.yaml",
+          "method": "source-inspection",
+          "detail": "Production dependencies remain limited to Flutter and Flame under version 0.1.3+4."
+        },
+        {
+          "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+          "method": "source-inspection",
+          "detail": "The production manifest retains the launcher activity and declares no Android permissions."
+        },
+        {
+          "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-e5f329f3875d6ecb/verification-53ca0b583380f7298094a7303746a62ddf1a816172f4bea90b712ad6cbe25230.json",
+          "method": "source-inspection",
+          "detail": "The verification receipt records no capability or contract expansion for the revised source."
+        }
+      ]
+    },
+    {
+      "id": "bounded-fallback-paths",
+      "dimension": "fallbacks",
+      "promise": "Jam, blocked moves, compact screens, reset, undo, reduced motion, and deterministic generation preserve a playable recovery path.",
+      "result": "PASS",
+      "evidence": [
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+          "method": "generator-trace",
+          "detail": "Rule tests retain deterministic solvability and strategy separation across the generated shift set."
+        },
+        {
+          "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+          "method": "unit-test",
+          "detail": "Layout tests cover responsive scene bounds and reference-specific geometry."
+        },
+        {
+          "path": "games/cascade-dispatch/test/main_test.dart",
+          "method": "integration-test",
+          "detail": "The widget suite covers blocked feedback, reset/undo, compact layouts, and accessible recovery actions."
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "games/cascade-dispatch/docs/design/toy-terminal-redesign.md",
+      "sha256": "1afa94db9225370c43d1af51f2adf8beb55d2d79ffe4dbccef2d7b459b66142c"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-e5f329f3875d6ecb/visual-comparison-review.md",
+      "sha256": "0f95b00eba806b1eb07a73b6a268ee5f89fa69eec48785d01c0695579de263dc"
+    },
+    {
+      "path": "games/cascade-dispatch/docs/evidence/workflow/cascade-dispatch-e5f329f3875d6ecb/verification-53ca0b583380f7298094a7303746a62ddf1a816172f4bea90b712ad6cbe25230.json",
+      "sha256": "53ca0b583380f7298094a7303746a62ddf1a816172f4bea90b712ad6cbe25230"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_board.dart",
+      "sha256": "d2a4dccc45bdf9e99154cc27a37cb4385b8de35cbd0fef5fe74f7d9726617059"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/game/dispatch_scene_layout.dart",
+      "sha256": "ebced0729f157af18f32c0f20122aa1ae72f523c5c1995bcc508834f59a45ce8"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_screen.dart",
+      "sha256": "eaa3d6984980f5909ffe2dbf6f81cacfa5c3ff405b2fe4816bf36661b655d00e"
+    },
+    {
+      "path": "games/cascade-dispatch/lib/ui/dispatch_theme.dart",
+      "sha256": "d6f3c634aca575c8d2f1cbffc8471a6059c154ac2b24c36620100f6e29dd6dcf"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_rules_test.dart",
+      "sha256": "c1f693128ce76c357706185e805ea979039e0b7f6aff4576cea504adb892734e"
+    },
+    {
+      "path": "games/cascade-dispatch/test/game/dispatch_scene_layout_test.dart",
+      "sha256": "96a85fc1890eb78c5990fdaaa508eee2a2c0f361cd938f8d02c7f1bd76eb824d"
+    },
+    {
+      "path": "games/cascade-dispatch/test/main_test.dart",
+      "sha256": "21a6035088c356efa6b7f2c2688978b9cc7581f622c817a7074b3ee54e87cae8"
+    },
+    {
+      "path": "games/cascade-dispatch/pubspec.yaml",
+      "sha256": "ea583514b72863d6a6b5e9f2ba93cced82f9c794131f934e9e2b8861d9d20e84"
+    },
+    {
+      "path": "games/cascade-dispatch/android/app/src/main/AndroidManifest.xml",
+      "sha256": "bca285de782c8e6c0b5dcf6427a2081e62920bbb3a48cb66024905b6b6ac4540"
+    },
+    {
+      "path": ".gf/evidence/cascade-dispatch/owner-feedback-2026-09-11/revision-2/shift5-pass5-390x844.png",
+      "sha256": "3c8d948ea393e541f038947010b0cd523e54a4a98de4f156b296364ab87e07c5"
+    }
+  ]
+}

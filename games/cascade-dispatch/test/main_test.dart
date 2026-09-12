@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cascade_dispatch/main.dart';
 import 'package:cascade_dispatch/game/dispatch_session.dart';
 import 'package:cascade_dispatch/game/dispatch_rules.dart';
+import 'package:cascade_dispatch/game/dispatch_scene_layout.dart';
 
 import 'fake_platform.dart';
 
@@ -59,6 +60,36 @@ Future<void> finishJourney(WidgetTester tester) async {
 }
 
 void main() {
+  test('airport, boarding order and terminal gates keep separate layers', () {
+    for (final entry in [
+      (size: const Size(360, 640), largeText: false),
+      (size: const Size(390, 844), largeText: false),
+      (size: const Size(320, 1100), largeText: true),
+    ]) {
+      final layout = DispatchSceneLayout(
+        entry.size,
+        largeText: entry.largeText,
+      );
+      expect(
+        layout.heroPlaneBounds.bottom,
+        lessThan(layout.manifest.top),
+        reason: 'The apron aircraft must stay above the boarding order.',
+      );
+      for (var gate = 0; gate < 3; gate++) {
+        expect(
+          layout.manifest.bottom,
+          lessThan(layout.gateBounds(gate).top),
+          reason: 'Gate $gate must start below the boarding order.',
+        );
+        expect(
+          layout.gateBounds(gate).bottom,
+          lessThanOrEqualTo(layout.yard.top + 5),
+          reason: 'Gate $gate should meet, not cover, the luggage board.',
+        );
+      }
+    }
+  });
+
   testWidgets(
     'first launch teaches a delivery, hold and cascade using real moves',
     (tester) async {
@@ -141,9 +172,12 @@ void main() {
       expect(find.byType(SingleChildScrollView), findsNothing);
       final yard = tester.getRect(find.byKey(const Key('dispatch-yard')));
       final dock = tester.getRect(find.byKey(const Key('holding-dock')));
-      expect(yard.left, 36);
-      expect(yard.width, size.width - 72);
-      expect(dock.center.dy, yard.bottom + 10);
+      final compact = size.height - 54 < 740;
+      final side = compact ? 22.0 : 32.0;
+      final beltInset = compact ? 12.0 : 8.0;
+      expect(yard.left, side);
+      expect(yard.width, size.width - side * 2);
+      expect(dock.center.dy, yard.bottom + beltInset);
       expect(dock.bottom, lessThanOrEqualTo(size.height));
       expect(
         tester.getSize(find.byKey(const Key('parcel-0'))).width,
@@ -224,7 +258,10 @@ void main() {
         await tester.tap(find.byKey(Key('parcel-$id')));
         await finishJourney(tester);
       }
-      expect(find.text('Beautifully\ndispatched!'), findsOneWidget);
+      for (var frame = 0; frame < 15; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Ready for\ntakeoff!'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('next-shift')));
       await tester.tap(find.byKey(const Key('next-shift')));
       await tester.pump(const Duration(milliseconds: 100));
@@ -260,6 +297,109 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+  testWidgets('quiet guidance collapses and a board event restores it', (
+    tester,
+  ) async {
+    final s = await showGame(tester);
+    await tester.pump(const Duration(milliseconds: 2900));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('guidance-collapsed')), findsOneWidget);
+    expect(find.byKey(const Key('guidance-card')), findsNothing);
+
+    final blocked = s.puzzle.parcels.firstWhere(
+      (parcel) => !s.puzzle.canRemove(parcel.id, s.state.removed),
+    );
+    s.remove(blocked.id);
+    await tester.pump();
+
+    expect(find.byKey(const Key('guidance-card')), findsOneWidget);
+    expect(find.textContaining('blocked'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('cleared shift takes off before revealing the result', (
+    tester,
+  ) async {
+    final s = await showGame(tester);
+    final board =
+        (tester.widget(
+              find.byWidgetPredicate((widget) => widget is GameWidget),
+            ) as GameWidget).game
+            as DispatchBoardGame;
+    final solution = solve(s.puzzle)!;
+    for (final id in solution.take(solution.length - 1)) {
+      s.remove(id);
+      await finishJourney(tester);
+    }
+
+    s.remove(solution.last);
+    for (var frame = 0; frame < 40 && board.travelling; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(s.status, DispatchStatus.cleared);
+    expect(board.travelling, isFalse);
+    expect(board.celebrating, isTrue);
+    expect(find.byKey(const Key('dispatch-result')), findsNothing);
+
+    for (var frame = 0; frame < 13; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(board.celebrating, isFalse);
+    expect(find.byKey(const Key('dispatch-result')), findsOneWidget);
+    expect(find.text('FLIGHT CLEARED'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets('ticket, gate, luggage and semantics share the visual clock', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final s = await showGame(tester);
+    final board =
+        (tester.widget(
+              find.byWidgetPredicate((widget) => widget is GameWidget),
+            ) as GameWidget).game
+            as DispatchBoardGame;
+    for (final id in [0, 1]) {
+      s.remove(id);
+      await finishJourney(tester);
+    }
+
+    s.remove(4);
+    await tester.pump();
+    expect(s.state.delivered, 3);
+    expect(board.displayedDelivered, 1);
+    expect(board.displayedNextDestination, Destination.a);
+    final nextA = s.puzzle.parcels.firstWhere(
+      (parcel) =>
+          parcel.destination == Destination.a &&
+          s.state.removed & (1 << parcel.id) == 0,
+    );
+    expect(
+      tester
+          .getSemantics(find.byKey(Key('parcel-${nextA.id}')))
+          .getSemanticsData()
+          .value,
+      contains('Next flight'),
+    );
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(board.displayedDelivered, 2);
+    expect(board.displayedNextDestination, Destination.c);
+    final nextC = s.puzzle.parcels.firstWhere(
+      (parcel) =>
+          parcel.destination == Destination.c &&
+          s.state.removed & (1 << parcel.id) == 0,
+    );
+    expect(
+      tester
+          .getSemantics(find.byKey(Key('parcel-${nextC.id}')))
+          .getSemanticsData()
+          .value,
+      contains('Next flight'),
+    );
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets('compact and landscape layouts preserve accessible controls', (
     tester,
   ) async {
@@ -307,6 +447,9 @@ void main() {
       s.remove(id);
     }
     await finishJourney(tester);
+    for (var frame = 0; frame < 15; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await expectAccessibleTarget(tester, find.byKey(const Key('restart')));
     expect(tester.takeException(), isNull);
     await expectAccessibleTarget(tester, find.byKey(const Key('next-shift')));
