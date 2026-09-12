@@ -267,7 +267,7 @@ class _GardenScreenState extends State<GardenScreen>
                 child: Semantics(
                   container: true,
                   label:
-                      'Score ${state.score}. Step ${state.step} of $seasonSteps. ${state.stepsRemaining} growth steps remain.',
+                      'Harvest ${state.score} of $seasonTargetScore petals. Step ${state.step} of $seasonSteps. ${state.stepsRemaining} growth steps remain.',
                   child: ExcludeSemantics(
                     child: Row(
                       children: <Widget>[
@@ -299,7 +299,7 @@ class _GardenScreenState extends State<GardenScreen>
                         ),
                         _metric(
                           'HARVEST',
-                          '${state.score}',
+                          '${state.score}/$seasonTargetScore',
                           color: GardenTheme.danger,
                         ),
                         const SizedBox(width: 8),
@@ -480,7 +480,7 @@ class _GardenScreenState extends State<GardenScreen>
                               ],
                             ),
                             child: Text(
-                              'RELEASE TO GATHER • ${session.previewPoints(_pressed!)} PETALS',
+                              _previewLabel(_pressed!),
                               style: const TextStyle(
                                 color: GardenTheme.forestDark,
                                 fontWeight: FontWeight.w900,
@@ -497,6 +497,12 @@ class _GardenScreenState extends State<GardenScreen>
         );
       },
     );
+  }
+
+  String _previewLabel(GardenPosition position) {
+    final preview = session.previewHarvest(position);
+    final petals = preview.points == 1 ? 'PETAL' : 'PETALS';
+    return 'GATHER ${preview.points} $petals • ${preview.growthRoutesAfterStep} ROUTES NEXT';
   }
 
   Widget _cellActions() => Column(
@@ -685,13 +691,17 @@ class _GardenScreenState extends State<GardenScreen>
 
   Widget _guidance() {
     final outlook = session.outlook;
-    final danger = outlook.waitCausesBreach;
+    final danger = outlook.waitEndsRun;
     final canBurn = session.canBurn;
     final seconds = session.secondsUntilGrowth
         .clamp(0.0, 2.0)
         .toStringAsFixed(1);
-    final growthLabel = danger
+    final growthLabel = outlook.waitCausesBreach
         ? 'BORDER GROWS IN ${seconds}s'
+        : outlook.waitCausesChoke
+        ? 'ROOTS CHOKE IN ${seconds}s'
+        : outlook.waitCausesShortfall
+        ? 'HARVEST CLOSES IN ${seconds}s'
         : 'NEXT GROWTH IN ${seconds}s';
     final growthEvents = <String>[
       if (outlook.budsOpening > 0)
@@ -705,13 +715,18 @@ class _GardenScreenState extends State<GardenScreen>
       if (outlook.forecastWillPlant) '1 NEW',
       if (outlook.rootsSprouting > 0) '${outlook.rootsSprouting} ROOT',
     ];
-    final nextEvent = danger
+    final dangerEvent = outlook.waitCausesBreach
         ? 'BORDER GROWS'
+        : outlook.waitCausesChoke
+        ? 'NO GROWTH ROUTE'
+        : 'TARGET MISSED';
+    final nextEvent = danger
+        ? dangerEvent
         : growthEvents.isEmpty
         ? 'NO PLANT CHANGE'
         : growthEvents.join(' + ');
     final nextEventLabel = danger
-        ? 'BORDER GROWS'
+        ? dangerEvent
         : growthEventLabels.isEmpty
         ? 'NO PLANT CHANGE'
         : growthEventLabels.join(' · ');
@@ -728,32 +743,41 @@ class _GardenScreenState extends State<GardenScreen>
           ? 'RUN ENDS IN ${seconds}s'
           : 'NEXT CHOICE AFTER ${seconds}s';
       actionDetail = danger
-          ? 'The border grows next; no second gather is available.'
+          ? '$dangerEvent next; no second gather is available.'
           : '$nextEvent next. One gather is allowed between growth steps.';
       actionColor = danger ? GardenTheme.danger : GardenTheme.wood;
-    } else if (danger) {
-      actionTitle = 'GATHER NOW — TAP GLOWING FLOWER';
+    } else if (danger && outlook.rescuePosition != null) {
+      final kind = outlook.rescueKind?.name.toUpperCase() ?? 'GLOWING';
+      actionTitle = 'GATHER $kind NOW — TAP THE GLOW';
       actionValue = '${outlook.rescuePoints} PETALS + SAFE';
-      actionDetail =
-          'Waiting ${seconds}s grows into the border and ends this run.';
+      actionDetail = outlook.waitCausesBreach
+          ? 'Waiting ${seconds}s grows into the border and ends this run.'
+          : outlook.waitCausesChoke
+          ? 'Waiting ${seconds}s leaves no open growth route and ends this run.'
+          : 'Gather before ${seconds}s to reach the $seasonTargetScore-petal season target.';
+      actionColor = GardenTheme.danger;
+    } else if (danger) {
+      actionTitle = 'NO RESCUE REMAINS';
+      actionValue = 'RUN ENDS IN ${seconds}s';
+      actionDetail = 'The previous gather used this growth window or left no viable color bed.';
       actionColor = GardenTheme.danger;
     } else if (outlook.potentialGain > 0) {
       actionTitle = 'WAIT ${seconds}s FOR +${outlook.potentialGain}';
       actionValue = 'THEN GATHER UP TO ${outlook.waitPrunePoints} PETALS';
       actionDetail =
-          'After waiting: $nextEvent. Tap a mature flower after it opens; mature stems become ash.';
+          'After waiting: $nextEvent and ${outlook.growthRoutesAfterWait} growth routes remain. Matching colors gather together.';
       actionColor = GardenTheme.leaf;
     } else if (outlook.currentPrunePoints > 0) {
       actionTitle = 'GATHER NOW — WAIT ADDS NO VALUE';
       actionValue = 'UP TO ${outlook.currentPrunePoints} PETALS READY';
       actionDetail =
-          '$nextEvent in ${seconds}s, but the best harvest stays ${outlook.waitPrunePoints}.';
+          '$nextEvent in ${seconds}s, the best stays ${outlook.waitPrunePoints}, and ${outlook.growthRoutesAfterWait} routes remain.';
       actionColor = GardenTheme.wood;
     } else {
       actionTitle = 'WAIT ${seconds}s — NO HARVEST YET';
       actionValue = nextEvent;
       actionDetail =
-          'Gather becomes available after a bud opens into a mature flower.';
+          'Gather becomes available after a bud opens. ${outlook.growthRoutesAfterWait} routes remain after waiting.';
       actionColor = GardenTheme.leaf;
     }
     return Container(
@@ -821,7 +845,7 @@ class _GardenScreenState extends State<GardenScreen>
           Semantics(
             container: true,
             label:
-                'Best harvest now ${outlook.currentPrunePoints} petals. $nextEvent in $seconds seconds. ${danger ? 'Waiting ends the run.' : 'Best harvest after growth ${outlook.waitPrunePoints} petals.'}',
+                'Best harvest now ${outlook.currentPrunePoints} petals. $nextEvent in $seconds seconds. ${danger ? 'Waiting ends the run.' : 'Best harvest after growth ${outlook.waitPrunePoints} petals. ${outlook.growthRoutesAfterWait} growth routes remain.'}',
             child: ExcludeSemantics(
               child: Row(
                 key: const Key('growth-cause-story'),
@@ -979,9 +1003,13 @@ class _GardenScreenState extends State<GardenScreen>
 
   Widget _result() {
     final state = session.state;
-    final title = state.outcome == SeasonOutcome.breach
-        ? 'THE VINE BROKE OUT'
-        : 'SEASON COMPLETE';
+    final title = switch (state.outcome) {
+      SeasonOutcome.breach => 'THE VINE BROKE OUT',
+      SeasonOutcome.choked => 'THE ROOTS CHOKED',
+      SeasonOutcome.shortfall => 'HARVEST FELL SHORT',
+      SeasonOutcome.complete => 'SEASON COMPLETE',
+      SeasonOutcome.active => 'GARDEN PAUSED',
+    };
     return BlockSemantics(
       child: ColoredBox(
         color: GardenTheme.forestDark.withValues(alpha: .62),
@@ -1050,6 +1078,10 @@ class _GardenScreenState extends State<GardenScreen>
                             ),
                             const SizedBox(height: 18),
                             _resultRow('Best harvest', '${state.bestBurn}'),
+                            _resultRow(
+                              'Season target',
+                              '$seasonTargetScore petals',
+                            ),
                             _resultRow('Ash beds', '${state.ashCount}'),
                             _resultRow('Growth', '${state.step}/$seasonSteps'),
                             _resultRow('Seed', '${state.seed}'),
@@ -1278,20 +1310,20 @@ class _GardenScreenState extends State<GardenScreen>
                         _helpStep(
                           Icons.spa_rounded,
                           GardenTheme.flowerPink,
-                          'WAIT FOR A BIGGER HARVEST',
-                          'Connected mature flowers score count × count: 1, 4, 9, 16… The WAIT panel shows the next best value.',
+                          'MATCH COLORS, THEN GATHER',
+                          'Touching mature flowers of one color score count × count: 1, 4, 9, 16… Reach $seasonTargetScore petals before growth $seasonSteps.',
                         ),
                         _helpStep(
                           Icons.touch_app_rounded,
                           GardenTheme.wood,
-                          'TAP TO GATHER',
-                          'Tap a mature flower to gather its whole vine. Young buds clear safely; mature non-root stems leave ash.',
+                          'YOUR TAP CHOOSES THE BED',
+                          'Tap a mature flower to gather only its connected color. The bed clears to soil, but one cut non-root stem stays as ash.',
                         ),
                         _helpStep(
                           Icons.warning_amber_rounded,
                           GardenTheme.danger,
-                          'RED BORDER = LOSS',
-                          'If pollen points to a red edge bud, waiting loses. Tap the glowing source before the timer fills. Survive 30 blooms.',
+                          'THREE WAYS TO LOSE',
+                          'A red-border forecast, no open growth route, or missing the $seasonTargetScore-petal target at growth $seasonSteps ends the run. The warning highlights a rescuing color when one remains.',
                         ),
                       ],
                     ),

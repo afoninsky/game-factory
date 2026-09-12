@@ -78,14 +78,14 @@ void main() {
     await tester.pump();
 
     expect(find.byKey(const Key('burn-preview')), findsOneWidget);
-    expect(find.text('RELEASE TO GATHER • 4 PETALS'), findsOneWidget);
+    expect(find.text('GATHER 1 PETAL • 9 ROUTES NEXT'), findsOneWidget);
 
     await gesture.up();
     await tester.pump();
-    expect(session.state.score, 4);
+    expect(session.state.score, 1);
     expect(find.byKey(const Key('burn-preview')), findsNothing);
     expect(find.text('GATHER USED THIS GROWTH'), findsOneWidget);
-    expect(find.text('NO PLANT CHANGE'), findsOneWidget);
+    expect(find.text('3 OPEN'), findsOneWidget);
     expect(find.textContaining('NEXT CHOICE AFTER'), findsOneWidget);
     expect(
       platformCalls.any(
@@ -146,7 +146,7 @@ void main() {
 
     expect(find.text('IF YOU WAIT'), findsOneWidget);
     expect(find.text('RUN ENDS'), findsOneWidget);
-    expect(find.text('GATHER NOW — TAP GLOWING FLOWER'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^GATHER [A-Z]+ NOW')), findsOneWidget);
     expect(find.textContaining('BORDER GROWS IN'), findsOneWidget);
   });
 
@@ -169,12 +169,12 @@ void main() {
     expect(find.textContaining('PETALS READY'), findsOneWidget);
   });
 
-  testWidgets('gathered garden reports the exact quiet step and next choice', (
+  testWidgets('gathering one color leaves the other bed and next choice', (
     tester,
   ) async {
     final session = GardenSession(seed: 7);
     expect(session.burn(const GardenPosition(2, 2)), isTrue);
-    expect(session.outlook.budsOpening, 0);
+    expect(session.outlook.budsOpening, 3);
     expect(session.outlook.forecastWillPlant, isFalse);
     expect(session.outlook.rootsSprouting, 0);
 
@@ -187,22 +187,14 @@ void main() {
     await tester.pump();
 
     expect(find.text('GATHER USED THIS GROWTH'), findsOneWidget);
-    expect(find.text('NO PLANT CHANGE'), findsOneWidget);
+    expect(find.text('3 OPEN'), findsOneWidget);
 
     session.elapse(growthStepDuration);
     await tester.pump();
 
     expect(session.canBurn, isTrue);
-    expect(session.outlook.currentPrunePoints, 0);
-    expect(find.textContaining('WAIT 2.0s — NO HARVEST YET'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('growth-cause-story')),
-        matching: find.text('1 NEW'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.textContaining('GATHER NOW'), findsNothing);
+    expect(session.outlook.currentPrunePoints, 16);
+    expect(find.textContaining('PETALS READY'), findsOneWidget);
   });
 
   testWidgets('help is reachable, pauses the session, and has sized actions', (

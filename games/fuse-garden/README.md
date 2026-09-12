@@ -7,24 +7,28 @@ remains inactive until the exact prototype receives an owner GO disposition.
 ## Prototype loop
 
 - A deterministic 7×6 garden grows along one visible, four-way two-second
-  forecast. When no legal adjacent edge exists, the shown forecast rests until
-  root growth creates another route; growth never relocates invisibly.
+  forecast. Every active state has a legal shown route; exhausting all routes
+  immediately chokes the garden instead of leaving a dead clock.
 - A persistent decision sign connects time to consequence as `BEST NOW → NEXT
   GROWTH → BEST AFTER`, showing opening buds and the exact harvest change. Its
   one recommendation says when waiting adds value, when waiting adds none, or
   when gathering the glowing flower is required to prevent a border loss. The
   numeric countdown and swelling young plants carry timing; there is no
   separate progress slider competing with the garden.
-- Pressing a mature flower lifts and previews its whole connected vine and
-  quadratic score; releasing sends a pruning spark, a medium impact, and a
-  short platform click through the cluster. Young growth clears, mature
-  non-root growth leaves textured ash, and root beds can recover.
+- Flower color is mechanical: pressing a mature flower lifts and previews only
+  its four-connected same-color bed, its quadratic score, and the routes left
+  after the next growth. Releasing sends a pruning spark, a medium impact, and
+  a short platform click through that bed. The gathered bed returns to soil
+  except for one mature non-root cut stem, which leaves textured ash.
 - Burning the mature forecast source cancels exactly that growth. The first
   five forecasts remain inside the breach ring so onboarding completes before
   failure pressure begins. Root beds recover on their fixed three-step
   schedule. At most one prune is accepted between automatic growth steps, and
   the decision sign shows when that prune has been spent.
-- Reaching the outer ring ends the season; surviving 30 steps completes it.
+- Reaching the outer ring or exhausting all growth routes ends the season.
+  Growth 18 completes only after 100 petals have been gathered; otherwise the
+  harvest falls short. The HUD and contextual warning expose all three failure
+  conditions before they resolve.
   Results retain total score, best burn, ash, steps, seed, and the persisted
   local best.
 - Touch, pointer, keyboard activation, drag-away cancellation, reduced motion,

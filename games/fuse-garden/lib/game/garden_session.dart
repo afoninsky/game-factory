@@ -45,6 +45,9 @@ final class GardenSession extends ChangeNotifier {
   int previewPoints(GardenPosition position) =>
       rules.previewPoints(state, position);
 
+  GardenHarvestPreview previewHarvest(GardenPosition position) =>
+      rules.previewHarvest(state, position);
+
   bool burn(GardenPosition position) {
     if (!canBurn) return false;
     final next = rules.burn(state, position);

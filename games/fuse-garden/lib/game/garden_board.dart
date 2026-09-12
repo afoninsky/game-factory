@@ -217,7 +217,11 @@ final class GardenBoardGame extends FlameGame {
           if (column + 1 < gardenColumns) GardenPosition(row, column + 1),
           if (row + 1 < gardenRows) GardenPosition(row + 1, column),
         ]) {
-          if (!live(neighbour)) continue;
+          if (!live(neighbour) ||
+              session.state.flowerKindAt(neighbour) !=
+                  session.state.flowerKindAt(position)) {
+            continue;
+          }
           final start = _cellCenter(position, cellWidth, cellHeight);
           final end = _cellCenter(neighbour, cellWidth, cellHeight);
           final selected =
@@ -358,9 +362,12 @@ final class GardenBoardGame extends FlameGame {
     final isRoot = rootBeds.contains(position);
     final isPreview = preview.contains(position);
     final isFocused = focused == position;
+    final isRescue =
+        session.outlook.waitEndsRun &&
+        session.outlook.rescuePosition == position;
 
-    if (isPreview || isFocused) {
-      _drawGroundHalo(canvas, rect, isFocused, paint);
+    if (isPreview || isFocused || isRescue) {
+      _drawGroundHalo(canvas, rect, isFocused || isRescue, paint);
     }
     if (isRoot) _drawRootPlanter(canvas, rect, position, paint);
     // Living plants are transparent raster objects in GardenScreen. Keeping

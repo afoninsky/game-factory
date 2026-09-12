@@ -24,11 +24,11 @@ void main() {
       );
 
       final burned = rules.burn(start, const GardenPosition(2, 2));
-      expect(burned.score, 4);
-      expect(burned.bestBurn, 4);
-      expect(burned.lastBurn?.matureCount, 2);
+      expect(burned.score, 1);
+      expect(burned.bestBurn, 1);
+      expect(burned.lastBurn?.matureCount, 1);
       expect(burned.stageAt(const GardenPosition(2, 2)), CellStage.empty);
-      expect(burned.stageAt(const GardenPosition(4, 3)), CellStage.empty);
+      expect(burned.stageAt(const GardenPosition(4, 3)), CellStage.mature);
       expect(burned.stageAt(const GardenPosition(2, 1)), CellStage.empty);
     });
 
@@ -178,7 +178,7 @@ void main() {
       expect(advanced.stageAt(const GardenPosition(4, 3)), CellStage.young);
     });
 
-    test('no legal adjacent edge produces no forecast or relocation', () {
+    test('no legal adjacent edge ends the run as choked', () {
       final rules = GardenRules(XorShiftRandom(5));
       final source = const GardenPosition(3, 2);
       final state = fixture(<GardenPosition, CellStage>{
@@ -191,6 +191,7 @@ void main() {
 
       final advanced = rules.advance(state);
 
+      expect(advanced.outcome, SeasonOutcome.choked);
       expect(advanced.forecast, isNull);
       expect(
         advanced.cells.where((stage) => stage == CellStage.young),
@@ -198,11 +199,12 @@ void main() {
       );
     });
 
-    test('step thirty completes a surviving season', () {
+    test('the final growth completes only after reaching the target', () {
       final rules = GardenRules(XorShiftRandom(6));
       final state = fixture(
         <GardenPosition, CellStage>{GardenPosition(2, 2): CellStage.mature},
-        step: 29,
+        step: seasonSteps - 1,
+        score: seasonTargetScore,
         forecast: const GrowthForecast(
           source: GardenPosition(2, 2),
           target: GardenPosition(2, 3),
@@ -210,6 +212,17 @@ void main() {
       );
 
       expect(rules.advance(state).outcome, SeasonOutcome.complete);
+
+      final short = fixture(
+        <GardenPosition, CellStage>{GardenPosition(2, 2): CellStage.mature},
+        step: seasonSteps - 1,
+        score: seasonTargetScore - 1,
+        forecast: const GrowthForecast(
+          source: GardenPosition(2, 2),
+          target: GardenPosition(2, 3),
+        ),
+      );
+      expect(rules.advance(short).outcome, SeasonOutcome.shortfall);
     });
 
     test('same seed and policy produce the same season', () {
@@ -245,6 +258,12 @@ void main() {
         <GardenPosition, CellStage>{
           GardenPosition(1, 2): CellStage.mature,
           GardenPosition(2, 2): CellStage.mature,
+          GardenPosition(4, 3): CellStage.mature,
+        },
+        flowerKinds: <GardenPosition, FlowerKind>{
+          GardenPosition(1, 2): FlowerKind.coral,
+          GardenPosition(2, 2): FlowerKind.coral,
+          GardenPosition(4, 3): FlowerKind.blue,
         },
         forecast: const GrowthForecast(
           source: GardenPosition(1, 2),
@@ -300,6 +319,12 @@ void main() {
         <GardenPosition, CellStage>{
           GardenPosition(1, 2): CellStage.mature,
           GardenPosition(2, 2): CellStage.mature,
+          GardenPosition(4, 3): CellStage.mature,
+        },
+        flowerKinds: <GardenPosition, FlowerKind>{
+          GardenPosition(1, 2): FlowerKind.coral,
+          GardenPosition(2, 2): FlowerKind.coral,
+          GardenPosition(4, 3): FlowerKind.blue,
         },
         forecast: const GrowthForecast(
           source: GardenPosition(1, 2),
@@ -312,6 +337,87 @@ void main() {
       expect(outlook.waitCausesBreach, isTrue);
       expect(outlook.currentPrunePoints, 4);
       expect(outlook.rescuePoints, 4);
+      expect(outlook.rescuePosition, const GardenPosition(1, 2));
+    });
+
+    test('only touching flowers of the same color gather together', () {
+      final rules = GardenRules(XorShiftRandom(12));
+      final coral = const GardenPosition(3, 2);
+      final coralNeighbour = const GardenPosition(3, 3);
+      final blueNeighbour = const GardenPosition(2, 2);
+      final state = fixture(
+        <GardenPosition, CellStage>{
+          coral: CellStage.mature,
+          coralNeighbour: CellStage.mature,
+          blueNeighbour: CellStage.mature,
+        },
+        flowerKinds: <GardenPosition, FlowerKind>{
+          coral: FlowerKind.coral,
+          coralNeighbour: FlowerKind.coral,
+          blueNeighbour: FlowerKind.blue,
+        },
+      );
+
+      expect(rules.connectedLiveCells(state, coral), <GardenPosition>{
+        coral,
+        coralNeighbour,
+      });
+      final gathered = rules.burn(state, coral);
+      expect(gathered.score, 4);
+      expect(gathered.stageAt(coral), CellStage.ash);
+      expect(gathered.stageAt(coralNeighbour), CellStage.empty);
+      expect(gathered.stageAt(blueNeighbour), CellStage.mature);
+      expect(gathered.ashCount, 1);
+    });
+
+    test(
+      'gathering the wrong color spends the action and cannot stop breach',
+      () {
+        final rules = GardenRules(XorShiftRandom(13));
+        final dangerSource = const GardenPosition(1, 2);
+        final wrongColor = const GardenPosition(4, 3);
+        final state = fixture(
+          <GardenPosition, CellStage>{
+            dangerSource: CellStage.mature,
+            wrongColor: CellStage.mature,
+          },
+          flowerKinds: <GardenPosition, FlowerKind>{
+            dangerSource: FlowerKind.coral,
+            wrongColor: FlowerKind.blue,
+          },
+          forecast: const GrowthForecast(
+            source: GardenPosition(1, 2),
+            target: GardenPosition(0, 2),
+          ),
+        );
+
+        final wrongGather = rules.burn(state, wrongColor);
+        expect(wrongGather.burnUsedThisStep, isTrue);
+        expect(rules.advance(wrongGather).outcome, SeasonOutcome.breach);
+      },
+    );
+
+    test('outlook announces a choke instead of allowing a stalled step', () {
+      final rules = GardenRules(XorShiftRandom(14));
+      final source = const GardenPosition(3, 2);
+      final state = fixture(
+        <GardenPosition, CellStage>{
+          source: CellStage.mature,
+          GardenPosition(2, 2): CellStage.ash,
+          GardenPosition(3, 3): CellStage.ash,
+          GardenPosition(4, 2): CellStage.ash,
+        },
+        forecast: const GrowthForecast(
+          source: GardenPosition(3, 2),
+          target: GardenPosition(3, 1),
+        ),
+      );
+
+      final outlook = rules.outlook(state);
+      expect(outlook.waitCausesChoke, isTrue);
+      expect(outlook.waitEndsRun, isTrue);
+      expect(outlook.growthRoutesAfterWait, 0);
+      expect(rules.advance(state).outcome, SeasonOutcome.choked);
     });
 
     test('reading the outlook does not consume forecast randomness', () {
@@ -340,6 +446,7 @@ GardenState fixture(
   Map<GardenPosition, CellStage> occupied, {
   Map<GardenPosition, FlowerKind> flowerKinds = const {},
   int step = 0,
+  int score = 0,
   GrowthForecast? forecast,
 }) {
   final cells = List<CellStage>.filled(
@@ -358,6 +465,7 @@ GardenState fixture(
     flowerKinds: kinds,
     seed: 1,
     step: step,
+    score: score,
     forecast: forecast,
   );
 }

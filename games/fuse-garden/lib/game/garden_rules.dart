@@ -2,7 +2,8 @@ import 'dart:collection';
 
 const int gardenRows = 7;
 const int gardenColumns = 6;
-const int seasonSteps = 30;
+const int seasonSteps = 18;
+const int seasonTargetScore = 100;
 const int breachForecastGraceSteps = 5;
 const Duration growthStepDuration = Duration(seconds: 2);
 
@@ -10,7 +11,7 @@ enum CellStage { empty, young, mature, ash }
 
 enum FlowerKind { pink, coral, purple, blue, yellow }
 
-enum SeasonOutcome { active, breach, complete }
+enum SeasonOutcome { active, breach, choked, shortfall, complete }
 
 final class GardenPosition {
   const GardenPosition(this.row, this.column);
@@ -75,6 +76,24 @@ final class BurnResult {
   final int points;
 }
 
+final class GardenHarvestPreview {
+  const GardenHarvestPreview({
+    required this.points,
+    required this.matureCount,
+    required this.youngCleared,
+    required this.ashCreated,
+    required this.growthRoutesAfterStep,
+    required this.outcomeAfterStep,
+  });
+
+  final int points;
+  final int matureCount;
+  final int youngCleared;
+  final int ashCreated;
+  final int growthRoutesAfterStep;
+  final SeasonOutcome outcomeAfterStep;
+}
+
 /// The facts a player needs to choose between waiting and pruning.
 ///
 /// This is derived without consuming randomness, so presenting the next
@@ -87,7 +106,13 @@ final class GardenOutlook {
     required this.forecastWillPlant,
     required this.rootsSprouting,
     required this.waitCausesBreach,
+    required this.waitCausesChoke,
+    required this.waitCausesShortfall,
     required this.rescuePoints,
+    required this.rescuePosition,
+    required this.rescueKind,
+    required this.growthRoutesNow,
+    required this.growthRoutesAfterWait,
   });
 
   final int currentPrunePoints;
@@ -96,9 +121,45 @@ final class GardenOutlook {
   final bool forecastWillPlant;
   final int rootsSprouting;
   final bool waitCausesBreach;
+  final bool waitCausesChoke;
+  final bool waitCausesShortfall;
   final int rescuePoints;
+  final GardenPosition? rescuePosition;
+  final FlowerKind? rescueKind;
+  final int growthRoutesNow;
+  final int growthRoutesAfterWait;
 
   int get potentialGain => waitPrunePoints - currentPrunePoints;
+  bool get waitEndsRun =>
+      waitCausesBreach || waitCausesChoke || waitCausesShortfall;
+}
+
+final class _StepProjection {
+  const _StepProjection({
+    required this.cells,
+    required this.flowerKinds,
+    required this.step,
+    required this.outcome,
+    required this.budsOpening,
+    required this.forecastWillPlant,
+    required this.rootsSprouting,
+  });
+
+  final List<CellStage> cells;
+  final List<FlowerKind?> flowerKinds;
+  final int step;
+  final SeasonOutcome outcome;
+  final int budsOpening;
+  final bool forecastWillPlant;
+  final int rootsSprouting;
+}
+
+final class _RescueOption {
+  const _RescueOption(this.position, this.kind, this.points);
+
+  final GardenPosition position;
+  final FlowerKind kind;
+  final int points;
 }
 
 final class GardenState {
@@ -194,12 +255,23 @@ final class GardenRules {
     for (final position in const <GardenPosition>[
       GardenPosition(2, 1),
       GardenPosition(2, 3),
+    ]) {
+      cells[position.index] = CellStage.young;
+      flowerKinds[position.index] = _initialFlowerKind(
+        seed,
+        const GardenPosition(2, 2),
+      );
+    }
+    for (final position in const <GardenPosition>[
       GardenPosition(3, 3),
       GardenPosition(4, 2),
       GardenPosition(4, 4),
     ]) {
       cells[position.index] = CellStage.young;
-      flowerKinds[position.index] = _initialFlowerKind(seed, position);
+      flowerKinds[position.index] = _initialFlowerKind(
+        seed,
+        const GardenPosition(4, 3),
+      );
     }
     final state = GardenState(
       cells: cells,
@@ -214,12 +286,16 @@ final class GardenRules {
     GardenPosition origin,
   ) {
     if (!_isLive(state.stageAt(origin))) return const <GardenPosition>{};
+    final kind = state.flowerKindAt(origin);
+    if (kind == null) return const <GardenPosition>{};
     final found = <GardenPosition>{origin};
     final pending = Queue<GardenPosition>()..add(origin);
     while (pending.isNotEmpty) {
       final position = pending.removeFirst();
       for (final neighbour in position.neighbours) {
-        if (_isLive(state.stageAt(neighbour)) && found.add(neighbour)) {
+        if (_isLive(state.stageAt(neighbour)) &&
+            state.flowerKindAt(neighbour) == kind &&
+            found.add(neighbour)) {
           pending.add(neighbour);
         }
       }
@@ -236,63 +312,93 @@ final class GardenRules {
     return mature * mature;
   }
 
-  GardenOutlook outlook(GardenState state) {
-    final forecast = state.forecast;
-    final sourceSurvived = _forecastSourceSurvives(state, forecast);
-    final waitCausesBreach =
-        sourceSurvived && forecast != null && forecast.target.isOuterRing;
-    final cells = List<CellStage>.of(state.cells);
-    final flowerKinds = List<FlowerKind?>.of(state.flowerKinds);
-    final budsOpening = cells.where((stage) => stage == CellStage.young).length;
-
-    for (var index = 0; index < cells.length; index++) {
-      if (cells[index] == CellStage.young) cells[index] = CellStage.mature;
+  GardenHarvestPreview previewHarvest(
+    GardenState state,
+    GardenPosition origin,
+  ) {
+    final component = connectedLiveCells(state, origin);
+    final matureCount = component
+        .where((position) => state.stageAt(position) == CellStage.mature)
+        .length;
+    final youngCleared = component.length - matureCount;
+    final ashCreated =
+        component.any(
+          (position) =>
+              state.stageAt(position) == CellStage.mature &&
+              !rootBeds.contains(position),
+        )
+        ? 1
+        : 0;
+    final burned = burn(state, origin);
+    if (identical(burned, state)) {
+      return const GardenHarvestPreview(
+        points: 0,
+        matureCount: 0,
+        youngCleared: 0,
+        ashCreated: 0,
+        growthRoutesAfterStep: 0,
+        outcomeAfterStep: SeasonOutcome.active,
+      );
     }
-    final forecastWillPlant =
-        sourceSurvived &&
-        forecast != null &&
-        !forecast.target.isOuterRing &&
-        cells[forecast.target.index] == CellStage.empty;
-    if (forecastWillPlant) {
-      cells[forecast.target.index] = CellStage.young;
-      flowerKinds[forecast.target.index] =
-          state.flowerKindAt(forecast.source) ??
-          _initialFlowerKind(state.seed, forecast.source);
-    }
-
-    final nextStep = state.step + 1;
-    var rootsSprouting = 0;
-    if (nextStep % 3 == 0) {
-      for (final root in rootBeds) {
-        if (cells[root.index] == CellStage.empty) {
-          rootsSprouting++;
-          cells[root.index] = CellStage.young;
-          flowerKinds[root.index] = _initialFlowerKind(state.seed, root);
-        }
-      }
-    }
+    final projection = _projectStep(burned);
     final projected = GardenState(
-      cells: cells,
-      flowerKinds: flowerKinds,
+      cells: projection.cells,
+      flowerKinds: projection.flowerKinds,
       seed: state.seed,
-      step: nextStep,
+      step: projection.step,
+      score: burned.score,
+      bestBurn: burned.bestBurn,
+      outcome: projection.outcome,
+      revision: state.revision,
+    );
+    return GardenHarvestPreview(
+      points: matureCount * matureCount,
+      matureCount: matureCount,
+      youngCleared: youngCleared,
+      ashCreated: ashCreated,
+      growthRoutesAfterStep: projection.outcome == SeasonOutcome.active
+          ? _forecastCandidates(projected).length
+          : 0,
+      outcomeAfterStep: projection.outcome,
+    );
+  }
+
+  GardenOutlook outlook(GardenState state) {
+    final projection = _projectStep(state);
+    final projected = GardenState(
+      cells: projection.cells,
+      flowerKinds: projection.flowerKinds,
+      seed: state.seed,
+      step: projection.step,
       score: state.score,
       bestBurn: state.bestBurn,
-      outcome: waitCausesBreach ? SeasonOutcome.breach : SeasonOutcome.active,
+      outcome: projection.outcome,
       burnUsedThisStep: false,
       revision: state.revision,
     );
+    final rescue =
+        projection.outcome == SeasonOutcome.breach ||
+            projection.outcome == SeasonOutcome.choked ||
+            projection.outcome == SeasonOutcome.shortfall
+        ? _bestRescue(state)
+        : null;
 
     return GardenOutlook(
       currentPrunePoints: _bestPrunePoints(state),
       waitPrunePoints: _bestPrunePoints(projected),
-      budsOpening: budsOpening,
-      forecastWillPlant: forecastWillPlant,
-      rootsSprouting: rootsSprouting,
-      waitCausesBreach: waitCausesBreach,
-      rescuePoints: forecast == null
-          ? 0
-          : previewPoints(state, forecast.source),
+      budsOpening: projection.budsOpening,
+      forecastWillPlant: projection.forecastWillPlant,
+      rootsSprouting: projection.rootsSprouting,
+      waitCausesBreach: projection.outcome == SeasonOutcome.breach,
+      waitCausesChoke: projection.outcome == SeasonOutcome.choked,
+      waitCausesShortfall: projection.outcome == SeasonOutcome.shortfall,
+      rescuePoints: rescue?.points ?? 0,
+      rescuePosition: rescue?.position,
+      rescueKind: rescue?.kind,
+      growthRoutesNow: _forecastCandidates(state).length,
+      growthRoutesAfterWait: projection.outcome == SeasonOutcome.active
+          ? _forecastCandidates(projected).length
+          : 0,
     );
   }
 
@@ -309,12 +415,20 @@ final class GardenRules {
     final points = matureCount * matureCount;
     final cells = List<CellStage>.of(state.cells);
     final flowerKinds = List<FlowerKind?>.of(state.flowerKinds);
+    final nonRootMature = component.where(
+      (position) =>
+          state.stageAt(position) == CellStage.mature &&
+          !rootBeds.contains(position),
+    );
+    final ashPosition = !rootBeds.contains(origin)
+        ? origin
+        : nonRootMature.isEmpty
+        ? null
+        : nonRootMature.first;
     for (final position in component) {
-      final stage = state.stageAt(position);
-      cells[position.index] =
-          rootBeds.contains(position) || stage == CellStage.young
-          ? CellStage.empty
-          : CellStage.ash;
+      cells[position.index] = position == ashPosition
+          ? CellStage.ash
+          : CellStage.empty;
       flowerKinds[position.index] = null;
     }
     return GardenState(
@@ -338,45 +452,14 @@ final class GardenRules {
 
   GardenState advance(GardenState state) {
     if (!state.isActive) return state;
-    final cells = List<CellStage>.of(state.cells);
-    final flowerKinds = List<FlowerKind?>.of(state.flowerKinds);
-    final forecast = state.forecast;
-    final sourceSurvived = _forecastSourceSurvives(state, forecast);
-
-    for (var index = 0; index < cells.length; index++) {
-      if (cells[index] == CellStage.young) cells[index] = CellStage.mature;
-    }
-
-    var outcome = SeasonOutcome.active;
-    if (sourceSurvived && forecast != null && forecast.target.isOuterRing) {
-      outcome = SeasonOutcome.breach;
-    } else if (sourceSurvived &&
-        forecast != null &&
-        cells[forecast.target.index] == CellStage.empty) {
-      cells[forecast.target.index] = CellStage.young;
-      flowerKinds[forecast.target.index] =
-          state.flowerKindAt(forecast.source) ??
-          _initialFlowerKind(state.seed, forecast.source);
-    }
-
-    final nextStep = state.step + 1;
-    if (nextStep % 3 == 0) {
-      for (final root in rootBeds) {
-        if (cells[root.index] == CellStage.empty) {
-          cells[root.index] = CellStage.young;
-          flowerKinds[root.index] = _initialFlowerKind(state.seed, root);
-        }
-      }
-    }
-    if (outcome == SeasonOutcome.active && nextStep >= seasonSteps) {
-      outcome = SeasonOutcome.complete;
-    }
+    final projection = _projectStep(state);
+    final outcome = projection.outcome;
 
     final advanced = GardenState(
-      cells: cells,
-      flowerKinds: flowerKinds,
+      cells: projection.cells,
+      flowerKinds: projection.flowerKinds,
       seed: state.seed,
-      step: nextStep,
+      step: projection.step,
       score: state.score,
       bestBurn: state.bestBurn,
       outcome: outcome,
@@ -388,41 +471,21 @@ final class GardenRules {
   }
 
   GardenState _withForecast(GardenState state) {
-    final candidates = <GrowthForecast>[];
-    final sources = <GardenPosition>[];
-    for (var row = 0; row < gardenRows; row++) {
-      for (var column = 0; column < gardenColumns; column++) {
-        final position = GardenPosition(row, column);
-        if (state.stageAt(position) == CellStage.mature) sources.add(position);
-      }
-    }
-    if (sources.isEmpty) {
-      sources.addAll(
-        rootBeds.where((root) => state.stageAt(root) == CellStage.empty),
+    final selectable = _forecastCandidates(state);
+    if (selectable.isEmpty) {
+      return GardenState(
+        cells: state.cells,
+        flowerKinds: state.flowerKinds,
+        seed: state.seed,
+        step: state.step,
+        score: state.score,
+        bestBurn: state.bestBurn,
+        outcome: SeasonOutcome.choked,
+        lastBurn: state.lastBurn,
+        burnUsedThisStep: state.burnUsedThisStep,
+        revision: state.revision,
       );
     }
-    for (final source in sources) {
-      for (final target in source.neighbours) {
-        if (state.stageAt(target) == CellStage.empty &&
-            !rootBeds.contains(target)) {
-          candidates.add(
-            GrowthForecast(
-              source: source,
-              target: target,
-              dormantRootSource: state.stageAt(source) == CellStage.empty,
-            ),
-          );
-        }
-      }
-    }
-    final safeCandidates = state.step < breachForecastGraceSteps
-        ? candidates
-              .where((candidate) => !candidate.target.isOuterRing)
-              .toList()
-        : const <GrowthForecast>[];
-    final selectable = state.step < breachForecastGraceSteps
-        ? safeCandidates
-        : candidates;
     return GardenState(
       cells: state.cells,
       flowerKinds: state.flowerKinds,
@@ -431,13 +494,129 @@ final class GardenRules {
       score: state.score,
       bestBurn: state.bestBurn,
       outcome: state.outcome,
-      forecast: selectable.isEmpty
-          ? null
-          : selectable[random.nextInt(selectable.length)],
+      forecast: selectable[random.nextInt(selectable.length)],
       lastBurn: state.lastBurn,
       burnUsedThisStep: state.burnUsedThisStep,
       revision: state.revision,
     );
+  }
+
+  List<GrowthForecast> _forecastCandidates(GardenState state) {
+    final candidates = <GrowthForecast>[];
+    final sources = <GardenPosition>[];
+    for (var row = 0; row < gardenRows; row++) {
+      for (var column = 0; column < gardenColumns; column++) {
+        final position = GardenPosition(row, column);
+        if (state.stageAt(position) == CellStage.mature) sources.add(position);
+      }
+    }
+    for (final source in sources) {
+      for (final target in source.neighbours) {
+        if (state.stageAt(target) == CellStage.empty &&
+            !rootBeds.contains(target)) {
+          candidates.add(GrowthForecast(source: source, target: target));
+        }
+      }
+    }
+    if (state.step >= breachForecastGraceSteps) return candidates;
+    final safe = candidates
+        .where((candidate) => !candidate.target.isOuterRing)
+        .toList(growable: false);
+    return safe.isEmpty ? candidates : safe;
+  }
+
+  _StepProjection _projectStep(GardenState state) {
+    final cells = List<CellStage>.of(state.cells);
+    final flowerKinds = List<FlowerKind?>.of(state.flowerKinds);
+    final forecast = state.forecast;
+    final sourceSurvived = _forecastSourceSurvives(state, forecast);
+    final budsOpening = cells.where((stage) => stage == CellStage.young).length;
+
+    for (var index = 0; index < cells.length; index++) {
+      if (cells[index] == CellStage.young) cells[index] = CellStage.mature;
+    }
+
+    var outcome = SeasonOutcome.active;
+    var forecastWillPlant = false;
+    if (sourceSurvived && forecast != null && forecast.target.isOuterRing) {
+      outcome = SeasonOutcome.breach;
+    } else if (sourceSurvived &&
+        forecast != null &&
+        cells[forecast.target.index] == CellStage.empty) {
+      forecastWillPlant = true;
+      cells[forecast.target.index] = CellStage.young;
+      flowerKinds[forecast.target.index] =
+          state.flowerKindAt(forecast.source) ??
+          _initialFlowerKind(state.seed, forecast.source);
+    }
+
+    final nextStep = state.step + 1;
+    var rootsSprouting = 0;
+    if (nextStep % 3 == 0) {
+      for (final root in rootBeds) {
+        if (cells[root.index] == CellStage.empty) {
+          rootsSprouting++;
+          cells[root.index] = CellStage.young;
+          flowerKinds[root.index] = _initialFlowerKind(state.seed, root);
+        }
+      }
+    }
+
+    if (outcome == SeasonOutcome.active && nextStep >= seasonSteps) {
+      outcome = state.score >= seasonTargetScore
+          ? SeasonOutcome.complete
+          : SeasonOutcome.shortfall;
+    } else if (outcome == SeasonOutcome.active) {
+      final projected = GardenState(
+        cells: cells,
+        flowerKinds: flowerKinds,
+        seed: state.seed,
+        step: nextStep,
+        score: state.score,
+        bestBurn: state.bestBurn,
+        burnUsedThisStep: false,
+        revision: state.revision,
+      );
+      if (_forecastCandidates(projected).isEmpty) {
+        outcome = SeasonOutcome.choked;
+      }
+    }
+
+    return _StepProjection(
+      cells: cells,
+      flowerKinds: flowerKinds,
+      step: nextStep,
+      outcome: outcome,
+      budsOpening: budsOpening,
+      forecastWillPlant: forecastWillPlant,
+      rootsSprouting: rootsSprouting,
+    );
+  }
+
+  _RescueOption? _bestRescue(GardenState state) {
+    if (state.burnUsedThisStep) return null;
+    _RescueOption? best;
+    for (var row = 0; row < gardenRows; row++) {
+      for (var column = 0; column < gardenColumns; column++) {
+        final position = GardenPosition(row, column);
+        if (state.stageAt(position) != CellStage.mature) continue;
+        final burned = burn(state, position);
+        if (identical(burned, state)) continue;
+        final result = _projectStep(burned).outcome;
+        if (result == SeasonOutcome.breach ||
+            result == SeasonOutcome.choked ||
+            result == SeasonOutcome.shortfall) {
+          continue;
+        }
+        final option = _RescueOption(
+          position,
+          state.flowerKindAt(position)!,
+          burned.lastBurn!.points,
+        );
+        if (best == null || option.points > best.points) best = option;
+      }
+    }
+    return best;
   }
 
   static bool _isLive(CellStage stage) =>
