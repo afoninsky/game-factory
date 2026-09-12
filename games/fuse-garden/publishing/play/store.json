@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../schemas/play-store.schema.json",
+  "schemaVersion": 2,
+  "details": {
+    "defaultLanguage": "en-US"
+  },
+  "listings": [
+    {
+      "language": "en-US",
+      "title": "Fuse Garden",
+      "shortDescription": "Grow matching flowers, gather big clusters, and stop the garden escaping.",
+      "fullDescription": "Grow a bright garden where every two-second bloom changes your next choice. Let matching flowers connect into valuable clusters, then tap a mature flower to gather its whole color group. One flower earns one petal, two earn four, three earn nine, and bigger matches keep climbing.\n\nWaiting can turn a small harvest into a spectacular one—but every new bloom pushes the vine toward the red edge. Read the visible warning, gather the threatened color before it escapes, and keep enough open soil for new buds. Reach 100 petals before growth 18 to complete the season.\n\nEach compact run creates a fresh garden from its seed. Learn when to wait, when to gather, and how to shape connected colors for a better harvest. Clear loss explanations and instant replay make every season a chance to improve.\n\nFuse Garden works offline. It has no ads, accounts, purchases, analytics, or required network connection. Progress, sound, and haptic settings stay on your device.",
+      "video": null
+    }
+  ],
+  "assets": {
+    "icon": "store-assets/icon.png",
+    "featureGraphic": "store-assets/feature-graphic.png",
+    "phoneScreenshots": [
+      "store-assets/how-to-grow.png",
+      "store-assets/red-edge-choice.png",
+      "store-assets/color-garden.png"
+    ]
+  },
+  "dataSafetyCsv": "publishing/play/data-safety.csv",
+  "dataSafetyDeclaration": "publishing/play/data-safety-declaration.json",
+  "contentRatingQuestionnaire": "publishing/play/content-rating/questionnaires/eb982750d7fb63af580de571fce233984ce1b7298601e4aa8e84c8e7cb791357.json",
+  "privacyPolicyUrl": "https://afoninsky.github.io/game-factory/privacy/",
+  "contentRatingResult": null
+}

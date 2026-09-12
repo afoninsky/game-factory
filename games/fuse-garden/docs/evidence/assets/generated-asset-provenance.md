@@ -62,3 +62,9 @@ raster objects above; deterministic state chooses their position and growth
 stage. Vines, forecast, danger, focus, touch feedback, and short-lived particles
 remain code-driven so timing, reduced-motion behavior, and non-color cues stay
 deterministic.
+
+## Google Play store assets
+
+- `store-assets/feature-graphic.png` (SHA-256 `441e85837cee0bfda4b9354f03bd6a22db037c818bd09c2ba3cbaf26b69410c2`) was generated with the built-in OpenAI image generation tool on 2026-09-12, using the production backdrop and a qualified gameplay screenshot as art-direction references. Prompt: `Create a polished wide Google Play feature graphic showing a lush sunlit garden clearing with a rich organic soil bed and connected clusters of coral zinnias, yellow sunflowers, pink cosmos, purple coneflowers, and blue cornflowers; match Fuse Garden's painterly-realistic botanical style; no text, logos, UI, phones, characters, tiles, or watermarks.` The generated source is `/home/codex/.codex/generated_images/01a08fa0-d010-78d2-a2e7-b2ebb53e50e7/exec-5c3ad4fe-96c8-4bea-bbc9-6e32fb927555.png`; the production copy is mechanically center-cropped and resampled to 1024×500.
+- `store-assets/icon.png` (SHA-256 `f0ce94ece499d9ff2c1004a911537bdefd62f117f0d96826a5503953440a0a20`) is the production `web/icons/fuse-garden.svg` rendered mechanically at 512×512.
+- `store-assets/how-to-grow.png`, `store-assets/red-edge-choice.png`, and `store-assets/color-garden.png` are unedited 1080×2400 captures from the exact qualified AAB runtime scenario. Their SHA-256 values are `98c57d7611aae1571e538e1b8b42db417a2724d999f16667e6ff13a28936fabc`, `f193642ec771b96f59e3926aa80593dfe77b70da66c82a8d8579f7147449ef50`, and `9e399aa71134afca2d1c1a97c65e5ead4883c624c28f89db6af565f5763010ff` respectively.
