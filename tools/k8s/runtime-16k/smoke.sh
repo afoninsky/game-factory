@@ -382,7 +382,8 @@ for step in "${scenario_steps[@]}"; do
 
   step_xml="$scenario_step_root/$step_prefix.xml"
   step_png="$scenario_step_root/$step_prefix.png"
-  dump_ui "$step_xml" || fail "could not retain UI evidence for $step_id"
+  cp -- /work/current-window.xml "$step_xml"
+  [[ -s "$step_xml" ]] || fail "could not retain UI evidence for $step_id"
   "$adb" exec-out screencap -p > "$step_png"
   [[ -s "$step_png" ]] || fail "could not retain screenshot evidence for $step_id"
   jq -cn --argjson index "$step_index" --arg id "$step_id" \
