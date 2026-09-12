@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../schemas/upload-key-receipt.schema.json",
+  "alias": "fuse-garden-upload",
+  "certificateExpires": "Jan 28 11:11:43 2054 GMT",
+  "certificateSha256": "33:8F:F4:E0:57:98:26:24:B7:ED:98:4C:76:5E:E9:10:ED:79:B9:0C:8F:85:91:1E:D0:12:9C:9A:4E:F6:9D:2C",
+  "game": "fuse-garden",
+  "itemId": "g6a5mt3iden3ln5bymzy35w4le",
+  "itemTitle": "Fuse Garden Android upload signing",
+  "kind": "games-factory-android-upload-key-identity",
+  "package": "com.polarthread.fuse_garden",
+  "playAppId": "4974194679724742338",
+  "references": {
+    "alias": "op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/key-alias",
+    "certificate": "op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/upload-certificate",
+    "keyPassword": "op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/key-password",
+    "keystore": "op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/upload-keystore",
+    "storePassword": "op://p2bt3cgkno237i5dmxbshuziiy/g6a5mt3iden3ln5bymzy35w4le/store-password"
+  },
+  "schemaVersion": 1,
+  "vaultId": "p2bt3cgkno237i5dmxbshuziiy",
+  "verification": {
+    "binaryAttachmentsReadable": true,
+    "credentialMaterialPersistedOnHost": false,
+    "itemIdentityMatched": true,
+    "keystorePrivateKeyReadable": true,
+    "kubernetesAccessed": false,
+    "publicCertificateMatched": true
+  }
+}
