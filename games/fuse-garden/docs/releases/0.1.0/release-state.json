@@ -85,7 +85,7 @@
   "game": "fuse-garden",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "PROTOTYPE_ACCEPTED",
+  "state": "MVP_FROZEN",
   "versionCode": 1,
   "versionName": "0.1.0"
 }
