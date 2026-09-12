@@ -1,0 +1,149 @@
+{
+  "$schema": "../../../../../../schemas/play-console-readiness-evidence.schema.json",
+  "schemaVersion": 1,
+  "kind": "google-play-console-readiness-observation",
+  "game": "fuse-garden",
+  "package": "com.polarthread.fuse_garden",
+  "versionCode": 1,
+  "playAppId": "4974194679724742338",
+  "observedAt": "2026-09-12T12:32:12Z",
+  "source": "agent_operated_console",
+  "reference": "Authenticated local Play Console observation: mandatory declarations completed and exact Alpha 0.1.0 submission is in review for 177 regions with the configured tester group.",
+  "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+  "capture": {
+    "kind": "sanitized_dom",
+    "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/publishing-overview-20260912T123212Z.json",
+    "sha256": "7cf37bc20bfe922bd76f33576300545c6fb631d6bbb6e14367dbf74c314ead51"
+  },
+  "controls": {
+    "privacyPolicy": "https://afoninsky.github.io/game-factory/privacy/",
+    "categoryAndTags": {
+      "categoryId": "GAME_PUZZLE",
+      "tagIds": ["puzzle"]
+    },
+    "contentRating": {
+      "questionnaire": {
+        "canonicalAnswersSha256": "f7ab37530e9fbb5f03b827e439a53cdc470329c86fa5a5a9176343b822ec9949",
+        "path": "publishing/play/content-rating/questionnaires/eb982750d7fb63af580de571fce233984ce1b7298601e4aa8e84c8e7cb791357.json",
+        "preparedAt": "2026-09-12T12:03:04Z",
+        "sha256": "eb982750d7fb63af580de571fce233984ce1b7298601e4aa8e84c8e7cb791357"
+      },
+      "result": {
+        "captures": {
+          "questionnaireSubmission": {
+            "kind": "sanitized_dom",
+            "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/content-rating-questionnaire-20260912T121921Z.json",
+            "redacted": true,
+            "sha256": "f447228a1dc526a1284c007f227277fc3f7b3f270f4e454c7d3d6d3f7cb4513a"
+          },
+          "ratingResult": {
+            "kind": "sanitized_dom",
+            "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/content-rating-result-20260912T121921Z.json",
+            "redacted": true,
+            "sha256": "68167e78befe4cc5fa0f1d96f1e7237c8a34564feceb497e500177ece6257c22"
+          }
+        },
+        "certificateReference": "Play Console displayed no IARC certificate ID ('-')",
+        "observedAt": "2026-09-12T12:19:21Z",
+        "path": "publishing/play/content-rating/results/c68066d3bfc9ca643890930ab35265cda8565700b97e5ccfe96e0e41ec122ac6.json",
+        "regionalRatings": [
+          {
+            "descriptors": ["General"],
+            "interactiveElements": [],
+            "rating": "General",
+            "ratingAuthorityId": "ACB",
+            "ratingAuthorityName": "Australian Classification Board",
+            "territories": ["AU"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "All ages",
+            "ratingAuthorityId": "CLASSIND",
+            "ratingAuthorityName": "Classificação Indicativa",
+            "territories": ["BR"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "Everyone",
+            "ratingAuthorityId": "ESRB",
+            "ratingAuthorityName": "Entertainment Software Rating Board",
+            "territories": ["CA", "US"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "All ages",
+            "ratingAuthorityId": "GRAC",
+            "ratingAuthorityName": "Game Rating and Administration Committee",
+            "territories": ["KR"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "General public",
+            "ratingAuthorityId": "DGSC",
+            "ratingAuthorityName": "Digital Game Self-regulation Committee",
+            "territories": ["TW"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "3",
+            "ratingAuthorityId": "GMEDIA",
+            "ratingAuthorityName": "General Authority of Media Regulation",
+            "territories": ["SA"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "PEGI 3",
+            "ratingAuthorityId": "PEGI",
+            "ratingAuthorityName": "Pan-European Game Information",
+            "territories": ["EU", "GB"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "USK: All ages",
+            "ratingAuthorityId": "USK",
+            "ratingAuthorityName": "Unterhaltungssoftware Selbstkontrolle",
+            "territories": ["DE"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "Rated for 3+",
+            "ratingAuthorityId": "IARC",
+            "ratingAuthorityName": "IARC Generic",
+            "territories": ["OTHER_IARC_REGIONS"]
+          },
+          {
+            "descriptors": [],
+            "interactiveElements": [],
+            "rating": "Rated for 3+",
+            "ratingAuthorityId": "GOOGLE_PLAY_RUSSIA",
+            "ratingAuthorityName": "Google Play",
+            "territories": ["RU"]
+          }
+        ],
+        "sha256": "c68066d3bfc9ca643890930ab35265cda8565700b97e5ccfe96e0e41ec122ac6",
+        "submittedAt": "2026-09-12T12:18:00Z"
+      }
+    },
+    "targetAudienceAndChildDirectedContent": {
+      "targetAgeGroups": ["18_plus"],
+      "childDirectedContent": false
+    },
+    "ads": {
+      "containsAds": false
+    },
+    "appAccess": {
+      "value": "all_features_without_special_access"
+    },
+    "firstDraftToPublishedTransition": {
+      "complete": true
+    }
+  }
+}

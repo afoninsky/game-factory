@@ -94,7 +94,76 @@
     }
   },
   "external": {
-    "appStatus": "draft",
+    "appStatus": "published",
+    "consoleReadiness": {
+      "ads": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "appAccess": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+      "capture": {
+        "kind": "sanitized_dom",
+        "path": ".gf/releases/fuse-garden/1/evidence/play-console/captures/publishing-overview-20260912T123212Z.json",
+        "sha256": "7cf37bc20bfe922bd76f33576300545c6fb631d6bbb6e14367dbf74c314ead51"
+      },
+      "categoryAndTags": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "contentRating": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+      "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+      "firstDraftToPublishedTransition": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "observedAt": "2026-09-12T12:32:12Z",
+      "privacyPolicy": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      },
+      "source": "agent_operated_console",
+      "status": "complete",
+      "targetAudienceAndChildDirectedContent": {
+        "approvedInputSha256": "3ada71c92aa06565c85b13e1fc2da0acc11f2782984c7be40be529d1b32bb180",
+        "evidence": "games/fuse-garden/docs/releases/0.1.0/evidence/play-console/21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db.json",
+        "evidenceSha256": "21752280f202ec30a4b8a25bec582871e5993a32b61eaa030ca5153f6b4260db",
+        "observedAt": "2026-09-12T12:32:12Z",
+        "source": "agent_operated_console",
+        "status": "complete"
+      }
+    },
     "lastVerified": "2026-09-12",
     "playAppId": "4974194679724742338",
     "playAppSigningCertificateSha256": "66:E7:21:75:D2:9C:6E:4E:20:2D:45:C2:55:95:C9:B4:A0:9D:F8:30:61:95:FC:DC:33:1D:A4:81:74:53:EB:1D",
