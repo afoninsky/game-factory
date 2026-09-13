@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../../../../../schemas/release-review-receipt.schema.json",
+  "schemaVersion": 2,
+  "kind": "candidate-independent-review",
+  "game": "program-pulse",
+  "versionName": "0.1.6",
+  "versionCode": 7,
+  "reviewedOn": "2026-09-13",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/startup_release_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Read-only reviewer separate from implementation; reviewed exact clean HEAD 8a77327, its source delta, retained tests, Android resources, release contract, and physical-device cold-launch evidence."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "brief": null,
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "source": {
+      "gitCommit": "faa4f470f925fd2ce24a2b28eaefedfb59c0f0b6",
+      "gitTree": "4110ec0da9164ae0f9331d34694a70bff445de97",
+      "sourceSha256": "7f42e55259fa87ebd3e3bcaa9b2c7399a23a94947acf253c13bedc4a51284b59"
+    },
+    "artifact": null
+  },
+  "checks": [
+    {"id":"spec","result":"PASS","detail":"One Flip Ahead preserves deterministic routing, modes, scoring, input, persistence, failure, and replay behavior. The change only repairs pre-first-frame Android mounting and launch presentation; all 77 game tests pass."},
+    {"id":"lifecycle","result":"PASS","detail":"runApp executes before optional edge-to-edge configuration, so a delayed or rejected platform call cannot prevent mounting. Expected platform failures are contained, and background pause/resume and Step timing tests pass."},
+    {"id":"accessibility","result":"PASS","detail":"The corrected Android launch reaches the live One Flip Ahead game-ready semantic marker. Large-text, compact-layout, control, pause, result, and replay semantics are unchanged and tested."},
+    {"id":"placeholders","result":"PASS","detail":"Both day/night launch and normal themes use the finished diner background and launcher artwork instead of an empty framework-colored window. No production gameplay surface was degraded."},
+    {"id":"capabilities","result":"PASS","detail":"The candidate retains package com.polarthread.one_flip_ahead, Flutter and Flame as direct production dependencies, and only VIBRATE in the production manifest. It adds no SDK, network, data, account, billing, ads, analytics, permission, identity, or audience scope."},
+    {"id":"fallbacks","result":"PASS","detail":"Branded native art remains visible until Flutter paints, missing-plugin or OEM system-UI failures cannot strand startup, and deterministic generation, known-good recovery, compact-layout, failure-return, and replay fallbacks remain intact."}
+  ],
+  "claims": [
+    {
+      "id": "android-startup-preserves-game-contract",
+      "dimension": "spec",
+      "promise": "The startup repair leaves One Flip Ahead's deterministic play and replay contract unchanged.",
+      "result": "PASS",
+      "evidence": [
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"integration-test","detail":"The retained exact scoped run records all 77 rules, session, puzzle, UI, settings, failure, and replay tests passing."}
+      ]
+    },
+    {
+      "id": "mount-before-optional-platform-call",
+      "dimension": "lifecycle",
+      "promise": "Android app mounting does not depend on completion of optional system-UI configuration.",
+      "result": "PASS",
+      "evidence": [
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"unit-test","detail":"The targeted regression holds the system-UI future unresolved and proves the Flutter application mounts first; existing lifecycle tests also pass."},
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"cold-launch","detail":"The retained Pixel 7a proof records a successful cold launch into the live game with the semantic ready marker present."}
+      ]
+    },
+    {
+      "id": "startup-reaches-accessible-game",
+      "dimension": "accessibility",
+      "promise": "The repaired Android launch reaches the semantic game surface while retaining established large-text and compact-layout support.",
+      "result": "PASS",
+      "evidence": [
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"accessibility-inspection","detail":"Physical-device smoke finds the One Flip Ahead game-ready marker, and the current suite retains large-text, compact-layout, control, pause, result, and replay checks."}
+      ]
+    },
+    {
+      "id": "finished-native-launch-surface",
+      "dimension": "placeholders",
+      "promise": "The native Android window shows finished One Flip Ahead artwork instead of an empty or placeholder surface before Flutter paints.",
+      "result": "PASS",
+      "evidence": [
+        {"path":"games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png","method":"source-inspection","detail":"The day/night launch resources center the finished kitchen launcher artwork over the branded diner background."},
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"unit-test","detail":"Resource assertions pass for both drawable variants and both day/night theme variants."}
+      ]
+    },
+    {
+      "id": "local-only-capability-boundary",
+      "dimension": "capabilities",
+      "promise": "The candidate remains inside its approved local-only package, dependency, data, and permission contract.",
+      "result": "PASS",
+      "evidence": [
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"source-inspection","detail":"Independent inspection confirms unchanged package identity, Flutter and Flame dependencies, VIBRATE-only manifest, and no new SDK, data, network, account, billing, advertising, analytics, audience, or identity scope."}
+      ]
+    },
+    {
+      "id": "startup-and-game-fallbacks-remain-safe",
+      "dimension": "fallbacks",
+      "promise": "Optional Android platform failures cannot strand startup, and established deterministic game fallbacks remain available.",
+      "result": "PASS",
+      "evidence": [
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"source-inspection","detail":"The native art persists until Flutter paints and optional platform exceptions are contained."},
+        {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","method":"integration-test","detail":"Known-good generation recovery, failure return, compact layouts, and deterministic replay all remain covered by passing tests."}
+      ]
+    }
+  ],
+  "evidence": [
+    {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","sha256":"64939805950a1269d916cef21ca66bfa992562acbe184e49dc24036c4ee9a2b4"},
+    {"path":"games/program-pulse/android/app/src/main/res/drawable-nodpi/kitchen_launcher.png","sha256":"6920a1982c32e675529ddd2476efd5a4c0099371871cd7420fe6b600a07c72d6"}
+  ]
+}
