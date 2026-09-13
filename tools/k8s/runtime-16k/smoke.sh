@@ -8,13 +8,30 @@ home_root=/work/home
 avd_root=/work/avd
 emulator_pid=""
 adb=""
+live_logcat_pid=""
+live_logcat_file=/work/live-logcat.txt
 
 fail() {
   echo "runtime smoke error: $*" >&2
+  # The orchestrator retains Job logs before deleting a failed Pod. Capture
+  # diagnostics while ADB and the emulator are still available to that log.
+  if [[ -n "$adb" && -x "$adb" ]]; then
+    timeout 10s "$adb" logcat -d -b crash -t 200 >&2 2>/dev/null || true
+  fi
+  if [[ -f /work/emulator.log ]]; then
+    tail -80 /work/emulator.log >&2 || true
+  fi
+  if [[ -n "${live_logcat_file:-}" && -s "$live_logcat_file" ]]; then
+    tail -160 "$live_logcat_file" >&2 || true
+  fi
   exit 1
 }
 
 cleanup() {
+  if [[ "$live_logcat_pid" =~ ^[0-9]+$ ]]; then
+    kill -TERM "$live_logcat_pid" >/dev/null 2>&1 || true
+    wait "$live_logcat_pid" >/dev/null 2>&1 || true
+  fi
   if [[ -n "$adb" && -x "$adb" ]]; then
     "$adb" emu kill >/dev/null 2>&1 || true
     "$adb" kill-server >/dev/null 2>&1 || true
@@ -74,7 +91,7 @@ jq -e \
     (.contractSha256 | test("^[0-9a-f]{64}$")) and
     .cacheContractSha256 == $cacheContract and
     (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
-    .scenarioVersion == 1 and
+    (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
     .scenarioCoverage == "launch-play-result-replay" and
     (.scenarioStepCount | type == "number" and . >= 1 and . <= 20) and
     (.versionName | type == "string" and length > 0) and
@@ -121,8 +138,8 @@ write_runtime_avd() {
     'avd.ini.encoding=UTF-8' \
     'abi.type=x86_64' \
     'hw.cpu.arch=x86_64' \
-    'hw.cpu.ncore=1' \
-    'hw.ramSize=2048' \
+    'hw.cpu.ncore=2' \
+    'hw.ramSize=3072' \
     'hw.lcd.width=1080' \
     'hw.lcd.height=2400' \
     'hw.lcd.density=420' \
@@ -158,7 +175,7 @@ export ADB_VENDOR_KEYS=/dev/null
 "$emulator" -avd gf16k -no-window -no-audio -no-boot-anim \
   -no-snapshot -wipe-data -gpu swiftshader -no-metrics \
   -feature -Vulkan \
-  -cores 1 -memory 2048 -skip-adb-auth -accel on \
+  -cores 2 -memory 3072 -skip-adb-auth -accel on \
   -sysdir "$system_image" -kernel "$system_image/kernel-ranchu" \
   -ramdisk "$system_image/ramdisk.img" -system "$system_image/system.img" \
   -vendor "$system_image/vendor.img" -no-cache \
@@ -234,8 +251,13 @@ component="$($adb shell cmd package resolve-activity --brief "$package" |
   fail "could not resolve the launch activity for $package"
 
 "$adb" logcat -c
+"$adb" logcat -v threadtime > "$live_logcat_file" 2>&1 &
+live_logcat_pid=$!
 "$adb" shell am force-stop "$package"
-"$adb" shell am start -W -n "$component" > "$output_root/launch.txt"
+if ! timeout 60s "$adb" shell am start -W -n "$component" \
+  > "$output_root/launch.txt"; then
+  fail "could not launch $package on the 16 KB emulator"
+fi
 
 foreground_line=""
 for ((attempt = 0; attempt < 30; attempt++)); do
@@ -251,8 +273,16 @@ pid="$($adb shell pidof "$package" | tr -d '\r' | awk '{print $1}')"
 [[ "$pid" =~ ^[0-9]+$ ]] || fail "$package did not remain running"
 "$adb" shell cmd statusbar collapse >/dev/null 2>&1 || true
 
+assert_app_running() {
+  local observed_pid
+  observed_pid="$("$adb" shell pidof "$package" 2>/dev/null | tr -d '\r' || true)"
+  [[ "$observed_pid" =~ ^[0-9]+([[:space:]][0-9]+)*$ ]] ||
+    fail "$package exited while waiting for semantic: $1"
+}
+
 marker_found=false
 for ((attempt = 0; attempt < 30; attempt++)); do
+  assert_app_running "$marker"
   "$adb" shell uiautomator dump /sdcard/gf-runtime-16k.xml >/dev/null 2>&1 || true
   "$adb" exec-out cat /sdcard/gf-runtime-16k.xml \
     > "$output_root/window.xml" 2>/dev/null || true
@@ -284,6 +314,7 @@ wait_for_semantic() {
       tail -200 /work/emulator.log >&2 || true
       fail "the 16 KB emulator exited during scenario step: $value"
     }
+    assert_app_running "$value"
     if dump_ui /work/current-window.xml; then
       node="$(sed 's/></>\n</g' /work/current-window.xml |
         grep -F "$value" | head -1 || true)"
@@ -365,7 +396,8 @@ for step in "${scenario_steps[@]}"; do
 
   step_xml="$scenario_step_root/$step_prefix.xml"
   step_png="$scenario_step_root/$step_prefix.png"
-  dump_ui "$step_xml" || fail "could not retain UI evidence for $step_id"
+  cp -- /work/current-window.xml "$step_xml"
+  [[ -s "$step_xml" ]] || fail "could not retain UI evidence for $step_id"
   "$adb" exec-out screencap -p > "$step_png"
   [[ -s "$step_png" ]] || fail "could not retain screenshot evidence for $step_id"
   jq -cn --argjson index "$step_index" --arg id "$step_id" \

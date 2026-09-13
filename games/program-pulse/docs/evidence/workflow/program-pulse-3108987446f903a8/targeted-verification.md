@@ -32,3 +32,26 @@
 - Residual risk: device timing varies by OEM and Android build. The repaired
   invariant no longer makes mounting depend on the optional call, and the native
   launch surface remains visible during any remaining Flutter startup delay.
+
+## Canonical-check repair composite
+
+The first canonical `./tool/gf check program-pulse` invocation correctly failed
+four repository tooling suites after detecting that the bound worktree lacked
+current runtime-smoke support files and that two test fixtures inherited the
+NAS host's group-writable umask. No game check failed. The missing shared files
+were synchronized, and the fixtures now set a private umask so their synthetic
+immutable receipts satisfy the same permission policy as real evidence.
+
+- `tool/tests/gf-cascade-runtime-scenario-test.sh`: PASS.
+- `tool/tests/gf-runtime-failure-log-test.sh`: PASS.
+- `tool/test/gf-device-runtime-test.sh`: PASS.
+- `tool/tests/gf-release-test.sh`: PASS, including chained successor history.
+- Affected game recheck: `./tool/gf check-game program-pulse` run
+  `gf-20260913T104127Z-889659-685`, source digest
+  `8eddda04254acc780a41df32e9bfedb15b1847e8a86d6e450c21a66fc0fa0584`,
+  completed formatting with zero changes, static analysis with no issues, and
+  all 77 tests passing.
+
+This is a truthful composite result for the repaired failed suites plus the
+affected game checks; it does not relabel the original failed canonical
+invocation as a pass.
