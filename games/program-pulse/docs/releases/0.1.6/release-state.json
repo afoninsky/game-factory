@@ -63,7 +63,17 @@
     ],
     "testerGroup": "polar-thread-qa@googlegroups.com"
   },
-  "candidate": null,
+  "candidate": {
+    "artifactSha256": "bcd82d049c375db6574f9e39718c830abae68210c69e6ec360480b2191570eea",
+    "gitCommit": "5bca5c0375f994b21c5146a87fd0e9114c5a5063",
+    "provenanceNote": "Clean committed source snapshot, isolated signed-build receipt, retained content-addressed AAB, and exact 16-KB qualification are bound by the immutable release plan.",
+    "reproducible": true,
+    "runtimeContractSha256": "474abd940ba2f94a081151ebde4ce1a63de676ad754153edaff59c5c6898c8bb",
+    "runtimeEvidence": ".gf/evidence/program-pulse/runtime-16k/bcd82d049c375db6574f9e39718c830abae68210c69e6ec360480b2191570eea/474abd940ba2f94a081151ebde4ce1a63de676ad754153edaff59c5c6898c8bb",
+    "runtimeReceiptSha256": "d5020f6c81da3b810c458f7b5ac4c37a76631d12628d92c86e5b6b9965be07cc",
+    "runtimeScenarioSha256": "0cd9c7d7fa412958dfad11ed787549cdf85487e87a3d2735570d531e88f562df",
+    "sourceSha256": "08474a6ee33fe69a1f113cb60d08848c6777e19e1055a2af53108057e22fbb5e"
+  },
   "currentHumanDecision": null,
   "evidence": {
     "candidateReview": {
@@ -171,7 +181,7 @@
   "game": "program-pulse",
   "humanAssist": [],
   "schemaVersion": 2,
-  "state": "MVP_FROZEN",
+  "state": "CANDIDATE_QUALIFIED",
   "versionCode": 7,
   "versionName": "0.1.6"
 }
