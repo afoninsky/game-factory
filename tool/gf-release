@@ -1698,6 +1698,10 @@ closed_test_update_baseline_valid() {
 closed_test_update_product_evidence_baseline_commit() {
   local game="$1" state_file="$2" key="$3" pointer update historical relative
   local baseline_commit depth
+  # A predecessor in a supersession chain is immutable release history. Any
+  # source-bound device-review waiver on that predecessor must therefore be
+  # checked against its own qualified candidate, not the current successor.
+  local validation_scope=delivered-successor
   pointer="$(jq -c --arg key "$key" '.evidence[$key] // null' "$state_file")" ||
     return 1
   [[ "$pointer" != null ]] || return 1
