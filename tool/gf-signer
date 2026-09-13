@@ -236,8 +236,26 @@ assert_worktree_affinity() {
   [[ "$bound" == "$game" ]] || fail "this worktree is bound to $bound, not $game"
 }
 
+ensure_signer_scratch_root() {
+  local directory
+  # Shared locks do not create the per-worktree directory used for result files.
+  for directory in "$repo_root/.gf" "$repo_root/.gf/locks"; do
+    [[ ! -L "$directory" ]] || fail "unsafe signer scratch directory: $directory"
+    if [[ ! -e "$directory" ]]; then
+      mkdir -m 0700 -- "$directory" 2>/dev/null || [[ -d "$directory" && ! -L "$directory" ]] ||
+        fail "cannot create signer scratch directory: $directory"
+    fi
+    [[ -d "$directory" &&
+      "$(realpath -e -- "$directory")" == "$directory" &&
+      "$(stat -c %u -- "$directory")" == "$(id -u)" ]] ||
+      fail "unsafe signer scratch directory: $directory"
+  done
+  chmod 0700 "$repo_root/.gf/locks"
+}
+
 shared_coordination_root() {
   local common resolved root
+  ensure_signer_scratch_root
   if [[ -n "${GF_SIGNER_REPO_ROOT:-}" ]]; then
     root="$repo_root/.gf/locks"
   else

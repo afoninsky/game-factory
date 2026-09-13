@@ -58,6 +58,15 @@ Use `game-design` for new games and core changes. The approved brief needs:
 - implementation and maintenance cost; and
 - natural monetization boundaries that preserve player trust.
 
+For new/core work and broad experience redesigns, apply
+`docs/development/mobile-experience-quality.md`: resolve a rendered visual
+target for the full mobile scene and its game-owned controls/secondary states,
+purposeful touch grammar, and event feedback with the mechanic. Route
+visual direction through `product-design`, and input/feel through their craft
+skills while planning the first slice. These are default design responsibilities
+even when the user's prompt contains no visual or UX adjectives. Include them
+in the existing brief and decision; do not create another approval ceremony.
+
 Research only uncertainty that can change the design: category conventions,
 competitors, originality, naming, or commercial fit. Before game-specific
 implementation, new/core work needs either a durable owner decision on the exact
@@ -81,7 +90,11 @@ owner-reviewable Markdown seam; craft skills own its substance.
 
 ## Evidence loop
 
-Build the smallest playable slice in production Flutter/Flame source. Keep
+Build the smallest polished playable slice in production Flutter/Flame source:
+one representative action, its expressive consequence, and satisfying retry at
+the intended visual fidelity. Reduce systems and content before cutting that
+experience. A diagnostic greybox can answer a rule question but cannot prove
+appeal or be presented as the finished experience prototype. Keep
 deterministic rules and state transitions in plain Dart with injected time and
 randomness so gameplay truth is testable independently of rendering.
 
@@ -105,8 +118,11 @@ omit the same intermediate feedback gate while its target remains through
 `playable-verified`; keep validation mode `normal` and the player-experience
 claims unknown.
 
-Once the model stabilizes, finish the affected presentation, audio/haptics,
-accessibility, lifecycle/save/recovery, fallbacks, variation, deterministic
+Implement visible input response and the signature reward with the first slice;
+do not defer all feel until after a human is asked whether the game is appealing.
+Browser audio can follow user activation; device-only haptics remain explicitly
+unverified until Android. Once the model stabilizes, finish the affected
+presentation, audio/haptics, accessibility, lifecycle/save/recovery, fallbacks, variation, deterministic
 coverage, and independent review. The repository workflow commands in
 `docs/development/game-workflow.md` define exact receipt and transition syntax;
 advance a conclusion only after its evidence exists.
@@ -133,6 +149,15 @@ A verified revision demonstrates, in proportion to its change:
   persistence behavior, and explicit fallbacks; and
 - deterministic rule tests, changed-surface integration evidence, real runtime
   inspection, and independent review.
+
+Before a new or broadly redesigned experience is presented for owner play,
+perform the review in `docs/development/mobile-experience-quality.md` using
+the real first-play, action/reward, and result/retry states. Give independent
+review the captures and build identity before implementation rationale. Record
+separate visual, integrated game UI, touch/feel, UX, and technical verdicts in
+the existing evidence map. Repair in-scope failures and recheck affected states; missing runtime
+evidence is unknown, never PASS. Hosting health or a palette description cannot
+satisfy this review. Explicit diagnostic previews remain available earlier.
 
 Label implemented, tested, simulated, agent-reviewed, owner-played, and
 target-player evidence honestly. Appeal, intuition, and fun remain hypotheses

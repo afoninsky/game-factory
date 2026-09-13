@@ -22,12 +22,12 @@ At design time, keep constants qualitative unless the balance claim depends on a
 ## Companion skills
 
 - `implementing-gameplay-invariants` — use after or alongside this skill when turning idle / hold-only / mashing weaknesses into code-level invariants and validation checks.
-- `maximizing-game-feel` — use after core rules and balance are stable, or when readability/polish could affect play.
+- `maximizing-game-feel` — plan input response and the signature reward with the core, implement them in the first slice, then tune effects as rules stabilize.
 
 ## Core Rules
 
 - Keep the core experience expressible in one sentence.
-- Choose the input scheme first — button count and the role of each press / hold / release phase or button — and design controls before adding secondary systems. If the brief fixes a button count, design within it. Record the **physical binding** for each named action alongside its role, not only the role: the scheme layer decides *how many* actions exist, and something still has to decide *which keys*. If no layer owns that, each screen invents its own binding and they drift apart.
+- Choose the physical interaction first and design controls before secondary systems. On mobile, consider direct manipulation: tap to trigger, drag to place/steer, swipe to cut/redirect, flick to launch, or hold/release to charge. Select by the sensation and decision it creates, not implementation convenience or gesture count. Respect explicit tap-only or button-count constraints. Record each action's touch binding, preview, commit/cancel behavior, feedback, and accessible/keyboard equivalent. Do not silently reduce an unspecified mobile brief to binary buttons.
 - Game-over is single, visually obvious, and follows from a hazard or world-state collapse — never from a "did not press" punishment.
 - Every monotonous input policy available under the chosen scheme must be strictly worse than skilled play: idle and mashing always; hold-only for one-button games; single-button-spam and hold-everything for multi-button games.
 - Score must come from in-world causality (close calls, precise timing, chain reactions), not raw input facts (taps per second). Prefer causal scoring events such as stomp, graze, batch erase, precise catch, cluster clear, route selection, or pressure cash-out. Survival score is acceptable only when survival itself is the core mastery signal; if used, explicitly state what skilled survival pattern separates good play from the monotonous policies.
@@ -51,7 +51,7 @@ Phase 1: Idea generation
 1. **Free Association**: verbalize the first images and sensations the input scheme or seeds evoke. *If the seeds visibly contradict each other (e.g. `on_pressed:jump` + `on_pressed:shoot`), read `references/mini-game-design-guide.md` §7 (Tag / Prompt Contradiction = Creative Tension) before continuing — do not pick one and discard the other.*
 2. **Alternative Check**: record the first viable mechanic and one materially different alternative when a real tradeoff remains unresolved. Prefer the clearer or deeper choice even when it was the first association; novelty alone is not a reason to reject it.
 3. **Core Experience Decision**: define the momentary sensation the player should feel, in a single phrase.
-4. **Input Scheme and Mechanics Construction**: fix the button count (or confirm the one given by the brief), then design the press / hold / release phases or per-button roles that realize that sensation.
+4. **Input Scheme and Mechanics Construction**: choose gestures or buttons that realize that sensation (or confirm the scheme fixed by the brief), then define their phases, affordances, feedback, and decision roles.
 
 Phase 2: Specification hardening
 

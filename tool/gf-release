@@ -1537,11 +1537,29 @@ closed_test_update_scope_valid() {
     ' >/dev/null <<<"$facets"
 }
 
+candidate_review_source_commit() {
+  local game="$1" state_file="$2" review_relative review_sha review_file commit
+  review_relative="$(jq -r '.evidence.candidateReview.path // empty' "$state_file")"
+  review_sha="$(jq -r '.evidence.candidateReview.sha256 // empty' "$state_file")"
+  review_file="$repo_root/$review_relative"
+  [[ "$review_relative" =~ ^games/$game/docs/releases/[0-9]+\.[0-9]+\.[0-9]+/evidence/reviews/[0-9a-f]{64}\.json$ &&
+    "$review_sha" =~ ^[0-9a-f]{64}$ && -f "$review_file" && ! -L "$review_file" &&
+    "$(sha256sum "$review_file" | awk '{print $1}')" == "$review_sha" ]] || return 1
+  commit="$(jq -r '.binding.source.gitCommit // empty' "$review_file")"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || return 1
+  printf '%s\n' "$commit"
+}
+
 update_device_waiver_valid() {
-  local game="$1" state_file="$2" source
+  local game="$1" state_file="$2" source state review_commit
+  state="$(jq -r .state "$state_file")"
   if [[ "${validation_scope:-}" =~ ^(delivered-successor|delivery-reconciliation|qualified-predecessor)$ &&
-    "$(jq -r .state "$state_file")" =~ ^(CANDIDATE_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
+    "$state" =~ ^(CANDIDATE_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)$ ]]; then
     source="$(review_source_sha_at_commit "$game" "$(jq -r .candidate.gitCommit "$state_file")" true)" || return 1
+  elif [[ "$state" == MVP_FROZEN &&
+    "$(jq -r '.evidence.candidateReview // null' "$state_file")" != null ]]; then
+    review_commit="$(candidate_review_source_commit "$game" "$state_file")" || return 1
+    source="$(review_source_sha_at_commit "$game" "$review_commit" true)" || return 1
   else
     source="$(review_source_sha "$game" true)" || return 1
   fi
@@ -1714,6 +1732,10 @@ closed_test_update_review_file_valid() {
   local baseline_commit receipt_commit receipt_tree current_source expected_paths_sha
   local receipt_paths_sha changed path before after actual
   local target_commit="${4:-}"
+  if [[ -z "$target_commit" && "$(jq -r .state "$state_file")" == MVP_FROZEN &&
+    "$(jq -r '.evidence.candidateReview // null' "$state_file")" != null ]]; then
+    target_commit="$(candidate_review_source_commit "$game" "$state_file")" || return 1
+  fi
   closed_test_update_baseline_valid "$game" "$state_file" || return 1
   update="$(jq -c .external.closedTestUpdate "$state_file")"
   baseline="$(jq -c .baseline <<<"$update")"
@@ -1825,7 +1847,11 @@ closed_test_update_review_file_valid() {
       [[ "$after" == null ]] || return 1
     fi
   done < <(jq -c '.binding.changedFiles[]' "$receipt")
-  receipt_bindings_valid "$game" "$receipt"
+  # A qualified candidate can be replaced only after its product files have
+  # changed. Validate the immutable review evidence against the commit named by
+  # that review while keeping untracked binary evidence byte-exact.
+  receipt_bindings_valid "$game" "$receipt" closed-test-update-review \
+    "$receipt_commit"
 }
 
 validate_closed_test_update_review() {
@@ -2116,7 +2142,9 @@ validate_release_state() {
       fi
       ;;
     CANDIDATE_QUALIFIED|INTERNAL_DRAFT_PREPARED|INTERNAL_QUALIFIED|CLOSED_TEST_PREPARED|CLOSED_TEST_STARTED|CLOSED_TEST_OBSERVING|CLOSED_TEST_COMPLETE)
-      if jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
+      if [[ "$replaceable_review" == candidateReview ]]; then
+        :
+      elif jq -e '.evidence.candidateReview == null' "$state_file" >/dev/null; then
         approved_source_release_delta_valid "$game" "$state_file" ||
           fail "qualified candidate source differs from the exact independently reviewed owner-approved source"
       else
@@ -2841,7 +2869,7 @@ store_content_addressed_receipt() {
 
 record_review_evidence() {
   local game="$1" evidence="$2" state_file kind key expected_state next_state
-  local commit tree temporary
+  local commit tree temporary current_state
   [[ "$evidence" == /* && -f "$evidence" && ! -L "$evidence" ]] ||
     fail "review evidence must be an absolute, readable, nonsymlink JSON file"
   validate_automation_config
@@ -2869,6 +2897,7 @@ record_review_evidence() {
   esac
   validate_release_state "$game" "$key"
   state_file="$active_release_state_file"
+  current_state="$(jq -r .state "$state_file")"
   case "$kind" in
     prototype-independent-review)
       require_release_state_one_of "$state_file" "prototype review" \
@@ -2876,7 +2905,10 @@ record_review_evidence() {
       ;;
     candidate-independent-review)
       require_release_state_one_of "$state_file" "candidate review" \
-        PROTOTYPE_ACCEPTED MVP_FROZEN
+        PROTOTYPE_ACCEPTED MVP_FROZEN CANDIDATE_QUALIFIED
+      if [[ "$current_state" == CANDIDATE_QUALIFIED ]]; then
+        next_state="$current_state"
+      fi
       if jq -e '.external.closedTestUpdate != null' "$state_file" >/dev/null; then
         validate_closed_test_update_review "$game" "$state_file" ||
           fail "candidate review requires the exact targeted closed-test update review first"
@@ -4364,7 +4396,7 @@ validate_runtime_evidence_binding() {
       .sourceAabSha256 == $aab and .aabSha256 == $aab and
       .contractSha256 == $contract and
       (.scenarioSha256 | test("^[0-9a-f]{64}$")) and
-      .scenarioVersion == 1 and
+      (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
       .scenarioCoverage == "launch-play-result-replay" and
       (.scenarioStepCount | type == "number" and . >= 1) and
       .scenarioCompleted == true and .pageSizeBytes == 16384 and
@@ -4407,7 +4439,7 @@ validate_recorded_candidate_runtime_binding() {
       .sourceKind == "signed-aab-derived-apk" and
       .sourceArtifactSha256 == $source and .sourceAabSha256 == $source and
       .aabSha256 == $source and .contractSha256 == $contract and
-      .scenarioSha256 == $scenario and .scenarioVersion == 1 and
+      .scenarioSha256 == $scenario and (.scenarioVersion | type == "number" and . >= 1 and floor == .) and
       .scenarioCoverage == "launch-play-result-replay" and
       (.scenarioStepCount | type == "number" and . >= 1) and
       .scenarioCompleted == true and .pageSizeBytes == 16384 and

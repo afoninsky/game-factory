@@ -45,9 +45,10 @@ for fake_tool in gf gf-k8s; do
   printf '%s\n' '#!/usr/bin/env bash' 'exit 2' > "$fixture/tool/$fake_tool"
   chmod 0755 "$fixture/tool/$fake_tool"
 done
-jq '.scenarios = {
+scenario_test_version="${GF_TEST_RUNTIME_SCENARIO_VERSION:-1}"
+jq --argjson scenarioVersion "$scenario_test_version" '.scenarios = {
   "test-game": {
-    version: 1,
+    version: $scenarioVersion,
     coverage: "launch-play-result-replay",
     steps: [
       {id: "launch-ready", phase: "launch", action: "assert-semantic",
@@ -275,9 +276,9 @@ runtime() {
 }
 
 scenario_identity_json="$(runtime scenario test-game)"
-jq -e '
+jq -e --argjson scenarioVersion "$scenario_test_version" '
   (.sha256 | test("^[0-9a-f]{64}$")) and
-  .version == 1 and
+  .version == $scenarioVersion and
   .coverage == "launch-play-result-replay" and
   .stepCount == 4
 ' <<<"$scenario_identity_json" >/dev/null ||
@@ -625,7 +626,7 @@ runtime_apk_sha="$(sha256sum "$evidence/runtime.apk" | awk '{print $1}')"
 jq -n \
   --arg aab "$artifact_sha" --arg apk "$runtime_apk_sha" \
   --arg contract "$contract_sha" --arg cacheContract "$cache_contract_sha" \
-  --arg scenario "$scenario_sha" \
+  --arg scenario "$scenario_sha" --argjson scenarioVersion "$scenario_test_version" \
   --argjson files "$(jq -s . "$evidence_json")" '
   {schemaVersion: 1, result: "PASS", game: "test-game",
    package: "com.example.testgame", versionName: "1.2.3", versionCode: 7,
@@ -633,7 +634,7 @@ jq -n \
    sourceAabSha256: $aab,
    aabSha256: $aab, runtimeApkSha256: $apk, contractSha256: $contract,
    cacheContractSha256: $cacheContract, scenarioSha256: $scenario,
-   scenarioVersion: 1, scenarioCoverage: "launch-play-result-replay",
+   scenarioVersion: $scenarioVersion, scenarioCoverage: "launch-play-result-replay",
    scenarioStepCount: 4, scenarioCompleted: true,
    pageSizeBytes: 16384, zipalignPage16: true, packageForeground: true,
    semanticMarker: "Test game ready", semanticMarkerFound: true,
@@ -647,6 +648,11 @@ jq -e --arg aab "$artifact_sha" --arg contract "$contract_sha" '
   .result == "PASS" and .aabSha256 == $aab and
   .contractSha256 == $contract and .pageSizeBytes == 16384
 ' <<<"$evidence_output" >/dev/null || fail "valid evidence was not accepted"
+
+cp "$evidence/receipt.json" "$test_root/receipt-original.json"
+jq '.scenarioVersion += 1' "$test_root/receipt-original.json" > "$evidence/receipt.json"
+assert_fails 'invalid retained runtime scenario evidence' runtime validate-evidence "$evidence"
+cp "$test_root/receipt-original.json" "$evidence/receipt.json"
 
 cp "$fixture/config/runtime-16k-scenarios.json" "$test_root/scenarios-original.json"
 jq '.scenarios["test-game"].steps[0].timeoutSeconds = 11' \
