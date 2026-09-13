@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,9 +8,14 @@ import 'platform/one_flip_ahead_platform.dart';
 import 'ui/one_flip_ahead_screen.dart';
 import 'ui/one_flip_ahead_theme.dart';
 
-Future<void> main() async {
+void main() => startOneFlipAhead();
+
+@visibleForTesting
+void startOneFlipAhead({
+  VoidCallback? mountApp,
+  Future<void> Function()? configureSystemUi,
+}) {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -18,7 +25,23 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-  runApp(const OneFlipAheadApp());
+  (mountApp ?? () => runApp(const OneFlipAheadApp()))();
+  unawaited(
+    _configureSystemUi(
+      configureSystemUi ??
+          () => SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge),
+    ),
+  );
+}
+
+Future<void> _configureSystemUi(Future<void> Function() configure) async {
+  try {
+    await configure();
+  } on MissingPluginException {
+    // System chrome is optional; the first game surface must still render.
+  } on PlatformException {
+    // OEM system-UI failures must not leave the application on its splash.
+  }
 }
 
 class OneFlipAheadApp extends StatelessWidget {

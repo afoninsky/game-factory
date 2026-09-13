@@ -58,6 +58,11 @@ board reserves the system inset and HUD area above its destination tables.
 Targets show full-color dishes, stack shared orders, and mark delivery with a
 check. Pause and result overlays hide the obscured board from accessibility.
 
+Android mounts the Flutter composition before requesting optional edge-to-edge
+system UI. Both day and night launch/normal themes use the branded diner
+surface, so a delayed or rejected OEM system-UI request cannot strand the app
+on an empty framework-colored window.
+
 The tactile diner revision treats the full screen as one dimensional industrial
 service machine: thick distressed teal housings, recessed channels, raised
 tomato-red and mustard-gold belt pads, painted cream direction arrows,

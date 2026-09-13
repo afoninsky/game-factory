@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,45 @@ import 'package:one_flip_ahead/ui/kitchen_food.dart';
 import 'package:one_flip_ahead/ui/one_flip_ahead_screen.dart';
 
 void main() {
+  test('app mounting does not wait for Android system UI configuration', () {
+    final configuration = Completer<void>();
+    final events = <String>[];
+
+    startOneFlipAhead(
+      mountApp: () => events.add('mounted'),
+      configureSystemUi: () {
+        events.add('system-ui');
+        return configuration.future;
+      },
+    );
+
+    expect(events, <String>['mounted', 'system-ui']);
+    configuration.complete();
+  });
+
+  test('Android day and night launch themes use the branded surface', () {
+    for (final path in <String>[
+      'android/app/src/main/res/values/styles.xml',
+      'android/app/src/main/res/values-night/styles.xml',
+    ]) {
+      expect(
+        File(path).readAsStringSync(),
+        contains(
+          '<item name="android:windowBackground">'
+          '@drawable/launch_background</item>',
+        ),
+      );
+    }
+    for (final path in <String>[
+      'android/app/src/main/res/drawable/launch_background.xml',
+      'android/app/src/main/res/drawable-v21/launch_background.xml',
+    ]) {
+      final launchSurface = File(path).readAsStringSync();
+      expect(launchSurface, contains('@color/kitchen_launcher_background'));
+      expect(launchSurface, contains('@drawable/kitchen_launcher'));
+    }
+  });
+
   test('failure kinds retain distinct accessible icons', () {
     final icons = PulseFailureKind.values.map(oneFlipAheadFailureIcon).toSet();
     final titles = PulseFailureKind.values
