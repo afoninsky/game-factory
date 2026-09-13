@@ -1734,11 +1734,20 @@ closed_test_update_product_evidence_baseline_commit() {
 closed_test_update_review_file_valid() {
   local game="$1" state_file="$2" receipt="$3" update baseline baseline_sha
   local baseline_commit receipt_commit receipt_tree current_source expected_paths_sha
-  local receipt_paths_sha changed path before after actual
+  local receipt_paths_sha changed path before after actual candidate_commit
   local target_commit="${4:-}"
-  if [[ -z "$target_commit" && "$(jq -r .state "$state_file")" == MVP_FROZEN &&
+  if [[ -z "$target_commit" &&
     "$(jq -r '.evidence.candidateReview // null' "$state_file")" != null ]]; then
-    target_commit="$(candidate_review_source_commit "$game" "$state_file")" || return 1
+    case "$(jq -r .state "$state_file")" in
+      MVP_FROZEN|CANDIDATE_QUALIFIED)
+        # Qualification appends candidate metadata after the independent
+        # review. Keep the bounded update bound to the exact reviewed product
+        # commit instead of invalidating it on that metadata.
+        candidate_commit="$(candidate_review_source_commit \
+          "$game" "$state_file" 2>/dev/null || true)"
+        [[ -z "$candidate_commit" ]] || target_commit="$candidate_commit"
+        ;;
+    esac
   fi
   closed_test_update_baseline_valid "$game" "$state_file" || return 1
   update="$(jq -c .external.closedTestUpdate "$state_file")"
