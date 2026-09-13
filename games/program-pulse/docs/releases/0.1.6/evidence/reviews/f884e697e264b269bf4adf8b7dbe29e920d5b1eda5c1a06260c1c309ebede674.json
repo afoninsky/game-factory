@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../../../../schemas/closed-test-update-review.schema.json",
+  "schemaVersion": 1,
+  "kind": "closed-test-update-review",
+  "game": "program-pulse",
+  "versionName": "0.1.6",
+  "versionCode": 7,
+  "changeClass": "defect-presentation",
+  "facets": [
+    "platform-lifecycle-save",
+    "presentation-assets",
+    "product-source"
+  ],
+  "reason": "Android could remain on an empty launch window while optional system-UI setup blocked app mounting.",
+  "reviewedOn": "2026-09-13",
+  "reviewer": {
+    "identity": "Codex independent reviewer /root/startup_release_review",
+    "role": "independent_agent_reviewer",
+    "independence": "Read-only reviewer separate from implementation; inspected the exact clean successor, retained checks, Android resources, capability boundary, and two physical-device cold launches."
+  },
+  "provenance": "native",
+  "result": "PASS",
+  "binding": {
+    "baselineSha256": "72b1d6f95026b0b58eb74433054e88cac0386ab8b3255bd6e6927ded953eac30",
+    "contractSha256": "abd9b3f623066a93df04c5789f16feade1fb6835bfe1739e275bc7b87447e6c3",
+    "currentSource": {
+      "gitCommit": "8a77327c43672969a667b204b06e910fb9cfd5f0",
+      "gitTree": "b25bb902ec464b0f0308a537ec0d071f96d01932",
+      "sourceSha256": "7f42e55259fa87ebd3e3bcaa9b2c7399a23a94947acf253c13bedc4a51284b59"
+    },
+    "changedFiles": [
+      {"path":"games/program-pulse/README.md","beforeSha256":"dd01cd35f607ee4b58659db554352980f2e19f75e584e8b18f332e682bf2ebe4","afterSha256":"3827c94448470c0247ed8d58c003f6c32e012781662ba6ca00c9e46ea37212da"},
+      {"path":"games/program-pulse/android/app/src/main/res/drawable-v21/launch_background.xml","beforeSha256":"8a85c513125ef65c7f524eedb3dd6ad5304e70a507546b43e4c14ab2b8141114","afterSha256":"4b78cbdb59eb5533d7ae0607f2d6d46819b10897dd33260be11539c5dfa4bc6b"},
+      {"path":"games/program-pulse/android/app/src/main/res/drawable/launch_background.xml","beforeSha256":"2e90fa1f7353d0b48b32e345b759315315db2ebdb4fc3c577c6a8fbeae044cb4","afterSha256":"4b78cbdb59eb5533d7ae0607f2d6d46819b10897dd33260be11539c5dfa4bc6b"},
+      {"path":"games/program-pulse/android/app/src/main/res/values-night/styles.xml","beforeSha256":"9ddb6eabb6cfcb895a5e5aeba4b7093ae5d0bf9059edc3c7fefb4d938be11fe9","afterSha256":"2d61cb3534f930b7c66f89522e3cab41987c22c80dd416856cffd2cae1972bf7"},
+      {"path":"games/program-pulse/android/app/src/main/res/values/styles.xml","beforeSha256":"672628198be07b7f969268fd572d8aec82346415f0254bfdee40de3d345793fb","afterSha256":"c75e13bac212504191e040cece237d5df3ffb82bfb1167b56d1aed0579b941f4"},
+      {"path":"games/program-pulse/docs/design/android-empty-screen-repair-2026-09-13.md","beforeSha256":null,"afterSha256":"11ec355e06feedd75283e8a2bbb53459870576d7047b5db9ab658fe73887259f"},
+      {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/product-source-b761c4aab0f671919af18395c6594d380885b5c20b8234ff3c0f46ffd2825f4f.json","beforeSha256":null,"afterSha256":"9315ed4fc85e23bbfcdf6d12d9f10ccc3e83941f84cbfee42f07eca76022e2eb"},
+      {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md","beforeSha256":null,"afterSha256":"64939805950a1269d916cef21ca66bfa992562acbe184e49dc24036c4ee9a2b4"},
+      {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/verification-ee9abd157a107245e2da06733b94e82f2247bb27e344fa079fdf88c6bf1413e0.json","beforeSha256":null,"afterSha256":"ee9abd157a107245e2da06733b94e82f2247bb27e344fa079fdf88c6bf1413e0"},
+      {"path":"games/program-pulse/docs/evidence/workflow/program-pulse-e10c0edf766782d2/product-source-b761c4aab0f671919af18395c6594d380885b5c20b8234ff3c0f46ffd2825f4f.json","beforeSha256":null,"afterSha256":"bda368f22e55d26a8902a02d122855ced683e476ed71fb4e13e702cc0e120d53"},
+      {"path":"games/program-pulse/lib/main.dart","beforeSha256":"9380ecfe9363156c822608880d62e470224102f5990b7e8e569b05fe6fa5ff42","afterSha256":"d8e31d0d3a5164b272dd34323cddd86116c1ea5343cab7bb69c80e8fbac4e39b"},
+      {"path":"games/program-pulse/publishing/play/content-rating/questionnaires/5ec7317d6e3c6f0afff69fbe9ba1ea632bab2135464da1eaf39ee66d113e608b.json","beforeSha256":null,"afterSha256":"5ec7317d6e3c6f0afff69fbe9ba1ea632bab2135464da1eaf39ee66d113e608b"},
+      {"path":"games/program-pulse/publishing/play/content-rating/questionnaires/d46c8d6b6181963183d2a744bdd13862f76b9bc1db67dfebd1671929bd7c8c83.json","beforeSha256":null,"afterSha256":"d46c8d6b6181963183d2a744bdd13862f76b9bc1db67dfebd1671929bd7c8c83"},
+      {"path":"games/program-pulse/publishing/play/data-safety-declaration.json","beforeSha256":"cd504e36d169ca3f4ec305888cc4e384936089b08e74d2651f57ffc6c0b9f654","afterSha256":"5ff7d3b6513e209fc2372c3a6d2bed7716ed8ddd9f1780508e2e503d207e9407"},
+      {"path":"games/program-pulse/publishing/play/store.json","beforeSha256":"3268fad5d6b636d58bd90eca3e7086923ccc1062c5c34ceafede14eeaa706a23","afterSha256":"71a5bafd77eb059610e7ba44095008fbc7a58d972c052f5b9a68190a2788613b"},
+      {"path":"games/program-pulse/pubspec.yaml","beforeSha256":"4a7514ce4d2a51b50ad2c5fed021ecdcabbb7cdf6c48c3e2d2375d45ddd444ff","afterSha256":"fd08abf421b1fa9b459d600232f41fa04eba19a5f25aabf9d715ca1ae1407ab3"},
+      {"path":"games/program-pulse/test/main_test.dart","beforeSha256":"1525bd9420d490fef03fa13b0c5051357713a4948d567f6482c855b9dc5289d5","afterSha256":"7db412a947b5f7286fd951d68642c9e070eec235b2cdab05b862ee2b54b71d88"}
+    ]
+  },
+  "checks": [
+    {"id":"scope_preserves_core_promise","result":"PASS","detail":"The player-facing delta remains confined to Android startup orchestration and branded launch presentation. Routing rules, modes, controls, scoring, persistence, audio, and gameplay UI are unchanged; all 77 game tests pass."},
+    {"id":"targeted_regression","result":"PASS","detail":"The regression proves app mounting occurs while the system-UI future remains unresolved. Both day/night themes and both Android launch drawable variants are checked for the branded surface."},
+    {"id":"lifecycle","result":"PASS","detail":"Flutter mounts before optional edge-to-edge configuration; expected missing-plugin or OEM platform errors are contained. Background pause/resume and Step timing tests pass."},
+    {"id":"accessibility","result":"PASS","detail":"Physical Android smoke reaches the live One Flip Ahead game-ready semantic marker. Large-text, compact-layout, control, pause, result, and replay semantics remain covered."},
+    {"id":"capabilities","result":"PASS","detail":"Package, Flutter and Flame dependencies, and the VIBRATE-only production manifest remain unchanged. No SDK, data, network, account, billing, advertising, audience, or identity scope was added."},
+    {"id":"fallbacks","result":"PASS","detail":"Native branded art remains until Flutter paints, optional system-UI failure cannot prevent mounting, and deterministic puzzle, failure-recovery, compact-layout, and replay fallbacks remain tested."}
+  ],
+  "evidence": [
+    {
+      "path": "games/program-pulse/docs/evidence/workflow/program-pulse-3108987446f903a8/targeted-verification.md",
+      "sha256": "64939805950a1269d916cef21ca66bfa992562acbe184e49dc24036c4ee9a2b4"
+    }
+  ]
+}

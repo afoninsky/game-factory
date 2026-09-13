@@ -68,8 +68,8 @@
   "evidence": {
     "candidateReview": null,
     "closedTestUpdateReview": {
-      "path": "games/program-pulse/docs/releases/0.1.6/evidence/reviews/87a657f2786c64a61f2cce4a848d84ca90363a5fc346db5a2b304304d2683cda.json",
-      "sha256": "87a657f2786c64a61f2cce4a848d84ca90363a5fc346db5a2b304304d2683cda"
+      "path": "games/program-pulse/docs/releases/0.1.6/evidence/reviews/f884e697e264b269bf4adf8b7dbe29e920d5b1eda5c1a06260c1c309ebede674.json",
+      "sha256": "f884e697e264b269bf4adf8b7dbe29e920d5b1eda5c1a06260c1c309ebede674"
     },
     "designDecision": {
       "path": "games/program-pulse/docs/releases/0.1.1/evidence/decisions/6b7b2e1d1e7748b0a64d357abfa03a10798de93187e5b8d32a9d542417cfb6b1.json",
